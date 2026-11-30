@@ -83,13 +83,13 @@ There is **no demo database**: the "demo" Open Dental turned out to be the offic
 |---|---|---|
 | `${TDC_DATA}/gateway` | Gateway settings and Open Dental keys | gateway (`/config`) |
 | `${TDC_DATA}/dashboard` | Staff logins, settings, certificates | Dental Dashboard (`/config`) |
-| `${TDC_DATA}/modules` | Shared folder: `enabled.json`, `inbox/`, the tunnel token, and one subfolder per module id | Dashboard and gateway (`/modules`) |
-| `${TDC_DATA}/modules/<id>` | That module's `module.env` (keys), `update.json`, `version.json` | that module (`/config/shared`) |
+| `${TDC_DATA}/module-settings` | Shared settings folder (the Dashboard hands settings to everything else here): `enabled.json`, `inbox/`, the tunnel token, and one subfolder per module id | Dashboard and gateway (`/module-settings`) |
+| `${TDC_DATA}/module-settings/<id>` | That module's `module.env` (keys), `update.json`, `version.json` | that module (`/config/shared`) |
 | `${TDC_DATA}/<id>` | That module's own data | that module (`/config`) |
 
 Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder), `voice` (Voice Charting), `numbers` (Practice Numbers), `lab`, `supply`, `maintenance`.
 
-**At Toledo Dental Care**, `${TDC_DATA}` is **`/mnt/<pool>/tdc-office`**: its own TrueNAS dataset named `tdc-office`, preset **Apps**, with **Encryption: Key** (see issue #70). For example, the Daysheet's own data is `/mnt/<pool>/tdc-office/daysheet` and its keys are in `/mnt/<pool>/tdc-office/modules/daysheet/module.env`. A gateway installed earlier in another folder moves its `/config` into `tdc-office/gateway` once. The Connector's guide gives the steps.
+**At Toledo Dental Care**, `${TDC_DATA}` is **`/mnt/<pool>/tdc-office`**: its own TrueNAS dataset named `tdc-office`, preset **Apps**, with **Encryption: Key** (see issue #70). For example, the Daysheet's own data is `/mnt/<pool>/tdc-office/daysheet` and its keys are in `/mnt/<pool>/tdc-office/module-settings/daysheet/module.env`. A gateway installed earlier in another folder moves its `/config` into `tdc-office/gateway` once. The Connector's guide gives the steps.
 
 **One folder to back up.** Everything the suite keeps (gateway settings, Dashboard users and settings, module data) lives under the one data folder set at the top of the YAML. Open Dental data is never stored there.
 
