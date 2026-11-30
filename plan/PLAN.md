@@ -188,5 +188,5 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 ## Open questions (Ryan)
 
 - [x] Hygiene codes: decided 2026-11-16 (see Decisions).
-- [ ] Which roles see which modules (draft in SITE-OUTLINE.md).
+- [x] Roles: confirmed 2026-11-29 (SITE-OUTLINE.md).
 - [ ] Anthropic BAA confirmed.

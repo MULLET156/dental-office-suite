@@ -72,7 +72,7 @@ The **Unscheduled** page lists patients, the planned $ total and the oldest plan
 
 Month-to-date and year-to-date cards, a trend chart by month, and breakdowns by provider. The date range can be picked on every page.
 
-## Roles (draft — Ryan to confirm)
+## Roles (confirmed by Ryan, 2026-11-29)
 
 | Module | owner | admin | doctor | hygienist | assistant | front |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
