@@ -193,6 +193,33 @@ A segmented control labelled **Group by** above the list (for example Due date �
 
 Keep the existing `.tdc-card`, `.tdc-tile`, `.tdc-table`, `.tdc-form` and `.tdc-badge-*` classes, restyled with the tokens above. Dashboard tiles get a 5px accent strip on top in the colour of the module they come from.
 
+### Settings and other pages with many tabs (issue #105)
+
+Group the tabs. Dashboard Settings uses four groups:
+- **Practice:** Office, Providers, Staff, Login times.
+- **Connections:** Connections.
+- **Modules:** Modules, Other apps, Tiles.
+- **System:** Status, Updates, History.
+
+- **Desktop and tablet (wider than 640px):** one row of `.tdc-tabs` pills, with a small Archivo group label in capitals before each group. The current tab uses `aria-current="page"`. The row may wrap to a second line, never more.
+- **Phone (640px and narrower):** no pills. Settings opens on a **list page**:
+  - a `.tdc-gh` heading for each group (not foldable: `data-nofold`);
+  - under it, `.tdc-row` rows, one per tab: icon · name · one-line status in muted text ("2 of 3 connected", "Up to date", "Last change 2h ago") · chevron;
+  - tapping a row opens that page, with a "‹ Settings" back link at the top left in place of the banner icon.
+  - This is the same pattern as iPhone and Android Settings.
+- Any page with more than 6 tabs follows this pattern.
+
+### Steps (setup wizard and other step-by-step flows; issue #105)
+
+`.tdc-steps`: a row of steps, each a **28px numbered circle** with the step name under it (Figtree 600 13px), joined by a 2px line.
+- **Current:** accent fill, white number, name in ink and bold, `aria-current="step"`.
+- **Done:** `--ok` circle with ✓ instead of the number, line after it in `--ok`.
+- **Skipped:** `--warn` outline circle with the number, and the word "skipped" under the name.
+- **Still to do:** `--new` outline circle, muted name.
+- Done and skipped steps can be tapped to go back.
+- **Phone:** show only "Step 2 of 5 · Open Dental" and a `.tdc-meter` bar (done + skipped / total), not every step.
+- Don't reuse `.tdc-tabs` for steps: tabs say "pick any", steps say "in this order".
+
 ### Empty, loading and error states
 
 - Empty: a dashed-border card with a bold first line and one sentence ("All caught up", "No tasks match … Clear search").
@@ -222,6 +249,8 @@ Modules use these instead of writing their own:
 | `.tdc-list`, `.tdc-group`, `.tdc-row[data-status]` | List card, group heading, row with status stripe |
 | `.tdc-gh` (+ `.tdc-gcount`, `.tdc-gsub`, `--gc`) | Group heading above its card, with the fold arrow (from `tdc-shared.css`, §9) |
 | `.tdc-toast`, `.tdc-scrim`, `.tdc-dialog`, `.tdc-sheet`, `.tdc-form` | Pop-up message, dimmed page, dialog box, phone bottom sheet, form area (§11) |
+| `.tdc-steps` (+ `.tdc-step[data-state="done|skipped|todo"]`, `aria-current="step"`) | Step bar for the setup wizard (§5 Steps) |
+| `.tdc-prov-swatch`, `.tdc-prov-chip`, `.tdc-prov-pick`, tokens `--tdc-prov-<name>` / `--tdc-prov-<name>-tint` | Provider colour dot (12px), name chip (tint background, colour text, pill), and picker (radio swatches, 44px tap area on touch). Names: blue, teal, purple, magenta, brown, slate (§2). Moving into `tdc-shared.css` so the Daysheet and the Dashboard use the same chip (#105). |
 | `.tdc-info`, `.tdc-compact` | Small round buttons that keep their size and get an invisible 44px tap area on touch screens |
 | `.tdc-chip`, `.tdc-chip-911` | Small labels |
 | `.tdc-meter` (`--value`, optional `--mark`) | Progress / stock bar |
@@ -239,6 +268,7 @@ The pieces every app shares live in two files in [`brand/`](brand/): [`tdc-share
 
 They cover: the self-hosted fonts, group headings with the fold arrow, touch sizes and the iPhone fixes (§10), toasts, dialogs, form fields and printing (§11). They use the app's own colour variables, so light and dark follow the app.
 
+- **Modules** (Lab Tracker, Supply Room, Maintenance Tracker running in the office next to the Dashboard) keep their own copies and `fonts/` too, so they look the same with or without the Dashboard. The Design check still applies.
 - **Never edit an app's copy.** Change the file here (Shared Design agent or Ryan), then copy it into every app the same evening.
 - Each app runs a **design check** on every pull request and push (`.github/workflows/design-check.yml`): it fails when the app's copy differs from this repo's, or when the app loads fonts from an outside site. To fix it, copy `brand/tdc-shared.css` and `brand/tdc-shared.js` from here into the app.
 - After the file changes here, wait about 5 minutes before opening the app pull requests: GitHub serves the new copy to the Design check a few minutes late. If a check fails only for that reason, re-run it.
@@ -276,6 +306,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-11-30: Settings with many tabs (grouped; a list page on phones), step bar `.tdc-steps` for the setup wizard, provider chip classes in the class table (issue #105). Modules keep their own copies of the shared files (§9).
 - 2026-11-29: provider colours (six, §2; #54). Form fields 44px on touch screens (#44). Group headings may use a `.tdc-gicon` icon chip in place of the dot. Dark header-button colours in §2 confirmed (apps change to match).
 - 2026-11-16: shared files `tdc-shared.css` and `tdc-shared.js` (§9) with a design check in every app; group headings above their card with a fold arrow in all apps; touch sizes and iPhone/iPad/Android rules (§10); toasts, dialogs, form fields and printing (§11); fonts served by each app (no Google); the three apps switched to the dark-mode values of §2.
 - 2026-11-16 (issue #18): done-green is `#2C7638` and Tool cyan `#067590`/`#077D9A` so text passes 4.5:1; dark-mode values for status colours, accents and header buttons; phone "initials ▾" opens the More sheet. Lab Tracker, Supply Room and Maintenance Tracker use the new light values.
