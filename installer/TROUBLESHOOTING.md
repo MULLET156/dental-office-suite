@@ -1,0 +1,42 @@
+# Troubleshooting
+
+Start with **Dashboard → Settings → Status**: a green or red light for each part, whether Open Dental is reachable, versions, the certificate and the last backup. Most problems show up there first.
+
+On TrueNAS, each part's own messages are under **Apps → tdc-office → (the part) → Logs**. They never contain patient details or keys, so they're safe to send to the developer.
+
+## The Dashboard won't open
+
+| What you see | What to do |
+|---|---|
+| "This site can't be reached" | Check the address: `https://`, the TrueNAS address and `:3443` (e.g. `https://192.168.1.20:3443`). On TrueNAS, check **Apps → Installed** shows `tdc-office` as **Running**. |
+| "Your connection is not private" / certificate warning | That device doesn't trust the office's own certificate yet. Open `https://<address>:3443/office-ca.crt` on it and follow the steps on the Dashboard's setup page (once per device). |
+| The app won't start on TrueNAS, with "no such file or directory" | The data folder at the top of `tdc-office.yaml` doesn't exist, or is spelled differently from the dataset. Fix the `device:` line (INSTALL.md step 2). |
+| Changed the data folder, but the old one is still used | Docker remembers the folder from the first install. Remove the app (data stays), then install it again with the new folder. |
+| "Permission denied" in the logs | The data folder must be owned by TrueNAS's **apps** user (568). Use the **Apps** dataset preset (INSTALL.md step 1), or **Datasets →** the folder **→ Permissions → Edit**, user and group `apps`. |
+| Port 3443 is in use | Something else on the box uses it. Change the port at the top of the file (e.g. `"3444"`) and save. |
+
+## Open Dental
+
+| What you see | What to do |
+|---|---|
+| Status: **Open Dental: wrong key** | Re-enter the developer and customer keys in **Settings → Connections** and press **Test**. The customer key is in Open Dental under the API setup; a new one is made there if it was changed. |
+| Status: **Open Dental: unreachable** | Open Dental's API service isn't answering. Check the Open Dental server is on and its API service is running, then **Test** again. |
+| Status: **Open Dental: not set** | The keys haven't been entered yet: **Settings → Connections**. |
+| A module page says it's **stopped** because of the **stage** | A test setup can never touch the real database by mistake: the module and the gateway must both say `live`. This only happens if the install file was changed by hand. Put `tdc-office.yaml` back to the original lines. |
+
+## Modules
+
+| What you see | What to do |
+|---|---|
+| A module's tile says **Not responding** | **Settings → Status**: is its light red? Restart the app. If it stays red, check that module's **Logs**. |
+| A module is missing from the menu | It's switched off: **Settings → Modules**, turn it on. It gets its key and starts within a minute. |
+| A module says **Not set up** | It hasn't got its key yet. Wait a minute after turning it on; if it stays, turn it off and on again in **Settings → Modules**. |
+
+## Updates and backups
+
+- **Something broke after last night's update:** **Settings → Updates → Roll back** on that part (UPDATE.md).
+- **Restore says the passphrase is wrong, or the backup is too new:** BACKUP.md, "If something goes wrong".
+
+## Sending a problem to the developer
+
+Include: what you clicked, what you saw (a screenshot is fine, but **not** one showing patient names), the time it happened, and the part's version from **Settings → Status**. Never send keys, passwords or the backup passphrase.

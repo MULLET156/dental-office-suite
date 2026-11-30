@@ -55,6 +55,6 @@ Everything TDC Office keeps goes in this one folder. BACKUP.md says how to back 
 ## Good to know
 
 - **Only the Dashboard is reachable** from office PCs. The gateway and the modules answer only inside the machine.
-- **Updates are automatic** at 3 am. UPDATE.md (coming) covers pinning a version and rolling back.
+- **Updates are automatic** at 3 am. UPDATE.md covers pausing, pinning and rolling back.
 - **Changing the data folder later:** remove the app, then install it again with the new folder. (Docker remembers the folder from the first install.)
 - **Outside use (later):** a Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access. It's in the file, switched off.

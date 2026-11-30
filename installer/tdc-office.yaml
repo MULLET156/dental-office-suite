@@ -34,7 +34,8 @@ x-tdc-settings:
 #   (Dashboard + gateway: keys, on/off switches, updates), modules/<id>/ (that module:
 #   its keys and update switch, plus its version.json), <id>/ (that module's own records). Open Dental data is never stored.
 # - Each part updates itself nightly at 3 am. Turn that off, pin a version or roll back
-#   in Dashboard -> Settings -> Updates (UPDATE.md). ":latest" below is only the version
+#   in Dashboard -> Settings -> Updates (UPDATE.md). AUTO_UPDATE is deliberately not set
+#   here: when it is, it overrides the Dashboard's switch. ":latest" below is only the version
 #   a new install starts from; leave it.
 
 x-tdc-app: &app
@@ -80,7 +81,6 @@ services:
     image: ghcr.io/mullet156/opendental-claude:latest
     environment:
       TZ: *tz
-      AUTO_UPDATE: "on"
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: gateway } }
@@ -97,7 +97,6 @@ services:
       HOST: "0.0.0.0"
       TDC_STAGE: "live"
       OFFICE_CERT: "on" # the office's own certificate until Let's Encrypt is set up in the Dashboard
-      AUTO_UPDATE: "on"
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: dashboard } }
@@ -112,7 +111,6 @@ services:
       TDC_STAGE: "live"
       PORT: "3101"
       GATEWAY_URL: "http://127.0.0.1:8787"
-      AUTO_UPDATE: "on"
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: daysheet } }
@@ -128,7 +126,6 @@ services:
       TDC_STAGE: "live"
       PORT: "3104"
       GATEWAY_URL: "http://127.0.0.1:8787"
-      AUTO_UPDATE: "on"
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: numbers } }

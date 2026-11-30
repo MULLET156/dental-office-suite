@@ -90,3 +90,9 @@ test('tunnel is off by default and reaches nothing but its token folder', { skip
   assert.equal(t.volumes[0].volume.subpath, 'modules/tunnel');
   assert.equal(t.volumes[0].read_only, true);
 });
+
+test('AUTO_UPDATE is not set, so the Dashboard\'s Updates page decides (CONTRACT §10)', { skip }, () => {
+  for (const [n, sv] of Object.entries(cfg.services)) {
+    assert.ok(!sv.environment || sv.environment.AUTO_UPDATE === undefined, `${n} sets AUTO_UPDATE`);
+  }
+});
