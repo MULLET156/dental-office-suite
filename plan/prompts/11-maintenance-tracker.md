@@ -11,7 +11,7 @@ Before anything else:
 2. Pull the latest main of your repo and check its open PRs and branches, so you don't overwrite newer work.
 3. **Merge as you go** (Ryan, 2026-11-16): work on a short branch, open a pull request, and **merge it yourself** as soon as CI is green and your own checks pass. Don't wait for Ryan. Merge small and often. Still: contract changes need Ryan's OK first; changes that write to Open Dental are tested on PatNum 8133 before merging; and in a repo that deploys a live site on merge, check the live site right after and revert the PR at once if something broke. **Merging to main deploys straight to the live site on Hostinger**, and staff use it daily: after each merge, open the live site and check what you changed still works; if not, revert at once. Keep a "How to test" section in each PR so Ryan can try it.
 
-This app is a **standalone app**: it stays a separate PHP app with its own login and its own database for now, and is not converted into a Node.js module (see "Standalone apps" in PLAN.md). Work only on the **real TDC site**, never the old demo sites. Follow DESIGN.md: this app is one of its reference implementations, so design changes go through the Shared Design agent or Ryan, not on your own.
+**This app becomes a TDC Office module** (Ryan, 2026-11-29; PLAN.md "Standalone apps become modules", issue #72): rebuilt in Node.js (built-ins only) in this repo, following CONTRACT.md like every module, with the Dashboard's login and roles instead of its own, and a one-time data import from an export you add to the PHP app. Keep the PHP app working for staff on Hostinger until the module has replaced it. Work only on the **real TDC site**, never the old demo sites. Follow DESIGN.md: this app is one of its reference implementations, so design changes go through the Shared Design agent or Ryan, not on your own.
 
 Rules: never ask me for, print or commit passwords, database credentials or API keys (they live in the server-side config file outside the repo). No real data in code, tests, issues, logs or screenshots. Plain-language README and PR descriptions for a non-developer. Update only your own row in TDC-Office-Plan/STATUS.md, by a PR there. End each session by telling me what you finished, what's next, and anything you need from me.
 
@@ -26,4 +26,4 @@ The Maintenance Tracker keeps track of equipment and office maintenance: tasks, 
 Build it once Ryan approves.
 Suggested tiles: **Overdue** and **Due this week**.
 
-After that, ask Ryan what he wants next. There's **no patient data** in this app, so it can stay on Hostinger even after the suite goes live.
+After that, ask Ryan what he wants next. There's **no patient data** and no Open Dental access, so the module needs no gateway key and can be built now (port 3107).
