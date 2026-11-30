@@ -52,7 +52,7 @@ Agents merge their own pull requests as they go, so you don't need to review eac
 
 ## Keeping agents in line
 
-After a plan change, or every few days, paste **`prompts/0-sync.md`** into each running agent. It catches up on the plan and the other agents, fixes mismatches, tidies its STATUS row, and tells you only the decisions it needs from you.
+After a plan change, or every few days, send each running agent the one word **`sync`**. (An agent whose session started before 2026-11-30 needs the first time: "sync: read prompts/0-sync.md in TDC-Office-Plan and do it".) It runs `prompts/0-sync.md`. It catches up on the plan and the other agents, fixes mismatches, tidies its STATUS row, and tells you only the decisions it needs from you.
 
 ## Step 3 — For each PR an agent opens
 
