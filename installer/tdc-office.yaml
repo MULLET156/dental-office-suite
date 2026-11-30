@@ -90,7 +90,7 @@ services:
     image: ghcr.io/mullet156/opendental-claude:latest
     environment:
       TZ: *tz
-      TDC_MODULES_DIR: "/module-settings"
+      TDC_MODULE_SETTINGS_DIR: "/module-settings"
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: gateway } }
@@ -106,7 +106,7 @@ services:
       PORT: *port
       HOST: "0.0.0.0"
       TDC_STAGE: "live"
-      MODULES_DIR: "/module-settings"
+      MODULE_SETTINGS_DIR: "/module-settings"
       OFFICE_CERT: "on" # the office's own certificate until Let's Encrypt is set up in the Dashboard
       UPDATE_HOUR: "3"
     volumes:

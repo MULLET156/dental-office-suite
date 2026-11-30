@@ -65,8 +65,8 @@ test('data folder layout matches CONTRACT §10', { skip }, () => {
   assert.equal(mount(s['tdc-dashboard'], '/config').volume.subpath, 'dashboard');
   assert.equal(mount(s['tdc-dashboard'], '/module-settings').volume.subpath, 'module-settings');
   // Both read the shared folder from where it's mounted (CONTRACT §8/§10, renamed 2026-11-30).
-  assert.equal(s['tdc-dashboard'].environment.MODULES_DIR, '/module-settings');
-  assert.equal(s['tdc-gateway'].environment.TDC_MODULES_DIR, '/module-settings');
+  assert.equal(s['tdc-dashboard'].environment.MODULE_SETTINGS_DIR, '/module-settings');
+  assert.equal(s['tdc-gateway'].environment.TDC_MODULE_SETTINGS_DIR, '/module-settings');
   assert.ok(!mount(s['tdc-dashboard'], '/config').read_only);
   for (const [n, [id, port]] of Object.entries(MODULES)) {
     assert.equal(mount(s[n], '/config').volume.subpath, id, n);
