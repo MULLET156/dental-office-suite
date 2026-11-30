@@ -67,12 +67,12 @@ There is **no demo database**: the "demo" Open Dental turned out to be the offic
   Each has a **Test** button where that makes sense.
 - **Keys are write-only.** Once saved, a key shows only as "Set ✓ · last tested 3:42 pm". It's never sent back to a browser or written to a log. Changing a key needs the owner role and the password typed again.
 - **Open Dental keys go only to the gateway.** The Dashboard hands them over and keeps no copy. The Dashboard is the one part on the office network (and later reachable from outside), so it never holds what unlocks Open Dental. The gateway runs the connection test; the Dashboard still never calls Open Dental.
-- **The setup wizard** (above) also gets these steps:
+- **The setup wizard** is required only for the owner account; **every later step can be skipped** and finished later, and **Settings has a "Restart the setup wizard" button** (Ryan, 2026-11-29). It also gets these steps:
   - a first screen: **Start fresh** or **Restore from a backup**;
   - the connections;
   - HTTPS, with a QR code so phones can be set up quickly.
 - **Status page:** a green or red light for each part (gateway, Dashboard, each module), whether Open Dental is reachable, versions, certificate expiry and the last update.
-- **Updates page:** for each part, an auto-update switch and **Update now** / **Roll back** buttons. Versions pinned in the YAML still win.
+- **Updates page:** for each part, an auto-update switch and **Update now** / **Roll back** buttons. Versions pinned in the YAML still win. **Only an owner** can update, roll back or switch auto-update off; admins can see versions and results (Ryan, 2026-11-29).
 - **Backup and restore:** **Settings → Backup** makes one passphrase-encrypted file of all settings, keys and switches, never Open Dental data. The wizard can restore it, so a rebuilt server or a second office is set up in minutes.
 - **Settings history:** who changed which setting, and when (never the value).
 - **Practice profile, entered once:** name, logo, clinic days, time zone, providers, hygiene codes and **locations** (so a second office such as Canyon Way Dental fits later). Modules get it from the Dashboard (CONTRACT §3, `X-TDC-Office`) instead of asking for it again.
