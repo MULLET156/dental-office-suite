@@ -38,6 +38,7 @@ const MANIFEST = {
     { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120 },
     { id: 'lab-due', title: 'Lab cases due before seat', path: '/tiles/lab-due', roles: ALL_ROLES, refreshSeconds: 300 },
   ],
+  opendental: 'read', // CONTRACT §4: reads Open Dental through the gateway, never writes
 };
 
 const STATIC = { '/static/daysheet.js': ['daysheet.js', 'text/javascript; charset=utf-8'] };

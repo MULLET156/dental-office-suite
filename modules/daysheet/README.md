@@ -85,7 +85,7 @@ The Daysheet runs on the office **TrueNAS** box as a container, next to the gate
 
 **Installing it for a practice:** use the one-file install, `tdc-office.yaml` in **MULLET156/TDC-Office-Installer**. It installs the gateway, the Dashboard and every module together. The Daysheet is switched on or off in **Dashboard → Settings → Modules**, and every key is entered in the Dashboard; nobody edits a settings file. Updates (automatic, pinned to a version, update now, roll back) are set there too.
 
-**Running it alone** while building, or before the one-file install: [docs/truenas.md](docs/truenas.md) and `truenas/compose.yaml`.
+**Installing it by hand now** (TDC, before the one-file install): [docs/truenas.md](docs/truenas.md) and `truenas/compose.yaml`. It uses the same folders as the one-file install, `/mnt/<pool>/tdc-office/daysheet` → `/config` and `/mnt/<pool>/tdc-office/module-settings/daysheet` → `/config/shared`, so nothing moves later. Keys still come from the Dashboard.
 
 It never runs on Hostinger: only made-up patients (the fake gateway) are used anywhere outside the office.
 

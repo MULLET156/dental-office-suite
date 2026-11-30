@@ -1,8 +1,8 @@
 # Daysheet on TrueNAS (the office server)
 
-> **For a practice install, use the one-file install** (`tdc-office.yaml` in MULLET156/TDC-Office-Installer). It does all of this for you, and every key is entered in the Dashboard. This page is for running the Daysheet **on its own**, while it's being built or before the one-file install. See also "In the one-file install" at the end.
+> **Later, a practice installs everything at once** with the one-file install (`tdc-office.yaml` in MULLET156/TDC-Office-Installer). This page installs the Daysheet **by hand** in **the same folders** (PLAN.md, "The data folder"), so the one-file install takes over later without moving anything.
 
-The Daysheet runs **inside the office**, on the TrueNAS box, next to the gateway and the Dental Dashboard (PLAN.md, "Where it runs"). It reads the real Open Dental only through the gateway on the same box, listens only on the NAS itself (`127.0.0.1:3101`), and updates itself from GitHub.
+The Daysheet runs **inside the office**, on the TrueNAS box, next to the gateway and the Dental Dashboard. It reads the real Open Dental only through the gateway on the same box, listens only on the NAS itself (`127.0.0.1:3101`), and updates itself from GitHub.
 
 ```
 Office browsers ──► Dashboard (TrueNAS)
@@ -14,42 +14,33 @@ Office browsers ──► Dashboard (TrueNAS)
 
 - Staff only ever open the **Dashboard**. The Daysheet can't be reached from any other computer, and it answers only requests the Dashboard has signed.
 - **Never point a tunnel or a port forward at 3101.**
-- Read only. It keeps Open Dental answers in memory for up to a minute, never on disk. The `/config` folder holds only its settings (`.env`) and its downloaded updates (`code/`); the Daysheet has no `data/` folder because it saves nothing of its own.
+- Read only. It keeps Open Dental answers in memory for up to a minute, never on disk.
+- **Every key is entered in the Dashboard** (Settings → Modules). Nobody edits a settings file for the Daysheet.
 
-You need:
-- The **gateway on TrueNAS** already running (opendental-claude `docs/truenas.md`), and the `daysheet` key from its `module-keys.txt`.
-- For staff to use it: the **Dashboard on TrueNAS** too. Until then you can still install the Daysheet and check it reaches Open Dental (step 4).
+## The folders
 
-## 1. A folder for the Daysheet
+Inside the suite's data folder, `/mnt/<pool>/tdc-office` (its own encrypted TrueNAS dataset, preset **Apps**; the gateway's guide makes it). Below, **`<pool>`** is your pool's name, the one thing to fill in.
 
-In TrueNAS: **Datasets** → your apps pool → **Add Dataset**.
-- Name: `tdc-daysheet`
-- Dataset Preset: **Apps**
+| Folder on the NAS | In the Daysheet | What's in it |
+|---|---|---|
+| `/mnt/<pool>/tdc-office/daysheet` | `/config` | Downloaded updates (`code/`). No `data/`: the Daysheet saves nothing of its own. |
+| `/mnt/<pool>/tdc-office/module-settings/daysheet` | `/config/shared` | Written by the Dashboard and the gateway: `module.env` (the Daysheet's secret and gateway key), `update.json`. The Daysheet writes `version.json` here. |
 
-Note its path, for example `/mnt/tank/apps/tdc-daysheet`. Below, `/mnt/POOL/...` means that path.
+You need the **gateway** and the **Dashboard** on TrueNAS, using the same `tdc-office` folder.
 
-## 2. Make the settings
+## 1. Make the two folders
 
-In **System → Shell** (one line, with your path):
-
-```sh
-sudo docker run --rm --user 568:568 -v /mnt/POOL/apps/tdc-daysheet:/config ghcr.io/mullet156/tdc-dental-daysheet:latest node scripts/init.js /config
-```
-
-This writes `.env` in the folder: live stage, port 3101, the gateway at `http://127.0.0.1:8787`, and a new random `MODULE_SECRET`. Only the owner can read it.
-
-Paste the Daysheet's gateway key into it:
+In **System → Shell** (one line, with your pool name):
 
 ```sh
-sudo cat /mnt/POOL/apps/opendental-gateway/module-keys.txt
-sudo nano /mnt/POOL/apps/tdc-daysheet/.env
+sudo mkdir -p /mnt/<pool>/tdc-office/daysheet /mnt/<pool>/tdc-office/module-settings/daysheet && sudo chown 568:568 /mnt/<pool>/tdc-office/daysheet /mnt/<pool>/tdc-office/module-settings/daysheet
 ```
 
-Put the `daysheet` key after `GATEWAY_KEY=`. Save with **Ctrl+O, Enter**, exit with **Ctrl+X**.
+(If the Dashboard already made `module-settings/daysheet`, that's fine.)
 
-## 3. Install the app
+## 2. Install the app
 
-**Apps → Discover Apps → ⋮ (top right) → Install via YAML**. Name it `tdc-daysheet` and paste [`truenas/compose.yaml`](../truenas/compose.yaml) with the `volumes` line changed to your folder:
+**Apps → Discover Apps → ⋮ (top right) → Install via YAML**. Name it `tdc-daysheet` and paste [`truenas/compose.yaml`](../truenas/compose.yaml) with `<pool>` filled in (twice):
 
 ```yaml
 services:
@@ -60,19 +51,29 @@ services:
     user: "568:568"
     environment:
       TZ: America/Los_Angeles
-      AUTO_UPDATE: "on"
-      UPDATE_HOUR: "3"
+      TDC_STAGE: live
+      PORT: "3101"
+      GATEWAY_URL: http://127.0.0.1:8787
     volumes:
-      - /mnt/POOL/apps/tdc-daysheet:/config
+      - /mnt/<pool>/tdc-office/daysheet:/config
+      - /mnt/<pool>/tdc-office/module-settings/daysheet:/config/shared
 ```
 
 Click **Save**. If TrueNAS says it can't download the image, make the package public once: **github.com/MULLET156?tab=packages → tdc-dental-daysheet → Package settings → Change visibility → Public** (the image holds code only, no settings or patient data).
 
-## 4. Check it
+The log says `Waiting for the Dashboard to write its module settings`. That's expected until step 3.
 
-Open the app's **logs**. You should see:
-- `listening on http://127.0.0.1:3101/`, and
-- a line with `"event":"stage_ok"`, `"stage":"live"` and `"fake":false`: it reached the real gateway with its key.
+## 3. Switch it on in the Dashboard
+
+**Dashboard → Settings → Modules → Daysheet** (address `http://127.0.0.1:3101`):
+- Switch it **on**. The Dashboard makes the Daysheet's secret.
+- The gateway key arrives by itself when the gateway uses the same `module-settings` folder. If the Dashboard shows a **Gateway key** box for the Daysheet instead, paste the `daysheet` key from the gateway's `module-keys.txt` (`sudo cat /mnt/<pool>/tdc-office/gateway/module-keys.txt`).
+
+Within 30 seconds, no restart needed, the Daysheet's log shows `settings_changed` and then a line with `"event":"stage_ok"`, `"stage":"live"` and `"fake":false`: it reached the real gateway with its key. The **Today's schedule** and **Lab cases due before seat** tiles appear on the Dashboard, and **Daysheet** is in the menu. Clinic days, closed dates, the time zone and provider colours come from **Dashboard → Settings → Office** and **Providers**.
+
+Switched **off** in the Dashboard, the Daysheet's pages say so (no error), and it asks nothing of Open Dental.
+
+## 4. Check it
 
 In **System → Shell**:
 
@@ -82,56 +83,48 @@ curl http://127.0.0.1:3101/health
 
 answers `{"ok":true,"version":"…","contract":1}`.
 
-Then check it against the module contract, the way the Dashboard will call it. This borrows the Dashboard's checker from GitHub for one run; nothing is installed. One line, with your path:
+Then check it against the module contract, the way the Dashboard calls it. This borrows the Dashboard's checker from GitHub for one run and reads the Daysheet's secret from its `module.env`; nothing is installed. One line, with your pool name:
 
 ```sh
-sudo docker run --rm --network host --user 568:568 -v /mnt/POOL/apps/tdc-daysheet:/config:ro -w /tmp node:22-alpine sh -c 'mkdir -p c/scripts c/lib && for f in scripts/check-module.js lib/env.js lib/sign.js; do wget -qO c/$f https://raw.githubusercontent.com/MULLET156/TDC-Dental-Dashboard/main/$f; done && node c/scripts/check-module.js http://127.0.0.1:3101 --env /config/.env'
+sudo docker run --rm --network host --user 568:568 -v /mnt/<pool>/tdc-office/module-settings/daysheet:/s:ro -w /tmp node:22-alpine sh -c 'mkdir -p c/scripts c/lib && for f in scripts/check-module.js lib/env.js lib/sign.js; do wget -qO c/$f https://raw.githubusercontent.com/MULLET156/TDC-Dental-Dashboard/main/$f; done && node c/scripts/check-module.js http://127.0.0.1:3101 --env /s/module.env'
 ```
 
 It ends with **All required checks passed**. It only prints PASS/FAIL lines, never patient details.
 
-## 5. Add it to the Dashboard
-
-When the Dashboard runs on TrueNAS: **Settings → Modules → Add a module**
-- id `daysheet`
-- address `http://127.0.0.1:3101`
-- **Secret**: the `MODULE_SECRET` from the Daysheet's `.env` (`sudo cat /mnt/POOL/apps/tdc-daysheet/.env`)
-
-Then open the Dashboard: the **Today's schedule** and **Lab cases due before seat** tiles appear, and **Daysheet** is in the menu. Clinic days, closed dates and the time zone come from **Dashboard → Settings → Office**.
-
-To change the secret later: run step 2 again with `--force` at the end (that replaces the whole `.env`, so paste the gateway key again), restart the app, and enter the new secret in the Dashboard.
-
 ## Updates
 
-Nothing to do. Every merge into `main` builds a new image (`:main`); merging a new **version** publishes a release (after the tests pass) and the `:latest` image. At 3 am (`UPDATE_HOUR`) the Daysheet checks for a newer **regular release**, downloads it into `code/<version>` in your folder, checks it against the release's checksums and your settings, switches over, and confirms it answers within a minute. If anything fails it goes back to the version that was working and never tries that version again. The app log says what happened. A restart also checks after two minutes.
+Nothing to do. Every merge into `main` builds a new image (`:main`); merging a new **version** publishes a release (after the tests pass) and the `:latest` image.
 
-To stay on one version, set `UPDATE_PIN: "0.4.0"` in the YAML (it installs that version and stays), or `AUTO_UPDATE: "off"` to never download anything. To roll back by hand, set the image to a version (for example `ghcr.io/mullet156/tdc-dental-daysheet:0.3.0`) with `AUTO_UPDATE: "off"`, and delete the `code` folder.
+At 3 am (`UPDATE_HOUR`) the Daysheet checks for a newer **regular release**, downloads it into `code/<version>` in its folder, checks it against the release's checksums and its settings, switches over, and confirms it answers within a minute. If anything fails it goes back to the version that was working and never tries that version again. The app log says what happened. A restart also checks after two minutes.
+
+**From the Dashboard** (Settings → Updates; CONTRACT §10), through `update.json`, checked every 30 seconds:
+- automatic updates on or off;
+- **pin** a version: it installs exactly that version and stays on it; clear the pin to go back to normal;
+- **Update now**, or **Roll back** to the version before (it won't return to the one it left).
+
+The Daysheet writes `version.json` (running, previous, last check, result) for the Dashboard to show. `AUTO_UPDATE` or `UPDATE_PIN` in the YAML win over the Dashboard: `AUTO_UPDATE: "off"` means it never downloads anything, and `UPDATE_PIN: "0.4.1"` stays on that version.
 
 ## Troubleshooting
 
 | What you see | What to do |
 |---|---|
-| Log: `Cannot start: MODULE_SECRET …` or `TDC_STAGE …` | Check `.env` (step 2). |
+| Log: `Waiting for the Dashboard to write its module settings` | Switch the Daysheet on in Dashboard → Settings → Modules (step 3). Check the second `volumes` line points at `module-settings/daysheet`. |
+| Pages: "switched off in the Dashboard" | Switch it on there, or the gateway key hasn't arrived yet (step 3). |
+| Log: `Cannot start: … TDC_STAGE …` | The YAML needs `TDC_STAGE: live` (step 2). |
 | Log: `Gateway check failed: … not responding` | Is the gateway app running? `curl http://127.0.0.1:8787/health` |
-| Log: `Gateway check failed` about the key | Paste the `daysheet` key again (step 2). If you made new gateway keys with `--force`, every module needs its new one. |
-| Log or page: stage doesn't match | The gateway's `/health` must say `"stage":"live"`; the Daysheet's `.env` says `TDC_STAGE=live`. |
-| Dashboard says the module is down | The address must be `http://127.0.0.1:3101`, and the secret the same in both places. |
+| Log: `Gateway check failed` about the key | Paste the `daysheet` key again in the Dashboard (step 3). If you made new gateway keys, every module needs its new one. |
+| Log or page: stage doesn't match | The gateway's `/health` must say `"stage":"live"`, and the YAML `TDC_STAGE: live`. |
+| Dashboard says the module is down | The address must be `http://127.0.0.1:3101`. |
+| Log: `can't write to /config/shared` | The second folder must be owned by 568 (step 1); the Dashboard won't see `version.json` until it is. |
 | Log: `update check failed` | Usually a short GitHub problem; it tries again the next night. The running version keeps working. |
 
-## In the one-file install
+## Without the Dashboard (testing only)
 
-Nothing on this page is needed there. How the Daysheet gets its settings (CONTRACT §8, §10):
+To try the Daysheet before the Dashboard is installed, give it its own settings file. Leave out the second `volumes` line. Then run:
 
-| Where | What |
-|---|---|
-| `${TDC_DATA}/modules/daysheet` → `/config/shared` | Written by the Dashboard and the gateway: `module.env` (`MODULE_SECRET`, `GATEWAY_KEY`), `update.json`. The Daysheet writes `version.json` here. |
-| `${TDC_DATA}/daysheet` → `/config` | The Daysheet's own folder: downloaded updates (`code/`). No `data/`, because the Daysheet saves nothing of its own. |
+```sh
+sudo docker run --rm --user 568:568 -v /mnt/<pool>/tdc-office/daysheet:/config ghcr.io/mullet156/tdc-dental-daysheet:latest node scripts/init.js /config
+sudo nano /mnt/<pool>/tdc-office/daysheet/.env
+```
 
-- **Keys:** the Daysheet reads `module.env` at startup and every 30 seconds, so a new or changed key works within half a minute, without a restart. Its values win over any `.env`. Neither value is ever logged or shown.
-- **Switched off** in the Dashboard (no gateway key in `module.env`): pages and tiles say "switched off in the Dashboard" instead of an error. Until the Dashboard has written the secret, pages say the Daysheet is waiting for its settings.
-- **Updates from the Dashboard:** every 30 seconds the Daysheet reads `update.json`, `{ "autoUpdate": true, "pin": null, "request": null }`:
-  - `autoUpdate: false` turns off the nightly check.
-  - `pin: "0.4.0"` installs exactly that version and stays on it; `pin: null` goes back to normal.
-  - `request: "update-now"` checks right away; `"roll-back"` goes back to the version before (and won't return to the one it left). The request is cleared once done.
-  - It writes `version.json`: `{ "running", "previous", "lastCheck", "result" }`, for the Dashboard to show.
-  - `AUTO_UPDATE` or `UPDATE_PIN` set in the YAML win. `AUTO_UPDATE: "off"` means nothing is ever downloaded.
+Paste the `daysheet` gateway key after `GATEWAY_KEY=` (**Ctrl+O, Enter**, **Ctrl+X**). Remove that `.env` once the Dashboard manages the Daysheet. Its `module.env` wins over `.env` anyway.

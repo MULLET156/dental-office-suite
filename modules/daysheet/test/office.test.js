@@ -46,3 +46,10 @@ test('Today follows the Dashboard: next clinic day, closed dates, notes on close
     assert.match(plain.text, /Today · Mon, Nov 16/, 'no header: CLINIC_DAYS default Mon-Fri');
   } finally { await close(mod.app); await close(gw); }
 });
+
+test('provider colours from the Dashboard (prov, issue #87)', () => {
+  const fb = { tz: 'America/Los_Angeles', days: [1, 2, 3, 4] };
+  const o = officeFromHeaders({ headers: { 'x-tdc-office': 'tz=America/Los_Angeles;prov=1:blue,2:teal, 7:purple,8:red,x:slate,9:' } }, fb);
+  assert.deepEqual(o.prov, { 1: 'blue', 2: 'teal', 7: 'purple' }, 'only the six DESIGN.md names, unknown ones ignored');
+  assert.deepEqual(officeFromHeaders({ headers: {} }, fb).prov, {}, 'none sent: empty, status colours stay');
+});
