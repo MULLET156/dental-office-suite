@@ -17,7 +17,6 @@ function compose(...args) {
 }
 const cfg = compose();
 const withTunnel = cfg && compose('--profile', 'outside');
-const withVoice = cfg && compose('--profile', 'voice');
 const skip = cfg ? false : 'Docker Compose not available';
 
 const MODULES = { 'tdc-daysheet': ['daysheet', '3101'], 'tdc-numbers': ['numbers', '3104'] };
@@ -36,6 +35,7 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'tdc-dashboard': 'ghcr.io/mullet156/tdc-dental-dashboard:latest',
     'tdc-daysheet': 'ghcr.io/mullet156/tdc-dental-daysheet:latest',
     'tdc-numbers': 'ghcr.io/mullet156/tdc-practice-numbers:latest',
+    'tdc-voice': 'ghcr.io/mullet156/tdc-voice-charting:latest',
   };
   for (const [n, img] of Object.entries(want)) assert.equal(cfg.services[n].image, img, n);
 });
@@ -101,9 +101,8 @@ test('AUTO_UPDATE is not set, so the Dashboard\'s Updates page decides (CONTRACT
   }
 });
 
-test('Voice Charting: held back until its image exists, then laid out like the other modules', { skip }, () => {
-  assert.ok(!cfg.services['tdc-voice'], 'Voice Charting must not start until its image is published');
-  const v = withVoice.services['tdc-voice'];
+test('Voice Charting: laid out like the other modules, writes only to test patient 8133', { skip }, () => {
+  const v = cfg.services['tdc-voice'];
   assert.equal(v.image, 'ghcr.io/mullet156/tdc-voice-charting:latest');
   assert.equal(v.network_mode, 'host');
   assert.equal(v.user, '568:568');

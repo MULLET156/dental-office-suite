@@ -36,18 +36,6 @@ jobs:
         with:
           repository: MULLET156/opendental-claude
           path: opendental-claude
-      - uses: actions/checkout@v4
-        with:
-          repository: MULLET156/TDC-Voice-Charting
-          path: voice-charting
-          fetch-depth: 0
-      - name: Pick Voice Charting's code (main once it's published, its first-version branch until then)
-        run: |
-          cd voice-charting
-          if [ ! -f Dockerfile ] && git rev-parse -q --verify origin/first-version >/dev/null; then
-            git checkout -q first-version
-          fi
-          test -f Dockerfile && echo "Voice Charting: $(git log -1 --format='%h %s')"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -55,13 +43,10 @@ jobs:
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
           OD_SRC: ${{ github.workspace }}/opendental-claude
-          VOICE_SRC: ${{ github.workspace }}/voice-charting
         run: |
           mkdir -p "$CI_DATA"
-          docker compose -f tdc-office.yaml -f test/compose.ci.yaml --profile voice up -d --build
+          docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
       - name: Check every part answers
-        env:
-          VOICE: "1"
         run: node test/smoke.js
       - name: Check the data folder was laid out (CONTRACT §10)
         env:
@@ -72,7 +57,7 @@ jobs:
             test "$(sudo stat -c %u "$CI_DATA/$d")" = 568 || { echo "$d is not owned by 568"; exit 1; }
           done
           # The modules' runners report their version for the Dashboard's Updates page (CONTRACT §10).
-          for m in daysheet numbers; do
+          for m in daysheet numbers voice; do
             sudo test -f "$CI_DATA/module-settings/$m/version.json" || { echo "no version.json from $m"; exit 1; }
           done
           echo "data folder ok"
@@ -81,14 +66,12 @@ jobs:
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
           OD_SRC: ${{ github.workspace }}/opendental-claude
-          VOICE_SRC: ${{ github.workspace }}/voice-charting
         run: |
-          docker compose -f tdc-office.yaml -f test/compose.ci.yaml --profile voice ps -a
-          docker compose -f tdc-office.yaml -f test/compose.ci.yaml --profile voice logs --no-color --tail 80
+          docker compose -f tdc-office.yaml -f test/compose.ci.yaml ps -a
+          docker compose -f tdc-office.yaml -f test/compose.ci.yaml logs --no-color --tail 80
       - name: Tear down
         if: always()
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
           OD_SRC: ${{ github.workspace }}/opendental-claude
-          VOICE_SRC: ${{ github.workspace }}/voice-charting
-        run: docker compose -f tdc-office.yaml -f test/compose.ci.yaml --profile voice down -v
+        run: docker compose -f tdc-office.yaml -f test/compose.ci.yaml down -v

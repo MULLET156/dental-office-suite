@@ -46,12 +46,8 @@ services:
       <<: *ci-module
       GATEWAY_KEY: "odg_test_numbers_key_0004"
 
-  # Voice Charting isn't published yet: CI builds it from its repo (VOICE_SRC) and runs it
-  # with --profile voice. No Anthropic key: drafting isn't tested here, only that it starts.
+  # No Anthropic key: drafting isn't tested here, only that it starts.
   tdc-voice:
-    image: tdc-voice-charting:ci
-    pull_policy: build
-    build: ${VOICE_SRC:-./no-voice-checkout}
     environment:
       <<: *ci-module
       GATEWAY_KEY: "odg_test_voice_key_0003"
