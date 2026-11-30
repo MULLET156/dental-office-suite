@@ -306,6 +306,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-11-30: group headings with `data-nofold` get no fold arrow and don't fold (`tdc-shared.js`; for the Settings list page on phones, #105).
 - 2026-11-30: provider colour tokens and classes and the `.tdc-steps` step bar are now in `tdc-shared.css` (#105).
 - 2026-11-30: Settings with many tabs (grouped; a list page on phones), step bar `.tdc-steps` for the setup wizard, provider chip classes in the class table (issue #105). Modules keep their own copies of the shared files (§9).
 - 2026-11-29: provider colours (six, §2; #54). Form fields 44px on touch screens (#44). Group headings may use a `.tdc-gicon` icon chip in place of the dot. Dark header-button colours in §2 confirmed (apps change to match).
