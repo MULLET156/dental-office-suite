@@ -16,9 +16,10 @@ The one-file install for the **TDC Office** suite: the Dental Dashboard, its mod
 | Open Dental gateway | `ghcr.io/mullet156/opendental-claude` | `127.0.0.1:8787` |
 | Dental Daysheet | `ghcr.io/mullet156/tdc-dental-daysheet` | `127.0.0.1:3101` |
 | Practice Numbers | `ghcr.io/mullet156/tdc-practice-numbers` | `127.0.0.1:3104` |
+| Voice Charting (held back until published) | `ghcr.io/mullet156/tdc-voice-charting` | `127.0.0.1:3103` |
 | Cloudflare Tunnel (off) | `cloudflare/cloudflared` | outside use, later |
 
-Treatment Finder and Voice Charting are added when their images exist.
+Voice Charting is in the file but held back until its first version is published (it's waiting for a live test on test patient 8133); the test builds it from its pull request meanwhile. Treatment Finder is added when its image exists.
 
 ## Not ready for an office yet
 

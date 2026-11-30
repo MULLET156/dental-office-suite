@@ -142,8 +142,29 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: numbers } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/numbers } }
 
-  # Treatment Finder (127.0.0.1:3102) and Voice Charting (127.0.0.1:3103) are added here
-  # when their images are published.
+  # Voice Charting (MULLET156/TDC-Voice-Charting), 127.0.0.1:3103.
+  # NOT STARTED YET: its first version is waiting for a live test on test patient 8133
+  # before it's published. Until then it's held back by the "voice" profile below, because
+  # a missing image would stop the whole install. Once published, the profile line goes
+  # and it's switched on and off in Dashboard -> Settings -> Modules like the others.
+  # Its Anthropic key comes from Dashboard -> Settings -> Connections (module.env).
+  tdc-voice:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-voice-charting:latest
+    profiles: ["voice"]
+    environment:
+      TZ: *tz
+      TDC_STAGE: "live"
+      PORT: "3103"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+      # Confirm writes only to test patient 8133 until Ryan says otherwise; then "all".
+      WRITE_PATNUMS: "8133"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: voice } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/voice } }
+
+  # Treatment Finder (127.0.0.1:3102) is added here when its image is published.
 
   # Outside use (later): Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access.
   # Off by default. The tunnel's address (https://127.0.0.1:3443) is set in Cloudflare,

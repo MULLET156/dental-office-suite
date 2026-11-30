@@ -17,6 +17,7 @@ function compose(...args) {
 }
 const cfg = compose();
 const withTunnel = cfg && compose('--profile', 'outside');
+const withVoice = cfg && compose('--profile', 'voice');
 const skip = cfg ? false : 'Docker Compose not available';
 
 const MODULES = { 'tdc-daysheet': ['daysheet', '3101'], 'tdc-numbers': ['numbers', '3104'] };
@@ -98,4 +99,20 @@ test('AUTO_UPDATE is not set, so the Dashboard\'s Updates page decides (CONTRACT
   for (const [n, sv] of Object.entries(cfg.services)) {
     assert.ok(!sv.environment || sv.environment.AUTO_UPDATE === undefined, `${n} sets AUTO_UPDATE`);
   }
+});
+
+test('Voice Charting: held back until its image exists, then laid out like the other modules', { skip }, () => {
+  assert.ok(!cfg.services['tdc-voice'], 'Voice Charting must not start until its image is published');
+  const v = withVoice.services['tdc-voice'];
+  assert.equal(v.image, 'ghcr.io/mullet156/tdc-voice-charting:latest');
+  assert.equal(v.network_mode, 'host');
+  assert.equal(v.user, '568:568');
+  assert.equal(v.environment.PORT, '3103');
+  assert.equal(v.environment.TDC_STAGE, 'live');
+  assert.equal(v.environment.WRITE_PATNUMS, '8133', 'writes stay on the test patient until Ryan says otherwise');
+  assert.equal(v.volumes.length, 2);
+  assert.equal(mount(v, '/config').volume.subpath, 'voice');
+  const shared = mount(v, '/config/shared');
+  assert.equal(shared.volume.subpath, 'module-settings/voice');
+  assert.ok(!shared.read_only);
 });

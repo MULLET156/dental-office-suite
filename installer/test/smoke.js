@@ -31,6 +31,9 @@ const checks = [
   { name: 'gateway', url: 'http://127.0.0.1:8787/health', ok: (r, j) => r.status === 200 && j.ok !== false && j.stage === 'design' },
   { name: 'daysheet', url: 'http://127.0.0.1:3101/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'numbers', url: 'http://127.0.0.1:3104/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
+  ...(process.env.VOICE === '1'
+    ? [{ name: 'voice', url: 'http://127.0.0.1:3103/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 }]
+    : []),
   { name: 'dashboard', url: `https://127.0.0.1:${DASH_PORT}/health`, ok: (r, j) => r.status === 200 && j.ok === true },
   // A fresh install has no staff yet, so the first page is the setup wizard; once there's
   // an owner it's the login page. Either is a working front door.
