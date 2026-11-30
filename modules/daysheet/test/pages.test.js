@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { startFakeGateway, startModule, call, close } = require('./helpers');
+const { startFakeGateway, startModule, call, close, TODAY } = require('./helpers');
 
 let gw; let mod;
 test.before(async () => { gw = await startFakeGateway(); mod = await startModule({ gateway: gw }); });
@@ -115,4 +115,19 @@ test('patient page works without JavaScript', async () => {
 
 test('nothing from Open Dental is written to disk', async () => {
   assert.ok(!fs.existsSync(path.join(__dirname, '..', 'data')));
+});
+
+test('provider colours from the Dashboard: chips on rows, dots on goal cards, tint on the book; none sent = plain chips', async () => {
+  const office = { 'x-tdc-office': 'tz=America/Los_Angeles;days=0,1,2,3,4,5,6;prov=1:teal,3:purple' };
+  const day = await call(mod.port, 'GET', `/day?date=${TODAY}`, { headers: office });
+  assert.equal(day.status, 200);
+  assert.match(day.text, /class="tdc-prov-chip" style="background:var\(--tdc-prov-teal-tint\);color:var\(--tdc-prov-teal\)[^"]*"><span class="tdc-prov-swatch"[^>]*><\/span>DOC1</);
+  assert.match(day.text, /--tdc-prov-purple\)[^>]*><span class="tdc-prov-swatch"[^>]*><\/span>HYG1/);
+  assert.match(day.text, /tdc-prov-swatch" style="background:var\(--tdc-prov-teal\)"[^>]*><\/span>DOC1/, 'goal card dot');
+  assert.doesNotMatch(day.text, /tdc-prov-[a-z]+\)[^>]*>(?:<span[^>]*><\/span>)?DOC2/, 'DOC2 has no colour: plain chip');
+  const book = await call(mod.port, 'GET', `/book?date=${TODAY}`, { headers: office });
+  assert.match(book.text, /background:var\(--tdc-prov-purple-tint\)/, 'hygiene block tinted by its hygienist');
+  assert.match(book.text, /border-left:6px solid var\(--tdc-(ok|alert|warn|info|accent)\)/, 'stripe stays the status colour');
+  const plain = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.doesNotMatch(plain.text, /tdc-prov-chip/);
 });

@@ -6,6 +6,7 @@
 
 const { shortDate, clock, addDays, daysBetween } = require('./dates');
 const { shortName } = require('./data');
+const { dayColours, PROV_COLOURS } = require('./office');
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,6 +19,16 @@ function money(n) {
 }
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const chip = (text, status) => `<span class="tdc-chip"${status ? ` data-status="${status}"` : ''}>${esc(text)}</span>`;
+// Provider colours (DESIGN.md §2, shared classes from tdc-shared.css, #105): a dot or a name
+// chip; the row's left stripe stays the status colour. No colour from the Dashboard: plain chip.
+const C = (c) => (PROV_COLOURS.includes(c) ? c : null);
+const swatch = (c) => (C(c) ? `<span class="tdc-prov-swatch" style="background:var(--tdc-prov-${c})" aria-hidden="true"></span>` : '');
+const provChip = (name, c) => (C(c) ? `<span class="tdc-prov-chip" style="background:var(--tdc-prov-${c}-tint);color:var(--tdc-prov-${c});margin-right:0">${swatch(c)}${esc(name)}</span>` : chip(name));
+/** The day's provider colours: { abbr: colour }. */
+const coloursFor = (d, prov) => dayColours(
+  [...(d.goals ? d.goals.providers.map((p) => p.name) : []), ...d.rows.flatMap((r) => [r.appt.Provider, r.appt.Hygienist])].filter(Boolean),
+  d.provNums, prov,
+);
 const mono = (t) => `<span class="tdc-mono">${esc(t)}</span>`;
 const h3 = (t, extra = '') => `<h3 class="tdc-section-title" style="font-size:18px;margin-top:18px${extra}">${t}</h3>`;
 const prioText = (p) => (/^\d+$/.test(String(p)) ? 'Priority ' + p : p);
@@ -176,7 +187,7 @@ const panelShell = `<div class="tdc-scrim" id="ds-panel" hidden>
 
 // ---------- Goal cards ----------
 
-function goalCard(g, { office = false } = {}) {
+function goalCard(g, { office = false, colour = null } = {}) {
   if (g.scheduled === null) return '';
   const pct = g.goal ? Math.round((g.scheduled / g.goal) * 100) : null;
   const scale = g.goal ? Math.max(g.goal * 1.25, g.scheduled) : Math.max(g.scheduled, 1);
@@ -186,16 +197,16 @@ function goalCard(g, { office = false } = {}) {
     ? `of ${esc(money(g.goal))} goal · <span class="tdc-mono" style="font-weight:700">${pct}%</span>${office ? ` · <span class="tdc-mono" style="font-weight:700;color:var(--tdc-${diff >= 0 ? 'ok' : 'alert'})">${diff >= 0 ? '+' : '−'}${esc(money(Math.abs(diff)))}</span>` : ''}`
     : 'scheduled';
   return `<div class="tdc-card" style="padding:14px 16px;margin:0">
-  <div style="font-family:var(--tdc-font-head);font-weight:800;font-size:16px;text-transform:uppercase;color:var(--tdc-muted)">${esc(g.name)}${g.hygienist ? ' <span style="text-transform:none;font-weight:600">(hyg)</span>' : ''}</div>
+  <div style="font-family:var(--tdc-font-head);font-weight:800;font-size:16px;text-transform:uppercase;color:var(--tdc-muted);display:flex;align-items:center;gap:6px">${swatch(colour)}${esc(g.name)}${g.hygienist ? ' <span style="text-transform:none;font-weight:600">(hyg)</span>' : ''}</div>
   <div class="tdc-mono" style="font-size:clamp(20px,5vw,28px);font-weight:700;line-height:1.15;margin:6px 0 2px">${esc(money(g.scheduled))}</div>
   <div class="tdc-muted" style="font-size:13px">${sub}</div>
   ${bar((g.scheduled / scale) * 100, status, { height: 10, tick: g.goal ? (g.goal / scale) * 100 : null })}
 </div>`;
 }
 
-function goalCards(goals) {
+function goalCards(goals, colours = {}) {
   if (goals.office.scheduled === null) return '';
-  const cards = [goalCard(goals.office, { office: true }), ...goals.providers.map((p) => goalCard(p))].filter(Boolean);
+  const cards = [goalCard(goals.office, { office: true }), ...goals.providers.map((p) => goalCard(p, { colour: colours[p.name] }))].filter(Boolean);
   return `<section aria-label="Production and goals" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px">${cards.join('')}</section>
 ${goals.available ? '' : '<p class="tdc-muted" style="font-size:13px;margin:-6px 0 14px">Provider goals appear when the gateway shares each provider\'s hourly goal and scheduled hours.</p>'}`;
 }
@@ -205,7 +216,7 @@ ${goals.available ? '' : '<p class="tdc-muted" style="font-size:13px;margin:-6px
 function timeGroup(hour) { return hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening'; }
 const feeOf = (a) => (a.ScheduledFee !== undefined && a.ScheduledFee !== null ? Number(a.ScheduledFee) : null);
 
-function dayRow(r, { base, date }) {
+function dayRow(r, { base, date, colours = {} }) {
   const a = r.appt;
   const t = clock(a.Time || a.AptDateTime) || { text: '', ap: '', hour: 0 };
   const p = r.panel;
@@ -219,7 +230,7 @@ function dayRow(r, { base, date }) {
   <div class="tdc-row-main">
     <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}${a.Minutes ? ' · ' + esc(a.Minutes) + 'm' : ''}</span> · <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a> <span class="tdc-id">#${esc(a.PatNum)}</span>${a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-weight:400">· ${esc(a.Age)}</span>` : ''}</p>
     ${a.ProcDescript ? `<div class="tdc-row-sub" style="color:var(--tdc-ink)">${esc(a.ProcDescript)}</div>` : ''}
-    <div class="tdc-row-chips">${a.ProcDescript ? '' : procs.slice(0, 4).map((x) => chip(x)).join('') + (procs.length > 4 ? chip(`+${procs.length - 4}`) : '')}${a.Provider ? chip(a.Provider) : ''}${a.Hygienist ? chip(a.Hygienist) : ''}${a.OpName ? chip(a.OpName) : ''}${xrayChips}${p.items.length ? chip(`Unsched Tx ${money(p.total)}`, 'info') : ''}${!p.ins.none && p.ins.left === null ? chip('No ins max on file', 'alert') : ''}${a.IsNewPatient ? chip('New patient', 'info') : ''}${r.broken ? chip('Broken', 'new') : ''}${r.complete ? chip('Done', 'ok') : a.Confirmed ? chip(a.Confirmed) : ''}${labChip}</div>
+    <div class="tdc-row-chips">${a.ProcDescript ? '' : procs.slice(0, 4).map((x) => chip(x)).join('') + (procs.length > 4 ? chip(`+${procs.length - 4}`) : '')}${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${xrayChips}${p.items.length ? chip(`Unsched Tx ${money(p.total)}`, 'info') : ''}${!p.ins.none && p.ins.left === null ? chip('No ins max on file', 'alert') : ''}${a.IsNewPatient ? chip('New patient', 'info') : ''}${r.broken ? chip('Broken', 'new') : ''}${r.complete ? chip('Done', 'ok') : a.Confirmed ? chip(a.Confirmed) : ''}${labChip}</div>
   </div>
   <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}<div>${esc(p.ins.carrier || (p.ins.none ? 'No insurance' : ''))}</div></div>
 </div>`;
@@ -229,8 +240,9 @@ function statTile(key, status, icon, label, short, count, selected, badge) {
   return `<button class="tdc-stat" type="button" data-filter="${key}" data-status="${status}" aria-selected="${selected ? 'true' : 'false'}"><span class="tdc-stat-count">${count}</span><span data-icon="${icon}"></span><span class="tdc-stat-label"${short ? ` data-short="${short}"` : ''}>${label}</span>${badge ? `<span class="tdc-stat-badge">${esc(badge)}</span>` : ''}</button>`;
 }
 
-function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '' }) {
+function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '', prov = {} }) {
   const isToday = d.date === today;
+  const colours = coloursFor(d, prov);
   const c = d.counts;
   const b = esc(base);
   const provs = [...new Set(d.rows.flatMap((r) => [r.appt.Provider, r.appt.Hygienist]).filter(Boolean))].sort();
@@ -240,7 +252,7 @@ function dayPage(d, { base, today, current, showBroken, settings, isHome, closed
     const rs = rows.filter((r) => timeGroup((clock(r.appt.Time || r.appt.AptDateTime) || { hour: 0 }).hour) === g);
     if (!rs.length) return '';
     const tot = rs.reduce((s, r) => s + Number(feeOf(r.appt) || 0), 0);
-    return `<h3 class="tdc-gh" data-gk="time:${g}"><span>${g}</span><span class="tdc-gcount">${rs.length}</span>${d.production !== null ? `<span class="tdc-mono" style="margin-left:auto;text-transform:none">${esc(money(tot))}</span>` : ''}</h3>\n${rs.map((r) => dayRow(r, { base: b, date: d.date })).join('\n')}`;
+    return `<h3 class="tdc-gh" data-gk="time:${g}"><span>${g}</span><span class="tdc-gcount">${rs.length}</span>${d.production !== null ? `<span class="tdc-mono" style="margin-left:auto;text-transform:none">${esc(money(tot))}</span>` : ''}</h3>\n${rs.map((r) => dayRow(r, { base: b, date: d.date, colours })).join('\n')}`;
   }).join('\n');
   const panels = rows.map((r) => `<template id="ds-p-${esc(r.appt.AptNum)}">${renderPanel(r.panel, { today, settings })}</template>`).join('\n');
   const title = isHome && !isToday ? `Next clinic day · ${shortDate(d.date, today)}` : `${isToday ? 'Today' : 'Schedule'} · ${shortDate(d.date, today)}`;
@@ -258,7 +270,7 @@ ${statTile('done', 'ok', 'check', 'Done', '', c.done, false)}
 </nav>
 ${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for planned treatment that isn't scheduled (hygiene left out), insurance left this year, x-rays due and lab cases for the visit.`)}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
-${goalCards(d.goals)}
+${goalCards(d.goals, colours)}
 ${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/' })}
 <div class="tdc-find">
   <input type="search" id="ds-search" placeholder="Search name, patient #, procedure, carrier…" aria-label="Search">
@@ -285,8 +297,10 @@ ${panelShell}`,
 
 // ---------- Appointment book ----------
 
-function bookPage(d, ops, { base, today }) {
+function bookPage(d, ops, { base, today, prov = {} }) {
   const b = esc(base);
+  const colours = coloursFor(d, prov);
+  const blockProv = (a) => a.Hygienist || a.Provider;
   const rows = d.rows.filter((r) => !r.broken);
   const startMin = (r) => { const m = String(r.appt.Time || r.appt.AptDateTime).match(/(\d{1,2}):(\d{2})(?::\d{2})?$/); return m ? +m[1] * 60 + +m[2] : 8 * 60; };
   const starts = rows.map(startMin);
@@ -300,7 +314,7 @@ function bookPage(d, ops, { base, today }) {
   const used = [...new Set(rows.map((r) => r.appt.OpName).filter(Boolean))];
   const order = (ops || []).filter((o) => !Number(o.IsHidden)).map((o) => o.OpName);
   const cols = [...order.filter((n) => used.includes(n)), ...used.filter((n) => !order.includes(n)).sort()];
-  const provOf = (op) => { const n = {}; rows.filter((r) => r.appt.OpName === op).forEach((r) => { const k = r.appt.Hygienist || r.appt.Provider; if (k) n[k] = (n[k] || 0) + 1; }); return Object.keys(n).sort((x, y) => n[y] - n[x]).join(', '); };
+  const provOf = (op) => { const n = {}; rows.filter((r) => r.appt.OpName === op).forEach((r) => { const k = r.appt.Hygienist || r.appt.Provider; if (k) n[k] = (n[k] || 0) + 1; }); return Object.keys(n).sort((x, y) => n[y] - n[x]).map((k) => `${swatch(colours[k])}${esc(k)}`).join(', '); };
 
   const lines = `repeating-linear-gradient(to bottom, var(--tdc-line) 0, var(--tdc-line) 1px, transparent 1px, transparent ${30 * PX}px)`;
   const times = [];
@@ -313,14 +327,15 @@ function bookPage(d, ops, { base, today }) {
     const top = Math.round((starts[i] - first) * PX);
     const h = Math.max(22, Math.round((ends[i] - starts[i]) * PX) - 3);
     const add = r.complete ? [] : r.panel.due.flags.filter((f) => f.state === 'add').map((f) => '+' + f.name);
-    return `<a href="${b}/day?date=${d.date}&amp;apt=${esc(a.AptNum)}" title="${esc(shortName(a))} · ${esc(a.Procedures || '')}" style="position:absolute;left:4px;right:4px;top:${top}px;height:${h}px;overflow:hidden;border-radius:8px;border:1px solid var(--tdc-line);border-left:6px solid var(--tdc-${r.status === 'new' ? 'accent' : r.status});background:var(--tdc-surface);color:var(--tdc-ink);text-decoration:none;padding:3px 6px;font-size:12px;line-height:1.25">
-  ${add.length ? `<span class="tdc-chip" data-status="warn" style="float:right;font-size:10px;padding:0 4px;margin-left:4px">${esc(add.join(' '))}</span>` : ''}<strong style="display:block;font-size:13px">${esc(shortName(a))}</strong>${h >= 56 ? `<span style="display:block;color:var(--tdc-muted)">${esc(a.ProcDescript || a.Procedures || '')}</span>` : ''}${feeOf(a) && h >= 40 ? `<span class="tdc-mono" style="font-weight:700;font-size:11.5px">${esc(money(feeOf(a)))}</span>` : ''}
+    return `<a href="${b}/day?date=${d.date}&amp;apt=${esc(a.AptNum)}" title="${esc(shortName(a))} · ${esc(a.Procedures || '')}" style="position:absolute;left:4px;right:4px;top:${top}px;height:${h}px;overflow:hidden;border-radius:8px;border:1px solid var(--tdc-line);border-left:6px solid var(--tdc-${r.status === 'new' ? 'accent' : r.status});background:${C(colours[blockProv(a)]) ? `var(--tdc-prov-${colours[blockProv(a)]}-tint)` : 'var(--tdc-surface)'};color:var(--tdc-ink);text-decoration:none;padding:3px 6px;font-size:12px;line-height:1.25">
+  ${add.length ? `<span class="tdc-chip" data-status="warn" style="float:right;font-size:10px;padding:0 4px;margin-left:4px">${esc(add.join(' '))}</span>` : ''}<strong style="display:flex;align-items:center;gap:5px;font-size:13px">${swatch(colours[blockProv(a)])}${esc(shortName(a))}</strong>${h >= 56 ? `<span style="display:block;color:var(--tdc-muted)">${esc(a.ProcDescript || a.Procedures || '')}</span>` : ''}${feeOf(a) && h >= 40 ? `<span class="tdc-mono" style="font-weight:700;font-size:11.5px">${esc(money(feeOf(a)))}</span>` : ''}
 </a>`;
   };
   const colHtml = cols.map((op) => `<div style="position:relative;height:${height}px;border-left:1px solid var(--tdc-line);background:${lines}">${rows.map((r, i) => (r.appt.OpName === op ? block(r, i) : '')).join('')}</div>`).join('');
-  const heads = cols.map((op) => `<div style="padding:8px 4px;text-align:center;border-left:1px solid var(--tdc-line);border-bottom:1px solid var(--tdc-line);background:var(--tdc-sunk)"><div style="font-family:var(--tdc-font-head);font-weight:800;font-size:15px;text-transform:uppercase">${esc(op)}</div><div class="tdc-muted" style="font-size:11px">${esc(provOf(op))}</div></div>`).join('');
+  const heads = cols.map((op) => `<div style="padding:8px 4px;text-align:center;border-left:1px solid var(--tdc-line);border-bottom:1px solid var(--tdc-line);background:var(--tdc-sunk)"><div style="font-family:var(--tdc-font-head);font-weight:800;font-size:15px;text-transform:uppercase">${esc(op)}</div><div class="tdc-muted" style="font-size:11px;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap">${provOf(op)}</div></div>`).join('');
   const legend = [['accent', 'Scheduled'], ['info', 'Unscheduled treatment'], ['warn', 'X-rays to add'], ['alert', 'Lab not back'], ['ok', 'Done']]
-    .map(([s, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;white-space:nowrap"><span style="width:12px;height:12px;border-radius:3px;background:var(--tdc-${s})"></span>${t}</span>`).join('');
+    .map(([s, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;white-space:nowrap"><span style="width:12px;height:12px;border-radius:3px;background:var(--tdc-${s})"></span>${t}</span>`).join('')
+    + Object.entries(colours).map(([n, c]) => `<span style="margin-right:12px">${provChip(n, c)}</span>`).join('');
 
   return page({
     base, title: 'Appointment book', current: 'book',

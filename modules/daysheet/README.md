@@ -2,6 +2,7 @@
 
 The day at a glance for a dental office, built for Toledo Dental Care but meant to suit most practices that use Open Dental.
 
+- **Provider colours:** each provider's colour from **Dashboard → Settings → Providers** shows as a dot or name chip on rows, goal cards and the appointment book (blocks get a light tint). The stripe on the left still shows the status. Two providers on the same day never share a colour if it can be avoided. No colours set: plain chips.
 - **Today:** goal cards for the office and each provider on the schedule (scheduled production against the provider's hourly goal × scheduled hours), then every appointment grouped Morning / Afternoon. Each row shows:
   - the time and length, and the name as first initial + last name, patient number and age;
   - what's being done, plus chips for provider, chair, **Add FMX / Add BWX** (or "on appt"), **Unsched Tx $…**, **No ins max on file**, confirmation and lab case;

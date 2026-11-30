@@ -53,3 +53,13 @@ test('provider colours from the Dashboard (prov, issue #87)', () => {
   assert.deepEqual(o.prov, { 1: 'blue', 2: 'teal', 7: 'purple' }, 'only the six DESIGN.md names, unknown ones ignored');
   assert.deepEqual(officeFromHeaders({ headers: {} }, fb).prov, {}, 'none sent: empty, status colours stay');
 });
+
+test('a day never shows two providers in the same colour if it can be avoided (DESIGN.md §2)', () => {
+  const { dayColours } = require('../lib/office');
+  // DOC1 and HYG1 were both given teal; HYG2 has none.
+  const c = dayColours(['DOC1', 'HYG1', 'HYG2', 'DOC1'], { DOC1: 1, HYG1: 3, HYG2: 4 }, { 1: 'teal', 3: 'teal' });
+  assert.equal(c.DOC1, 'teal');
+  assert.equal(c.HYG1, 'blue', 'the later one gets the first unused colour');
+  assert.equal(c.HYG2, undefined, 'no Dashboard colour: none');
+  assert.deepEqual(dayColours(['A'], {}, { 1: 'blue' }), {}, 'unknown provider number: none');
+});

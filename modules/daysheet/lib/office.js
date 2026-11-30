@@ -57,4 +57,24 @@ function nextClinicDay(office, d) {
   return x;
 }
 
-module.exports = { officeFromHeaders, isClinicDay, nextClinicDay, PROV_COLOURS };
+/**
+ * Colours for one day's providers (DESIGN.md §2): each provider's Dashboard colour, but two
+ * providers never share one on the same day if it can be avoided (the later one gets the
+ * first unused colour). names: provider abbreviations in display order; numByName: { abbr: ProvNum };
+ * prov: { ProvNum: colour } from X-TDC-Office. Providers without a Dashboard colour get none.
+ */
+function dayColours(names, numByName = {}, prov = {}) {
+  const out = {};
+  const used = new Set();
+  const want = [...new Set(names)].map((n) => [n, prov[numByName[n]]]).filter(([, c]) => c);
+  for (const [n, c] of want) if (!used.has(c)) { out[n] = c; used.add(c); }
+  for (const [n, c] of want) {
+    if (out[n]) continue;
+    const free = PROV_COLOURS.find((x) => !used.has(x));
+    out[n] = free || c;
+    if (free) used.add(free);
+  }
+  return out;
+}
+
+module.exports = { officeFromHeaders, isClinicDay, nextClinicDay, dayColours, PROV_COLOURS };

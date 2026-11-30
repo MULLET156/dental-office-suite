@@ -174,7 +174,7 @@ function createApp({ secret, stage, data, log = (o) => console.log(JSON.stringif
       return guarded(res, who, current, async () => {
         const showBroken = q.get('broken') === '1';
         const d = await data.day(date, { includeBroken: showBroken });
-        return send(res, 200, R.dayPage(d, { base: who.base, today: t, current, showBroken, settings, isHome, closed: closedNote(date) }));
+        return send(res, 200, R.dayPage(d, { base: who.base, today: t, current, showBroken, settings, isHome, closed: closedNote(date), prov: office.prov }));
       });
     }
 
@@ -183,7 +183,7 @@ function createApp({ secret, stage, data, log = (o) => console.log(JSON.stringif
       const date = parseDate(q.get('date')) || data.clinicDay(t, office);
       return guarded(res, who, 'book', async () => {
         const [d, ops] = await Promise.all([data.day(date), data.operatories()]);
-        return send(res, 200, R.bookPage(d, ops, { base: who.base, today: t }));
+        return send(res, 200, R.bookPage(d, ops, { base: who.base, today: t, prov: office.prov }));
       });
     }
 

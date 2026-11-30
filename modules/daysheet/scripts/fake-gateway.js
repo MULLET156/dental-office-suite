@@ -17,6 +17,7 @@ const LAST = ['Applewood', 'Brightwater', 'Cedarfield', 'Dunmore', 'Elmsworth', 
 const FIRST = ['Dana', 'Kendall', 'Riley', 'Morgan', 'Harper', 'Oakley', 'Vesper', 'Ellis', 'Lane', 'Sage', 'Blair', 'Quinn', 'Rowan', 'Wren', 'Avery', 'Jules', 'Parker', 'Reese', 'Shay', 'Toby', 'Yael', 'Noel', 'Umber', 'Arden', 'Bryn', 'Cove', 'Darby', 'Emery', 'Finch', 'Gray'];
 const CARRIERS = ['Pretend Mutual', 'Imaginary Dental', 'Make-Believe Benefits', 'Fictional Health'];
 const OPS = [['Op 1', 'DOC1'], ['Op 2', 'DOC1'], ['Hyg 1', 'HYG1'], ['Hyg 2', 'HYG2']];
+const PROVNUM = { DOC1: 1, HYG1: 3, HYG2: 4 }; // ProvNum / ProvHyg, asked for in opendental-claude #20
 
 function rnd(seed) { let x = seed * 9301 + 49297; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
 const pats = LAST.map((l, i) => ({ PatNum: 1001 + i, LName: l, FName: FIRST[i], Age: 18 + ((i * 7) % 60) }));
@@ -70,7 +71,7 @@ function day(date) {
       const fee = procs.reduce((s, c) => s + ({ D0120: 65, D1110: 125, D0210: 165, D0150: 120, D2392: 240, D6010: 2400 }[c.slice(0, 5)] || (c.startsWith('D2740') ? 1350 : 0)), 0);
       const hh = Math.floor(t / 60); const mm = t % 60;
       const past = date < today() || (date === today() && hh < 10);
-      out.push({ AptNum: dayNum(date) * 100 + n, AptDateTime: `${date} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00`, Time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, Minutes: len, Status: past ? 'Complete' : 'Scheduled', PatNum: p.PatNum, LName: p.LName, FName: p.FName, Preferred: '', Provider: hyg ? 'DOC1' : prov, Hygienist: hyg ? prov : null, OpName: op, IsHygiene: hyg, IsNewPatient: procs.includes('D0150'), Confirmed: ['Confirmed', 'Texted', 'Unconfirmed'][Math.floor(r() * 3)], Procedures: procs.join(', '), ScheduledFee: fee, Age: p.Age, ProcDescript: hyg ? 'PerEx, Pro' + (procs.includes('D0210') ? ', FMX' : '') : procs[0].startsWith('D2740') ? 'Crown prep ' + procs[0].slice(6) : procs[0].startsWith('D6010') ? 'Implant ' + procs[0].slice(6) : procs.includes('D0150') ? 'New patient exam, FMX' : 'Filling' });
+      out.push({ AptNum: dayNum(date) * 100 + n, AptDateTime: `${date} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00`, Time: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, Minutes: len, Status: past ? 'Complete' : 'Scheduled', PatNum: p.PatNum, LName: p.LName, FName: p.FName, Preferred: '', Provider: hyg ? 'DOC1' : prov, Hygienist: hyg ? prov : null, ProvNum: PROVNUM[hyg ? 'DOC1' : prov], ProvHyg: hyg ? PROVNUM[prov] : 0, OpName: op, IsHygiene: hyg, IsNewPatient: procs.includes('D0150'), Confirmed: ['Confirmed', 'Texted', 'Unconfirmed'][Math.floor(r() * 3)], Procedures: procs.join(', '), ScheduledFee: fee, Age: p.Age, ProcDescript: hyg ? 'PerEx, Pro' + (procs.includes('D0210') ? ', FMX' : '') : procs[0].startsWith('D2740') ? 'Crown prep ' + procs[0].slice(6) : procs[0].startsWith('D6010') ? 'Implant ' + procs[0].slice(6) : procs.includes('D0150') ? 'New patient exam, FMX' : 'Filling' });
       n++; t += len;
     }
   }

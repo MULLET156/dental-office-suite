@@ -352,6 +352,17 @@ function buildPanel({ patNum, name, appt, aptNum, unsched, xrays, labs, ins, tod
 }
 
 /** Goal cards: office first, then each provider (doctors before hygienists). */
+/** { abbr: ProvNum } from the day's rows (ProvNum / ProvHyg, opendental-claude #20) and the goals report. */
+function provNums(appts, goals) {
+  const out = {};
+  for (const g of goals || []) if (g.Provider && g.ProvNum !== undefined && g.ProvNum !== null) out[g.Provider] = Number(g.ProvNum);
+  for (const a of appts || []) {
+    if (a.Provider && a.ProvNum !== undefined && a.ProvNum !== null) out[a.Provider] = Number(a.ProvNum);
+    if (a.Hygienist && a.ProvHyg !== undefined && a.ProvHyg !== null && Number(a.ProvHyg) > 0) out[a.Hygienist] = Number(a.ProvHyg);
+  }
+  return out;
+}
+
 function goalCards(goals, rows) {
   const hasFees = rows.some((r) => r.appt.ScheduledFee !== undefined && r.appt.ScheduledFee !== null);
   const scheduledTotal = sum(rows.filter((r) => !r.broken).map((r) => r.appt.ScheduledFee));
@@ -391,6 +402,7 @@ function assembleDay(date, appts, xrays, labs, unsched, ins, goals, settings = s
   return {
     date,
     rows,
+    provNums: provNums(appts, goals),
     goals: goalCards(goals, rows),
     counts: {
       all: live.length,
@@ -404,4 +416,4 @@ function assembleDay(date, appts, xrays, labs, unsched, ins, goals, settings = s
   };
 }
 
-module.exports = { createData, settingsFrom, assembleDay, buildPanel, groupTreatment, xrayDue, xrayState, labState, normLab, shortName, insurance, dow };
+module.exports = { createData, settingsFrom, assembleDay, provNums, buildPanel, groupTreatment, xrayDue, xrayState, labState, normLab, shortName, insurance, dow };
