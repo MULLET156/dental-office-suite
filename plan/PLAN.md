@@ -17,12 +17,12 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 | Practice Numbers | `MULLET156/TDC-Practice-Numbers` | Production, collections, A/R, new patients, trends. Owner and admin only. | Read only |
 | Connector and Gateway | `MULLET156/opendental-claude` (exists) | Shared Open Dental code (`core/`), the gateway, and **all reports**. | Owns it |
 | Shared Design | TDC-Office-Plan (DESIGN.md, `brand/`) | Keeps every page in one look: DESIGN.md, logos, fonts, reference pictures; keeps Lab Tracker, Supply Room and Maintenance Tracker in line; reviews the Dashboard's shared look and module pages. | None |
-| Lab Tracker | `MULLET156/TDC-Lab-Tracker` | Lab cases: sent, due back, received, checked, seated. Becomes a module (now a PHP app on Hostinger). | Read and write lab cases |
-| Supply Room | `MULLET156/TDC-Supply-Room` | Supply inventory, order list, suppliers, price history, and its Claude connector. Becomes a module (now a PHP app on Hostinger). | **None** |
-| Maintenance Tracker | `MULLET156/TDC-Maintenance-Tracker` | Equipment and maintenance schedule. Becomes a module (now a PHP app on Hostinger). | **None** |
+| Lab Tracker | `MULLET156/TDC-Lab-Tracker` | Lab cases: sent, due back, received, checked, seated. PHP app on Hostinger now; becomes a module **later**. | Read and write lab cases (once it's a module) |
+| Supply Room | `MULLET156/TDC-Supply-Room` | Supply inventory, order list, suppliers, price history, and its Claude connector. PHP app on Hostinger now; becomes a module **later**. | **None** |
+| Maintenance Tracker | `MULLET156/TDC-Maintenance-Tracker` | Equipment and maintenance schedule. PHP app on Hostinger now; becomes a module **later**. | **None** |
 | Install | `MULLET156/TDC-Office-Installer` | `tdc-office.yaml`, the one file that installs the gateway, the Dashboard and every module with Docker, plus INSTALL/UPDATE/BACKUP docs. Later, the Windows installer. | — |
 
-The Lab Tracker, Supply Room and Maintenance Tracker run on Hostinger today and **become modules** (Ryan, 2026-11-29): see "Standalone apps become modules" below. Until each one moves, the Dashboard links to it and shows its tiles.
+The Lab Tracker, Supply Room and Maintenance Tracker work well on Hostinger today and **stay as they are for now**. They become modules **in a later stage** (Ryan, 2026-11-29): see "Standalone apps become modules (later)" below. Until then, the Dashboard links to them and shows their tiles.
 
 ## Where it runs (Ryan, 2026-11-27 and 2026-11-29)
 
@@ -89,11 +89,11 @@ Each repo's own README stays for developers. Its install section points to INSTA
 
 **Built for other practices too.** Most dental offices could run this, so nothing practice-specific is hard-coded: the practice name, logo, clinic days, hygiene codes, providers and links are all settings.
 
-**Windows install: later.** Most dental offices don't have a Docker host. Once the modules are mostly done, a Windows installer will run the same apps on an ordinary Windows server (phase 6 below). Until then, keep every image a plain Node.js app with no Linux-only tricks, so it runs on Windows unchanged.
+**Windows install: later.** Most dental offices don't have a Docker host. Once the modules are mostly done, a Windows installer will run the same apps on an ordinary Windows server (phase 7 below). Until then, keep every image a plain Node.js app with no Linux-only tricks, so it runs on Windows unchanged.
 
 **Outside use (later):** a Cloudflare Tunnel to the **Dental Dashboard only**, never to the gateway or a module port. It sits behind a **Cloudflare Access** sign-in (an emailed code to approved addresses), then the Dashboard's own login. This needs toledodentalcare.com's DNS moved to Cloudflare.
 
-**Hostinger** keeps the Lab Tracker, Supply Room and Maintenance Tracker only until each one has moved into the suite as a module (above); after that, nothing of the suite runs there. No Open Dental module runs there. The Hostinger copy of the Dashboard is a preview with no Open Dental data; it's retired once the office Dashboard is running.
+**Hostinger** keeps the Lab Tracker, Supply Room and Maintenance Tracker until they become modules in a later stage (above). No Open Dental module runs there. The Hostinger copy of the Dashboard is a preview with no Open Dental data; it's retired once the office Dashboard is running.
 
 **Keep patient data where it belongs:**
 - The gateway sends each module **only what that module needs**: its own key, its own allow list, and reports that return only the columns a page shows.
@@ -103,9 +103,11 @@ Each repo's own README stays for developers. Its install section points to INSTA
 - **Writes** (Voice Charting only) always go through a review screen and a **Confirm** tap, then a read-back. Nothing is ever signed. Live write tests go to PatNum 8133 only.
 - Claude and Wispr Flow see real dictations only once Ryan has the Anthropic and Wispr Flow BAAs in place.
 
-## Standalone apps become modules (Ryan, 2026-11-29)
+## Standalone apps become modules (later) (Ryan, 2026-11-29)
 
-The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP apps on Hostinger, already on the shared design (DESIGN.md). **They become TDC Office modules** in the one-file install, like the Daysheet: one login, one look, an on/off switch, and nothing on Hostinger. Contract details: **[issue #72](https://github.com/MULLET156/TDC-Office-Plan/issues/72)** (Ryan gives the final OK).
+The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP apps on Hostinger, already on the shared design (DESIGN.md). **They work well, so they stay as they are for now**: their agents keep improving them on Hostinger, and the Dashboard links to them and shows their tiles (CONTRACT §5b).
+
+**In a later stage** (phase 6 below, after the one-file install works), they become TDC Office modules in the one-file install, like the Daysheet: one login, one look, an on/off switch, and nothing on Hostinger. The notes below are for that stage; nothing is built for it yet. Contract details are proposed in **[issue #72](https://github.com/MULLET156/TDC-Office-Plan/issues/72)**, deferred until then.
 
 | Module | id | Port | Open Dental |
 |---|---|---|---|
@@ -117,8 +119,8 @@ The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP
 - **No second login:** the module trusts the Dashboard's signed identity (CONTRACT §3) and uses the Dashboard's roles.
 - **Tiles** become regular module tiles (CONTRACT §5). The standalone-app tiles (§5b) stay in the contract for any future outside app.
 - **Data moves once.** The PHP app gets an export (JSON or CSV) and the module an import. Then staff switch over, and the Hostinger site is retired. Nothing ever connects to Hostinger's database directly.
-- **Lab Tracker goes first**, because it holds patient information on Hostinger, which has no BAA. Its case data comes from Open Dental through the gateway (the lab sync already exists), so only its own extra fields move. It starts once the Daysheet works, since they share lab reports. Until then it adds no new patient fields and shows the minimum.
-- **Supply Room and Maintenance Tracker** hold no patient data and don't use Open Dental (no gateway key). They can start now, in parallel.
+- **Lab Tracker goes first** when that stage comes, because it holds patient information on Hostinger, which has no BAA. Its case data comes from Open Dental through the gateway (the lab sync already exists), so only its own extra fields move. **Until then** it adds no new patient fields and shows the minimum.
+- **Supply Room and Maintenance Tracker** hold no patient data and don't use Open Dental (no gateway key), so there's no hurry to move them.
 - **Supply Room's Claude connector** (its MCP tools) moves into the module. In the office, Claude can reach it only through the Cloudflare Tunnel. How Claude signs in there must be worked out (Cloudflare Access would block Claude's connector servers) **before** the Hostinger Supply Room is turned off; until then that copy stays.
 
 ## How it fits together (live stage)
@@ -163,10 +165,10 @@ All of it runs on the office server. **No patient data goes on Hostinger or on a
 | 1 | **Dashboard:** login, roles, header, tiles, signed pass-through, plus a built-in "hello" sample module. **Connector:** gateway mode for `core/`, a fake-data dev gateway, and the first reports. | Dashboard, Connector |
 | 2 | **Daysheet**, then **Treatment Finder** (they share reports) | Daysheet, Finder, Connector |
 | 3 | **Voice Charting**, with dictation by Wispr Flow (local Whisper later, if needed) | Voice, Connector |
-| 2–4 | **Supply Room** and **Maintenance Tracker** become modules (any time, no Open Dental); **Lab Tracker** becomes a module once the Daysheet works | Supply, Maintenance, Lab |
 | 4 | **Practice Numbers** | Numbers |
 | 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, every key and setting in the Dashboard (Connections, Status, Updates, Backup; issue #70), INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
-| 6 | **Windows install** for offices without a Docker host: the same apps on a Windows server, after the modules are mostly done | Installer |
+| 6 | **Standalone apps become modules:** Lab Tracker first, then Supply Room and Maintenance Tracker (see "Standalone apps become modules (later)") | Lab, Supply, Maintenance |
+| 7 | **Windows install** for offices without a Docker host: the same apps on a Windows server, after the modules are mostly done | Installer |
 
 Agents merge their own PRs, so several can run at once. Ryan follows along in STATUS.md and the merged PRs.
 
