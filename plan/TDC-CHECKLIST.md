@@ -50,6 +50,10 @@ The other repos are attached **read-only** so the agent can look at them. Agents
 
 Agents merge their own pull requests as they go, so you don't need to review each one. Watch STATUS.md, and try the sites.
 
+## Keeping agents in line
+
+After a plan change, or every few days, paste **`prompts/0-sync.md`** into each running agent. It catches up on the plan and the other agents, fixes mismatches, tidies its STATUS row, and tells you only the decisions it needs from you.
+
 ## Step 3 — For each PR an agent opens
 
 - [ ] Read the PR description. Agents are told to write a "How to test" section in plain language.

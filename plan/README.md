@@ -11,6 +11,6 @@ This repo is the **big plan** for Toledo Dental Care's office web apps. Every ag
 | [STATUS.md](STATUS.md) | Where each module stands. Each agent updates only its own row |
 | [CLAUDE.md](CLAUDE.md) | Short instructions that load automatically for agents |
 | [TDC-CHECKLIST.md](TDC-CHECKLIST.md) | Ryan's checklist: repos to create, agents to start, in what order |
-| [prompts/](prompts/) | The kickoff message to paste into each agent |
+| [prompts/](prompts/) | The kickoff message to paste into each agent, plus `0-sync.md`: the catch-up message for any agent |
 
 Agents change this repo by pull request and merge it themselves (their own STATUS row, or what Ryan asked for). **Contract and design changes** need Ryan's OK first: open an issue titled `Contract change: ...`.
