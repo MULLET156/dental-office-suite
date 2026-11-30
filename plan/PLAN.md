@@ -187,6 +187,6 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 
 ## Open questions (Ryan)
 
-- [ ] Exact list of procedure codes that count as "hygiene".
+- [x] Hygiene codes: decided 2026-11-16 (see Decisions).
 - [ ] Which roles see which modules (draft in SITE-OUTLINE.md).
 - [ ] Anthropic BAA confirmed.
