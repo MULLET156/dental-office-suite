@@ -174,7 +174,7 @@ The Dashboard serves the shared pieces, and every module page includes them:
   | Open Dental developer + customer key | gateway | `${TDC_DATA}/modules/gateway/inbox/opendental.env` (drop box, below) |
   | Anthropic API key | Voice Charting | `/modules/voice/module.env` as `ANTHROPIC_API_KEY` |
   | Cloudflare DNS token (Let's Encrypt) | Dashboard | Dashboard `data/` |
-  | Cloudflare Tunnel token (later) | tunnel container | `/modules/tunnel/tunnel.env` |
+  | Cloudflare Tunnel token (later) | tunnel container | `/modules/tunnel/token`: the token alone, nothing else (mode 600, owner 568); the tunnel container reads it with `--token-file` |
   | Tile tokens (§5b) | Dashboard | Dashboard `data/` |
   | Gateway keys, only when the gateway runs elsewhere | modules | `module.env` (above) |
 
@@ -219,6 +219,8 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 - CI that runs `npm test` on Windows and Linux
 
 ## Changes
+
+- 2026-11-29: the Cloudflare Tunnel token is a plain file `/modules/tunnel/token` (was `tunnel.env`), because the official tunnel container has no shell to read an `.env` file (§8; issue #97, approved by Ryan). Still contract version 1.
 
 - 2026-11-29: a module's own folder `${TDC_DATA}/modules/<id>` is mounted **read-write** at `/config/shared` (was read-only), so its runner can clear the `update.json` request and write `version.json` (§8, §10; issue #83, approved by Ryan). The module never writes `module.env`, which stays mode 600, owner 568. Still contract version 1.
 - 2026-11-29: every key and setting is entered in the Dashboard (§8 Connections, write-only keys, the Open Dental drop box to the gateway, gateway `status.json`) and updates and backup are driven from it (§10 `update.json`/`version.json`, encrypted backup) (issue #70, approved by Ryan). Still contract version 1: additive; `.env` keeps working for laptops and tests.
