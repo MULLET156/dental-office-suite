@@ -103,7 +103,7 @@ Each repo's own README stays for developers. Its install section points to INSTA
 - **Writes** (Voice Charting only) always go through a review screen and a **Confirm** tap, then a read-back. Nothing is ever signed. Live write tests go to PatNum 8133 only.
 - Claude and Wispr Flow see real dictations only once Ryan has the Anthropic and Wispr Flow BAAs in place.
 
-## Standalone apps become modules (Ryan, 2026-11-29: starting now)
+## Standalone apps become modules (Ryan, 2026-11-29: kickoffs ready, agents start later)
 
 The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP apps on Hostinger, already on the shared design (DESIGN.md). They become TDC Office modules in the one-file install, like the Daysheet: one login, one look, an on/off switch, and nothing on Hostinger. The contract details are in **[issue #72](https://github.com/MULLET156/TDC-Office-Plan/issues/72)**, approved by Ryan on 2026-11-29. **The Hostinger apps keep running, and staff keep using them, until each module is ready and the data has moved.**
 
@@ -118,7 +118,8 @@ The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP
 - **Tiles** become regular module tiles (CONTRACT §5). The standalone-app tiles (§5b) stay in the contract for any future outside app.
 - **Data moves once.** The PHP app gets an export (JSON or CSV) and the module an import. Then staff switch over, and the Hostinger site is retired. Nothing ever connects to Hostinger's database directly.
 - **Lab Tracker goes first**, once the Daysheet is working in the office (they share the lab reports), because it holds patient information on Hostinger, which has no BAA. Its case data comes from Open Dental through the gateway (the lab sync already exists), so only its own extra fields move. **Until then** it adds no new patient fields and shows the minimum.
-- **Supply Room and Maintenance Tracker** hold no patient data and don't use Open Dental (no gateway key, manifest `"opendental": "none"`). They can **start now**, alongside the other work.
+- **Supply Room and Maintenance Tracker** hold no patient data and don't use Open Dental (no gateway key, manifest `"opendental": "none"`).
+- **When:** the kickoffs (`prompts/9`, `10`, `11`) are ready, but Ryan starts these agents when the one-file install (phase 5) is further along.
 - **Supply Room's Claude connector** (its MCP tools) moves into the module. In the office, Claude can reach it only through the Cloudflare Tunnel. How Claude signs in there must be worked out (Cloudflare Access would block Claude's connector servers) **before** the Hostinger Supply Room is turned off; until then that copy stays.
 
 ## How it fits together (live stage)
@@ -165,7 +166,7 @@ All of it runs on the office server. **No patient data goes on Hostinger or on a
 | 3 | **Voice Charting**, with dictation by Wispr Flow (local Whisper later, if needed) | Voice, Connector |
 | 4 | **Practice Numbers** | Numbers |
 | 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, every key and setting in the Dashboard (Connections, Status, Updates, Backup; issue #70), INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
-| 6 | **Standalone apps become modules** (starting now, alongside phase 5): Supply Room and Maintenance Tracker now; Lab Tracker once the Daysheet runs in the office. See "Standalone apps become modules". | Lab, Supply, Maintenance |
+| 6 | **Standalone apps become modules** (kickoffs ready; Ryan starts the agents as phase 5 nears done): Supply Room and Maintenance Tracker, and Lab Tracker once the Daysheet runs in the office. See "Standalone apps become modules". | Lab, Supply, Maintenance |
 | 7 | **Windows install** for offices without a Docker host: the same apps on a Windows server, after the modules are mostly done | Installer |
 
 Agents merge their own PRs, so several can run at once. Ryan follows along in STATUS.md and the merged PRs.

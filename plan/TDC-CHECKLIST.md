@@ -21,6 +21,7 @@ Owner **MULLET156**, with a README so the repo isn't empty. The repos are public
 - [x] Gateway running on TrueNAS (2026-11-29).
 - [ ] Create the repo **`TDC-Office-Installer`** on GitHub (with a README). It holds `tdc-office.yaml`, the one file that installs everything, and the install documentation.
 - [ ] Start the Installer agent (`prompts/7-installer.md`).
+- [ ] **Later**, as the one-file install nears done: start the Supply Room, Maintenance Tracker and Lab Tracker agents with their new kickoffs (`prompts/9`, `11`, `10`). Lab Tracker goes live after the Daysheet runs in the office.
 - [ ] Later, for use outside the office: move toledodentalcare.com's DNS to Cloudflare, then switch on the Cloudflare Tunnel in `tdc-office.yaml` (Dashboard only, behind Cloudflare Access).
 - [ ] Hostinger keeps only the Supply Room, Maintenance Tracker and (for now) Lab Tracker. No Open Dental data goes there.
 
