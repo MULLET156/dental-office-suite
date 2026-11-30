@@ -189,4 +189,4 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 
 - [x] Hygiene codes: decided 2026-11-16 (see Decisions).
 - [x] Roles: confirmed 2026-11-29 (SITE-OUTLINE.md).
-- [ ] Anthropic BAA confirmed.
+- [x] Anthropic BAA: Ryan has one (confirmed 2026-11-29).
