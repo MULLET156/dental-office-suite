@@ -1,7 +1,5 @@
 # Backing up and restoring TDC Office
 
-> **Status:** the settings backup is being built (Dashboard: TDC-Dental-Dashboard#13, gateway: opendental-claude#26). The data-folder backup below works today. Plan discussion: TDC-Office-Plan#77.
-
 TDC Office never stores Open Dental's own data (patients, charts, appointments). **Open Dental has its own backup; keep doing it.** What TDC Office keeps is its settings, keys, staff logins and each module's own small records, all in **one data folder** (the one at the top of `tdc-office.yaml`).
 
 ## Two kinds of backup

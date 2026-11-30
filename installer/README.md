@@ -21,14 +21,13 @@ The one-file install for the **TDC Office** suite: the Dental Dashboard, its mod
 
 Treatment Finder is added when its image exists. Voice Charting writes only to test patient 8133 until Ryan says otherwise (`WRITE_PATNUMS` in the file).
 
-## Not ready for an office yet
+## Ready to try
 
-The file follows the plan (CONTRACT §10 in [TDC-Office-Plan](https://github.com/MULLET156/TDC-Office-Plan)), but a fresh install only works end to end once the other agents finish these:
+Every part the install needs is built: the Dashboard's setup wizard, module switches, Updates page and backup, and the gateway taking its keys from the Dashboard and making module keys itself. A fresh install was run end to end on fake data (wizard → Open Dental keys → modules on → keys made → module pages open → settings backup).
 
-- the Dashboard's setup wizard and module switches: TDC-Dental-Dashboard#12, backup: #13;
-- the gateway taking its Open Dental keys from the Dashboard and making module keys itself: opendental-claude#25, backup: #26;
+**Not yet tried on a real TrueNAS.** The first install at TDC is the real test. If a part doesn't start, its log (Apps → tdc-office → Logs) and TROUBLESHOOTING.md are the place to start.
 
-(The Daysheet and Practice Numbers already read their keys from `/config/shared/module.env`.) Until then, keep TDC's TrueNAS on the separate apps it runs now.
+Still to come: the Dashboard showing a made-up setup code in its log when the setup code line is left blank (TDC-Dental-Dashboard#28); until then, type your own code at the top of the file.
 
 ## How to test (on a computer with Docker)
 

@@ -1,6 +1,6 @@
 # Installing TDC Office
 
-> **Status: draft.** The file and these steps follow the plan, but the setup wizard (TDC-Dental-Dashboard#12) and the gateway's automatic keys (opendental-claude#25) are still being built. Until they're done, TDC keeps the separate apps already on its TrueNAS. Screenshots come once the wizard exists.
+> **Status:** ready to try. Every step was run end to end on fake data, but not yet on a real TrueNAS. Screenshots come from the first real install.
 
 You need:
 - a **TrueNAS SCALE** box (25.04 or newer) in the office, or any Linux machine with Docker (Docker Engine 26 or newer);
@@ -37,13 +37,15 @@ Everything TDC Office keeps goes in this one folder, in the same subfolders whet
 
 1. On an office PC, open `https://<the TrueNAS address>:3443`, e.g. `https://192.168.1.20:3443`, and enter your setup code.
 2. The browser warns about the certificate the first time. That's the office's own certificate: the wizard shows how to trust it once on each PC, tablet and phone (with a QR code for phones).
-3. The wizard asks for:
-   - **Start fresh** or **Restore from a backup** (BACKUP.md);
-   - the **owner account** (your name, login and password);
-   - the **Open Dental keys**, then **Test** (it should go green);
-   - the **practice**: name, logo, clinic days, time zone;
-   - **which modules to turn on**.
-4. Done. Staff log in at the same address.
+3. The first screen offers **Start fresh** or **Restore from a backup** (BACKUP.md). Start fresh asks for the setup code and the **owner account** (your name, login and password).
+4. The wizard then walks through five steps. Each can be skipped and finished later (**Settings → Restart the setup wizard**):
+   - **Practice:** name, clinic days, time zone.
+   - **Open Dental:** your password again, the two Open Dental keys, and the Open Dental API address if you use the API Service on the office server (e.g. `http://192.168.1.201:30223/api/v1`; leave it empty for Open Dental's cloud). The gateway tests them; **Settings → Status** shows a green light. Skip it if your gateway already has its keys.
+   - **Modules:** tick the ones to turn on (Daysheet, Practice Numbers, Voice Charting). Each gets its keys within a minute.
+   - **Staff:** add the rest of the team and their roles.
+   - **HTTPS:** a proper certificate later (optional; the office's own one works meanwhile).
+5. For Voice Charting, add the **Anthropic key** in **Settings → Connections**.
+6. Done. Staff log in at the same address.
 
 ## On any other Linux machine with Docker
 

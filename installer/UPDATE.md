@@ -1,7 +1,5 @@
 # Updates
 
-> **Status:** the nightly updates and automatic roll-back work today in every part. The **Settings → Updates** page in the Dashboard is being built (TDC-Dental-Dashboard#12). Until it's there, every part simply updates itself every night.
-
 ## How updates work
 
 Each part of TDC Office (the Dashboard, the gateway and every module) **updates itself**. There's nothing to download or click.
@@ -25,7 +23,7 @@ One row per part (Dashboard, gateway, each module) showing the version it's runn
 | Stop a part updating for a while (e.g. during a busy week) | Turn its **Automatic updates** switch off |
 | Stay on one exact version | **Pin** it to that version number |
 
-Only the owner can change these, and each change is listed in **Settings → History**.
+Only an owner can update, roll back or switch updates off; admins can see versions and results. Each change is listed in **Settings → History**.
 
 ## Pinning in the install file (advanced)
 
