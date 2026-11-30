@@ -28,7 +28,7 @@ Do both: the settings file is small and easy to keep somewhere safe; the data fo
 ## 2. Back up the data folder (TrueNAS)
 
 1. In TrueNAS go to **Data Protection → Periodic Snapshot Tasks → Add**.
-2. **Dataset:** the TDC Office data folder (for example `POOL/apps/tdc-office`). **Lifetime:** 30 days. **Schedule:** daily. **Save.**
+2. **Dataset:** the TDC Office data folder (for example `POOL/tdc-office`). **Lifetime:** 30 days. **Schedule:** daily. **Save.**
 3. Keep a copy **off the box** too. Pick one of the three choices below (TDC uses the first). The data folder holds the Open Dental keys and module records, so the copy is **always encrypted** before it leaves the box: whoever stores it sees only scrambled data. Keep the encryption key or password with the Dashboard backup passphrase, on paper, **not** on the TrueNAS. Without it the copy can't be opened.
 
 ### Choice A: a second TrueNAS (TDC's choice)
@@ -76,6 +76,7 @@ Module records (saved lists, drafts) aren't in the settings file. To get those b
 
 - **"That passphrase doesn't open this backup":** check for typos and capitals. There is no way around a lost passphrase: start fresh in the wizard and enter the keys again (the Open Dental developer key from the Open Dental developer portal, the customer key from Open Dental's API setup).
 - **"This backup is from a newer version":** the new machine is running an older suite. Let it update (UPDATE.md), then restore again.
+- **A script or app outside TDC Office had its own gateway key:** module keys come back on their own, but a key made by hand can't be restored (only its fingerprint was kept). Make a new one for it after the restore (the gateway's `new-key` command; the developer can help).
 - **The gateway part fails:** the Dashboard part is still restored. Open **Settings → Connections**, enter the Open Dental keys and press **Test**.
 
 ---
@@ -89,8 +90,8 @@ Agreed in TDC-Office-Plan#77, from CONTRACT §8 and §10 (issue #70, approved by
 | Part | Made by | Contents | Left out |
 |---|---|---|---|
 | `dashboard` | Dashboard | `users.json` (password and PIN hashes only), `config.json` (modules list, module base URLs, tile tokens, Cloudflare DNS token, practice profile, office settings, links), settings history, the office CA and its key (`certs/local-ca.pem` + key), the Let's Encrypt account key | `sessions.json` (everyone logs in again), `SETUP-CODE.txt`, the current leaf certificate (re-made), `code/`, logs |
-| `modules` | Dashboard | `enabled.json`, each `/modules/<id>/update.json` (auto-update and pins), Anthropic key and tunnel token (these are entered in Connections and live under `/modules`) | `module.env` secrets and gateway keys (made fresh on restore), `version.json`, `status.json`, the inbox |
-| `gateway` | **Gateway**, encrypted by the gateway | `gateway.config.json` (apps, presets, allow lists, lab sync settings, stage), the Open Dental developer and customer keys | Module key hashes (made fresh on restore), `logs/`, `code/`, runner state |
+| `modules` | Dashboard | `enabled.json`, each `/module-settings/<id>/update.json` (auto-update and pins), Anthropic key and tunnel token (these are entered in Connections and live under `/module-settings`) | `module.env` secrets and gateway keys (made fresh on restore), `version.json`, `status.json`, the inbox |
+| `gateway` | **Gateway**, encrypted by the gateway | `gateway.config.json` (apps, presets, allow lists, lab sync settings, stage), the Open Dental developer and customer keys, `OD_BASE_URL`/`OD_API_PLAN`, and `LAB_SYNC_SECRET` (without it, a restored gateway would bring every lab case in a second time) | Module key hashes (made fresh on restore), `logs/`, `code/`, runner state |
 
 **Module data** (`${TDC_DATA}/<id>/data`) is not in the settings file: Voice Charting drafts are patient dictation, and saved lists are PatNums. They come back only from the data-folder copy.
 
@@ -127,14 +128,16 @@ Agreed in TDC-Office-Plan#77, from CONTRACT §8 and §10 (issue #70, approved by
 
 Same one-way drop box as the Open Dental keys (CONTRACT §8). The Dashboard derives the gateway's part key from the passphrase and hands over **only that key** (never the passphrase). It never keeps a copy and never opens the gateway's part.
 
+The `id` matches the file name and is `[A-Za-z0-9_-]{1,64}`; `aad` may be left out or must be `tdc-office-backup/1/gateway`. The gateway answers within about 5 seconds and keeps the last `backup`/`restore` result in `status.json` across later connection tests. A part made by a **newer** gateway is refused (`failed`, logged "update first"). Built in opendental-claude v0.21.0; its test vector is `test/fixtures/backup-vector-gateway.json` there (compare the cipher step on the gzip bytes: gzip output can differ by a byte between systems).
+
 **Making a backup**
-1. Dashboard writes `/modules/gateway/inbox/backup-<id>.json` (mode 600): `{ "id": "<random>", "key": "<base64, the gateway part key>", "aad": "tdc-office-backup/1/gateway" }`.
-2. Gateway reads it, deletes it, seals its part with that key, writes `/modules/gateway/outbox/backup-<id>.part` (`{ iv, tag, data }`, mode 600), and sets `status.json` → `"backup": { "id": "...", "result": "ok" | "failed", "at": "..." }`.
+1. Dashboard writes `/module-settings/gateway/inbox/backup-<id>.json` (mode 600): `{ "id": "<random>", "key": "<base64, the gateway part key>", "aad": "tdc-office-backup/1/gateway" }`.
+2. Gateway reads it, deletes it, seals its part with that key, writes `/module-settings/gateway/outbox/backup-<id>.part` (`{ iv, tag, data }`, mode 600), and sets `status.json` → `"backup": { "id": "...", "result": "ok" | "failed", "at": "..." }`.
 3. Dashboard copies the part into the file as it is, deletes the outbox file, and offers the download. Gives up after 30 seconds with "The gateway didn't answer; try again" and makes no file.
 
 **Restoring**
 1. Dashboard opens its own two parts with the passphrase (a wrong passphrase stops here: "That passphrase doesn't open this backup").
-2. Dashboard writes `/modules/gateway/inbox/restore-<id>.part` (the gateway part as it is) and `/modules/gateway/inbox/restore-<id>.json` (`{ "id", "key", "aad" }`).
+2. Dashboard writes `/module-settings/gateway/inbox/restore-<id>.part` (the gateway part as it is) **first**, then `/module-settings/gateway/inbox/restore-<id>.json` (`{ "id", "key", "aad" }`); the `.json` is the trigger. A `.part` with no `.json` for over a minute is deleted.
 3. Gateway opens the part, checks it, **refuses if the backup's stage differs from its own** (a design backup never lands on a live box), writes its config and Open Dental keys, deletes both inbox files, issues fresh keys for the modules in `enabled.json`, runs the harmless connection test and sets `status.json` → `"restore": { "id", "result": "ok" | "failed" | "wrong-stage", "at" }` plus the usual `opendental`.
 4. Dashboard shows each part's result and the Open Dental connection light.
 

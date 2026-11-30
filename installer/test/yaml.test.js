@@ -24,7 +24,7 @@ const mount = (s, target) => (s.volumes || []).find((v) => v.target === target);
 
 test('the three settings are at the top, before any service', () => {
   const top = text.slice(0, text.indexOf('\nservices:'));
-  assert.match(top, /device: \/mnt\/POOL\/apps\/tdc-office/);
+  assert.match(top, /device: \/mnt\/POOL\/tdc-office/);
   assert.match(top, /port: &port "3443"/);
   assert.match(top, /tz: &tz America\//);
 });
@@ -60,14 +60,17 @@ test('Dashboard: the port from the top, live stage, office network', { skip }, (
 test('data folder layout matches CONTRACT §10', { skip }, () => {
   const s = cfg.services;
   assert.equal(mount(s['tdc-gateway'], '/config').volume.subpath, 'gateway');
-  assert.equal(mount(s['tdc-gateway'], '/modules').volume.subpath, 'modules');
+  assert.equal(mount(s['tdc-gateway'], '/module-settings').volume.subpath, 'module-settings');
   assert.equal(mount(s['tdc-dashboard'], '/config').volume.subpath, 'dashboard');
-  assert.equal(mount(s['tdc-dashboard'], '/modules').volume.subpath, 'modules');
+  assert.equal(mount(s['tdc-dashboard'], '/module-settings').volume.subpath, 'module-settings');
+  // Both read the shared folder from where it's mounted (CONTRACT §8/§10, renamed 2026-11-30).
+  assert.equal(s['tdc-dashboard'].environment.MODULES_DIR, '/module-settings');
+  assert.equal(s['tdc-gateway'].environment.TDC_MODULES_DIR, '/module-settings');
   assert.ok(!mount(s['tdc-dashboard'], '/config').read_only);
   for (const [n, [id, port]] of Object.entries(MODULES)) {
     assert.equal(mount(s[n], '/config').volume.subpath, id, n);
     const shared = mount(s[n], '/config/shared');
-    assert.equal(shared.volume.subpath, `modules/${id}`, n);
+    assert.equal(shared.volume.subpath, `module-settings/${id}`, n);
     assert.ok(!shared.read_only, `${n}'s runner must be able to write version.json there (CONTRACT §10, issue #83)`);
     assert.equal(s[n].volumes.length, 2, `${n} must see only its own folders`);
     assert.equal(s[n].environment.PORT, port, n);
@@ -78,7 +81,7 @@ test('data folder layout matches CONTRACT §10', { skip }, () => {
     if (n === 'tdc-setup') continue;
     for (const v of sv.volumes || []) {
       if (v.volume && v.volume.subpath === 'gateway') assert.equal(n, 'tdc-gateway');
-      if (v.volume && v.volume.subpath === 'modules') assert.ok(['tdc-gateway', 'tdc-dashboard'].includes(n), n);
+      if (v.volume && v.volume.subpath === 'module-settings') assert.ok(['tdc-gateway', 'tdc-dashboard'].includes(n), n);
     }
   }
 });
@@ -87,7 +90,7 @@ test('tunnel is off by default and reaches nothing but its token folder', { skip
   assert.ok(!cfg.services['tdc-tunnel'], 'tunnel must not start without the "outside" profile');
   const t = withTunnel.services['tdc-tunnel'];
   assert.equal(t.volumes.length, 1);
-  assert.equal(t.volumes[0].volume.subpath, 'modules/tunnel');
+  assert.equal(t.volumes[0].volume.subpath, 'module-settings/tunnel');
   assert.equal(t.volumes[0].read_only, true);
 });
 

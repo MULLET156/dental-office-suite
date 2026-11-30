@@ -12,17 +12,17 @@ Nothing is installed on the office PCs or tablets: staff use a web browser.
 
 ### 1. Make the data folder
 
-1. **Datasets →** pick your pool (TDC's is `POOL`) **→ apps → Add Dataset**.
-2. **Name:** `tdc-office`. **Dataset Preset:** Apps. Under **Encryption**, untick **Inherit** and tick **Encryption** (type **Key**). **Save**, then **Export Key** and keep it on paper or a USB stick, not on the TrueNAS. Encryption lets the off-site backup stay unreadable to anyone without that key (BACKUP.md).
-   Its full path is now `/mnt/POOL/apps/tdc-office` (with your pool's name in place of `POOL`).
+1. **Datasets →** click your pool (the top line, e.g. `POOL`) **→ Add Dataset**.
+2. **Name:** `tdc-office`. **Dataset Preset:** Apps. Under **Encryption**, untick **Inherit** and tick **Encryption**, **Encryption Type: Key**. **Save**, then **Export Key** and keep it on paper or a USB stick, not on the TrueNAS. Encryption lets the off-site backup stay unreadable to anyone without that key (BACKUP.md).
+   Its full path is now `/mnt/POOL/tdc-office` (with your pool's name in place of `POOL`).
 
-Everything TDC Office keeps goes in this one folder. BACKUP.md says how to back it up.
+Everything TDC Office keeps goes in this one folder, in the same subfolders whether a part was set up by hand earlier or by this file (PLAN.md, "The data folder"). If you installed the gateway, Dashboard, Daysheet or Practice Numbers by hand into this dataset already, point the file at the same dataset: nothing moves. **Stop and delete those hand-installed apps first** (**Apps → Installed →** the app **→ Delete**; the data stays in the dataset), or the two would fight over the same ports. BACKUP.md says how to back it up.
 
 ### 2. Copy the install file
 
 1. Open https://github.com/MULLET156/TDC-Office-Installer/blob/main/tdc-office.yaml and click the **copy** button (two squares, top right of the file).
 2. Paste it into Notepad and change the three things at the top:
-   1. **The data folder:** the `device:` line, e.g. `device: /mnt/POOL/apps/tdc-office`.
+   1. **The data folder:** the `device:` line, e.g. `device: /mnt/POOL/tdc-office`.
    2. **The port:** leave `3443` unless something else on the box uses it.
    3. **The time zone:** e.g. `America/Los_Angeles`, `America/Denver`, `America/Chicago`, `America/New_York`.
 

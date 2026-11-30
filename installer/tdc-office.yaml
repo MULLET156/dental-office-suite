@@ -15,8 +15,9 @@ volumes:
       type: none
       o: bind
       # 1. THE DATA FOLDER. Everything the suite keeps lives here (see BACKUP.md).
-      #    It must already exist. On TrueNAS: the dataset you made for it.
-      device: /mnt/POOL/apps/tdc-office
+      #    It must already exist. On TrueNAS: the encrypted dataset you made for it
+#    (INSTALL.md step 1), e.g. /mnt/POOL/tdc-office with your pool's name.
+      device: /mnt/POOL/tdc-office
 
 x-tdc-settings:
   # 2. THE DASHBOARD'S PORT. Staff open https://<this machine's address>:3443
@@ -30,8 +31,9 @@ x-tdc-settings:
 # - Every part uses the host network. Only the Dashboard listens on the office network
 #   (the port above). The gateway (127.0.0.1:8787) and the modules (127.0.0.1:31xx) are
 #   reachable only from this machine. Never point a tunnel or port forward at them.
-# - Data folder layout: gateway/ (gateway only), dashboard/ (Dashboard only), modules/
-#   (Dashboard + gateway: keys, on/off switches, updates), modules/<id>/ (that module:
+# - Data folder layout: gateway/ (gateway only), dashboard/ (Dashboard only),
+#   module-settings/ (Dashboard + gateway: keys, on/off switches, updates),
+#   module-settings/<id>/ (that module:
 #   its keys and update switch, plus its version.json), <id>/ (that module's own records). Open Dental data is never stored.
 # - Each part updates itself nightly at 3 am. Turn that off, pin a version or roll back
 #   in Dashboard -> Settings -> Updates (UPDATE.md). AUTO_UPDATE is deliberately not set
@@ -59,13 +61,20 @@ services:
       - |
         set -e
         cd /data
-        for d in gateway dashboard modules \
-                 modules/gateway modules/gateway/inbox modules/gateway/outbox \
-                 modules/daysheet modules/numbers modules/finder modules/voice modules/tunnel \
-                 daysheet numbers finder voice; do
+        for d in gateway dashboard module-settings \
+                 module-settings/gateway module-settings/gateway/inbox module-settings/gateway/outbox \
+                 module-settings/tunnel; do
           [ -d "$$d" ] || mkdir -p "$$d"
           chown 568:568 "$$d"
           chmod 700 "$$d"
+        done
+        # One settings folder and one data folder per module id (CONTRACT §1).
+        for id in daysheet finder voice numbers lab supply maintenance; do
+          for d in "module-settings/$$id" "$$id"; do
+            [ -d "$$d" ] || mkdir -p "$$d"
+            chown 568:568 "$$d"
+            chmod 700 "$$d"
+          done
         done
         echo "TDC Office data folder ready"
     volumes:
@@ -81,10 +90,11 @@ services:
     image: ghcr.io/mullet156/opendental-claude:latest
     environment:
       TZ: *tz
+      TDC_MODULES_DIR: "/module-settings"
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: gateway } }
-      - { type: volume, source: tdc-data, target: /modules, volume: { nocopy: true, subpath: modules } }
+      - { type: volume, source: tdc-data, target: /module-settings, volume: { nocopy: true, subpath: module-settings } }
 
   # Dental Dashboard (MULLET156/TDC-Dental-Dashboard): logins, setup wizard, settings, home
   # tiles. The only part staff browsers talk to.
@@ -96,11 +106,12 @@ services:
       PORT: *port
       HOST: "0.0.0.0"
       TDC_STAGE: "live"
+      MODULES_DIR: "/module-settings"
       OFFICE_CERT: "on" # the office's own certificate until Let's Encrypt is set up in the Dashboard
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: dashboard } }
-      - { type: volume, source: tdc-data, target: /modules, volume: { nocopy: true, subpath: modules } }
+      - { type: volume, source: tdc-data, target: /module-settings, volume: { nocopy: true, subpath: module-settings } }
 
   # Dental Daysheet (MULLET156/TDC-Dental-Daysheet), 127.0.0.1:3101.
   tdc-daysheet:
@@ -114,7 +125,7 @@ services:
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: daysheet } }
-      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: modules/daysheet } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/daysheet } }
 
   # Practice Numbers (MULLET156/TDC-Practice-Numbers), 127.0.0.1:3104.
   tdc-numbers:
@@ -129,18 +140,18 @@ services:
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: numbers } }
-      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: modules/numbers } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/numbers } }
 
   # Treatment Finder (127.0.0.1:3102) and Voice Charting (127.0.0.1:3103) are added here
   # when their images are published.
 
   # Outside use (later): Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access.
   # Off by default. The tunnel's address (https://127.0.0.1:3443) is set in Cloudflare,
-  # and its token in Dashboard -> Settings -> Connections. See INSTALL.md "Outside use".
+  # and its token in Dashboard -> Settings -> Connections (saved as module-settings/tunnel/token). See INSTALL.md "Outside use".
   tdc-tunnel:
     <<: *app
     image: cloudflare/cloudflared:latest
     profiles: ["outside"]
     command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/tunnel/token"]
     volumes:
-      - { type: volume, source: tdc-data, target: /tunnel, read_only: true, volume: { nocopy: true, subpath: modules/tunnel } }
+      - { type: volume, source: tdc-data, target: /tunnel, read_only: true, volume: { nocopy: true, subpath: module-settings/tunnel } }
