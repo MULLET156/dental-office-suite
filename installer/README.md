@@ -25,9 +25,8 @@ The file follows the plan (CONTRACT §10 in [TDC-Office-Plan](https://github.com
 
 - the Dashboard's setup wizard and module switches: TDC-Dental-Dashboard#12, backup: #13;
 - the gateway taking its Open Dental keys from the Dashboard and making module keys itself: opendental-claude#25, backup: #26;
-- each module reading its keys from `/config/shared/module.env` (CONTRACT §8).
 
-Until then, keep TDC's TrueNAS on the separate apps it runs now.
+(The Daysheet and Practice Numbers already read their keys from `/config/shared/module.env`.) Until then, keep TDC's TrueNAS on the separate apps it runs now.
 
 ## How to test (on a computer with Docker)
 
