@@ -1,0 +1,14 @@
+# TrueNAS: Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it tdc-daysheet.
+# Change the volumes line to your folder. See docs/truenas.md.
+services:
+  tdc-daysheet:
+    image: ghcr.io/mullet156/tdc-dental-daysheet:latest
+    restart: unless-stopped
+    network_mode: host
+    user: "568:568"
+    environment:
+      TZ: America/Los_Angeles
+      AUTO_UPDATE: "on"
+      UPDATE_HOUR: "3"
+    volumes:
+      - /mnt/POOL/apps/tdc-daysheet:/config

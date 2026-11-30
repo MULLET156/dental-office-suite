@@ -26,7 +26,7 @@ It is part of **TDC Office** ([the plan](https://github.com/MULLET156/TDC-Office
 
 - **Node.js 20 or newer.** Check in a Command Prompt: `node -v`. If it's missing or older, install the "LTS" version from [nodejs.org](https://nodejs.org).
 - The **Dental Dashboard** running (it handles logins).
-- An **Open Dental gateway**: on a laptop, the demo gateway with fake data; in the design stage, the office gateway (demo database) through its secure tunnel; in the live stage, the gateway on the office server.
+- An **Open Dental gateway**: on a laptop, the fake gateway (`npm run fake-gateway`) or opendental-claude's demo gateway, both with made-up patients; in the office, the gateway on the TrueNAS box.
 
 Nothing to install with npm: this module uses Node.js only.
 
@@ -79,21 +79,20 @@ With the steps above running (the fake gateway shows every part):
 
 For developers: `npm test` runs the automated tests (fake data only), and from the Dashboard folder `node scripts\check-module.js http://127.0.0.1:3101 --env C:\path\to\TDC-Dental-Daysheet\.env` checks the module against the contract.
 
-## Design stage: Hostinger
+## In the office: TrueNAS
 
-In the design stage the Daysheet runs as its own **Node.js app on Hostinger**, deployed from this repository's `main` branch, reading Open Dental's **demo database** through the office gateway's secure tunnel. Step-by-step: [docs/HOSTINGER.md](docs/HOSTINGER.md).
+The Daysheet runs on the office **TrueNAS** box as a container, next to the gateway and the Dashboard, reading the real Open Dental through the gateway (live stage). It listens only on the NAS (`127.0.0.1:3101`); staff reach it through the Dashboard. It updates itself each night from this repository's releases, and goes back by itself if a new version doesn't start. Step-by-step: [docs/truenas.md](docs/truenas.md).
 
-## Live stage: office server (later)
+It never runs on Hostinger: only made-up patients (the fake gateway) are used anywhere outside the office.
 
-The same code runs on the office server. Set `TDC_STAGE=live`, `PORT=3101` and `GATEWAY_URL=http://127.0.0.1:8787` in `.env`. In the live stage it only listens on `127.0.0.1`, so only the Dashboard on the same server can reach it. The Installer will set it up as a Windows service; until then, `start.cmd` runs it by hand.
+**Releases.** When `main` gets a new version in `package.json`, GitHub runs the tests, publishes release `v<version>` (the download plus its checksum) and the image `ghcr.io/mullet156/tdc-dental-daysheet`. Merges that keep the version publish nothing, so raise the version in any PR that should reach the office.
 
 ## Settings (`.env`)
 
 | Setting | What it is |
 |---|---|
-| `TDC_STAGE` | `design` (Hostinger + demo database) or `live` (office server). It must match what the gateway says, or patient pages stop. |
-| `PORT` | `3101`. On Hostinger leave it out; Hostinger sets it. |
-| `HOST` | Hostinger only: `0.0.0.0`. Ignored in the live stage. |
+| `TDC_STAGE` | `design` (building and testing, fake data) or `live` (office server, real data). It must match what the gateway says, or patient pages stop. |
+| `PORT` | `3101`. |
 | `MODULE_SECRET` | From Dashboard → Settings → Modules. 64 characters. |
 | `GATEWAY_URL` | The gateway's address. |
 | `GATEWAY_KEY` | This module's own gateway key (`node gateway/cli.js new-key daysheet` in opendental-claude). |
@@ -111,7 +110,7 @@ The same code runs on the office server. Set `TDC_STAGE=live`, `PORT=3101` and `
 
 - **Read only.** It never writes to Open Dental, and refuses anything but GET.
 - **Gateway only**, with its own key that can only read the schedule, x-rays, planned treatment and lab cases.
-- **Stage check.** At startup and every 5 minutes it asks the gateway which stage it's in. If that doesn't match `TDC_STAGE` (for example the gateway switched to the real database while this copy still runs on Hostinger), it stops showing patient pages by itself and forgets what it had.
+- **Stage check.** At startup and every 5 minutes it asks the gateway which stage it's in. If that doesn't match `TDC_STAGE` (for example a test copy on fake settings pointed at the real gateway), it stops showing patient pages by itself and forgets what it had.
 - **Nothing on disk.** Open Dental answers are kept in memory for one minute at most, never saved to a file.
 - **Logs** list only who opened which page, never patient names or numbers.
 - **Every request is signed** by the Dashboard; anything else gets "Unauthorized".
@@ -126,6 +125,11 @@ The same code runs on the office server. Set `TDC_STAGE=live`, `PORT=3101` and `
 | `lib/render.js` | The HTML, using the shared TDC look |
 | `public/daysheet.js` | The page script (tiles, search, group by, patient panel) |
 | `scripts/fake-gateway.js` | A pretend gateway with made-up patients, for trying the pages |
+| `scripts/runner.js` | Runs the Daysheet on TrueNAS and installs new releases (checked, with automatic rollback) |
+| `scripts/init.js` | Makes the office settings file (`.env`) with a new secret |
+| `scripts/build.js` | Builds the release download (`npm run build`) |
+| `Dockerfile`, `truenas/compose.yaml` | The TrueNAS container and its app settings |
+| `docs/truenas.md` | Installing it on the office TrueNAS |
 | `docs/REPORT-REQUESTS.md` | What the Daysheet has asked the Connector agent to add |
 | `vendor/opendental-core/` | The shared Open Dental code, copied from opendental-claude 0.13.0. Never edit; update with `node scripts/sync-core.js <version>` |
 | `test/` | Automated tests with invented patients |
