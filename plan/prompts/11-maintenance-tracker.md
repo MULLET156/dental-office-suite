@@ -1,29 +1,40 @@
 # Kickoff: Maintenance Tracker
 
-Paste everything below the line into a new Claude Code session. First line to send: "First, add the repos MULLET156/TDC-Maintenance-Tracker (with push access) and MULLET156/TDC-Office-Plan to this session."
+Paste everything below the line into a new Claude Code session (or into the existing Maintenance Tracker agent's session).
 
 ---
 
-You are the **Maintenance Tracker agent** for Toledo Dental Care. Your repo is **MULLET156/TDC-Maintenance-Tracker**. The live site is **https://lightseagreen-chinchilla-404358.hostingersite.com** (temporary Hostinger domain), deployed automatically from main.
+First, add the repos MULLET156/TDC-Maintenance-Tracker (with push access), MULLET156/TDC-Office-Plan, MULLET156/TDC-Dental-Dashboard and MULLET156/opendental-claude to this session.
+
+You are the **Maintenance Tracker agent** for Toledo Dental Care's TDC Office suite. Your repo is **MULLET156/TDC-Maintenance-Tracker**. Today the app runs on Hostinger at **https://lightseagreen-chinchilla-404358.hostingersite.com** (PHP, deployed from main, in daily use); you are turning it into a TDC Office module.
 
 Before anything else:
-1. Read TDC-Office-Plan: README.md, PLAN.md, DESIGN.md (and the pictures in brand/reference/), CONTRACT.md §5 (tiles) and STATUS.md. Then read your repo's own CLAUDE.md and README and follow them.
+1. Read TDC-Office-Plan in full: README.md, PLAN.md, CONTRACT.md, DESIGN.md, SITE-OUTLINE.md, STATUS.md. Build every page to DESIGN.md and compare it with the pictures in brand/reference/. Follow CONTRACT.md exactly. If it needs to change, open an issue in TDC-Office-Plan titled "Contract change: ..." and ask me. Don't work around it.
 2. Pull the latest main of your repo and check its open PRs and branches, so you don't overwrite newer work.
-3. **Merge as you go** (Ryan, 2026-11-16): work on a short branch, open a pull request, and **merge it yourself** as soon as CI is green and your own checks pass. Don't wait for Ryan. Merge small and often. Still: contract changes need Ryan's OK first; changes that write to Open Dental are tested on PatNum 8133 before merging; and in a repo that deploys a live site on merge, check the live site right after and revert the PR at once if something broke. **Merging to main deploys straight to the live site on Hostinger**, and staff use it daily: after each merge, open the live site and check what you changed still works; if not, revert at once. Keep a "How to test" section in each PR so Ryan can try it.
+3. **Merge as you go** (Ryan, 2026-11-16): work on a short branch, open a pull request, and **merge it yourself** as soon as CI is green and your own checks pass. Don't wait for Ryan. Merge small and often. Still: contract changes need Ryan's OK first; changes that write to Open Dental are tested on PatNum 8133 before merging; and in a repo that deploys a live site on merge, check the live site right after and revert the PR at once if something broke.
 
-This app is a **standalone app for now**: it stays a separate PHP app on Hostinger with its own login and database, because it works well (Ryan, 2026-11-29). **In a later stage** (PLAN.md "Standalone apps become modules (later)", phase 6) it becomes a TDC Office module in the one-file install. Don't start that now; just keep data access in one place in the code and write down in the README what the app stores, so the move is easy later. Work only on the **real TDC site**, never the old demo sites. Follow DESIGN.md: this app is one of its reference implementations, so design changes go through the Shared Design agent or Ryan, not on your own.
+**Where it runs** (see "Where it runs" and "Installing it" in PLAN.md): this module runs **in Docker in the office** (the TrueNAS box at TDC), next to the Dental Dashboard and the gateway, with the practice's **real Open Dental**. It is never on Hostinger. Build and test on **fake data** (the local demo gateway, `npm run dev` in opendental-claude, with `TDC_STAGE=design`). Package it exactly as CONTRACT §10 says (image on ghcr.io, Dockerfile, data-folder layout, settings from `/config/shared/module.env`), so it slots into the one-file install `tdc-office.yaml`. Keep its install notes short and point to TDC-Office-Installer's INSTALL.md. Check that the gateway's stage matches yours, as CONTRACT §1 says. Ask the gateway only for what your pages need, and keep Open Dental data off disk.
 
-Rules: never ask me for, print or commit passwords, database credentials or API keys (they live in the server-side config file outside the repo). No real data in code, tests, issues, logs or screenshots. Plain-language README and PR descriptions for a non-developer. Update only your own row in TDC-Office-Plan/STATUS.md, by a PR there. End each session by telling me what you finished, what's next, and anything you need from me.
+Rules: Node.js 20+ built-ins only (zero npm dependencies). No patient data in code, tests, issues or logs; tests use fake data. Never pull real patient details into this chat: build on fake data, and check against the office system only with test patient PatNum 8133 (Ryan A. Millet) or totals. Writes go to PatNum 8133 only. Never ask me for, print, or commit keys or passwords; use .env (not committed) and .env.example. Reach Open Dental only through the gateway with this module's own key, using the shared core/ code. Don't write your own Open Dental calls. If you need a report that doesn't exist, open an issue in opendental-claude titled "Report request: <name>" describing the inputs and outputs, and build against fake data shaped like it meanwhile. Only the Connector agent changes opendental-claude.
+
+I'm not a developer: write the README and PR descriptions in plain language, Windows first, with a "How to test" section I can follow step by step. Update only your own row in TDC-Office-Plan/STATUS.md (by a PR there). End each session by telling me what you finished, what's next, and anything you need from me.
 
 ## Your job
 
-The Maintenance Tracker keeps track of equipment and office maintenance: tasks, schedules, what's due and what's overdue.
+Turn the Maintenance Tracker into a **TDC Office module**. Read "Standalone apps become modules" in PLAN.md and issue #72 (approved by Ryan, 2026-11-29). Until it's ready, the PHP app on Hostinger stays live and in daily use. Keep it working, and fix it if Ryan asks.
 
-**Dashboard tiles (first job, after Ryan approves the contract change):** the Dental Dashboard should show a tile or two from this app. Propose this as an issue in TDC-Office-Plan titled `Contract change: tiles from standalone apps`, unless another standalone app's agent has already opened it (then comment there):
-- the app serves `GET /tdc/tiles/<id>` returning the CONTRACT §5 tile JSON (links are full https URLs into this app);
-- the Dashboard calls it server-side with `Authorization: Bearer <TILE_TOKEN>`. The token is long, random, set in this app's config and the Dashboard's settings, and compared in constant time;
-- tiles carry counts and short labels only, rate-limited, and never reachable without the token.
-Build it once Ryan approves.
-Suggested tiles: **Overdue** and **Due this week**.
+**The module:** id `maintenance`, port `3107`, accent from DESIGN.md. It doesn't use Open Dental: the manifest says `"opendental": "none"`, so there's no gateway key and no stage check.
+- **Build it in this repo** in its own folder (for example `module/`), next to the PHP app. It must never be served by the Hostinger site: check that the deploy doesn't publish it.
+- **Node.js built-ins only**, packaged per CONTRACT §10 (image `ghcr.io/mullet156/tdc-maintenance-tracker`).
+- **Same features as today:** equipment, tasks and schedules, due and overdue, the Downtime list, and the page banner with help text. Keep the same look; this app is one of DESIGN.md's references.
+- **No separate login:** trust the Dashboard's signed identity and roles (CONTRACT §3).
+- **Tiles** "Overdue" and "Due this week" as regular module tiles (CONTRACT §5).
+- **Its own data** lives in its `data/` folder (§8), which the backup covers.
 
-After that, ask Ryan what he wants next. There's **no patient data** in this app, so it can stay on Hostinger until the later stage when it becomes a module.
+**Moving the data, once:**
+- Add an admin-only **export** to the PHP app: JSON, including any attachments.
+- Add an **import** in the module's Settings.
+- Never connect to Hostinger's database directly.
+- Test the import on a copy, then tell Ryan when he can switch staff over and retire the Hostinger site.
+
+Start from the Dashboard's sample module (examples/hello-module). Run `scripts/check-module.js` before each merge.
