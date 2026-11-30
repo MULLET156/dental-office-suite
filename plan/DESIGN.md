@@ -82,6 +82,21 @@ Header buttons are tinted (soft background, coloured border and text). The **sam
 
 The current page's button is filled solid in its colour with white text.
 
+### Provider colours (Daysheet appointment book and goal cards; issue #54, Ryan 2026-11-29)
+
+A fixed set of six. Each provider is given one in Dashboard → Settings (pre-filled with the closest match to their Open Dental colour, `provider.ProvColor`); Open Dental's own colours are never shown directly. A provider colour is a **dot, a name chip or a light tint** on the appointment block or goal card; the 6px stripe on the left stays the **status** colour. Always show the provider's name or initials too. All values pass 4.5:1 (colour on white or on dark surface `#18242A`; text on the tint).
+
+| Name | Light | Light tint | Dark | Dark tint |
+|---|---|---|---|---|
+| Blue | `#2B5FAE` | `#E6ECF5` | `#6F9BE0` | `#293C4E` |
+| Teal | `#0F7470` | `#E2EEEE` | `#3FB8B0` | `#204245` |
+| Purple | `#6A3FC4` | `#EDE8F8` | `#A88BE6` | `#353950` |
+| Magenta | `#A02A72` | `#F4E5EE` | `#E07BB8` | `#403546` |
+| Brown | `#8A5A1E` | `#F1EBE4` | `#D09A55` | `#3D3C33` |
+| Slate | `#4A5A6A` | `#E9EBED` | `#A3B2C2` | `#344048` |
+
+More than six providers: reuse in order, so two providers never share a colour on the same day if it can be avoided.
+
 ## 3. Fonts
 
 | Font | Use | Weights |
@@ -167,7 +182,7 @@ A segmented control labelled **Group by** above the list (for example Due date �
 ### Rows (lists of tasks, cases, products, patients)
 
 - White rows inside a card with a 1px border, separated by 1px lines.
-- **Group headings** sit *above* their card, on the page background (not a bar inside the card): a 12px colour dot (or the Maintenance icon chip, a supplier logo or a pin) · the NAME in Archivo capitals (19px desktop, 16px phone) · a mono count pill · a **fold arrow**. Tapping the heading folds or opens the group, and the device remembers it. Totals or tools (Order online, Quick count, Select all) go to the right of the same heading. The dot takes the group's status colour (911/overdue red, needs a date amber, ready green, later grey) or the page colour. A second level inside a card (a case type within Crown & bridge) is a small grey sub-heading row. Built by `tdc-shared.css`/`tdc-shared.js` (§9).
+- **Group headings** sit *above* their card, on the page background (not a bar inside the card): a 12px colour dot (or a 28px icon chip `.tdc-gicon`, as in Maintenance, a supplier logo or a pin) · the NAME in Archivo capitals (19px desktop, 16px phone) · a mono count pill · a **fold arrow**. Tapping the heading folds or opens the group, and the device remembers it. Totals or tools (Order online, Quick count, Select all) go to the right of the same heading. The dot takes the group's status colour (911/overdue red, needs a date amber, ready green, later grey) or the page colour. A second level inside a card (a case type within Crown & bridge) is a small grey sub-heading row. Built by `tdc-shared.css`/`tdc-shared.js` (§9).
 - A **6px solid stripe** on the left edge in the row's status colour (red 911/overdue, amber due soon, yellow below reserve, green done/ready, grey not started). Solid, never hatched or tinted across the whole row.
 - Name in Figtree 600; under it, small **chips** (6px corners: type, tooth, lab, frequency). The solid red **911** chip marks the most urgent rows.
 - Dates and money on the right in mono, the most urgent line in red.
@@ -261,6 +276,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-11-29: provider colours (six, §2; #54). Form fields 44px on touch screens (#44). Group headings may use a `.tdc-gicon` icon chip in place of the dot. Dark header-button colours in §2 confirmed (apps change to match).
 - 2026-11-16: shared files `tdc-shared.css` and `tdc-shared.js` (§9) with a design check in every app; group headings above their card with a fold arrow in all apps; touch sizes and iPhone/iPad/Android rules (§10); toasts, dialogs, form fields and printing (§11); fonts served by each app (no Google); the three apps switched to the dark-mode values of §2.
 - 2026-11-16 (issue #18): done-green is `#2C7638` and Tool cyan `#067590`/`#077D9A` so text passes 4.5:1; dark-mode values for status colours, accents and header buttons; phone "initials ▾" opens the More sheet. Lab Tracker, Supply Room and Maintenance Tracker use the new light values.
 - 2026-11-16: page banners get an (i) info button that shows and hides the page's help line (from the Maintenance Tracker), now in all three apps.
