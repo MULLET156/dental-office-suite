@@ -18,10 +18,15 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Voice Charting | `127.0.0.1:3103` | Dashboard only |
 | Practice Numbers | `127.0.0.1:3104` | Dashboard only |
 | Speech engine (Whisper) | `127.0.0.1:3110` | Voice Charting only |
+| Lab Tracker (`lab`) | `127.0.0.1:3105` | Dashboard only |
+| Supply Room (`supply`) | `127.0.0.1:3106` | Dashboard only |
+| Maintenance Tracker (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
-| Next modules | `3105`–`3109` | Assigned in this file |
+| Next modules | `3108`–`3109` | Assigned in this file |
 
 Modules **must** listen on `127.0.0.1` only (inside their container network on TrueNAS). The port comes from `PORT`, defaulting to the value above.
+
+**Modules without Open Dental** (issue #72): a module whose manifest says `"opendental": "none"` (§4) never calls the gateway. For it, `GATEWAY_URL` and `GATEWAY_KEY` are optional and the stage check above is skipped; the gateway gives it no key in the one-file install (§10), and its on/off switch only shows or hides it. Today that's the Supply Room and the Maintenance Tracker.
 
 ## 2. Pass-through
 
@@ -42,7 +47,7 @@ Only the Dashboard handles logins. It strips any incoming `X-TDC-*` headers from
 | `X-TDC-Name` | `Jane Smith` (display name) |
 | `X-TDC-Roles` | `doctor,owner` (comma-separated, from the list below) |
 | `X-TDC-Base` | `/m/daysheet` |
-| `X-TDC-Office` | `tz=America/Los_Angeles;days=1,2,3,4;closed=2026-12-24,2026-12-25` (see below) |
+| `X-TDC-Office` | `tz=America/Los_Angeles;days=1,2,3,4;closed=2026-12-24,2026-12-25;prov=1:blue,2:teal` (see below) |
 | `X-TDC-Time` | Unix time in milliseconds |
 | `X-TDC-Sig` | hex HMAC-SHA256 (see below) |
 
@@ -51,7 +56,7 @@ Only the Dashboard handles logins. It strips any incoming `X-TDC-*` headers from
 - `pathAndQuery` is the request target exactly as the module receives it (`req.url` in Node): the path after the prefix is removed, plus the query string.
 - The six values are joined with a single `\n`; `method` is upper-case. The result is lower-case hex.
 - `X-TDC-Name` is not signed. Names with non-ASCII letters (José) are percent-encoded; decode with `decodeURIComponent`.
-- `X-TDC-Office` is not signed either (it grants nothing). It carries the office settings from Dashboard → Settings → Office, the one place they're set: `tz` the office time zone (IANA name); `days` the clinic days, 0 = Sunday … 6 = Saturday; `closed` the closed dates in the next 12 months, `yyyy-MM-dd`, comma-separated, at most 60. Parts are separated by `;`, and any part may be missing or empty. A module **uses these instead of its own settings**, and falls back to its own defaults when the header or a part is missing (an older Dashboard, `/health`, tests). Reference parser: `officeFromHeaders(req)` in `tdc-verify.js`, returning `{ tz, days, closed }`.
+- `X-TDC-Office` is not signed either (it grants nothing). It carries the office settings from Dashboard → Settings → Office, the one place they're set: `tz` the office time zone (IANA name); `days` the clinic days, 0 = Sunday … 6 = Saturday; `closed` the closed dates in the next 12 months, `yyyy-MM-dd`, comma-separated, at most 60. Parts are separated by `;`, and any part may be missing or empty. A module **uses these instead of its own settings**, and falls back to its own defaults when the header or a part is missing (an older Dashboard, `/health`, tests). `prov` (issue #87) gives each provider's colour from Dashboard → Settings → Providers: `<ProvNum>:<colour>` pairs, comma-separated, where the colour is one of `blue`, `teal`, `purple`, `magenta`, `brown`, `slate` (DESIGN.md §2). A provider that isn't listed uses the module's own fallback. Avoiding two providers with the same colour on the same day is the module's job. Use the CSS tokens `--tdc-prov-<colour>` and `--tdc-prov-<colour>-tint` from `/shared/tdc.css` (light and dark), never Open Dental's own colour. Reference parser: `officeFromHeaders(req)` in `tdc-verify.js`, returning `{ tz, days, closed, prov }` (`prov` as `{ 1: 'blue', … }`).
 - Reference code: `examples/hello-module/tdc-verify.js` in TDC-Dental-Dashboard. Check a module with `scripts/check-module.js` there.
 - Each module has its own `MODULE_SECRET`, at least 32 random bytes in hex, in its `.env`. The Dashboard holds a copy of each one in its own config.
 - A module **must reject** with `401` any request whose signature is wrong or missing, or whose time is more than 30 seconds from now. Compare signatures with `crypto.timingSafeEqual`.
@@ -82,9 +87,12 @@ Each module serves `GET /manifest.json`:
   ],
   "tiles": [
     { "id": "today", "title": "Today's schedule", "path": "/tiles/today", "roles": ["owner","admin","doctor","hygienist","assistant","front"], "refreshSeconds": 120 }
-  ]
+  ],
+  "opendental": "read"
 }
 ```
+
+`opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker) or `"none"` (§1).
 
 `icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`).
 
@@ -167,6 +175,7 @@ The Dashboard serves the shared pieces, and every module page includes them:
   - The Dashboard writes each module's settings to `<shared>/<module-id>/module.env` (`MODULE_SECRET=…`, `GATEWAY_KEY=…`, file mode 600, owner 568). On TrueNAS, `<shared>` is one folder (for example `/mnt/POOL/apps/tdc-office/modules`) mounted **read-write into the Dashboard** and, per module, **only that module's subfolder** at `/config/shared` in the module's container (read-write, so the module's runner can write `version.json`, §10; the module never writes `module.env`).
   - A module reads `/config/shared/module.env` at startup and re-reads it when it changes (check every 30 seconds), so a new or changed key takes effect without a restart. When the file exists, its values win over `.env`; `.env` remains for laptops and tests.
   - Neither value is ever logged, printed, shown in a page or sent over the network.
+- **Provider list** (issue #87): the gateway writes `${TDC_DATA}/modules/gateway/providers.json` at startup and once an hour: `{ "updatedAt": "...", "providers": [ { "provNum": 1, "abbr": "DOC1", "name": "Dr. Example", "odColor": "#0000FF", "hidden": false, "hygienist": false } ] }`. Staff only, never patients. The Dashboard reads it for **Settings → Providers**, which pre-fills each provider with the closest of the six DESIGN.md colours to `odColor` (never shown) and lets an owner or admin change it; the choices reach modules in `X-TDC-Office` `prov` (§3). Without the file (laptops, tests), providers can be added there by hand.
 - **Every key is entered in the Dashboard** (Ryan, 2026-11-29, issue #70). In the one-file install nobody edits a `.env` or text file. **Dashboard → Settings → Connections** holds every key the suite uses:
 
   | Key | Used by | Where the Dashboard puts it |
@@ -219,6 +228,8 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 - CI that runs `npm test` on Windows and Linux
 
 ## Changes
+
+- 2026-11-29: the Lab Tracker (`lab`, 3105), Supply Room (`supply`, 3106) and Maintenance Tracker (`maintenance`, 3107) become modules; manifest `"opendental"` (`read`/`write`/`none`), and modules with `"none"` need no gateway key or stage check (§1, §4; issue #72, approved by Ryan). Provider colours: `providers.json` from the gateway, Dashboard → Settings → Providers, `prov` in `X-TDC-Office`, `--tdc-prov-*` tokens (§3, §8; issue #87, approved by Ryan). Still contract version 1: additive.
 
 - 2026-11-29: the Cloudflare Tunnel token is a plain file `/modules/tunnel/token` (was `tunnel.env`), because the official tunnel container has no shell to read an `.env` file (§8; issue #97, approved by Ryan). Still contract version 1.
 
