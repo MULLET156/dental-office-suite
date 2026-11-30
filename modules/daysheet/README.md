@@ -85,7 +85,7 @@ The Daysheet runs on the office **TrueNAS** box as a container, next to the gate
 
 It never runs on Hostinger: only made-up patients (the fake gateway) are used anywhere outside the office.
 
-**Releases.** When `main` gets a new version in `package.json`, GitHub runs the tests, publishes release `v<version>` (the download plus its checksum) and the image `ghcr.io/mullet156/tdc-dental-daysheet`. Merges that keep the version publish nothing, so raise the version in any PR that should reach the office.
+**Releases.** Every merge into `main` runs the tests and pushes the image `ghcr.io/mullet156/tdc-dental-daysheet:main`. When `main` (or a pushed tag `v<version>`) has a new version in `package.json`, it also publishes release `v<version>` (the download plus its checksum) and the image as `:<version>` and `:latest`. The office copy installs only releases, so raise the version in any PR that should reach the office.
 
 ## Settings (`.env`)
 

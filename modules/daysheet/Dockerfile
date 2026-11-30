@@ -19,7 +19,8 @@ COPY public ./public
 COPY vendor ./vendor
 COPY scripts/runner.js scripts/init.js ./scripts/
 ENV NODE_ENV=production AUTO_UPDATE=on UPDATE_HOUR=3 PORT=3101
-USER node
+# The TrueNAS "apps" user, the same as the gateway.
+USER 568:568
 EXPOSE 3101
 HEALTHCHECK --interval=60s --timeout=5s --start-period=30s \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3101)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"

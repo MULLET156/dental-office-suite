@@ -12,7 +12,7 @@ Office browsers ──► Dashboard (TrueNAS)
 
 - Staff only ever open the **Dashboard**. The Daysheet can't be reached from any other computer, and it answers only requests the Dashboard has signed.
 - **Never point a tunnel or a port forward at 3101.**
-- Read only. It keeps Open Dental answers in memory for up to a minute, never on disk.
+- Read only. It keeps Open Dental answers in memory for up to a minute, never on disk. The `/config` folder holds only its settings (`.env`) and its downloaded updates (`code/`); the Daysheet has no `data/` folder because it saves nothing of its own.
 
 You need:
 - The **gateway on TrueNAS** already running (opendental-claude `docs/truenas.md`), and the `daysheet` key from its `module-keys.txt`.
@@ -80,6 +80,14 @@ curl http://127.0.0.1:3101/health
 
 answers `{"ok":true,"version":"…","contract":1}`.
 
+Then check it against the module contract, the way the Dashboard will call it. This borrows the Dashboard's checker from GitHub for one run; nothing is installed. One line, with your path:
+
+```sh
+sudo docker run --rm --network host --user 568:568 -v /mnt/POOL/apps/tdc-daysheet:/config:ro -w /tmp node:22-alpine sh -c 'mkdir -p c/scripts c/lib && for f in scripts/check-module.js lib/env.js lib/sign.js; do wget -qO c/$f https://raw.githubusercontent.com/MULLET156/TDC-Dental-Dashboard/main/$f; done && node c/scripts/check-module.js http://127.0.0.1:3101 --env /config/.env'
+```
+
+It ends with **All required checks passed**. It only prints PASS/FAIL lines, never patient details.
+
 ## 5. Add it to the Dashboard
 
 When the Dashboard runs on TrueNAS: **Settings → Modules → Add a module**
@@ -93,7 +101,7 @@ To change the secret later: run step 2 again with `--force` at the end (that rep
 
 ## Updates
 
-Nothing to do. Merging a new version into `main` on GitHub publishes a release (after the tests pass). At 3 am (`UPDATE_HOUR`) the Daysheet checks for a newer **regular release**, downloads it into `code/<version>` in your folder, checks it against the release's checksums and your settings, switches over, and confirms it answers within a minute. If anything fails it goes back to the version that was working and never tries that version again. The app log says what happened. A restart also checks after two minutes.
+Nothing to do. Every merge into `main` builds a new image (`:main`); merging a new **version** publishes a release (after the tests pass) and the `:latest` image. At 3 am (`UPDATE_HOUR`) the Daysheet checks for a newer **regular release**, downloads it into `code/<version>` in your folder, checks it against the release's checksums and your settings, switches over, and confirms it answers within a minute. If anything fails it goes back to the version that was working and never tries that version again. The app log says what happened. A restart also checks after two minutes.
 
 To stay on one version, set `AUTO_UPDATE` to `"off"`. To roll back by hand, set the image to a version (for example `ghcr.io/mullet156/tdc-dental-daysheet:0.3.0`) with `AUTO_UPDATE: "off"`, and delete the `code` folder.
 
