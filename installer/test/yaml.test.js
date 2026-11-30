@@ -68,7 +68,7 @@ test('data folder layout matches CONTRACT §10', { skip }, () => {
     assert.equal(mount(s[n], '/config').volume.subpath, id, n);
     const shared = mount(s[n], '/config/shared');
     assert.equal(shared.volume.subpath, `modules/${id}`, n);
-    assert.equal(shared.read_only, true, `${n} must get its shared folder read-only`);
+    assert.ok(!shared.read_only, `${n}'s runner must be able to write version.json there (CONTRACT §10, issue #83)`);
     assert.equal(s[n].volumes.length, 2, `${n} must see only its own folders`);
     assert.equal(s[n].environment.PORT, port, n);
     assert.equal(s[n].environment.TDC_STAGE, 'live', n);

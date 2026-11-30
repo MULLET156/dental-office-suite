@@ -56,6 +56,10 @@ jobs:
             sudo test -d "$CI_DATA/$d" || { echo "missing $d"; exit 1; }
             test "$(sudo stat -c %u "$CI_DATA/$d")" = 568 || { echo "$d is not owned by 568"; exit 1; }
           done
+          # The modules' runners report their version for the Dashboard's Updates page (CONTRACT §10).
+          for m in daysheet numbers; do
+            sudo test -f "$CI_DATA/modules/$m/version.json" || { echo "no version.json from $m"; exit 1; }
+          done
           echo "data folder ok"
       - name: Show what happened (only if something failed)
         if: failure()

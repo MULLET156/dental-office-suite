@@ -31,8 +31,8 @@ x-tdc-settings:
 #   (the port above). The gateway (127.0.0.1:8787) and the modules (127.0.0.1:31xx) are
 #   reachable only from this machine. Never point a tunnel or port forward at them.
 # - Data folder layout: gateway/ (gateway only), dashboard/ (Dashboard only), modules/
-#   (Dashboard + gateway: keys, on/off switches, updates), modules/<id>/ (that module,
-#   read-only), <id>/ (that module's own records). Open Dental data is never stored.
+#   (Dashboard + gateway: keys, on/off switches, updates), modules/<id>/ (that module:
+#   its keys and update switch, plus its version.json), <id>/ (that module's own records). Open Dental data is never stored.
 # - Each part updates itself nightly at 3 am. Turn that off, pin a version or roll back
 #   in Dashboard -> Settings -> Updates (UPDATE.md). ":latest" below is only the version
 #   a new install starts from; leave it.
@@ -116,7 +116,7 @@ services:
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: daysheet } }
-      - { type: volume, source: tdc-data, target: /config/shared, read_only: true, volume: { nocopy: true, subpath: modules/daysheet } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: modules/daysheet } }
 
   # Practice Numbers (MULLET156/TDC-Practice-Numbers), 127.0.0.1:3104.
   tdc-numbers:
@@ -132,7 +132,7 @@ services:
       UPDATE_HOUR: "3"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: numbers } }
-      - { type: volume, source: tdc-data, target: /config/shared, read_only: true, volume: { nocopy: true, subpath: modules/numbers } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: modules/numbers } }
 
   # Treatment Finder (127.0.0.1:3102) and Voice Charting (127.0.0.1:3103) are added here
   # when their images are published.
