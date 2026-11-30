@@ -249,8 +249,8 @@ Modules use these instead of writing their own:
 | `.tdc-list`, `.tdc-group`, `.tdc-row[data-status]` | List card, group heading, row with status stripe |
 | `.tdc-gh` (+ `.tdc-gcount`, `.tdc-gsub`, `--gc`) | Group heading above its card, with the fold arrow (from `tdc-shared.css`, §9) |
 | `.tdc-toast`, `.tdc-scrim`, `.tdc-dialog`, `.tdc-sheet`, `.tdc-form` | Pop-up message, dimmed page, dialog box, phone bottom sheet, form area (§11) |
-| `.tdc-steps` (+ `.tdc-step[data-state="done|skipped|todo"]`, `aria-current="step"`) | Step bar for the setup wizard (§5 Steps) |
-| `.tdc-prov-swatch`, `.tdc-prov-chip`, `.tdc-prov-pick`, tokens `--tdc-prov-<name>` / `--tdc-prov-<name>-tint` | Provider colour dot (12px), name chip (tint background, colour text, pill), and picker (radio swatches, 44px tap area on touch). Names: blue, teal, purple, magenta, brown, slate (§2). Moving into `tdc-shared.css` so the Daysheet and the Dashboard use the same chip (#105). |
+| `.tdc-steps` (+ `.tdc-step[data-state="done|skipped|todo"]`, `aria-current="step"`, `.tdc-step-n`, `.tdc-step-name`, `.tdc-steps-now` for phones) | Step bar for the setup wizard (§5 Steps); in `tdc-shared.css`, markup in its comment |
+| `.tdc-prov-swatch`, `.tdc-prov-chip`, `.tdc-prov-pick`, tokens `--tdc-prov-<name>` / `--tdc-prov-<name>-tint` | Provider colour dot (12px), name chip (tint background, colour text, pill), and picker (radio swatches, 44px tap area on touch). Names: blue, teal, purple, magenta, brown, slate (§2). In `tdc-shared.css` (§9), so the Daysheet and the Dashboard use the same chip (#105). |
 | `.tdc-info`, `.tdc-compact` | Small round buttons that keep their size and get an invisible 44px tap area on touch screens |
 | `.tdc-chip`, `.tdc-chip-911` | Small labels |
 | `.tdc-meter` (`--value`, optional `--mark`) | Progress / stock bar |
@@ -306,6 +306,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-11-30: provider colour tokens and classes and the `.tdc-steps` step bar are now in `tdc-shared.css` (#105).
 - 2026-11-30: Settings with many tabs (grouped; a list page on phones), step bar `.tdc-steps` for the setup wizard, provider chip classes in the class table (issue #105). Modules keep their own copies of the shared files (§9).
 - 2026-11-29: provider colours (six, §2; #54). Form fields 44px on touch screens (#44). Group headings may use a `.tdc-gicon` icon chip in place of the dot. Dark header-button colours in §2 confirmed (apps change to match).
 - 2026-11-16: shared files `tdc-shared.css` and `tdc-shared.js` (§9) with a design check in every app; group headings above their card with a fold arrow in all apps; touch sizes and iPhone/iPad/Android rules (§10); toasts, dialogs, form fields and printing (§11); fonts served by each app (no Google); the three apps switched to the dark-mode values of §2.
