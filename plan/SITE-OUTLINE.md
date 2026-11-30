@@ -74,6 +74,8 @@ Month-to-date and year-to-date cards, a trend chart by month, and breakdowns by 
 
 ## Roles (confirmed by Ryan, 2026-11-29)
 
+**A person can have more than one role** (Ryan, 2026-11-29), for example **owner + doctor**. They get everything any of their roles allows. The Dashboard's staff settings let you tick several roles per person, and modules check `X-TDC-Roles` for *any* matching role (CONTRACT §3 already sends a comma-separated list).
+
 | Module | owner | admin | doctor | hygienist | assistant | front |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | Dashboard | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
