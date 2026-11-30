@@ -1,5 +1,7 @@
 # Daysheet on TrueNAS (the office server)
 
+> **For a practice install, use the one-file install** (`tdc-office.yaml` in MULLET156/TDC-Office-Installer). It does all of this for you, and every key is entered in the Dashboard. This page is for running the Daysheet **on its own**, while it's being built or before the one-file install. See also "In the one-file install" at the end.
+
 The Daysheet runs **inside the office**, on the TrueNAS box, next to the gateway and the Dental Dashboard (PLAN.md, "Where it runs"). It reads the real Open Dental only through the gateway on the same box, listens only on the NAS itself (`127.0.0.1:3101`), and updates itself from GitHub.
 
 ```
@@ -103,7 +105,7 @@ To change the secret later: run step 2 again with `--force` at the end (that rep
 
 Nothing to do. Every merge into `main` builds a new image (`:main`); merging a new **version** publishes a release (after the tests pass) and the `:latest` image. At 3 am (`UPDATE_HOUR`) the Daysheet checks for a newer **regular release**, downloads it into `code/<version>` in your folder, checks it against the release's checksums and your settings, switches over, and confirms it answers within a minute. If anything fails it goes back to the version that was working and never tries that version again. The app log says what happened. A restart also checks after two minutes.
 
-To stay on one version, set `AUTO_UPDATE` to `"off"`. To roll back by hand, set the image to a version (for example `ghcr.io/mullet156/tdc-dental-daysheet:0.3.0`) with `AUTO_UPDATE: "off"`, and delete the `code` folder.
+To stay on one version, set `UPDATE_PIN: "0.4.0"` in the YAML (it installs that version and stays), or `AUTO_UPDATE: "off"` to never download anything. To roll back by hand, set the image to a version (for example `ghcr.io/mullet156/tdc-dental-daysheet:0.3.0`) with `AUTO_UPDATE: "off"`, and delete the `code` folder.
 
 ## Troubleshooting
 
@@ -115,3 +117,21 @@ To stay on one version, set `AUTO_UPDATE` to `"off"`. To roll back by hand, set 
 | Log or page: stage doesn't match | The gateway's `/health` must say `"stage":"live"`; the Daysheet's `.env` says `TDC_STAGE=live`. |
 | Dashboard says the module is down | The address must be `http://127.0.0.1:3101`, and the secret the same in both places. |
 | Log: `update check failed` | Usually a short GitHub problem; it tries again the next night. The running version keeps working. |
+
+## In the one-file install
+
+Nothing on this page is needed there. How the Daysheet gets its settings (CONTRACT §8, §10):
+
+| Where | What |
+|---|---|
+| `${TDC_DATA}/modules/daysheet` → `/config/shared` | Written by the Dashboard and the gateway: `module.env` (`MODULE_SECRET`, `GATEWAY_KEY`), `update.json`. The Daysheet writes `version.json` here. |
+| `${TDC_DATA}/daysheet` → `/config` | The Daysheet's own folder: downloaded updates (`code/`). No `data/`, because the Daysheet saves nothing of its own. |
+
+- **Keys:** the Daysheet reads `module.env` at startup and every 30 seconds, so a new or changed key works within half a minute, without a restart. Its values win over any `.env`. Neither value is ever logged or shown.
+- **Switched off** in the Dashboard (no gateway key in `module.env`): pages and tiles say "switched off in the Dashboard" instead of an error. Until the Dashboard has written the secret, pages say the Daysheet is waiting for its settings.
+- **Updates from the Dashboard:** every 30 seconds the Daysheet reads `update.json`, `{ "autoUpdate": true, "pin": null, "request": null }`:
+  - `autoUpdate: false` turns off the nightly check.
+  - `pin: "0.4.0"` installs exactly that version and stays on it; `pin: null` goes back to normal.
+  - `request: "update-now"` checks right away; `"roll-back"` goes back to the version before (and won't return to the one it left). The request is cleared once done.
+  - It writes `version.json`: `{ "running", "previous", "lastCheck", "result" }`, for the Dashboard to show.
+  - `AUTO_UPDATE` or `UPDATE_PIN` set in the YAML win. `AUTO_UPDATE: "off"` means nothing is ever downloaded.

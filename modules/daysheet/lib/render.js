@@ -53,11 +53,11 @@ ${body}
 </body></html>`;
 }
 
-function problemPage({ base, title, current, heading, text, status = 'alert' }) {
+function problemPage({ base, title, current, heading, text, status = 'alert', icon = 'alert', more = 'The page will work again as soon as the Open Dental gateway answers. Try again in a minute.' }) {
   return page({
     base, title, current,
-    body: `<div class="tdc-callout" data-status="${status}" role="alert"><span data-icon="alert"></span><div><strong>${esc(heading)}</strong>${esc(text)}</div></div>
-<div class="tdc-empty"><p>Nothing to show right now</p>The page will work again as soon as the Open Dental gateway answers. Try again in a minute.</div>`,
+    body: `<div class="tdc-callout" data-status="${status}" role="${status === 'alert' ? 'alert' : 'status'}"><span data-icon="${esc(icon)}"></span><div><strong>${esc(heading)}</strong>${esc(text)}</div></div>
+<div class="tdc-empty"><p>Nothing to show right now</p>${esc(more)}</div>`,
   });
 }
 

@@ -81,7 +81,11 @@ For developers: `npm test` runs the automated tests (fake data only), and from t
 
 ## In the office: TrueNAS
 
-The Daysheet runs on the office **TrueNAS** box as a container, next to the gateway and the Dashboard, reading the real Open Dental through the gateway (live stage). It listens only on the NAS (`127.0.0.1:3101`); staff reach it through the Dashboard. It updates itself each night from this repository's releases, and goes back by itself if a new version doesn't start. Step-by-step: [docs/truenas.md](docs/truenas.md).
+The Daysheet runs on the office **TrueNAS** box as a container, next to the gateway and the Dashboard, reading the real Open Dental through the gateway (live stage). It listens only on the NAS (`127.0.0.1:3101`); staff reach it through the Dashboard. It updates itself each night from this repository's releases, and goes back by itself if a new version doesn't start.
+
+**Installing it for a practice:** use the one-file install, `tdc-office.yaml` in **MULLET156/TDC-Office-Installer**. It installs the gateway, the Dashboard and every module together. The Daysheet is switched on or off in **Dashboard → Settings → Modules**, and every key is entered in the Dashboard; nobody edits a settings file. Updates (automatic, pinned to a version, update now, roll back) are set there too.
+
+**Running it alone** while building, or before the one-file install: [docs/truenas.md](docs/truenas.md) and `truenas/compose.yaml`.
 
 It never runs on Hostinger: only made-up patients (the fake gateway) are used anywhere outside the office.
 
@@ -125,7 +129,8 @@ It never runs on Hostinger: only made-up patients (the fake gateway) are used an
 | `lib/render.js` | The HTML, using the shared TDC look |
 | `public/daysheet.js` | The page script (tiles, search, group by, patient panel) |
 | `scripts/fake-gateway.js` | A pretend gateway with made-up patients, for trying the pages |
-| `scripts/runner.js` | Runs the Daysheet on TrueNAS and installs new releases (checked, with automatic rollback) |
+| `scripts/runner.js` | Runs the Daysheet on TrueNAS and installs new releases (checked, with automatic rollback); follows the Dashboard's `update.json`, writes `version.json` |
+| `lib/settings.js` | Reads the Dashboard's `module.env` (secret and gateway key) and re-reads it every 30 seconds |
 | `scripts/init.js` | Makes the office settings file (`.env`) with a new secret |
 | `scripts/build.js` | Builds the release download (`npm run build`) |
 | `Dockerfile`, `truenas/compose.yaml` | The TrueNAS container and its app settings |

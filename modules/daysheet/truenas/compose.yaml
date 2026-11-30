@@ -1,5 +1,7 @@
 # TrueNAS: Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it tdc-daysheet.
 # Change the volumes line to your folder. See docs/truenas.md.
+# For running the Daysheet on its own. A practice installs everything with tdc-office.yaml
+# (MULLET156/TDC-Office-Installer), where the Dashboard manages keys and updates.
 services:
   tdc-daysheet:
     image: ghcr.io/mullet156/tdc-dental-daysheet:latest
@@ -8,7 +10,7 @@ services:
     user: "568:568"
     environment:
       TZ: America/Los_Angeles
-      AUTO_UPDATE: "on"
+      AUTO_UPDATE: "on"        # "off": never download; or set UPDATE_PIN: "0.4.0" to stay on one version
       UPDATE_HOUR: "3"
     volumes:
       - /mnt/POOL/apps/tdc-daysheet:/config

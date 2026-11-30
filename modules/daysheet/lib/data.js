@@ -38,13 +38,34 @@ function settingsFrom(env = process.env) {
 }
 
 function createData({ gatewayUrl, gatewayKey, stage, client, now = () => Date.now(), log = () => {}, settings = settingsFrom() }) {
-  const od = client || createClient({ gatewayUrl: gatewayUrl || 'http://127.0.0.1:8787', gatewayKey, timeoutMs: 20000 });
+  // The gateway key can change while running (Dashboard → /config/shared/module.env, CONTRACT §8).
+  // No key = the module is switched off in the Dashboard: no client, no Open Dental calls.
+  const makeClient = (key) => (key ? createClient({ gatewayUrl: gatewayUrl || 'http://127.0.0.1:8787', gatewayKey: key, timeoutMs: 20000 }) : null);
+  let key = client ? 'given' : String(gatewayKey || '').trim();
+  let od = client || makeClient(key);
   const cache = new Map();
   const guard = { ok: false, reason: 'Not checked yet', checkedAt: 0, gateway: null };
   let checking = null;
 
+  /** New key from the Dashboard: new client, nothing cached from the old one, check the stage again. */
+  function setGatewayKey(next) {
+    next = String(next || '').trim();
+    if (client || next === key) return false;
+    key = next;
+    od = makeClient(key);
+    cache.clear();
+    guard.ok = false; guard.reason = key ? 'Not checked yet' : 'Switched off'; guard.checkedAt = 0; guard.gateway = null;
+    return true;
+  }
+  const isOff = () => !od;
+
   async function checkNow() {
     if (checking) return checking;
+    if (!od) {
+      cache.clear();
+      Object.assign(guard, { ok: false, reason: 'Switched off', checkedAt: now(), gateway: null });
+      return guard;
+    }
     checking = (async () => {
       try {
         const h = await checkStage(od, stage);
@@ -81,6 +102,7 @@ function createData({ gatewayUrl, gatewayKey, stage, client, now = () => Date.no
     if (hit && now() - hit.at < CACHE_MS) return hit.value;
     let value;
     try {
+      if (!od) return Promise.reject(Object.assign(new Error('Switched off'), { code: 'off' }));
       value = runReport(od, name, params).then((r) => r.rows);
     } catch (e) {
       value = Promise.reject(e); // unknown report name in this core version
@@ -201,7 +223,7 @@ function createData({ gatewayUrl, gatewayKey, stage, client, now = () => Date.no
   /** Today, or the next clinic day when the office is closed today. */
   function clinicDay(today, office = fallbackOffice()) { return nextClinicDay(office, today); }
 
-  return { od, guard, settings, fallbackOffice, checkNow, ready, day, patient, unscheduled, week, labsBeforeSeat, operatories, clinicDay, _cache: cache };
+  return { get od() { return od; }, setGatewayKey, isOff, guard, settings, fallbackOffice, checkNow, ready, day, patient, unscheduled, week, labsBeforeSeat, operatories, clinicDay, _cache: cache };
 }
 
 // ---------- Shaping the report rows (pure functions, tested with fake data) ----------

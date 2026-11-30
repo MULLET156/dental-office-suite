@@ -50,7 +50,12 @@ const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'appli
 
 function createApp({ secret, stage, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
   const today = todayIn;
-  if (!secret || secret.length < 64) throw new Error('MODULE_SECRET must be at least 64 hex characters (32 random bytes).');
+  // secret: a string (laptops, tests), or a function when the Dashboard manages it
+  // (/config/shared/module.env, CONTRACT §8). Until a function returns a good one, signed
+  // pages answer "waiting for settings" instead of the app refusing to start.
+  const goodSecret = (s) => typeof s === 'string' && s.length >= 64;
+  if (typeof secret !== 'function' && !goodSecret(secret)) throw new Error('MODULE_SECRET must be at least 64 hex characters (32 random bytes).');
+  const secretNow = typeof secret === 'function' ? () => { const s = secret(); return goodSecret(s) ? s : null; } : () => secret;
   const lastTile = new Map(); // tile id -> last good answer (counts and short labels only)
 
   // ---------- Tiles ----------
@@ -98,6 +103,10 @@ function createApp({ secret, stage, data, log = (o) => console.log(JSON.stringif
   }
 
   async function tile(res, id, build) {
+    if (data.isOff && data.isOff()) {
+      lastTile.clear();
+      return json(res, 200, { title: MANIFEST.tiles.find((x) => x.id === id).title, value: 'Switched off', status: 'warn', items: [], link: '/', updated: new Date().toISOString() });
+    }
     const g = await data.ready();
     if (!g.ok) return json(res, 200, { title: MANIFEST.tiles.find((x) => x.id === id).title, value: 'Paused', status: 'warn', items: [{ text: 'Open Dental gateway not available', href: '/' }], link: '/', updated: new Date().toISOString() });
     let timer;
@@ -115,7 +124,10 @@ function createApp({ secret, stage, data, log = (o) => console.log(JSON.stringif
 
   // ---------- Pages ----------
 
+  const offPage = (who, current) => R.problemPage({ base: who.base, title: 'Switched off', current, heading: 'This module is switched off in the Dashboard', text: ' To use the Daysheet, switch it on in Dashboard → Settings → Modules.', status: 'info', icon: 'settings', more: 'Once it is switched on, this page works within a minute. No restart needed.' });
+
   async function guarded(res, who, current, fn) {
+    if (data.isOff && data.isOff()) return send(res, 200, offPage(who, current));
     const g = await data.ready();
     if (!g.ok) {
       return send(res, 503, R.problemPage({ base: who.base, title: 'Paused', current, heading: 'Open Dental is not available here right now', text: ' ' + g.reason }));
@@ -219,7 +231,9 @@ function createApp({ secret, stage, data, log = (o) => console.log(JSON.stringif
     if (req.method === 'GET' && req.url === '/health') {
       return json(res, 200, { ok: true, version: VERSION, contract: 1 });
     }
-    const who = verifyTdcRequest(secret, req);
+    const key = secretNow();
+    if (!key) { req.resume(); return send(res, 503, 'The Daysheet is waiting for its settings from the Dashboard (Settings → Modules).', 'text/plain; charset=utf-8'); }
+    const who = verifyTdcRequest(key, req);
     if (!who) { req.resume(); return send(res, 401, 'Unauthorized', 'text/plain; charset=utf-8'); }
     user = who.user;
     req.resume(); // read only: ignore any body

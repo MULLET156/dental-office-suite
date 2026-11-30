@@ -3,7 +3,8 @@
 #
 # It runs scripts/runner.js, which starts the Daysheet with the settings in /config/.env
 # and, once a day, installs newer regular releases from GitHub (checked, with automatic
-# rollback). Set AUTO_UPDATE=off to stay on the version in the image.
+# rollback). In the one-file install it also follows the Dashboard's update.json and writes
+# version.json (/config/shared). Set AUTO_UPDATE=off to stay on the version in the image.
 #
 #   docker run --rm -v /srv/daysheet:/config ghcr.io/mullet156/tdc-dental-daysheet node scripts/init.js /config
 #   docker run -d --name daysheet --network host --restart unless-stopped -v /srv/daysheet:/config ghcr.io/mullet156/tdc-dental-daysheet
@@ -18,7 +19,9 @@ COPY lib ./lib
 COPY public ./public
 COPY vendor ./vendor
 COPY scripts/runner.js scripts/init.js ./scripts/
-ENV NODE_ENV=production AUTO_UPDATE=on UPDATE_HOUR=3 PORT=3101
+# AUTO_UPDATE is left unset so the Dashboard's update.json decides (CONTRACT §10);
+# set it in the YAML to override.
+ENV NODE_ENV=production UPDATE_HOUR=3 PORT=3101
 # The TrueNAS "apps" user, the same as the gateway.
 USER 568:568
 EXPOSE 3101
