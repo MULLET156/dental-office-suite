@@ -17,23 +17,55 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 | Practice Numbers | `MULLET156/TDC-Practice-Numbers` | Production, collections, A/R, new patients, trends. Owner and admin only. | Read only |
 | Connector and Gateway | `MULLET156/opendental-claude` (exists) | Shared Open Dental code (`core/`), the gateway, and **all reports**. | Owns it |
 | Shared Design | TDC-Office-Plan (DESIGN.md, `brand/`) | Keeps every page in one look: DESIGN.md, logos, fonts, reference pictures; keeps Lab Tracker, Supply Room and Maintenance Tracker in line; reviews the Dashboard's shared look and module pages. | None |
-| Office setup (later) | `MULLET156/TDC-Office-Installer` | One TrueNAS setup (app or compose file) that runs the gateway, the Dashboard and every module together, with keys, secrets and updates. | — |
+| Install | `MULLET156/TDC-Office-Installer` | `tdc-office.yaml`, the one file that installs the gateway, the Dashboard and every module with Docker, plus INSTALL/UPDATE/BACKUP docs. Later, the Windows installer. | — |
 
 Apps that already exist stay where they are. The Dashboard only links to them:
 - TDC Lab Tracker (Hostinger)
 - TDC Supply Room
 - TDC Maintenance Tracker (Hostinger)
 
-## Where it runs (Ryan, 2026-11-27)
+## Where it runs (Ryan, 2026-11-27 and 2026-11-29)
 
-There is **no demo database**: the "demo" Open Dental turned out to be the office's real Open Dental. So the suite uses the **real database, with full patient details**, and everything that touches it runs **inside the office**.
+There is **no demo database**: the "demo" Open Dental turned out to be the office's real Open Dental. So the suite uses the **real database, with full patient details**, and everything that touches it runs **inside the office**, in **Docker**.
 
-| | Building and testing | Office (in use) |
+| | Building and testing | In the office |
 |---|---|---|
-| Where | The agent's own machine | The office **TrueNAS** box: the Dental Dashboard, every module and the gateway, each as a container that updates itself from GitHub (like the gateway, opendental-claude docs/truenas.md) |
-| Data | **Fake data only**: the local demo gateway (`npm run dev` in opendental-claude) and the module's own test fakes | Ryan's **real Open Dental** through the gateway (`"stage": "live"`, on 127.0.0.1:8787), one key per module |
+| Where | The agent's own machine | Any **Docker host** in the office. At Toledo Dental Care that's the **TrueNAS** box. The gateway, the Dental Dashboard and every module are containers. |
+| Data | **Fake data only**: the local demo gateway (`npm run dev` in opendental-claude) and the module's own test fakes | The practice's **real Open Dental** through the gateway (`"stage": "live"`), one key per module |
 | Who uses it | Agents and automated tests | Staff on the office network. Later, from outside: see "Outside use" below |
-| Deploys | — | Merging to `main` builds the module's image; TrueNAS pulls the new version |
+| Updates | — | Merging to `main` publishes a new image. The containers update themselves (nightly, like the gateway) or are pinned to a version |
+
+## Installing it (Docker, one file)
+
+**Docker is the way this suite is installed** (Ryan, 2026-11-29). The goal, once the modules are built, is that a practice installs everything with **one YAML file**:
+
+1. Paste **`tdc-office.yaml`** (from `MULLET156/TDC-Office-Installer`) into the Docker host: on TrueNAS **Apps → Discover Apps → ⋮ → Install via YAML**; anywhere else `docker compose -f tdc-office.yaml up -d`. At the top of the file, set one data folder and the Dashboard's port.
+2. Open the Dental Dashboard in a browser. A **setup wizard** walks through:
+   - creating the owner account;
+   - entering the **Open Dental API keys**, which the wizard tests;
+   - the practice's name, logo, clinic days and time zone;
+   - **which modules to turn on**.
+3. Done. Nothing else to edit, no keys to copy between files.
+
+**All modules come in the one install. The Dashboard's Settings → Modules has an on/off switch for each.**
+- **On:** the module shows in the header and on the home screen, gets its gateway key, and runs.
+- **Off:** the module is hidden, its gateway key is switched off, and its container sits idle. It's turned on again with one click.
+
+**Keys are automatic** in the one-file install. The gateway creates each module's key and the Dashboard creates each module secret, and they're passed through the shared data folder (CONTRACT §8, §10). The "paste a gateway key" box in Settings stays for setups where the gateway runs somewhere else.
+
+**One folder to back up.** Everything the suite keeps (gateway settings, Dashboard users and settings, module data) lives under the one data folder set at the top of the YAML. Open Dental data is never stored there.
+
+**Documentation** lives in TDC-Office-Installer:
+- `INSTALL.md`: install on TrueNAS, and with Docker on any other machine. Step by step, with pictures, written for someone who isn't a developer.
+- `UPDATE.md`: how updates work and how to roll back.
+- `BACKUP.md`: how to back up and restore the data folder.
+- `TROUBLESHOOTING.md`: common problems and fixes.
+
+Each repo's own README stays for developers. Its install section points to INSTALL.md.
+
+**Built for other practices too.** Most dental offices could run this, so nothing practice-specific is hard-coded: the practice name, logo, clinic days, hygiene codes, providers and links are all settings.
+
+**Windows install: later.** Most dental offices don't have a Docker host. Once the modules are mostly done, a Windows installer will run the same apps on an ordinary Windows server (phase 6 below). Until then, keep every image a plain Node.js app with no Linux-only tricks, so it runs on Windows unchanged.
 
 **Outside use (later):** a Cloudflare Tunnel to the **Dental Dashboard only**, never to the gateway or a module port. It sits behind a **Cloudflare Access** sign-in (an emailed code to approved addresses), then the Dashboard's own login. This needs toledodentalcare.com's DNS moved to Cloudflare.
 
@@ -97,7 +129,8 @@ All of it runs on the office server. **No patient data goes on Hostinger or on a
 | 2 | **Daysheet**, then **Treatment Finder** (they share reports) | Daysheet, Finder, Connector |
 | 3 | **Voice Charting**, with dictation by Wispr Flow (local Whisper later, if needed) | Voice, Connector |
 | 4 | **Practice Numbers** | Numbers |
-| 5 | **Office setup**: one TrueNAS setup for the gateway, Dashboard and modules, with keys, certificates and updates | Installer |
+| 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
+| 6 | **Windows install** for offices without a Docker host: the same apps on a Windows server, after the modules are mostly done | Installer |
 
 Agents merge their own PRs, so several can run at once. Ryan follows along in STATUS.md and the merged PRs.
 
@@ -105,7 +138,7 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 
 - Everything that touches Open Dental runs in the office on TrueNAS, with the real database; building and testing use fake data (see "Where it runs").
 - **Fully web-based for staff: nothing is installed on any office PC or tablet.** Staff open a link (for example `https://office.toledodentalcare.com`) in Chrome or Edge and log in with their password. No certificate to trust, no per-device setup.
-- The only install is on the **office server** (the TrueNAS box).
+- The only install is on the **office Docker host** (the TrueNAS box at TDC): one YAML file. Staff devices need nothing.
 - Hosted in the office, on the same server as the gateway. HTTPS is required (browsers only allow the microphone on secure pages). It uses a **real, publicly trusted certificate** (Let's Encrypt, free) for a name under the practice's own domain, proven by DNS, so the server never has to be open to the internet. The name points to the server's office-network address, so it only works inside the office.
 - **Speech-to-text: Wispr Flow** (Ryan, 2026-11-19). Staff dictate with the Wispr Flow app into Voice Charting's text box. The practice signs Wispr Flow's HIPAA BAA, which locks zero data retention on: individuals sign in the desktop or iOS app, and Android tablets need an organization (team) account with the admin-signed BAA. Flow is optional on any device (typing works too). A built-in mic with local Whisper on the office server is a later option. **Never** the browser's built-in Web Speech API (Chrome sends audio to Google with no BAA).
 - Claude is called through the Anthropic API with Ryan's own key, with plain `fetch` and no SDK. Ryan must confirm a BAA with Anthropic before the app is used on real patients.

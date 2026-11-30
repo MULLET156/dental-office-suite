@@ -171,6 +171,28 @@ The Dashboard serves the shared pieces, and every module page includes them:
 - **Start:** `npm start`, which runs `node server.js`. **Test:** `npm test`, which runs `node --test` with fake data only.
 - **Windows:** each repo includes `start.cmd` for running by hand. Windows services come later, from the Installer.
 
+## 10. Docker packaging (Ryan, 2026-11-29)
+
+Every part of the suite (gateway, Dashboard, each module) ships the same way, so one YAML file can run them all.
+
+- **Image:** `ghcr.io/mullet156/<repo-name-lowercase>`, published by a GitHub workflow on every merge to `main` (`latest`) and for each version (`1.2.3`). Packages are public, so a practice can pull them without a GitHub login.
+- **Dockerfile:** Node 22 (slim or alpine), no npm dependencies, runs as user `568:568`, `HEALTHCHECK` on `/health`, `EXPOSE` the module's port. Nothing Linux-only in the app itself (the Windows install will run the same code).
+- **Settings:** environment variables in the YAML, plus `/config/shared/module.env` (§8). Never baked into the image.
+- **Network:** the one-file install uses `network_mode: host`. Modules and the gateway listen on `127.0.0.1` only; the Dashboard alone listens on the office network, on the port set at the top of the YAML.
+- **Data:** one data folder on the host (`${TDC_DATA}`), laid out as:
+
+  | Folder | Mounted into | As |
+  |---|---|---|
+  | `${TDC_DATA}/gateway` | gateway | `/config` (read-write) |
+  | `${TDC_DATA}/dashboard` | Dashboard | `/config` (read-write) |
+  | `${TDC_DATA}/modules` | Dashboard, gateway | `/modules` (read-write) |
+  | `${TDC_DATA}/modules/<id>` | that module only | `/config/shared` (read-only) |
+  | `${TDC_DATA}/<id>` | that module only | `/config` (read-write, its own `data/`) |
+
+- **Keys in the one-file install:** the gateway writes `GATEWAY_KEY` into `/modules/<id>/module.env` for each module that is switched **on**, and revokes the key when it's switched **off**. The Dashboard writes `MODULE_SECRET` there. Module on/off state is kept in `${TDC_DATA}/modules/enabled.json`, written by the Dashboard and read by the gateway.
+- **Updates:** each container has `AUTO_UPDATE` (nightly check, like the gateway) and can be pinned to a version in the YAML.
+- **Each repo keeps a `truenas/compose.yaml`** (or `docker/compose.yaml`) for running it alone while it's being built. The one-file `tdc-office.yaml` in TDC-Office-Installer is the install for practices.
+
 ## 9. Required in every module repo
 
 - `CLAUDE.md`: points to this plan and lists the module's own rules
@@ -185,6 +207,7 @@ The Dashboard serves the shared pieces, and every module page includes them:
 - 2026-11-27: §3 `X-TDC-Office` header: clinic days, closed dates and time zone are set once in Dashboard → Settings → Office and passed to every module (issue #56, approved by Ryan). Not signed; modules fall back to their own defaults. Still contract version 1: additive.
 - 2026-11-16: new §5b, tiles from the standalone apps (Lab Tracker, Supply Room, Maintenance Tracker): `/tdc/tiles/<id>`, Bearer `TILE_TOKEN`, full links, counts and short labels, no patient names (issue #23, approved by Ryan). Still contract version 1: additive.
 - 2026-11-16: §6 now points to DESIGN.md, the shared design Ryan approved (warm base from the logo, one accent per module, Archivo/Figtree/JetBrains Mono served by the Dashboard, new list classes, phone layout). Still contract version 1: additive for modules.
+- 2026-11-29: Docker packaging (§10): one image per repo on ghcr.io, a shared data-folder layout, and the one-file install `tdc-office.yaml` with module on/off switches and automatic keys.
 - 2026-11-29: module settings come from the Dashboard's Settings → Modules page through a shared folder on TrueNAS (§8). Ryan pastes only each module's gateway key; the Dashboard makes the module secrets.
 - 2026-11-27: there is no separate demo database. Dashboard, modules and gateway run in the office on TrueNAS with the real Open Dental (gateway `"stage": "live"`, every module key). Building and testing use fake data with `TDC_STAGE=design`. Modules check that the gateway's stage matches their own. Hostinger serves no Open Dental data. Outside use: Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access. Still contract version 1.
 - 2026-11-16 (superseded 2026-11-27): the design stage uses Ryan's Open Dental **demo database** through the office gateway and a secure tunnel. The stage guard is now the gateway's `"stage"` (`design`/`live`) instead of `"fake": true`. No Open Dental data on disk on Hostinger. Still contract version 1.

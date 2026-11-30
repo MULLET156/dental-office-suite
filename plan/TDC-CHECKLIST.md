@@ -16,10 +16,12 @@ Owner **MULLET156**, with a README so the repo isn't empty. The repos are public
 
 `opendental-claude` already exists.
 
-## Step 1b — The office server (TrueNAS)
+## Step 1b — The office install (Docker)
 
-- [ ] Set up the gateway on TrueNAS (opendental-claude docs/truenas.md). The Dashboard and modules go on the same box, as their agents get them ready.
-- [ ] Later, for use outside the office: move toledodentalcare.com's DNS to Cloudflare, then the Cloudflare Tunnel and Cloudflare Access for the Dashboard only.
+- [x] Gateway running on TrueNAS (2026-11-29).
+- [ ] Create the repo **`TDC-Office-Installer`** on GitHub (with a README). It holds `tdc-office.yaml`, the one file that installs everything, and the install documentation.
+- [ ] Start the Installer agent (`prompts/7-installer.md`).
+- [ ] Later, for use outside the office: move toledodentalcare.com's DNS to Cloudflare, then switch on the Cloudflare Tunnel in `tdc-office.yaml` (Dashboard only, behind Cloudflare Access).
 - [ ] Hostinger keeps only the Supply Room, Maintenance Tracker and (for now) Lab Tracker. No Open Dental data goes there.
 
 ## Step 2 — Start the agents, in this order
