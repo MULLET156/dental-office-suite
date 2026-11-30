@@ -13,7 +13,7 @@ Nothing is installed on the office PCs or tablets: staff use a web browser.
 ### 1. Make the data folder
 
 1. **Datasets →** pick your pool (TDC's is `POOL`) **→ apps → Add Dataset**.
-2. **Name:** `tdc-office`. **Dataset Preset:** Apps. **Save.**
+2. **Name:** `tdc-office`. **Dataset Preset:** Apps. Under **Encryption**, untick **Inherit** and tick **Encryption** (type **Key**). **Save**, then **Export Key** and keep it on paper or a USB stick, not on the TrueNAS. Encryption lets the off-site backup stay unreadable to anyone without that key (BACKUP.md).
    Its full path is now `/mnt/POOL/apps/tdc-office` (with your pool's name in place of `POOL`).
 
 Everything TDC Office keeps goes in this one folder. BACKUP.md says how to back it up.

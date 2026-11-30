@@ -29,7 +29,31 @@ Do both: the settings file is small and easy to keep somewhere safe; the data fo
 
 1. In TrueNAS go to **Data Protection → Periodic Snapshot Tasks → Add**.
 2. **Dataset:** the TDC Office data folder (for example `POOL/apps/tdc-office`). **Lifetime:** 30 days. **Schedule:** daily. **Save.**
-3. Keep a copy off the box too: **Data Protection → Replication Tasks** to another TrueNAS, or **Cloud Sync Tasks** to cloud storage **with encryption turned on**. The data folder holds the Open Dental keys and module records, so any copy off the box must be encrypted.
+3. Keep a copy **off the box** too. Pick one of the three choices below (TDC uses the first). The data folder holds the Open Dental keys and module records, so the copy is **always encrypted** before it leaves the box: whoever stores it sees only scrambled data. Keep the encryption key or password with the Dashboard backup passphrase, on paper, **not** on the TrueNAS. Without it the copy can't be opened.
+
+### Choice A: a second TrueNAS (TDC's choice)
+
+Best if you have another TrueNAS somewhere else, for example at a second office or at home. There's no monthly fee.
+
+1. The data folder must be an **encrypted** dataset. TrueNAS can only encrypt a dataset when it's made, so INSTALL.md step 1 sets that up. Download its key: **Datasets →** the dataset **→ Export Key**.
+2. **Data Protection → Replication Tasks → Add.** Source: the TDC Office data folder. Destination: the second TrueNAS (**SSH connection**, set up once with **Credentials → Backup Credentials**). Turn on **Include Dataset Properties**, so the copy arrives still encrypted. The second box can't read it without the key from step 1.
+3. **Run Automatically**, using the daily snapshot task from step 2. **Save**, then **Run Now** once and check it turns green.
+
+### Choice B: Backblaze B2
+
+Cloud storage from a US company. For a folder this size it costs well under a dollar a month.
+
+1. Make a Backblaze B2 account and a **private** bucket, then an **application key** for that bucket only. Ask Backblaze for their **BAA** (business associate agreement): the module records refer to patients, so treat the copy like any patient data.
+2. In TrueNAS: **Credentials → Backup Credentials → Cloud Credentials → Add**, provider **Backblaze B2**, with the key from step 1.
+3. **Data Protection → Cloud Sync Tasks → Add.** Direction **Push**, the B2 credential and bucket, source the TDC Office data folder, schedule daily. Turn on **Remote Encryption** and type an encryption password and salt. **Save**, then **Run Now** once.
+
+### Choice C: Amazon S3
+
+The same setup as Backblaze, with Amazon Web Services. It usually costs a little more.
+
+1. Make a **private** S3 bucket and an IAM user that can reach only that bucket. Accept the AWS **BAA** in AWS Artifact.
+2. TrueNAS: **Cloud Credentials → Add**, provider **Amazon S3**, with that user's access key.
+3. **Cloud Sync Tasks → Add**, the same as Choice B step 3, with **Remote Encryption** on.
 
 **Any other Docker machine:** stop the suite (`docker compose -f tdc-office.yaml stop`), copy the whole data folder somewhere safe and encrypted, then start it again (`... start`).
 
