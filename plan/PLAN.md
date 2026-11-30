@@ -77,6 +77,20 @@ There is **no demo database**: the "demo" Open Dental turned out to be the offic
 - **Settings history:** who changed which setting, and when (never the value).
 - **Practice profile, entered once:** name, logo, clinic days, time zone, providers, hygiene codes and **locations** (so a second office such as Canyon Way Dental fits later). Modules get it from the Dashboard (CONTRACT §3, `X-TDC-Office`) instead of asking for it again.
 
+**The data folder (designated 2026-11-29).** Every install uses the same folder names inside one data folder, `${TDC_DATA}`, whether it's set up by hand now or with `tdc-office.yaml` later. Then switching to the one-file install means pointing it at the same folder, and nothing moves.
+
+| Folder | What's in it | Used by |
+|---|---|---|
+| `${TDC_DATA}/gateway` | Gateway settings and Open Dental keys | gateway (`/config`) |
+| `${TDC_DATA}/dashboard` | Staff logins, settings, certificates | Dental Dashboard (`/config`) |
+| `${TDC_DATA}/modules` | Shared folder: `enabled.json`, `inbox/`, the tunnel token, and one subfolder per module id | Dashboard and gateway (`/modules`) |
+| `${TDC_DATA}/modules/<id>` | That module's `module.env` (keys), `update.json`, `version.json` | that module (`/config/shared`) |
+| `${TDC_DATA}/<id>` | That module's own data | that module (`/config`) |
+
+Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder), `voice` (Voice Charting), `numbers` (Practice Numbers), `lab`, `supply`, `maintenance`.
+
+**At Toledo Dental Care**, `${TDC_DATA}` is **`/mnt/<pool>/tdc-office`**: its own TrueNAS dataset named `tdc-office`, preset **Apps**, with **Encryption: Key** (see issue #70). For example, the Daysheet's own data is `/mnt/<pool>/tdc-office/daysheet` and its keys are in `/mnt/<pool>/tdc-office/modules/daysheet/module.env`. A gateway installed earlier in another folder moves its `/config` into `tdc-office/gateway` once. The Connector's guide gives the steps.
+
 **One folder to back up.** Everything the suite keeps (gateway settings, Dashboard users and settings, module data) lives under the one data folder set at the top of the YAML. Open Dental data is never stored there.
 
 **Documentation** lives in TDC-Office-Installer:
