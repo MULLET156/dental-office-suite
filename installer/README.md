@@ -27,8 +27,6 @@ Every part the install needs is built: the Dashboard's setup wizard, module swit
 
 **Not yet tried on a real TrueNAS.** The first install at TDC is the real test. If a part doesn't start, its log (Apps → tdc-office → Logs) and TROUBLESHOOTING.md are the place to start.
 
-Still to come: the Dashboard showing a made-up setup code in its log when the setup code line is left blank (TDC-Dental-Dashboard#28); until then, type your own code at the top of the file.
-
 ## How to test (on a computer with Docker)
 
 The test runs the whole file with **fake data** (the demo gateway), never the real Open Dental.
