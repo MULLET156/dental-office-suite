@@ -1,6 +1,14 @@
 # Report requests for the Connector agent
 
-The Daysheet needs a little more from the gateway. Filed in **MULLET156/opendental-claude** on 2026-11-27: [#19 daysheet_goals](https://github.com/MULLET156/opendental-claude/issues/19) and [#20 more columns](https://github.com/MULLET156/opendental-claude/issues/20). Until they're released, the Daysheet uses fake data shaped like this and simply hides what it doesn't get yet.
+What the Daysheet asked the gateway for, in **MULLET156/opendental-claude**:
+
+| Request | State |
+|---|---|
+| [#19 daysheet_goals](https://github.com/MULLET156/opendental-claude/issues/19) | **Released** in gateway v0.19.0 (2026-11-30) |
+| [#20 more columns](https://github.com/MULLET156/opendental-claude/issues/20) | **Released** in gateway v0.19.0 (2026-11-30) |
+| [#38 ProvHyg in daysheet](https://github.com/MULLET156/opendental-claude/issues/38) | Open (2026-11-30). Until then hygienists get their colour from `daysheet_goals`. |
+
+`scripts/fake-gateway.js` serves fake data shaped like all of them; the Daysheet hides what the gateway doesn't send yet. The requests as filed are below, for reference.
 
 ---
 
