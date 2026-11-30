@@ -55,7 +55,7 @@ There is **no demo database**: the "demo" Open Dental turned out to be the offic
 
 ### Setup in the Dashboard: the suite's control panel (Ryan, 2026-11-29)
 
-**Every setting for the whole suite is entered in the Dental Dashboard.** After pasting the YAML, nobody edits a `.env` or text file, and that includes the Open Dental developer and customer keys. Details and the contract parts: **[issue #70](https://github.com/MULLET156/TDC-Office-Plan/issues/70)** (proposed; Connector and Installer agents review, Ryan gives the final OK).
+**Every setting for the whole suite is entered in the Dental Dashboard.** After pasting the YAML, nobody edits a `.env` or text file, and that includes the Open Dental developer and customer keys. Details: CONTRACT §8 and §10 (approved by Ryan 2026-11-29, [issue #70](https://github.com/MULLET156/TDC-Office-Plan/issues/70)).
 
 - **Settings → Connections:** one page for every key the suite uses:
   - the Open Dental developer and customer keys;

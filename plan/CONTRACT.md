@@ -167,6 +167,20 @@ The Dashboard serves the shared pieces, and every module page includes them:
   - The Dashboard writes each module's settings to `<shared>/<module-id>/module.env` (`MODULE_SECRET=…`, `GATEWAY_KEY=…`, file mode 600, owner 568). On TrueNAS, `<shared>` is one folder (for example `/mnt/POOL/apps/tdc-office/modules`) mounted **read-write into the Dashboard** and, per module, **only that module's subfolder read-only** at `/config/shared` in the module's container.
   - A module reads `/config/shared/module.env` at startup and re-reads it when it changes (check every 30 seconds), so a new or changed key takes effect without a restart. When the file exists, its values win over `.env`; `.env` remains for laptops and tests.
   - Neither value is ever logged, printed, shown in a page or sent over the network.
+- **Every key is entered in the Dashboard** (Ryan, 2026-11-29, issue #70). In the one-file install nobody edits a `.env` or text file. **Dashboard → Settings → Connections** holds every key the suite uses:
+
+  | Key | Used by | Where the Dashboard puts it |
+  |---|---|---|
+  | Open Dental developer + customer key | gateway | `${TDC_DATA}/modules/gateway/inbox/opendental.env` (drop box, below) |
+  | Anthropic API key | Voice Charting | `/modules/voice/module.env` as `ANTHROPIC_API_KEY` |
+  | Cloudflare DNS token (Let's Encrypt) | Dashboard | Dashboard `data/` |
+  | Cloudflare Tunnel token (later) | tunnel container | `/modules/tunnel/tunnel.env` |
+  | Tile tokens (§5b) | Dashboard | Dashboard `data/` |
+  | Gateway keys, only when the gateway runs elsewhere | modules | `module.env` (above) |
+
+  - **Write-only:** after saving, a key is shown only as "Set ✓" plus the last test time. It's never sent back to a browser, logged, or put in a backup unencrypted. Changing one needs the owner role and the password typed again. Every settings change is recorded in the Dashboard's settings history (who, which setting, when; never the value).
+  - **Open Dental keys go only to the gateway** (drop box). The Dashboard writes `OD_DEVELOPER_KEY=…` and `OD_CUSTOMER_KEY=…` to `/modules/gateway/inbox/opendental.env` (mode 600). The gateway checks the inbox every few seconds, moves the values into its own `/config` (which the Dashboard can't read) and deletes the file. The Dashboard keeps no copy.
+  - **Gateway status:** the gateway writes `/modules/gateway/status.json`: `{ "opendental": "ok" | "wrong-key" | "unreachable" | "not-set", "testedAt": "...", "keysSetAt": "...", "stage": "live", "version": "..." }`, with no key values and no patient data. **Test connection** in the Dashboard writes an empty `/modules/gateway/inbox/test-now`; the gateway runs a harmless check that reads no patient data, updates `status.json` and deletes the file. The Dashboard never calls Open Dental.
 - **Data files** (users, saved lists, drafts) go under `data/`, which is never committed. They never hold copies of Open Dental data: only the module's own records, referring to patients by PatNum.
 - **Start:** `npm start`, which runs `node server.js`. **Test:** `npm test`, which runs `node --test` with fake data only.
 - **Windows:** each repo includes `start.cmd` for running by hand. Windows services come later, from the Installer.
@@ -191,6 +205,8 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 - **Keys in the one-file install:** the gateway writes `GATEWAY_KEY` into `/modules/<id>/module.env` for each module that is switched **on**, and revokes the key when it's switched **off**. The Dashboard writes `MODULE_SECRET` there. Module on/off state is kept in `${TDC_DATA}/modules/enabled.json`, written by the Dashboard and read by the gateway.
 - **Updates:** each container has `AUTO_UPDATE` (nightly check, like the gateway) and can be pinned to a version in the YAML.
+- **Updates from the Dashboard** (issue #70): each part's runner also reads `/modules/<id>/update.json`: `{ "autoUpdate": true, "pin": null, "request": null | "update-now" | "roll-back" }`. It clears `request` once acted on, and writes `/modules/<id>/version.json`: `{ "running": "...", "previous": "...", "lastCheck": "...", "result": "..." }`. The gateway uses the id `gateway`; the Dashboard uses its own config. A pin or `AUTO_UPDATE` set in the YAML wins over `update.json`.
+- **Backup** (issue #70, details with the Installer in BACKUP.md): Dashboard → Settings → Backup makes one passphrase-encrypted file of the suite's settings, keys and switches, never Open Dental data. The setup wizard's first screen can restore it. The gateway contributes its own encrypted part, so the Dashboard never reads the gateway's `/config`.
 - **Each repo keeps a `truenas/compose.yaml`** (or `docker/compose.yaml`) for running it alone while it's being built. The one-file `tdc-office.yaml` in TDC-Office-Installer is the install for practices.
 
 ## 9. Required in every module repo
@@ -203,6 +219,8 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 - CI that runs `npm test` on Windows and Linux
 
 ## Changes
+
+- 2026-11-29: every key and setting is entered in the Dashboard (§8 Connections, write-only keys, the Open Dental drop box to the gateway, gateway `status.json`) and updates and backup are driven from it (§10 `update.json`/`version.json`, encrypted backup) (issue #70, approved by Ryan). Still contract version 1: additive; `.env` keeps working for laptops and tests.
 
 - 2026-11-27: §3 `X-TDC-Office` header: clinic days, closed dates and time zone are set once in Dashboard → Settings → Office and passed to every module (issue #56, approved by Ryan). Not signed; modules fall back to their own defaults. Still contract version 1: additive.
 - 2026-11-16: new §5b, tiles from the standalone apps (Lab Tracker, Supply Room, Maintenance Tracker): `/tdc/tiles/<id>`, Bearer `TILE_TOKEN`, full links, counts and short labels, no patient names (issue #23, approved by Ryan). Still contract version 1: additive.
