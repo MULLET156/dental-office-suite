@@ -1,0 +1,60 @@
+# Installing TDC Office
+
+> **Status: draft.** The file and these steps follow the plan, but the setup wizard (TDC-Dental-Dashboard#12) and the gateway's automatic keys (opendental-claude#25) are still being built. Until they're done, TDC keeps the separate apps already on its TrueNAS. Screenshots come once the wizard exists.
+
+You need:
+- a **TrueNAS SCALE** box (25.04 or newer) in the office, or any Linux machine with Docker (Docker Engine 26 or newer);
+- the **Open Dental API keys**: the developer key (Open Dental developer portal) and the office's customer key (in Open Dental: **Setup → Advanced Setup → API**). You type them into the Dashboard at the end, not into any file.
+
+Nothing is installed on the office PCs or tablets: staff use a web browser.
+
+## On TrueNAS
+
+### 1. Make the data folder
+
+1. **Datasets →** pick your pool (TDC's is `POOL`) **→ apps → Add Dataset**.
+2. **Name:** `tdc-office`. **Dataset Preset:** Apps. **Save.**
+   Its full path is now `/mnt/POOL/apps/tdc-office` (with your pool's name in place of `POOL`).
+
+Everything TDC Office keeps goes in this one folder. BACKUP.md says how to back it up.
+
+### 2. Copy the install file
+
+1. Open https://github.com/MULLET156/TDC-Office-Installer/blob/main/tdc-office.yaml and click the **copy** button (two squares, top right of the file).
+2. Paste it into Notepad and change the three things at the top:
+   1. **The data folder:** the `device:` line, e.g. `device: /mnt/POOL/apps/tdc-office`.
+   2. **The port:** leave `3443` unless something else on the box uses it.
+   3. **The time zone:** e.g. `America/Los_Angeles`, `America/Denver`, `America/Chicago`, `America/New_York`.
+
+### 3. Install it
+
+1. In TrueNAS: **Apps → Discover Apps → ⋮ (top right) → Install via YAML**.
+2. **Name:** `tdc-office`. Paste the file from Notepad. **Save.**
+3. Wait until **Apps → Installed** shows `tdc-office` as **Running** (a few minutes the first time, while it downloads).
+
+### 4. Open the Dashboard and run the setup wizard
+
+1. On an office PC, open `https://<the TrueNAS address>:3443`, e.g. `https://192.168.1.20:3443`.
+2. The browser warns about the certificate the first time. That's the office's own certificate: the wizard shows how to trust it once on each PC, tablet and phone (with a QR code for phones).
+3. The wizard asks for:
+   - **Start fresh** or **Restore from a backup** (BACKUP.md);
+   - the **owner account** (your name, login and password);
+   - the **Open Dental keys**, then **Test** (it should go green);
+   - the **practice**: name, logo, clinic days, time zone;
+   - **which modules to turn on**.
+4. Done. Staff log in at the same address.
+
+## On any other Linux machine with Docker
+
+1. Make the data folder, e.g. `sudo mkdir -p /srv/tdc-office`.
+2. Download the file: `curl -LO https://raw.githubusercontent.com/MULLET156/TDC-Office-Installer/main/tdc-office.yaml`
+3. Edit the three things at the top (`nano tdc-office.yaml`); the data folder is `/srv/tdc-office`.
+4. Start it: `sudo docker compose -f tdc-office.yaml up -d`
+5. Open `https://<this machine's address>:3443` and follow step 4 above.
+
+## Good to know
+
+- **Only the Dashboard is reachable** from office PCs. The gateway and the modules answer only inside the machine.
+- **Updates are automatic** at 3 am. UPDATE.md (coming) covers pinning a version and rolling back.
+- **Changing the data folder later:** remove the app, then install it again with the new folder. (Docker remembers the folder from the first install.)
+- **Outside use (later):** a Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access. It's in the file, switched off.

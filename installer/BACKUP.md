@@ -1,0 +1,123 @@
+# Backing up and restoring TDC Office
+
+> **Status:** the settings backup is being built (Dashboard: TDC-Dental-Dashboard#13, gateway: opendental-claude#26). The data-folder backup below works today. Plan discussion: TDC-Office-Plan#77.
+
+TDC Office never stores Open Dental's own data (patients, charts, appointments). **Open Dental has its own backup; keep doing it.** What TDC Office keeps is its settings, keys, staff logins and each module's own small records, all in **one data folder** (the one at the top of `tdc-office.yaml`).
+
+## Two kinds of backup
+
+| | **Settings backup** (one file) | **Data folder backup** |
+|---|---|---|
+| What it is | One file, locked with a passphrase you choose, made in the Dashboard | A copy of the whole data folder |
+| What's in it | Staff and their logins, every setting and key, which modules are on, the office certificate | Everything above, plus each module's own records (saved lists, drafts waiting for Confirm) and logs |
+| Never in it | Open Dental data, module records | Open Dental data |
+| Good for | A new or rebuilt server, a second office | Undoing a mistake on the same machine, getting module records back |
+| How often | After any change to staff or keys, and monthly (the Dashboard reminds you) | Automatic, daily |
+
+Do both: the settings file is small and easy to keep somewhere safe; the data folder copy is the full picture.
+
+## 1. Make a settings backup
+
+1. Log in to the Dashboard as the owner.
+2. **Settings → Backup → Make backup.**
+3. Type your password, then a **passphrase** twice (at least 12 characters; a few unrelated words is easiest to remember).
+4. Click **Make backup**. A file called `tdc-office-backup-<practice>-<date>.tdcbak` downloads.
+5. Keep it somewhere off the server: a USB stick in the office safe, or a cloud folder such as Google Drive. It's encrypted, so it's safe there.
+6. **Write the passphrase down** and keep it with the office's important papers, apart from the file. If the passphrase is lost, nobody can open the backup, not even us.
+
+## 2. Back up the data folder (TrueNAS)
+
+1. In TrueNAS go to **Data Protection → Periodic Snapshot Tasks → Add**.
+2. **Dataset:** the TDC Office data folder (for example `POOL/apps/tdc-office`). **Lifetime:** 30 days. **Schedule:** daily. **Save.**
+3. Keep a copy off the box too: **Data Protection → Replication Tasks** to another TrueNAS, or **Cloud Sync Tasks** to cloud storage **with encryption turned on**. The data folder holds the Open Dental keys and module records, so any copy off the box must be encrypted.
+
+**Any other Docker machine:** stop the suite (`docker compose -f tdc-office.yaml stop`), copy the whole data folder somewhere safe and encrypted, then start it again (`... start`).
+
+## 3. Restore onto a new machine (settings file)
+
+1. Set up the new machine and make an empty data folder (INSTALL.md steps 1–2).
+2. Paste `tdc-office.yaml` (INSTALL.md step 3), with the new data folder at the top.
+3. Open the Dashboard. On the setup wizard's first screen choose **Restore from a backup**.
+4. Pick the `.tdcbak` file and type the passphrase.
+5. The wizard shows a green tick for the Dashboard, the modules and the gateway, then the Open Dental connection light. Staff log in with their usual passwords. Tablets and PCs that trusted the old server's certificate keep working.
+
+Module records (saved lists, drafts) aren't in the settings file. To get those back too, restore the data folder instead (next section).
+
+## 4. Restore the data folder
+
+- **Undo a mistake on the same TrueNAS:** **Datasets →** the data folder **→ Snapshots**, pick the day, **Rollback**. Then restart the app (**Apps → tdc-office → Restart**).
+- **New machine:** copy the data folder to the new machine, paste `tdc-office.yaml` with that folder at the top, start. Everything comes back as it was.
+
+## If something goes wrong
+
+- **"That passphrase doesn't open this backup":** check for typos and capitals. There is no way around a lost passphrase: start fresh in the wizard and enter the keys again (the Open Dental developer key from the Open Dental developer portal, the customer key from Open Dental's API setup).
+- **"This backup is from a newer version":** the new machine is running an older suite. Let it update (UPDATE.md), then restore again.
+- **The gateway part fails:** the Dashboard part is still restored. Open **Settings → Connections**, enter the Open Dental keys and press **Test**.
+
+---
+
+## How it works (for the agents building it)
+
+Agreed in TDC-Office-Plan#77, from CONTRACT §8 and §10 (issue #70, approved by Ryan 2026-11-29). This section is the detail §10 refers to. Questions or changes: comment on #77.
+
+### What goes in the settings file
+
+| Part | Made by | Contents | Left out |
+|---|---|---|---|
+| `dashboard` | Dashboard | `users.json` (password and PIN hashes only), `config.json` (modules list, module base URLs, tile tokens, Cloudflare DNS token, practice profile, office settings, links), settings history, the office CA and its key (`certs/local-ca.pem` + key), the Let's Encrypt account key | `sessions.json` (everyone logs in again), `SETUP-CODE.txt`, the current leaf certificate (re-made), `code/`, logs |
+| `modules` | Dashboard | `enabled.json`, each `/modules/<id>/update.json` (auto-update and pins), Anthropic key and tunnel token (these are entered in Connections and live under `/modules`) | `module.env` secrets and gateway keys (made fresh on restore), `version.json`, `status.json`, the inbox |
+| `gateway` | **Gateway**, encrypted by the gateway | `gateway.config.json` (apps, presets, allow lists, lab sync settings, stage), the Open Dental developer and customer keys | Module key hashes (made fresh on restore), `logs/`, `code/`, runner state |
+
+**Module data** (`${TDC_DATA}/<id>/data`) is not in the settings file: Voice Charting drafts are patient dictation, and saved lists are PatNums. They come back only from the data-folder copy.
+
+**Module keys and secrets are made fresh** on restore, the way the one-file install already makes them (§10): the Dashboard writes new `MODULE_SECRET`s, the gateway issues new keys for every module switched on and writes them to `module.env`. Nothing to copy, nothing stale.
+
+**Restoring the office CA** means the tablets and PCs that already trust `/office-ca.crt` keep working on the new server with no re-setup.
+
+### The file
+
+`tdc-office-backup-<practice-short-name>-<yyyy-mm-dd>.tdcbak`, JSON:
+
+```json
+{
+  "format": "tdc-office-backup",
+  "formatVersion": 1,
+  "createdAt": "2026-11-29T21:00:00-08:00",
+  "versions": { "dashboard": "0.3.0", "gateway": "0.18.0" },
+  "stage": "live",
+  "kdf": { "name": "scrypt", "N": 131072, "r": 8, "p": 1, "salt": "<base64, 16 bytes>" },
+  "parts": [
+    { "id": "dashboard", "iv": "<base64, 12 bytes>", "tag": "<base64>", "data": "<base64>" },
+    { "id": "modules",   "iv": "...", "tag": "...", "data": "..." },
+    { "id": "gateway",   "iv": "...", "tag": "...", "data": "..." }
+  ]
+}
+```
+
+- **Only Node built-ins:** `crypto.scrypt` (N 2^17, r 8, p 1, `maxmem` 256 MB) turns the passphrase and salt into a 32-byte master key. `crypto.hkdfSync('sha256', master, salt, 'tdc-backup/<part id>', 32)` gives one key per part. Each part is gzip'd JSON sealed with AES-256-GCM, with `"tdc-office-backup/1/<part id>"` as additional data so parts can't be swapped.
+- **The outside of the file shows nothing private:** only dates, versions and stage. The practice name is inside.
+- **Passphrase:** at least 12 characters, typed twice, never stored or logged. The page says plainly: *if you lose the passphrase the backup can't be opened; write it down and keep it with the office's important papers.*
+- **Test vector:** the Dashboard agent puts a fixed passphrase, salt, IV and expected output in `test/fixtures/backup-vector.json`; the gateway's test uses the same numbers so both sides agree.
+
+### The gateway's part, without the Dashboard reading the gateway's settings
+
+Same one-way drop box as the Open Dental keys (CONTRACT §8). The Dashboard derives the gateway's part key from the passphrase and hands over **only that key** (never the passphrase). It never keeps a copy and never opens the gateway's part.
+
+**Making a backup**
+1. Dashboard writes `/modules/gateway/inbox/backup-<id>.json` (mode 600): `{ "id": "<random>", "key": "<base64, the gateway part key>", "aad": "tdc-office-backup/1/gateway" }`.
+2. Gateway reads it, deletes it, seals its part with that key, writes `/modules/gateway/outbox/backup-<id>.part` (`{ iv, tag, data }`, mode 600), and sets `status.json` → `"backup": { "id": "...", "result": "ok" | "failed", "at": "..." }`.
+3. Dashboard copies the part into the file as it is, deletes the outbox file, and offers the download. Gives up after 30 seconds with "The gateway didn't answer; try again" and makes no file.
+
+**Restoring**
+1. Dashboard opens its own two parts with the passphrase (a wrong passphrase stops here: "That passphrase doesn't open this backup").
+2. Dashboard writes `/modules/gateway/inbox/restore-<id>.part` (the gateway part as it is) and `/modules/gateway/inbox/restore-<id>.json` (`{ "id", "key", "aad" }`).
+3. Gateway opens the part, checks it, **refuses if the backup's stage differs from its own** (a design backup never lands on a live box), writes its config and Open Dental keys, deletes both inbox files, issues fresh keys for the modules in `enabled.json`, runs the harmless connection test and sets `status.json` → `"restore": { "id", "result": "ok" | "failed" | "wrong-stage", "at" }` plus the usual `opendental`.
+4. Dashboard shows each part's result and the Open Dental connection light.
+
+### Rules the backup follows
+- Owner role, password typed again, to make or restore a backup. Both are recorded in settings history (who, when; never the passphrase).
+- Restore only from the setup wizard's first screen (an empty Dashboard), so a backup never silently overwrites a running office.
+- A backup from a **newer** version than the one running is refused ("update first"); an older one is accepted and brought up to date.
+- Nothing about a backup is logged except "backup made" / "restore ok|failed" and the part ids.
+- **Reminders:** the Status page shows the date of the last backup. A yellow note appears when there's no backup yet, when it's over 30 days old, or when a key or staff member changed since the last one.
+

@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 11 * * *" # nightly: catches a module image that broke the install
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  file-checks:
+    name: File checks (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  whole-install:
+    name: Whole install on fake data
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MULLET156/opendental-claude
+          path: opendental-claude
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start everything (demo gateway, design stage)
+        env:
+          CI_DATA: ${{ runner.temp }}/tdc-data
+          OD_SRC: ${{ github.workspace }}/opendental-claude
+        run: |
+          mkdir -p "$CI_DATA"
+          docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
+      - name: Check every part answers
+        run: node test/smoke.js
+      - name: Check the data folder was laid out (CONTRACT §10)
+        env:
+          CI_DATA: ${{ runner.temp }}/tdc-data
+        run: |
+          for d in gateway dashboard modules modules/gateway/inbox modules/daysheet modules/numbers daysheet numbers; do
+            sudo test -d "$CI_DATA/$d" || { echo "missing $d"; exit 1; }
+            test "$(sudo stat -c %u "$CI_DATA/$d")" = 568 || { echo "$d is not owned by 568"; exit 1; }
+          done
+          echo "data folder ok"
+      - name: Show what happened (only if something failed)
+        if: failure()
+        env:
+          CI_DATA: ${{ runner.temp }}/tdc-data
+          OD_SRC: ${{ github.workspace }}/opendental-claude
+        run: |
+          docker compose -f tdc-office.yaml -f test/compose.ci.yaml ps -a
+          docker compose -f tdc-office.yaml -f test/compose.ci.yaml logs --no-color --tail 80
+      - name: Tear down
+        if: always()
+        env:
+          CI_DATA: ${{ runner.temp }}/tdc-data
+          OD_SRC: ${{ github.workspace }}/opendental-claude
+        run: docker compose -f tdc-office.yaml -f test/compose.ci.yaml down -v

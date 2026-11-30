@@ -1,0 +1,149 @@
+# TDC Office: the whole suite in one file.
+#
+#   TrueNAS:            Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it "tdc-office" and paste this file.
+#   Any Linux + Docker: docker compose -f tdc-office.yaml up -d
+#
+# Step-by-step guide: INSTALL.md at https://github.com/MULLET156/TDC-Office-Installer
+# After it starts, open the Dashboard in a browser and follow the setup wizard.
+# Nothing else is edited by hand: keys, modules on/off and updates are all set in the Dashboard.
+#
+# ── Change these three things, nothing else ──────────────────────────────────────────────
+volumes:
+  tdc-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      # 1. THE DATA FOLDER. Everything the suite keeps lives here (see BACKUP.md).
+      #    It must already exist. On TrueNAS: the dataset you made for it.
+      device: /mnt/POOL/apps/tdc-office
+
+x-tdc-settings:
+  # 2. THE DASHBOARD'S PORT. Staff open https://<this machine's address>:3443
+  #    (TrueNAS keeps 80 and 443 for its own web page).
+  port: &port "3443"
+  # 3. THE OFFICE'S TIME ZONE.
+  tz: &tz America/Los_Angeles
+# ─────────────────────────────────────────────────────────────────────────────────────────
+#
+# How it fits together (CONTRACT §10 in MULLET156/TDC-Office-Plan):
+# - Every part uses the host network. Only the Dashboard listens on the office network
+#   (the port above). The gateway (127.0.0.1:8787) and the modules (127.0.0.1:31xx) are
+#   reachable only from this machine. Never point a tunnel or port forward at them.
+# - Data folder layout: gateway/ (gateway only), dashboard/ (Dashboard only), modules/
+#   (Dashboard + gateway: keys, on/off switches, updates), modules/<id>/ (that module,
+#   read-only), <id>/ (that module's own records). Open Dental data is never stored.
+# - Each part updates itself nightly at 3 am. Turn that off, pin a version or roll back
+#   in Dashboard -> Settings -> Updates (UPDATE.md). ":latest" below is only the version
+#   a new install starts from; leave it.
+
+x-tdc-app: &app
+  restart: unless-stopped
+  network_mode: host
+  user: "568:568" # TrueNAS's "apps" user
+  depends_on:
+    tdc-setup:
+      condition: service_completed_successfully
+
+services:
+  # Runs once at each start: makes the folders above (if missing) and gives them to user 568.
+  # Uses the Dashboard image so nothing extra is downloaded.
+  tdc-setup:
+    image: ghcr.io/mullet156/tdc-dental-dashboard:latest
+    restart: "no"
+    network_mode: none
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        cd /data
+        for d in gateway dashboard modules \
+                 modules/gateway modules/gateway/inbox modules/gateway/outbox \
+                 modules/daysheet modules/numbers modules/finder modules/voice modules/tunnel \
+                 daysheet numbers finder voice; do
+          [ -d "$$d" ] || mkdir -p "$$d"
+          chown 568:568 "$$d"
+          chmod 700 "$$d"
+        done
+        echo "TDC Office data folder ready"
+    volumes:
+      - type: volume
+        source: tdc-data
+        target: /data
+        volume: { nocopy: true }
+
+  # Open Dental gateway (MULLET156/opendental-claude). Holds the Open Dental keys; only the
+  # modules on this machine reach it.
+  tdc-gateway:
+    <<: *app
+    image: ghcr.io/mullet156/opendental-claude:latest
+    environment:
+      TZ: *tz
+      AUTO_UPDATE: "on"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: gateway } }
+      - { type: volume, source: tdc-data, target: /modules, volume: { nocopy: true, subpath: modules } }
+
+  # Dental Dashboard (MULLET156/TDC-Dental-Dashboard): logins, setup wizard, settings, home
+  # tiles. The only part staff browsers talk to.
+  tdc-dashboard:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-dental-dashboard:latest
+    environment:
+      TZ: *tz
+      PORT: *port
+      HOST: "0.0.0.0"
+      TDC_STAGE: "live"
+      OFFICE_CERT: "on" # the office's own certificate until Let's Encrypt is set up in the Dashboard
+      AUTO_UPDATE: "on"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: dashboard } }
+      - { type: volume, source: tdc-data, target: /modules, volume: { nocopy: true, subpath: modules } }
+
+  # Dental Daysheet (MULLET156/TDC-Dental-Daysheet), 127.0.0.1:3101.
+  tdc-daysheet:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-dental-daysheet:latest
+    environment:
+      TZ: *tz
+      TDC_STAGE: "live"
+      PORT: "3101"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      AUTO_UPDATE: "on"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: daysheet } }
+      - { type: volume, source: tdc-data, target: /config/shared, read_only: true, volume: { nocopy: true, subpath: modules/daysheet } }
+
+  # Practice Numbers (MULLET156/TDC-Practice-Numbers), 127.0.0.1:3104.
+  tdc-numbers:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-practice-numbers:latest
+    environment:
+      TZ: *tz
+      TDC_TZ: *tz
+      TDC_STAGE: "live"
+      PORT: "3104"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      AUTO_UPDATE: "on"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: numbers } }
+      - { type: volume, source: tdc-data, target: /config/shared, read_only: true, volume: { nocopy: true, subpath: modules/numbers } }
+
+  # Treatment Finder (127.0.0.1:3102) and Voice Charting (127.0.0.1:3103) are added here
+  # when their images are published.
+
+  # Outside use (later): Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access.
+  # Off by default. The tunnel's address (https://127.0.0.1:3443) is set in Cloudflare,
+  # and its token in Dashboard -> Settings -> Connections. See INSTALL.md "Outside use".
+  tdc-tunnel:
+    <<: *app
+    image: cloudflare/cloudflared:latest
+    profiles: ["outside"]
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/tunnel/token"]
+    volumes:
+      - { type: volume, source: tdc-data, target: /tunnel, read_only: true, volume: { nocopy: true, subpath: modules/tunnel } }

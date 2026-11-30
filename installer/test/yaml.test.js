@@ -1,0 +1,92 @@
+'use strict';
+// Checks tdc-office.yaml against CONTRACT §10 (TDC-Office-Plan). Needs Docker Compose to
+// read the file; skips when it isn't installed (e.g. a Windows PC without Docker).
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const FILE = path.join(__dirname, '..', 'tdc-office.yaml');
+const text = fs.readFileSync(FILE, 'utf8');
+
+function compose(...args) {
+  const r = spawnSync('docker', ['compose', '-f', FILE, ...args, 'config', '--format', 'json'], { encoding: 'utf8' });
+  if (r.error || r.status !== 0) return null;
+  return JSON.parse(r.stdout);
+}
+const cfg = compose();
+const withTunnel = cfg && compose('--profile', 'outside');
+const skip = cfg ? false : 'Docker Compose not available';
+
+const MODULES = { 'tdc-daysheet': ['daysheet', '3101'], 'tdc-numbers': ['numbers', '3104'] };
+const mount = (s, target) => (s.volumes || []).find((v) => v.target === target);
+
+test('the three settings are at the top, before any service', () => {
+  const top = text.slice(0, text.indexOf('\nservices:'));
+  assert.match(top, /device: \/mnt\/POOL\/apps\/tdc-office/);
+  assert.match(top, /port: &port "3443"/);
+  assert.match(top, /tz: &tz America\//);
+});
+
+test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
+  const want = {
+    'tdc-gateway': 'ghcr.io/mullet156/opendental-claude:latest',
+    'tdc-dashboard': 'ghcr.io/mullet156/tdc-dental-dashboard:latest',
+    'tdc-daysheet': 'ghcr.io/mullet156/tdc-dental-daysheet:latest',
+    'tdc-numbers': 'ghcr.io/mullet156/tdc-practice-numbers:latest',
+  };
+  for (const [n, img] of Object.entries(want)) assert.equal(cfg.services[n].image, img, n);
+});
+
+test('every part: host network, user 568, no published ports, restarts', { skip }, () => {
+  for (const [n, s] of Object.entries(cfg.services)) {
+    if (n === 'tdc-setup') continue;
+    assert.equal(s.network_mode, 'host', n);
+    assert.equal(s.user, '568:568', n);
+    assert.ok(!s.ports || s.ports.length === 0, `${n} publishes ports`);
+    assert.equal(s.restart, 'unless-stopped', n);
+    assert.equal(s.depends_on['tdc-setup'].condition, 'service_completed_successfully', n);
+  }
+});
+
+test('Dashboard: the port from the top, live stage, office network', { skip }, () => {
+  const e = cfg.services['tdc-dashboard'].environment;
+  assert.equal(e.PORT, '3443');
+  assert.equal(e.HOST, '0.0.0.0');
+  assert.equal(e.TDC_STAGE, 'live');
+});
+
+test('data folder layout matches CONTRACT §10', { skip }, () => {
+  const s = cfg.services;
+  assert.equal(mount(s['tdc-gateway'], '/config').volume.subpath, 'gateway');
+  assert.equal(mount(s['tdc-gateway'], '/modules').volume.subpath, 'modules');
+  assert.equal(mount(s['tdc-dashboard'], '/config').volume.subpath, 'dashboard');
+  assert.equal(mount(s['tdc-dashboard'], '/modules').volume.subpath, 'modules');
+  assert.ok(!mount(s['tdc-dashboard'], '/config').read_only);
+  for (const [n, [id, port]] of Object.entries(MODULES)) {
+    assert.equal(mount(s[n], '/config').volume.subpath, id, n);
+    const shared = mount(s[n], '/config/shared');
+    assert.equal(shared.volume.subpath, `modules/${id}`, n);
+    assert.equal(shared.read_only, true, `${n} must get its shared folder read-only`);
+    assert.equal(s[n].volumes.length, 2, `${n} must see only its own folders`);
+    assert.equal(s[n].environment.PORT, port, n);
+    assert.equal(s[n].environment.TDC_STAGE, 'live', n);
+  }
+  // Only the Dashboard and gateway see the whole modules folder; nobody but the gateway sees gateway/.
+  for (const [n, sv] of Object.entries(s)) {
+    if (n === 'tdc-setup') continue;
+    for (const v of sv.volumes || []) {
+      if (v.volume && v.volume.subpath === 'gateway') assert.equal(n, 'tdc-gateway');
+      if (v.volume && v.volume.subpath === 'modules') assert.ok(['tdc-gateway', 'tdc-dashboard'].includes(n), n);
+    }
+  }
+});
+
+test('tunnel is off by default and reaches nothing but its token folder', { skip }, () => {
+  assert.ok(!cfg.services['tdc-tunnel'], 'tunnel must not start without the "outside" profile');
+  const t = withTunnel.services['tdc-tunnel'];
+  assert.equal(t.volumes.length, 1);
+  assert.equal(t.volumes[0].volume.subpath, 'modules/tunnel');
+  assert.equal(t.volumes[0].read_only, true);
+});
