@@ -2,7 +2,7 @@
 
 The one-file install for the **TDC Office** suite: the Dental Dashboard, its modules and the Open Dental gateway, all in Docker on one machine in the office.
 
-- **`tdc-office.yaml`**: the file you paste into TrueNAS (or run with `docker compose`). At the top you set three things: the data folder, the Dashboard's port and the time zone. Everything else is set in the Dashboard's setup wizard.
+- **`tdc-office.yaml`**: the file you paste into TrueNAS (or run with `docker compose`). At the top you set four things: the data folder, the Dashboard's port, the time zone and a setup code you choose. Everything else is set in the Dashboard's setup wizard.
 - **[INSTALL.md](INSTALL.md)**: how to install it, TrueNAS first.
 - **[BACKUP.md](BACKUP.md)**: backing up and restoring.
 - **[UPDATE.md](UPDATE.md)**: how updates work, rolling back.

@@ -27,6 +27,7 @@ test('the three settings are at the top, before any service', () => {
   assert.match(top, /device: \/mnt\/POOL\/tdc-office/);
   assert.match(top, /port: &port "3443"/);
   assert.match(top, /tz: &tz America\//);
+  assert.match(top, /setup_code: &setup_code ""/, 'the setup code ships blank, never a default anyone could look up');
 });
 
 test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
@@ -56,6 +57,7 @@ test('Dashboard: the port from the top, live stage, office network', { skip }, (
   assert.equal(e.PORT, '3443');
   assert.equal(e.HOST, '0.0.0.0');
   assert.equal(e.TDC_STAGE, 'live');
+  assert.equal(e.SETUP_CODE, '', 'blank: the Dashboard makes up a code per install');
 });
 
 test('data folder layout matches CONTRACT §10', { skip }, () => {

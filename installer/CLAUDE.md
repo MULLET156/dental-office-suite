@@ -11,7 +11,7 @@ This repo owns **the install**: `tdc-office.yaml`, its CI test, and the practice
 - Update only the Installer row in TDC-Office-Plan/STATUS.md, by PR there.
 
 ## Map
-- `tdc-office.yaml` — the install. Three settings at the top (data folder, port, time zone). `tdc-setup` makes the data folders; every other part runs as 568 on the host network with only the folders §10 gives it (Docker volume `subpath`).
+- `tdc-office.yaml` — the install. Four settings at the top (data folder, port, time zone, setup code: blank by default, never a fixed code). `tdc-setup` makes the data folders; every other part runs as 568 on the host network with only the folders §10 gives it (Docker volume `subpath`).
 - `test/yaml.test.js` — checks the file against §10 (`npm test`, uses `docker compose config`).
 - `test/compose.ci.yaml` + `test/smoke.js` — the whole install on fake data; run by `.github/workflows/ci.yml` on PRs and nightly.
 - `docs/windows-later.md` — notes for the later Windows install (don't build it yet).

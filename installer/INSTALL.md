@@ -21,10 +21,11 @@ Everything TDC Office keeps goes in this one folder, in the same subfolders whet
 ### 2. Copy the install file
 
 1. Open https://github.com/MULLET156/TDC-Office-Installer/blob/main/tdc-office.yaml and click the **copy** button (two squares, top right of the file).
-2. Paste it into Notepad and change the three things at the top:
+2. Paste it into Notepad and change the four things at the top:
    1. **The data folder:** the `device:` line, e.g. `device: /mnt/POOL/tdc-office`.
    2. **The port:** leave `3443` unless something else on the box uses it.
    3. **The time zone:** e.g. `America/Los_Angeles`, `America/Denver`, `America/Chicago`, `America/New_York`.
+   4. **A setup code you choose:** between the quotes on the `setup_code` line, e.g. `setup_code: &setup_code "blue-otter-42"`. At least 8 characters; you'll type it once on the Dashboard's first screen. It protects the few minutes before the owner account exists: without it, anyone on the office network who opened the Dashboard first could make themselves the owner. (Leave it `""` and the Dashboard makes one up: copy it from **Apps → tdc-office → Logs**.)
 
 ### 3. Install it
 
@@ -34,7 +35,7 @@ Everything TDC Office keeps goes in this one folder, in the same subfolders whet
 
 ### 4. Open the Dashboard and run the setup wizard
 
-1. On an office PC, open `https://<the TrueNAS address>:3443`, e.g. `https://192.168.1.20:3443`.
+1. On an office PC, open `https://<the TrueNAS address>:3443`, e.g. `https://192.168.1.20:3443`, and enter your setup code.
 2. The browser warns about the certificate the first time. That's the office's own certificate: the wizard shows how to trust it once on each PC, tablet and phone (with a QR code for phones).
 3. The wizard asks for:
    - **Start fresh** or **Restore from a backup** (BACKUP.md);
@@ -48,7 +49,7 @@ Everything TDC Office keeps goes in this one folder, in the same subfolders whet
 
 1. Make the data folder, e.g. `sudo mkdir -p /srv/tdc-office`.
 2. Download the file: `curl -LO https://raw.githubusercontent.com/MULLET156/TDC-Office-Installer/main/tdc-office.yaml`
-3. Edit the three things at the top (`nano tdc-office.yaml`); the data folder is `/srv/tdc-office`.
+3. Edit the four things at the top (`nano tdc-office.yaml`); the data folder is `/srv/tdc-office`.
 4. Start it: `sudo docker compose -f tdc-office.yaml up -d`
 5. Open `https://<this machine's address>:3443` and follow step 4 above.
 
