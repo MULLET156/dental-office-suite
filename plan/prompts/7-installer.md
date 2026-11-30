@@ -27,7 +27,7 @@ You own **the install**: the one file that puts the whole suite on a practice's 
 - Start **now** with what exists (gateway, Dashboard, Daysheet, Practice Numbers), and add Treatment Finder and Voice Charting when their images exist.
 - Include the optional Cloudflare Tunnel container for outside use, switched off by default, pointing at the Dashboard only.
 
-**2. The first-run experience.** Work out with the Dashboard and Connector agents, through issues in their repos, what the install needs from them, then check they've built it:
+**2. The first-run experience.** Read "Setup in the Dashboard" in PLAN.md and issue #70 (every key and setting entered in the Dashboard; Open Dental keys go only to the gateway). Work out with the Dashboard and Connector agents, through issues in their repos, what the install needs from them, then check they've built it:
 - the Dashboard's setup wizard: owner account, Open Dental API keys tested, practice name, logo, clinic days and time zone, modules on/off;
 - the gateway reading its Open Dental keys and module on/off state from the data folder;
 - keys made automatically (CONTRACT §10).

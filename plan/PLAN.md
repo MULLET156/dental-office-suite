@@ -53,6 +53,30 @@ There is **no demo database**: the "demo" Open Dental turned out to be the offic
 
 **Keys are automatic** in the one-file install. The gateway creates each module's key and the Dashboard creates each module secret, and they're passed through the shared data folder (CONTRACT §8, §10). The "paste a gateway key" box in Settings stays for setups where the gateway runs somewhere else.
 
+### Setup in the Dashboard: the suite's control panel (Ryan, 2026-11-29)
+
+**Every setting for the whole suite is entered in the Dental Dashboard.** After pasting the YAML, nobody edits a `.env` or text file, and that includes the Open Dental developer and customer keys. Details and the contract parts: **[issue #70](https://github.com/MULLET156/TDC-Office-Plan/issues/70)** (proposed; Connector and Installer agents review, Ryan gives the final OK).
+
+- **Settings → Connections:** one page for every key the suite uses:
+  - the Open Dental developer and customer keys;
+  - the Anthropic key for Voice Charting;
+  - the Cloudflare tokens for the certificate and, later, outside use;
+  - the tile tokens for the standalone apps;
+  - gateway keys, only when the gateway runs somewhere else.
+
+  Each has a **Test** button where that makes sense.
+- **Keys are write-only.** Once saved, a key shows only as "Set ✓ · last tested 3:42 pm". It's never sent back to a browser or written to a log. Changing a key needs the owner role and the password typed again.
+- **Open Dental keys go only to the gateway.** The Dashboard hands them over and keeps no copy. The Dashboard is the one part on the office network (and later reachable from outside), so it never holds what unlocks Open Dental. The gateway runs the connection test; the Dashboard still never calls Open Dental.
+- **The setup wizard** (above) also gets these steps:
+  - a first screen: **Start fresh** or **Restore from a backup**;
+  - the connections;
+  - HTTPS, with a QR code so phones can be set up quickly.
+- **Status page:** a green or red light for each part (gateway, Dashboard, each module), whether Open Dental is reachable, versions, certificate expiry and the last update.
+- **Updates page:** for each part, an auto-update switch and **Update now** / **Roll back** buttons. Versions pinned in the YAML still win.
+- **Backup and restore:** **Settings → Backup** makes one passphrase-encrypted file of all settings, keys and switches, never Open Dental data. The wizard can restore it, so a rebuilt server or a second office is set up in minutes.
+- **Settings history:** who changed which setting, and when (never the value).
+- **Practice profile, entered once:** name, logo, clinic days, time zone, providers, hygiene codes and **locations** (so a second office such as Canyon Way Dental fits later). Modules get it from the Dashboard (CONTRACT §3, `X-TDC-Office`) instead of asking for it again.
+
 **One folder to back up.** Everything the suite keeps (gateway settings, Dashboard users and settings, module data) lives under the one data folder set at the top of the YAML. Open Dental data is never stored there.
 
 **Documentation** lives in TDC-Office-Installer:
@@ -129,7 +153,7 @@ All of it runs on the office server. **No patient data goes on Hostinger or on a
 | 2 | **Daysheet**, then **Treatment Finder** (they share reports) | Daysheet, Finder, Connector |
 | 3 | **Voice Charting**, with dictation by Wispr Flow (local Whisper later, if needed) | Voice, Connector |
 | 4 | **Practice Numbers** | Numbers |
-| 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
+| 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, every key and setting in the Dashboard (Connections, Status, Updates, Backup; issue #70), INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
 | 6 | **Windows install** for offices without a Docker host: the same apps on a Windows server, after the modules are mostly done | Installer |
 
 Agents merge their own PRs, so several can run at once. Ryan follows along in STATUS.md and the merged PRs.
