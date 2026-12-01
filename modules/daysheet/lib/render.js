@@ -18,7 +18,8 @@ function money(n) {
   return (Number(n) < 0 ? '−' : '') + '$' + v.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
 }
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const chip = (text, status) => `<span class="tdc-chip"${status ? ` data-status="${status}"` : ''}>${esc(text)}</span>`;
+// Long text (a treatment name with its fee) may wrap instead of running past a phone's edge (#21).
+const chip = (text, status) => `<span class="tdc-chip"${status ? ` data-status="${status}"` : ''}${String(text).length > 24 ? ' style="white-space:normal;max-width:100%"' : ''}>${esc(text)}</span>`;
 // Provider colours (DESIGN.md §2, shared classes from tdc-shared.css, #105): a dot or a name
 // chip; the row's left stripe stays the status colour. No colour from the Dashboard: plain chip.
 const C = (c) => (PROV_COLOURS.includes(c) ? c : null);
@@ -119,7 +120,7 @@ function renderPanel(p, { today, settings, showFinder = false }) {
   const a = p.appt;
   const t = a ? clock(a.Time || a.AptDateTime) : null;
   const head = `<button class="tdc-btn" type="button" data-close style="float:right;margin:0 0 8px 12px">Close</button>
-<h2 id="ds-panel-title" tabindex="-1" style="outline:none">${esc(shortName(p.name))} <span class="tdc-id tdc-mono" style="font-weight:400;font-size:14px;color:var(--tdc-muted)">#${esc(p.patNum)}</span>${a && a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-size:15px;font-weight:400">· ${esc(a.Age)} y</span>` : ''}</h2>
+<h2 id="ds-panel-title" tabindex="-1" style="outline:none">${esc(shortName(p.name))} <span class="tdc-id tdc-mono" style="font-weight:400;font-size:14px;color:var(--tdc-muted)">#${esc(p.patNum)}</span>${a && a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-size:15px;font-weight:400">· age ${esc(a.Age)}</span>` : ''}</h2>
 ${a ? `<p class="tdc-muted" style="margin:0 0 4px"><span class="tdc-mono">${esc(t ? t.text + ' ' + t.ap : '')}</span> · ${esc(a.OpName || '')} · ${esc(a.Provider || '')}${a.Hygienist ? ' / ' + esc(a.Hygienist) : ''}${a.Minutes ? ' · ' + esc(a.Minutes) + ' min' : ''}${a.ScheduledFee ? ' · ' + mono(money(a.ScheduledFee)) : ''}</p>
 ${a.ProcDescript ? `<p style="margin:0 0 4px">${esc(a.ProcDescript)}</p>` : ''}
 <div class="tdc-row-chips">${String(a.Procedures || '').split(/,\s*/).filter(Boolean).map((x) => chip(x)).join('')}${a.IsNewPatient ? chip('New patient', 'info') : ''}${a.Confirmed ? chip(a.Confirmed) : ''}</div>` : ''}`;
@@ -228,7 +229,7 @@ function dayRow(r, { base, date, colours = {} }) {
   const fee = feeOf(a);
   return `<div class="tdc-row" data-status="${r.status}" data-apt="${esc(a.AptNum)}" data-search="${esc(search)}" data-prov="${esc(a.Provider || '')}" data-hyg="${esc(a.Hygienist || '')}" data-op="${esc(a.OpName || '')}" data-time="${esc(timeGroup(t.hour))}" data-total="${fee || 0}" data-f-lab="${r.labNotBack ? 1 : 0}" data-f-planned="${p.items.length ? 1 : 0}" data-f-xray="${r.xrayAdd ? 1 : 0}" data-f-done="${r.complete ? 1 : 0}" style="cursor:pointer">
   <div class="tdc-row-main">
-    <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}${a.Minutes ? ' · ' + esc(a.Minutes) + 'm' : ''}</span> · <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a> <span class="tdc-id">#${esc(a.PatNum)}</span>${a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-weight:400">· ${esc(a.Age)}</span>` : ''}</p>
+    <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}${a.Minutes ? ' · ' + esc(a.Minutes) + 'm' : ''}</span> · <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a> <span class="tdc-id">#${esc(a.PatNum)}</span>${a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-weight:400">· age ${esc(a.Age)}</span>` : ''}</p>
     ${a.ProcDescript ? `<div class="tdc-row-sub" style="color:var(--tdc-ink)">${esc(a.ProcDescript)}</div>` : ''}
     <div class="tdc-row-chips">${a.ProcDescript ? '' : procs.slice(0, 4).map((x) => chip(x)).join('') + (procs.length > 4 ? chip(`+${procs.length - 4}`) : '')}${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${xrayChips}${p.items.length ? chip(`Unsched Tx ${money(p.total)}`, 'info') : ''}${!p.ins.none && p.ins.left === null ? chip('No ins max on file', 'alert') : ''}${a.IsNewPatient ? chip('New patient', 'info') : ''}${r.broken ? chip('Broken', 'new') : ''}${r.complete ? chip('Done', 'ok') : a.Confirmed ? chip(a.Confirmed) : ''}${labChip}</div>
   </div>

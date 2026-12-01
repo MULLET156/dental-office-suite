@@ -44,14 +44,15 @@ test('tiles are JSON, at most 8 items, module-relative links, no HTML or dates t
     assert.ok(Array.isArray(t.items) && t.items.length <= 8);
     for (const h of [t.link, ...t.items.map((i) => i.href)]) assert.match(h, /^\/(?!\/)/);
     assert.doesNotMatch(JSON.stringify(t), /<[a-z]/i);
-    assert.doesNotMatch(JSON.stringify(t), /\b(19|20)\d{2}-\d{2}-\d{2}\b(?!T)/);
+    // No birthdate-looking dates in tile text; the seat date in a link (?date=, #21) is fine.
+    assert.doesNotMatch(JSON.stringify(t).replace(/date=\d{4}-\d{2}-\d{2}/g, 'date=x'), /\b(19|20)\d{2}-\d{2}-\d{2}\b(?!T)/);
   }
 });
 
 test('today tile counts patients and flags the lab case that is not back', async () => {
   const t = (await call(mod.port, 'GET', '/tiles/today')).json;
   assert.strictEqual(t.value, '3 patients · $1,820');
-  assert.strictEqual(t.status, 'alert');
+  assert.strictEqual(t.status, 'warn', 'worth a look; a full schedule is never red (#21)');
   assert.ok(t.items.some((i) => /B\. Sampleton .*lab not back/.test(i.text)));
 });
 
@@ -60,7 +61,7 @@ test('lab-due tile lists cases not back before their seat date, not the ones alr
   assert.strictEqual(t.value, '2 cases');
   assert.strictEqual(t.status, 'alert');
   assert.ok(!t.items.some((i) => /Dummer/.test(i.text)));
-  assert.ok(t.items.every((i) => /^\/day\?date=\d{8}&apt=\d+$/.test(i.href)));
+  assert.ok(t.items.every((i) => /^\/day\?date=\d{4}-\d{2}-\d{2}&apt=\d+$/.test(i.href)), 'one date format: ISO (#21)');
 });
 
 test('a role outside the manifest gets 403 on pages and tiles', async () => {

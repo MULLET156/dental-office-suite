@@ -10,7 +10,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { verifyTdcRequest, hasRole } = require('./tdc-verify');
-const { officeToday, parseDate, compact, shortDate, clock, daysBetween } = require('./dates');
+const { officeToday, parseDate, shortDate, clock, daysBetween } = require('./dates');
 const { labState, shortName } = require('./data');
 const { officeFromHeaders, isClinicDay } = require('./office');
 const R = require('./render');
@@ -78,7 +78,9 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     return {
       title: isToday ? "Today's schedule" : `Next clinic day · ${shortDate(t, now)}`,
       value: `${d.counts.all} ${d.counts.all === 1 ? 'patient' : 'patients'}${d.production !== null ? ' · ' + R.money(d.production) : ''}`,
-      status: d.counts.lab ? 'alert' : d.counts.xray ? 'warn' : 'ok',
+      // DESIGN.md (plan item 5): a full schedule is never red. A late lab is the lab tile's
+      // alert; here lab not back or x-rays to add are worth a look (#21).
+      status: d.counts.lab || d.counts.xray ? 'warn' : 'ok',
       items,
       link: '/',
       updated: new Date().toISOString(),
@@ -96,7 +98,7 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       status: !cases.length ? 'ok' : urgent ? 'alert' : 'warn',
       items: shaped.slice(0, 8).map(({ l, s }) => ({
         text: `Seat ${shortDate(l.seat, t)} · ${shortName(l)} — ${s.label.toLowerCase()}${l.due ? ', due ' + shortDate(l.due, t) : ''}`,
-        href: `/day?date=${compact(l.seat)}&apt=${l.aptNum}`,
+        href: `/day?date=${l.seat}&apt=${l.aptNum}`,
       })),
       link: '/',
       updated: new Date().toISOString(),
