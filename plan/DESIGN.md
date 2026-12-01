@@ -112,6 +112,23 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 
 ## 4. The logo
 
+**Two logos, one rule:** the header shows **the practice's own logo** when Settings → Office has one, and the **Dental Office Suite logo** when it doesn't.
+- Toledo Dental Care's install uses the TDC logo.
+- A fresh install anywhere else shows the suite logo until the practice uploads its own.
+- The Lab Tracker, Supply Room and Maintenance Tracker on Hostinger show the TDC logo, uploaded in their Setup.
+- Everything else on the page (colours, fonts, layout) is the same whichever logo is shown.
+
+**Dental Office Suite logo** (`brand/suite/`, chosen by Ryan 2026-12-01; see `brand/suite/README.md`):
+
+| File (in `brand/suite/`) | Where |
+|---|---|
+| `logo-horizontal.svg` / `-dark.svg` (+ `.png`) | Desktop and tablet header, login page, READMEs |
+| `mark.svg` / `mark-dark.svg` | Phone header and anywhere 40px or bigger without the name |
+| `mark-small.svg` / `mark-small-dark.svg` | Below 40px |
+| `favicon-32.png`, `apple-touch-icon.png` | Browser tab, phone home screen |
+
+**Toledo Dental Care logo** (`brand/`):
+
 | File (in `brand/`) | Where |
 |---|---|
 | `logo-horizontal.png` | Desktop and tablet header: circle, trees, tooth **and** the words TOLEDO DENTAL CARE |
@@ -119,7 +136,13 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 | `logo-horizontal-dark.png`, `logo-mark-dark.png` | The same, for dark mode (light navy parts, lighter olive) |
 | `stacked2.png` | Login page and Dashboard home |
 
-Never stretch, squash or crop the logo. Set its height and let the width follow (`width: auto`). The mark must show the whole circle.
+**Rules for every logo** (the suite's, TDC's, or one a practice uploads):
+- Never stretch, squash or crop it. Set its height and let the width follow (`width: auto`, `object-fit: contain`).
+- On phones, show the mark only, never the full logo shrunk down. The mark must show whole (the whole TDC circle, the whole suite molar).
+- An uploaded logo sits in the same 240px logo column at the same height as the suite logo: 64px on desktop, 52px at 641–1099px, and the mark at 44px on phones (`.tdc-logo-full`, `.tdc-logo-mark`), with 96px on the login page.
+- If the practice has no separate mark, the phone shows the suite mark.
+- Use the dark version in dark mode when there is one; otherwise show the logo on a white rounded tile so it stays readable.
+- Don't redraw or recolour the suite logo. Its four tiles are module colours from §2 by design.
 
 ## 5. Page layout
 
@@ -327,6 +350,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-01: §4 covers both logos: the practice's own logo when set, otherwise the Dental Office Suite logo (`brand/suite/`, #185), with the same rules for both.
 - 2026-12-01: Insurance accent: aubergine `#5B2A6E` (#199).
 - 2026-12-01: status tiles: what makes a tile red, amber or green; markup (`aria-pressed`, or tabs); never fade the other tiles. The app name is never cut off at 1100px+. Checklist: axe-core with no critical or serious findings (issue #180).
 - 2026-12-01: reference pictures 0–6 redone from the current apps (made-up data) and a new colour sheet.
