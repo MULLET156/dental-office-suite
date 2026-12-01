@@ -168,6 +168,20 @@ The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP
 
 All of it runs on the office server. **No patient data goes on Hostinger or on any host without a BAA.**
 
+## After 1.0: one repo (Ryan, 2026-11-30)
+
+While the suite is being built, each part keeps its own repo, so several agents can work at the same time. **Once version 1.0 is finished, the suite moves into one repo, `TDC-Office`**, with each part in its own folder and still published as its own Docker image:
+- the plan (this repo), the Dental Dashboard, every module and the Installer;
+- the **Lab Tracker, Supply Room and Maintenance Tracker**, as modules.
+
+Why: one place for issues, docs and releases; a suite-wide change becomes one pull request instead of six; one suite version ("TDC Office 1.0"); and one obvious place for another practice to start.
+
+**Lab Tracker, Supply Room and Maintenance Tracker can also stay separate apps.** A practice that wants just one of them can keep running it on its own, outside the suite. Each keeps a way to run standalone: its own login and its own Docker image or web install. Inside the suite it's simply a module with an on/off switch.
+
+**Stays separate:** `opendental-claude`, which holds the Open Dental connector, the gateway and the demo Open Dental. It's also a product on its own (the Claude connector for Open Dental), and the suite uses its published images.
+
+How and when to move (keeping each repo's history, redirecting the old repos, the image names) is decided at 1.0. Nothing changes before then.
+
 ## Rules for every agent
 
 1. **Read this repo first**, then your own repo's `CLAUDE.md`. Follow [CONTRACT.md](CONTRACT.md) exactly. If it needs to change, open an issue in this repo instead of working around it.
