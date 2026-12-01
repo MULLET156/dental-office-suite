@@ -1,36 +1,46 @@
 # Site outline
 
-Address: `https://office.toledodentalcare.com` (final name to confirm). Staff need only this link and their password; nothing is installed on their devices. Every page has the shared header: **TDC logo · Home · module links (by role) · user name · Log out**.
+Address: `https://office.toledodentalcare.com` (final name to confirm). Staff need only this link and their password; nothing is installed on their devices. Every page has the shared header: **practice logo · app name (+ Demo data badge) · Apps · user · theme · Log out**, with the page's own buttons on a second row (DESIGN.md).
 
 ```
-https://tdc-office/
+https://<office server>:3443/        (later: https://office.toledodentalcare.com)
 ├── /login                         Dashboard
-├── /                              Dashboard home (tiles + app links)
-├── /settings                      Dashboard: staff, roles, links, tiles      [owner, admin]
+├── /                              Dashboard home (tiles + other apps)
+├── /account                       Your name, password, PIN
+├── /settings                      [owner, admin]
+│   ├── /office  /providers  /staff  /sessions (login times)
+│   ├── /connections               Open Dental: demo database or the practice's own; gateway status
+│   ├── /modules  /links (other apps)  /tiles
+│   ├── /status  /updates  /backup  /history
+│   └── /wizard                    First-run setup: practice → Open Dental → modules → staff → HTTPS → done
 │
-├── /m/daysheet/                   Daysheet
-│   ├── /                          Today
+├── /m/daysheet/                   Dental Daysheet
+│   ├── /                          Today (next clinic day when closed)
 │   ├── /day?date=                 Any day
-│   └── /unscheduled               All patients with planned, unscheduled treatment
+│   ├── /week                      This week
+│   ├── /book                      Appointment book (columns per chair)
+│   ├── /unscheduled               Patients with planned, unscheduled treatment
+│   └── /patient?patient=&apt=     Patient panel
 │
-├── /m/finder/                     Treatment Finder
+├── /m/finder/                     Treatment Finder (not built yet)
 │   ├── /                          Filter builder + results
 │   ├── /lists                     Saved lists
 │   └── /lists/<id>                One saved list (call status, export CSV)
 │
 ├── /m/voice/                      Voice Charting                [doctor, hygienist, assistant, owner]
-│   ├── /                          Pick patient → choose Plan or Note → dictate (Wispr Flow) or type
+│   ├── /                          Pick patient → Plan or Note → dictate (Wispr Flow) or type → Draft
 │   ├── /draft/<id>                Review draft → edit → Confirm / Discard
-│   ├── /history                   My recent dictations and what was written
-│   └── /settings                  Claude model, dental word list             [owner, admin]
+│   ├── /history                   Mine / everyone: what was drafted and written
+│   └── /settings                  Note templates, which notes work better      [owner, admin]
 │
 ├── /m/numbers/                    Practice Numbers              [owner, admin]
-│   ├── /                          This month at a glance
+│   ├── /                          At a glance
 │   ├── /production                By provider / day / code
+│   ├── /per-day                   Production per doctor day
 │   ├── /collections               Patient + insurance
-│   └── /ar                        A/R aging, outstanding claims
+│   └── /ar                        A/R aging, outstanding and unsent claims
 │
-└── links (open in a new tab):  Lab Tracker · Supply Room · Maintenance Tracker
+└── Other apps (new tab, until they become modules):  Lab Tracker · Supply Room · Maintenance Tracker
 ```
 
 ## Dashboard home

@@ -18,7 +18,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 
 | Service | Listens on | Reached by |
 |---|---|---|
-| Dashboard | `0.0.0.0:443` HTTPS (dev: `127.0.0.1:8443`) | Office browsers |
+| Dashboard | `0.0.0.0:3443` HTTPS (TrueNAS's own web page keeps 80/443; set at the top of `tdc-office.yaml`; dev: `127.0.0.1:8443`) | Office browsers |
 | Daysheet | `127.0.0.1:3101` HTTP | Dashboard only |
 | Treatment Finder | `127.0.0.1:3102` | Dashboard only |
 | Voice Charting | `127.0.0.1:3103` | Dashboard only |

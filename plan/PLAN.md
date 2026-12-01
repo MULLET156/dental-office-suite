@@ -153,10 +153,10 @@ The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP
 
 ```
  office PCs and tablets
-        │  https://office.toledodentalcare.com  (just a link and a password)
+        │  https://<office server>:3443  (just a link and a password; later office.toledodentalcare.com)
         ▼
  ┌─────────────────────────┐
- │ Dashboard  :443         │  login, roles, header, tiles
+ │ Dashboard  :3443        │  login, roles, header, tiles
  └──┬──────┬──────┬──────┬──────┬──────┬──────┬─┘  passes /m/<module>/... (signed, see CONTRACT.md)
     ▼      ▼      ▼      ▼      ▼      ▼      ▼
  Daysheet Finder Voice  Numbers  Lab  Supply Maint.   each on 127.0.0.1 only
