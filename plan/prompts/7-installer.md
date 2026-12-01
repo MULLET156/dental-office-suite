@@ -11,9 +11,9 @@ Before anything else:
 2. Pull the latest main of your repo and check its open PRs and branches, so you don't overwrite newer work.
 3. **Merge as you go** (Ryan, 2026-11-16): work on a short branch, open a pull request, and **merge it yourself** as soon as CI is green and your own checks pass. Don't wait for Ryan. Merge small and often. Still: contract changes need Ryan's OK first; changes that write to Open Dental are tested on PatNum 8133 before merging; and in a repo that deploys a live site on merge, check the live site right after and revert the PR at once if something broke.
 
-**Where it runs** (see "Where it runs" and "Installing it" in PLAN.md): the suite runs **in Docker in the office** (the TrueNAS box at TDC), with the practice's **real Open Dental**. Nothing of it goes on Hostinger. You build and test the install on **fake data** only (the demo gateway from opendental-claude, with `TDC_STAGE=design`). Ryan tries it on the office TrueNAS box.
+**Where it runs** (see "Where it runs" and "Installing it" in PLAN.md): the suite runs **in Docker in the office** (the TrueNAS box at TDC), with the practice's **real Open Dental**. Nothing of it goes on Hostinger. You build and test the install against the shared **demo Open Dental** only (PLAN.md "The demo Open Dental"). Ryan tries it on the office TrueNAS box.
 
-Rules: Node.js 20+ built-ins only (zero npm dependencies). No patient data in code, tests, issues or logs; tests use fake data. Never pull real patient details into this chat: build on fake data, and check against the office system only with test patient PatNum 8133 (Ryan A. Millet) or totals. Writes go to PatNum 8133 only. Never ask me for, print, or commit keys or passwords; use .env (not committed) and .env.example. Only the Connector agent changes opendental-claude, and each module's agent changes its own repo: ask them with an issue.
+Rules: Node.js 20+ built-ins only (zero npm dependencies). No patient data in code, tests, issues or logs; tests use the demo Open Dental or invented data. Never pull real patient details into this chat: build on the demo Open Dental, and check against the office system only with test patient PatNum 8133 (Ryan A. Millet) or totals. Writes go to PatNum 8133 only. Never ask me for, print, or commit keys or passwords; use .env (not committed) and .env.example. Only the Connector agent changes opendental-claude, and each module's agent changes its own repo: ask them with an issue.
 
 I'm not a developer: write the README and PR descriptions in plain language, Windows first, with a "How to test" section I can follow step by step. Update only your own row in TDC-Office-Plan/STATUS.md (by a PR there). End each session by telling me what you finished, what's next, and anything you need from me.
 
@@ -33,12 +33,12 @@ You own **the install**: the one file that puts the whole suite on a practice's 
 - keys made automatically (CONTRACT §10).
 A practice should never open a terminal or edit a file after pasting the YAML.
 
-**3. Documentation**, for someone who isn't a developer, with screenshots taken on fake data:
+**3. Documentation**, for someone who isn't a developer, with screenshots taken on the demo Open Dental:
 - **`INSTALL.md`:** TrueNAS first, then any Docker host.
 - **`UPDATE.md`:** automatic updates, pinning a version, rolling back.
 - **`BACKUP.md`:** the one data folder; restoring onto a new machine.
 - **`TROUBLESHOOTING.md`:** common problems and fixes.
 
-**4. A test** that brings the whole file up with fake data (the demo gateway) in CI, checks every container's `/health` and the Dashboard login page, and tears it down.
+**4. A test** that brings the whole file up with the demo Open Dental in CI, checks every container's `/health` and the Dashboard login page, and tears it down.
 
 **Later (phase 6, not now): a Windows install** for practices without a Docker host, running the same apps on a Windows server. Note ideas as you go in `docs/windows-later.md`, but don't build it until Ryan says so.

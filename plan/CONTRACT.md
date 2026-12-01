@@ -4,9 +4,15 @@ Every module follows this contract so the Dashboard can show it as part of one s
 
 ## 1. Ports and addresses
 
-Every module reads these settings: `TDC_STAGE` (`design` or `live`), `PORT`, `MODULE_SECRET`, `GATEWAY_URL`, `GATEWAY_KEY`. The Dental Dashboard keeps each module's **base URL** in its settings. Nothing hard-codes `127.0.0.1` or a port.
+Every module reads these settings: `TDC_DEMO_ONLY` (`on` or unset), `PORT`, `MODULE_SECRET`, `GATEWAY_URL`, `GATEWAY_KEY`. The Dental Dashboard keeps each module's **base URL** in its settings. Nothing hard-codes `127.0.0.1` or a port.
 
-**Where (Ryan, 2026-11-27):** the Dental Dashboard, every module and the gateway run **in the office on the TrueNAS box**, with the real Open Dental, using the table below. When building and testing, `TDC_STAGE=design` and `GATEWAY_URL` points to the local demo gateway (fake data). In the office, `TDC_STAGE=live`. A module checks at startup, and every 5 minutes, that the gateway's `/health` reports the same `"stage"` as its own `TDC_STAGE`. If not, it stops serving patient pages, so a test setup can never be pointed at the real database by mistake.
+**Where (Ryan, 2026-11-27):** the Dental Dashboard, every module and the gateway run **in the office on the Docker host** (TrueNAS at TDC), using the table below.
+
+**Demo or real Open Dental (Ryan, 2026-11-30).** There is one shared **demo Open Dental**: the Docker image `ghcr.io/mullet156/opendental-demo`. It answers like Open Dental's API Service, with one invented practice, and everyone uses it for building, testing, CI and trying the suite. The **real gateway** connects to either the demo or a practice's real Open Dental; nothing else changes.
+- **Detected, never set by hand.** The demo identifies itself to the gateway (the Connector defines how). The gateway's `/health` reports `"opendental": "demo" | "real" | "not-set"`. During the switch-over it also keeps `"stage"` (`"design"` for demo, `"live"` for real) and `"fake"` for older modules.
+- **`TDC_DEMO_ONLY=on`** on laptops, in tests and in CI. The module checks `/health` at startup and every 5 minutes. If the gateway says anything but `"demo"`, it stops serving patient pages (a clear message, cache cleared), so a test setup can never touch real patients.
+- **In the office**, `TDC_DEMO_ONLY` is unset: a module works with demo or real. The Dashboard shows a **Demo data** badge in the shared header on every page whenever the gateway says `"demo"` (§6), so staff always know.
+- `TDC_STAGE` is retired. During the switch-over, modules accept `TDC_STAGE=design` as `TDC_DEMO_ONLY=on`, and `TDC_STAGE=live` as unset.
 
 Nothing that serves Open Dental data runs on Hostinger. Outside the office, only the Dashboard is reachable, through a Cloudflare Tunnel behind Cloudflare Access.
 
@@ -17,16 +23,16 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Treatment Finder | `127.0.0.1:3102` | Dashboard only |
 | Voice Charting | `127.0.0.1:3103` | Dashboard only |
 | Practice Numbers | `127.0.0.1:3104` | Dashboard only |
-| Speech engine (Whisper) | `127.0.0.1:3110` | Voice Charting only |
+| Demo Open Dental (`opendental-demo`) | `127.0.0.1:30223` | Gateway only (when chosen) |
 | Lab Tracker (`lab`) | `127.0.0.1:3105` | Dashboard only |
 | Supply Room (`supply`) | `127.0.0.1:3106` | Dashboard only |
 | Maintenance Tracker (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
-| Next modules | `3108`–`3109` | Assigned in this file |
+| Next modules | `3108`–`3109` | Assigned in this file (`3110` stays reserved for a later local speech engine) |
 
 Modules **must** listen on `127.0.0.1` only (inside their container network on TrueNAS). The port comes from `PORT`, defaulting to the value above.
 
-**Modules without Open Dental** (issue #72): a module whose manifest says `"opendental": "none"` (§4) never calls the gateway. For it, `GATEWAY_URL` and `GATEWAY_KEY` are optional and the stage check above is skipped; the gateway gives it no key in the one-file install (§10), and its on/off switch only shows or hides it. Today that's the Supply Room and the Maintenance Tracker.
+**Modules without Open Dental** (issue #72): a module whose manifest says `"opendental": "none"` (§4) never calls the gateway. For it, `GATEWAY_URL` and `GATEWAY_KEY` are optional and the demo/real check above is skipped; the gateway gives it no key in the one-file install (§10), and its on/off switch only shows or hides it. Today that's the Supply Room and the Maintenance Tracker.
 
 ## 2. Pass-through
 
@@ -157,6 +163,8 @@ The Dashboard serves the shared pieces, and every module page includes them:
 - Requests a page makes **on a timer** (auto-refresh, polling) send the header `X-TDC-Background: 1`, so a screen left open doesn't keep an idle user logged in.
 - Pages must work at tablet width (768px) and up, with touch targets at least 44px. Content must not break at phone width (390px): `shell.js` handles the phone header and bottom bar.
 
+- **Demo data badge** (Ryan, 2026-11-30): when the gateway's `status.json` says `"opendental": "demo"`, `shell.js` shows a clear **Demo data** badge in the header of every page, Dashboard and modules alike. Modules don't draw their own.
+
 ## 7. Open Dental
 
 - Every module uses its **own gateway key**, created with `node gateway/cli.js new-key "<module-id>"` in opendental-claude. Each key has the narrowest allow list that works.
@@ -169,7 +177,7 @@ The Dashboard serves the shared pieces, and every module page includes them:
 - `GET /health` (no signature) returns `{ "ok": true, "version": "0.1.0", "contract": 1 }`.
 - **Logs:** one JSON line per request with time, user, method, path, status and milliseconds. No patient names, no request bodies, no notes text.
 - **Config:** `.env` (never committed) plus `.env.example` (committed, no real values).
-- **Required env:** `TDC_STAGE`, `PORT`, `MODULE_SECRET`, `GATEWAY_URL` (default `http://127.0.0.1:8787`), `GATEWAY_KEY`.
+- **Required env:** `PORT`, `MODULE_SECRET`, `GATEWAY_URL` (default `http://127.0.0.1:8787`), `GATEWAY_KEY`. Optional: `TDC_DEMO_ONLY=on` (laptops, tests, CI; §1).
 - **Module settings from the Dashboard** (Ryan, 2026-11-29). In the office, Ryan never edits a module's `.env`:
   - **Dashboard → Settings → Modules** lists each module: its base URL (default `http://127.0.0.1:<port>`), a **Gateway key** box (paste once; shown masked afterwards, never sent back to a browser) and a status light (the module's `/health`). The **module secret is generated by the Dashboard** (32 random bytes) and never shown. An optional **Import from gateway** button reads the gateway's `module-keys.txt`, if Ryan mounts it, and fills every key in one go.
   - The Dashboard writes each module's settings to `<shared>/<module-id>/module.env` (`MODULE_SECRET=…`, `GATEWAY_KEY=…`, file mode 600, owner 568). On TrueNAS, `<shared>` is one folder (for example `/mnt/POOL/apps/tdc-office/module-settings`) mounted **read-write into the Dashboard** and, per module, **only that module's subfolder** at `/config/shared` in the module's container (read-write, so the module's runner can write `version.json`, §10; the module never writes `module.env`).
@@ -212,6 +220,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
   | `${TDC_DATA}/module-settings/<id>` | that module only | `/config/shared` (read-write; the module writes only `update.json`, to clear `request`, and `version.json`, never `module.env`) |
   | `${TDC_DATA}/<id>` | that module only | `/config` (read-write, its own `data/`) |
 
+- **Demo Open Dental** (Ryan, 2026-11-30): `ghcr.io/mullet156/opendental-demo` is part of the one-file install. It listens on `127.0.0.1:30223`, keeps its demo data in `${TDC_DATA}/opendental-demo` (with a **Reset demo data** action in the Dashboard), and is used only when the setup wizard or Settings → Connections chooses **Demo database**. Built by the Connector in opendental-claude, and the only fake Open Dental in the suite: the old demo gateway and the modules' own pretend gateways retire.
 - **Keys in the one-file install:** the gateway writes `GATEWAY_KEY` into `/module-settings/<id>/module.env` for each module that is switched **on**, and revokes the key when it's switched **off**. The Dashboard writes `MODULE_SECRET` there. Module on/off state is kept in `${TDC_DATA}/module-settings/enabled.json`, written by the Dashboard and read by the gateway.
 - **Updates:** each container has `AUTO_UPDATE` (nightly check, like the gateway) and can be pinned to a version in the YAML.
 - **Updates from the Dashboard** (issue #70): each part's runner also reads `/module-settings/<id>/update.json`: `{ "autoUpdate": true, "pin": null, "request": null | "update-now" | "roll-back" }`. It clears `request` once acted on, and writes `/module-settings/<id>/version.json`: `{ "running": "...", "previous": "...", "lastCheck": "...", "result": "..." }`. The gateway uses the id `gateway`; the Dashboard uses its own config. A pin or `AUTO_UPDATE` set in the YAML wins over `update.json`.
@@ -228,6 +237,8 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 - CI that runs `npm test` on Windows and Linux
 
 ## Changes
+
+- 2026-11-30: **one shared demo Open Dental** (Docker image `opendental-demo`), which the real gateway connects to instead of a real Open Dental. The gateway reports `"opendental": "demo" | "real"` (detected, never set by hand). Modules use `TDC_DEMO_ONLY=on` for laptops, tests and CI instead of `TDC_STAGE`. A **Demo data** badge appears in the shared header. The old demo gateway retires (Ryan; §1, §6, §8, §10). Still contract version 1: `stage`, `fake` and `TDC_STAGE` keep working during the switch-over.
 
 - 2026-11-30: the shared settings folder is renamed **`module-settings`** everywhere (Ryan): on the host `${TDC_DATA}/module-settings` (was `modules`), and inside the Dashboard and gateway containers `/module-settings` (was `/modules`). A module still sees only its own subfolder, at `/config/shared`. Still contract version 1.
 

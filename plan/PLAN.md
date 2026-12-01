@@ -26,12 +26,12 @@ The Lab Tracker, Supply Room and Maintenance Tracker work well on Hostinger toda
 
 ## Where it runs (Ryan, 2026-11-27 and 2026-11-29)
 
-There is **no demo database**: the "demo" Open Dental turned out to be the office's real Open Dental. So the suite uses the **real database, with full patient details**, and everything that touches it runs **inside the office**, in **Docker**.
+In the office, the suite uses the practice's **real Open Dental, with full patient details**, and everything that touches it runs **inside the office**, in **Docker**. (The Open Dental first thought to be a demo database turned out to be the real one.) For everything else there's one shared **demo Open Dental** (below).
 
 | | Building and testing | In the office |
 |---|---|---|
 | Where | The agent's own machine | Any **Docker host** in the office. At Toledo Dental Care that's the **TrueNAS** box. The gateway, the Dental Dashboard and every module are containers. |
-| Data | **Fake data only**: the local demo gateway (`npm run dev` in opendental-claude) and the module's own test fakes | The practice's **real Open Dental** through the gateway (`"stage": "live"`), one key per module |
+| Data | The shared **demo Open Dental** (Docker image `opendental-demo`), through the same real gateway; modules run with `TDC_DEMO_ONLY=on` | The practice's **real Open Dental** through the gateway (`"opendental": "real"`), one key per module |
 | Who uses it | Agents and automated tests | Staff on the office network. Later, from outside: see "Outside use" below |
 | Updates | — | Merging to `main` publishes a new image. The containers update themselves (nightly, like the gateway) or are pinned to a version |
 
@@ -105,15 +105,26 @@ Each repo's own README stays for developers. Its install section points to INSTA
 
 **Windows install: later.** Most dental offices don't have a Docker host. Once the modules are mostly done, a Windows installer will run the same apps on an ordinary Windows server (phase 7 below). Until then, keep every image a plain Node.js app with no Linux-only tricks, so it runs on Windows unchanged.
 
+## The demo Open Dental (Ryan, 2026-11-30)
+
+There's **one shared demo database** for the whole suite: a Docker image, **`ghcr.io/mullet156/opendental-demo`**, built by the Connector. It answers exactly like Open Dental's API Service, with one invented practice: patients, appointments, treatment plans, insurance and benefits, x-ray history, lab cases, providers, and about two years of production and payments. **The real gateway connects to it instead of a real Open Dental.** Nothing else in the suite knows the difference.
+
+- **Who uses it:** every agent, every automated test and CI run, screenshots for the docs, and any practice that wants to **try the suite** before connecting its own Open Dental.
+- **In the one-file install** it's included. The setup wizard asks **"Try it with the demo database"** or **"Connect to my Open Dental"**; Settings → Connections switches later. **Reset demo data** puts it back to the start.
+- **Writes work on demo data**, so Voice Charting and the Lab Tracker can be tried end to end. Nothing ever reaches a real chart.
+- **Demo or real is detected, never typed.** The gateway reports `"opendental": "demo"` or `"real"`. Staff see a **Demo data** badge in the header on every page when it's the demo. On laptops and in tests, modules run with `TDC_DEMO_ONLY=on` and stop showing patient pages if they ever see real data.
+- **It replaces** the old demo gateway and the modules' own pretend gateways, so there's one set of invented data, and the demo runs the same code as the office.
+- **The hard part** (Connector): reports reach Open Dental as SQL queries. The demo answers them by a report label carried in each query, which real Open Dental ignores.
+
 **Outside use (later):** a Cloudflare Tunnel to the **Dental Dashboard only**, never to the gateway or a module port. It sits behind a **Cloudflare Access** sign-in (an emailed code to approved addresses), then the Dashboard's own login. This needs toledodentalcare.com's DNS moved to Cloudflare.
 
-**Hostinger** keeps the Lab Tracker, Supply Room and Maintenance Tracker until they become modules in a later stage (above). No Open Dental module runs there. The Hostinger copy of the Dashboard is a preview with no Open Dental data; it's retired once the office Dashboard is running.
+**Hostinger** keeps only the Lab Tracker, Supply Room and Maintenance Tracker until they become modules (below). No Open Dental module runs there. (The Hostinger Dashboard preview and the Hostinger demo gateway are retired.)
 
 **Keep patient data where it belongs:**
 - The gateway sends each module **only what that module needs**: its own key, its own allow list, and reports that return only the columns a page shows.
 - Modules keep Open Dental data in memory only, briefly. `data/` holds only the module's own records (saved lists as PatNums plus a call status, drafts while they wait for Confirm).
 - No patient data in logs, code, tests, issues, PRs or screenshots, ever.
-- **Agents never pull real patient details into their chat.** Build and test on fake data. When something must be checked against the office system, use test patient **PatNum 8133** (Ryan A. Millet), or totals and counts, or ask Ryan to look.
+- **Agents never pull real patient details into their chat.** Build and test against the demo Open Dental. When something must be checked against the office system, use test patient **PatNum 8133** (Ryan A. Millet), or totals and counts, or ask Ryan to look.
 - **Writes** (Voice Charting only) always go through a review screen and a **Confirm** tap, then a read-back. Nothing is ever signed. Live write tests go to PatNum 8133 only.
 - Claude and Wispr Flow see real dictations only once Ryan has the Anthropic and Wispr Flow BAAs in place.
 
@@ -136,7 +147,7 @@ The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP
 - **When:** the kickoffs (`prompts/9`, `10`, `11`) are ready, but Ryan starts these agents when the one-file install (phase 5) is further along.
 - **Supply Room's Claude connector** (its MCP tools) moves into the module. In the office, Claude can reach it only through the Cloudflare Tunnel. How Claude signs in there must be worked out (Cloudflare Access would block Claude's connector servers) **before** the Hostinger Supply Room is turned off; until then that copy stays.
 
-## How it fits together (live stage)
+## How it fits together
 
 ```
  office PCs and tablets
@@ -151,7 +162,8 @@ The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP
     └──────┴──────┴──────┴──────┘   (Supply and Maintenance: no Open Dental)
         │  own Bearer key per module
         ▼
- Gateway 127.0.0.1:8787 ──► Open Dental API Service :30223
+ Gateway 127.0.0.1:8787 ──► the practice's Open Dental API Service :30223
+                           or the demo Open Dental (opendental-demo) 127.0.0.1:30223
 ```
 
 All of it runs on the office server. **No patient data goes on Hostinger or on any host without a BAA.**
@@ -161,11 +173,11 @@ All of it runs on the office server. **No patient data goes on Hostinger or on a
 1. **Read this repo first**, then your own repo's `CLAUDE.md`. Follow [CONTRACT.md](CONTRACT.md) exactly. If it needs to change, open an issue in this repo instead of working around it.
 2. **Merge as you go** (Ryan, 2026-11-16): work on a short branch, open a pull request, and **merge it yourself** as soon as CI is green and your own checks pass. Don't wait for Ryan. Merge small and often. Still: contract changes need Ryan's OK first; changes that write to Open Dental are tested on PatNum 8133 before merging; and in a repo that deploys a live site on merge, check the live site right after and revert the PR at once if something broke.
 3. **Before changing anything**, pull the latest `main` and check open PRs, so newer work isn't overwritten.
-4. **Zero dependencies:** Node.js 20+ built-in modules only. External programs such as the Whisper speech engine are allowed, but they're installed by the installer, not through npm.
-5. **No patient data** in code, tests, issues, PRs, logs, screenshots or chat. Build and test on fake data. Checks against the office system use test patient **Ryan A. Millet, PatNum 8133**, or totals only. **Writes** go to PatNum 8133 only.
+4. **Zero dependencies:** Node.js 20+ built-in modules only. Outside programs (for example the Cloudflare Tunnel) come as their own Docker images in the install, never through npm.
+5. **No patient data** in code, tests, issues, PRs, logs, screenshots or chat. Build and test against the shared demo Open Dental. Checks against the office system use test patient **Ryan A. Millet, PatNum 8133**, or totals only. **Writes** go to PatNum 8133 only.
 6. **Never ask for, print or commit secrets** (Open Dental keys, gateway keys, the Anthropic key, module secrets). They live in a `.env` file that's never committed, and later in Windows DPAPI storage set up by the installer.
 7. **Open Dental only through the gateway**, each module with its own gateway key. Use the shared `core/` code. Don't write your own Open Dental calls.
-8. **Only the Connector agent edits `opendental-claude`.** Need a new report? Open an issue there titled `Report request: <name>` that describes the inputs and outputs. Meanwhile, build against fake data shaped like that report.
+8. **Only the Connector agent edits `opendental-claude`.** Need a new report? Open an issue there titled `Report request: <name>` that describes the inputs and outputs. Meanwhile, build against the demo Open Dental, and the Connector adds demo answers for the new report.
 9. **Writes:** only Voice Charting writes, only after a staff member taps Confirm, and every write is read back. **Never sign notes or plans.**
 10. **Write for Ryan:** plain language, step-by-step setup, Windows first.
 11. When you finish a piece of work, update **your own row** in [STATUS.md](STATUS.md) in the same PR.
@@ -177,7 +189,7 @@ All of it runs on the office server. **No patient data goes on Hostinger or on a
 | 0 | Ryan creates the repos and merges this plan | — |
 | 1 | **Dashboard:** login, roles, header, tiles, signed pass-through, plus a built-in "hello" sample module. **Connector:** gateway mode for `core/`, a fake-data dev gateway, and the first reports. | Dashboard, Connector |
 | 2 | **Daysheet**, then **Treatment Finder** (they share reports) | Daysheet, Finder, Connector |
-| 3 | **Voice Charting**, with dictation by Wispr Flow (local Whisper later, if needed) | Voice, Connector |
+| 3 | **Voice Charting**, with dictation by Wispr Flow | Voice, Connector |
 | 4 | **Practice Numbers** | Numbers |
 | 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, every key and setting in the Dashboard (Connections, Status, Updates, Backup; issue #70), INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
 | 6 | **Standalone apps become modules** (kickoffs ready; Ryan starts the agents as phase 5 nears done): Supply Room and Maintenance Tracker, and Lab Tracker once the Daysheet runs in the office. See "Standalone apps become modules". | Lab, Supply, Maintenance |
@@ -187,7 +199,7 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 
 ## Decisions already made
 
-- Everything that touches Open Dental runs in the office on TrueNAS, with the real database; building and testing use fake data (see "Where it runs").
+- Everything that touches Open Dental runs in the office in Docker (TrueNAS at TDC), with the real database. Building, testing and trying the suite use the one shared demo Open Dental (see "The demo Open Dental").
 - **Fully web-based for staff: nothing is installed on any office PC or tablet.** Staff open a link (for example `https://office.toledodentalcare.com`) in Chrome or Edge and log in with their password. No certificate to trust, no per-device setup.
 - The only install is on the **office Docker host** (the TrueNAS box at TDC): one YAML file. Staff devices need nothing.
 - Hosted in the office, on the same server as the gateway. HTTPS is required (browsers only allow the microphone on secure pages). It uses a **real, publicly trusted certificate** (Let's Encrypt, free) for a name under the practice's own domain, proven by DNS, so the server never has to be open to the internet. The name points to the server's office-network address, so it only works inside the office.
