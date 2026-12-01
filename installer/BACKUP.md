@@ -10,7 +10,7 @@ TDC Office never stores Open Dental's own data (patients, charts, appointments).
 | What's in it | Staff and their logins, every setting and key, which modules are on, the office certificate | Everything above, plus each module's own records (saved lists, drafts waiting for Confirm) and logs |
 | Never in it | Open Dental data, module records | Open Dental data |
 | Good for | A new or rebuilt server, a second office | Undoing a mistake on the same machine, getting module records back |
-| How often | After any change to staff or keys, and monthly (the Dashboard reminds you) | Automatic, daily |
+| How often | After any change to staff or keys, and at least weekly (the Dashboard warns after 7 days) | Automatic, daily |
 
 Do both: the settings file is small and easy to keep somewhere safe; the data folder copy is the full picture.
 
@@ -147,5 +147,5 @@ The `id` matches the file name and is `[A-Za-z0-9_-]{1,64}`; `aad` may be left o
 - Restore only from the setup wizard's first screen (an empty Dashboard), so a backup never silently overwrites a running office.
 - A backup from a **newer** version than the one running is refused ("update first"); an older one is accepted and brought up to date.
 - Nothing about a backup is logged except "backup made" / "restore ok|failed" and the part ids.
-- **Reminders:** the Status page shows the date of the last backup. A yellow note appears when there's no backup yet, when it's over 30 days old, or when a key or staff member changed since the last one.
+- **Reminders:** the Status page shows the date of the last backup. Settings → Backup and the home page show when the last settings backup was made, and warn when there's none yet or it's **older than 7 days** (PLAN.md, 2026-12-01).
 

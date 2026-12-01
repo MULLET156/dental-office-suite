@@ -69,7 +69,7 @@ async function until(name, check) {
   fail(name, last || 'gave up');
 }
 
-/** A Dashboard form post: success is a redirect onward, not back to an error. */
+/** A Dashboard form post (an object, or [name, value] pairs for repeated fields): success is a redirect onward, not back to an error. */
 async function post(path, form, name) {
   const r = await req(DASH + path, { form });
   if (r.status === 303 || r.status === 302) {
