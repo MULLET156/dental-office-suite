@@ -27,7 +27,7 @@ It is part of **TDC Office** ([the plan](https://github.com/MULLET156/TDC-Office
 
 - **Node.js 20 or newer.** Check in a Command Prompt: `node -v`. If it's missing or older, install the "LTS" version from [nodejs.org](https://nodejs.org).
 - The **Dental Dashboard** running (it handles logins).
-- An **Open Dental gateway**: on a laptop, the fake gateway (`npm run fake-gateway`) or opendental-claude's demo gateway, both with made-up patients; in the office, the gateway on the TrueNAS box.
+- An **Open Dental gateway**: on a laptop, the fake gateway (`npm run fake-gateway`) or opendental-claude's demo gateway, both with made-up patients; in the office, the gateway running in Docker (on the TrueNAS box at TDC).
 
 Nothing to install with npm: this module uses Node.js only.
 
@@ -80,15 +80,84 @@ With the steps above running (the fake gateway shows every part):
 
 For developers: `npm test` runs the automated tests (fake data only), and from the Dashboard folder `node scripts\check-module.js http://127.0.0.1:3101 --env C:\path\to\TDC-Dental-Daysheet\.env` checks the module against the contract.
 
-## In the office: TrueNAS
+## Run it with Docker
 
-The Daysheet runs on the office **TrueNAS** box as a container, next to the gateway and the Dashboard, reading the real Open Dental through the gateway (live stage). It listens only on the NAS (`127.0.0.1:3101`); staff reach it through the Dashboard. It updates itself each night from this repository's releases, and goes back by itself if a new version doesn't start.
+The Dental Daysheet is published as a **Docker image**: **`ghcr.io/mullet156/tdc-dental-daysheet`**. It's public, tagged `latest` and with each version (for example `:1.2.3`). It runs on any machine with Docker:
+- a Linux server;
+- a NAS (TrueNAS SCALE, Synology, Unraid and others);
+- Docker Desktop on Windows or Mac, for trying it out.
 
-**Installing it for a practice:** use the one-file install, `tdc-office.yaml` in **MULLET156/TDC-Office-Installer**. It installs the gateway, the Dashboard and every module together. The Daysheet is switched on or off in **Dashboard → Settings → Modules**, and every key is entered in the Dashboard; nobody edits a settings file. Updates (automatic, pinned to a version, update now, roll back) are set there too.
+> **For a practice, use the one-file install.** `tdc-office.yaml` in [TDC-Office-Installer](https://github.com/MULLET156/TDC-Office-Installer) runs the gateway, the Dental Dashboard and every module together, with an on/off switch for each module in the Dashboard. The steps below run the Dental Daysheet on its own, in the same folders, so it can join the one-file install later without moving anything.
 
-**Installing it by hand now** (TDC, before the one-file install): [docs/truenas.md](docs/truenas.md) and `truenas/compose.yaml`. It uses the same folders as the one-file install, `/mnt/<pool>/tdc-office/daysheet` → `/config` and `/mnt/<pool>/tdc-office/module-settings/daysheet` → `/config/shared`, so nothing moves later. Keys still come from the Dashboard.
+### What it needs
 
-It never runs on Hostinger: only made-up patients (the fake gateway) are used anywhere outside the office.
+| | |
+|---|---|
+| Image | `ghcr.io/mullet156/tdc-dental-daysheet:latest` |
+| Network | `network_mode: host`. It listens only on `127.0.0.1:3101`; staff reach it through the Dental Dashboard. |
+| User | `568:568`, which must own its folders |
+
+**Folders** (`${TDC_DATA}` is the one data folder for the whole suite):
+
+| On the host | In the container | What's in it |
+|---|---|---|
+| `${TDC_DATA}/daysheet` | `/config` | Its own files (no Open Dental data is ever stored) |
+| `${TDC_DATA}/module-settings/daysheet` | `/config/shared` | Its keys (`module.env`, written by the Dashboard), `update.json`, `version.json` |
+
+**Settings** (environment variables):
+
+| Variable | |
+|---|---|
+| `TZ` | Time zone, for example `America/Los_Angeles` |
+| `TDC_STAGE` | `live` in the office (`design` only for fake-data testing) |
+| `PORT` | `3101` |
+| `GATEWAY_URL` | The gateway, `http://127.0.0.1:8787` |
+
+### With Docker Compose (any machine)
+
+1. Pick the data folder for the suite, for example `/srv/tdc-office`. Create the Dental Daysheet's folders and give them to user 568:
+   ```bash
+   sudo mkdir -p /srv/tdc-office/daysheet /srv/tdc-office/module-settings/daysheet
+   sudo chown -R 568:568 /srv/tdc-office
+   ```
+2. Save this as `compose.yaml`. It's the same as [`truenas/compose.yaml`](truenas/compose.yaml), with a different folder:
+   ```yaml
+   services:
+     tdc-daysheet:
+       image: ghcr.io/mullet156/tdc-dental-daysheet:latest
+       restart: unless-stopped
+       network_mode: host
+       user: "568:568"
+       environment:
+         TZ: America/Los_Angeles
+         TDC_STAGE: live
+         PORT: "3101"
+         GATEWAY_URL: http://127.0.0.1:8787
+       volumes:
+         - /srv/tdc-office/daysheet:/config
+         - /srv/tdc-office/module-settings/daysheet:/config/shared
+   ```
+3. Start it: `docker compose up -d`.
+4. Check it: `curl http://127.0.0.1:3101/health` should answer `{"ok":true,…}`. If it doesn't, `docker compose logs` shows why.
+5. In the Dental Dashboard, go to **Settings → Modules** and switch the Daysheet on (address `http://127.0.0.1:3101`). The Dashboard writes its keys, and the Daysheet picks them up within 30 seconds. Nobody edits a settings file.
+
+**Docker Desktop (Windows or Mac):** turn on host networking first (**Settings → Resources → Network → Enable host networking**), and use a folder like `C:\tdc-office` instead of `/srv/tdc-office`. This is good for trying it out. For the office, use a Linux Docker host or NAS, or wait for the Windows install.
+
+### On TrueNAS SCALE
+
+1. **Once for the whole suite:** create a dataset named `tdc-office` with preset **Apps** and **Encryption: Key** (Datasets → Add Dataset). Its path is `/mnt/<pool>/tdc-office`.
+   Then, in **System → Shell**, create this part's folders and give them to the apps user: the same `mkdir` and `chown` lines as in step 1 of the Docker Compose steps, with `/mnt/<pool>/tdc-office` in place of `/srv/tdc-office`. If you skip this, Docker creates the folders owned by the wrong user and the app can't save anything.
+2. **Apps → Discover Apps → ⋮ → Install via YAML.** Name the app, then paste [`truenas/compose.yaml`](truenas/compose.yaml) with `<pool>` replaced by your pool's name. Click **Save**.
+3. **Check it:** **Apps →** your app **→ Logs** shows it starting. In **System → Shell**, `curl http://127.0.0.1:3101/health` answers `{"ok":true,…}`.
+4. In the Dental Dashboard, go to **Settings → Modules** and switch the Daysheet on (address `http://127.0.0.1:3101`). The Dashboard writes its keys, and the Daysheet picks them up within 30 seconds. Nobody edits a settings file.
+
+Every step, with screenshots: **[docs/truenas.md](docs/truenas.md)**.
+
+### Updates
+
+Each container checks GitHub for a new release every night (`UPDATE_HOUR`, default 3 am). It checks the download, switches to it, and goes back to the last good version by itself if the new one doesn't start. In the suite, **Dashboard → Settings → Updates** can switch automatic updates off, pin a version, update now or roll back. To pin by hand, change `:latest` to a version, for example `:1.2.3`.
+
+It never runs on Hostinger. Only made-up patients (the fake gateway) are used anywhere outside the office.
 
 **Releases.** Every merge into `main` runs the tests and pushes the image `ghcr.io/mullet156/tdc-dental-daysheet:main`. When `main` (or a pushed tag `v<version>`) has a new version in `package.json`, it also publishes release `v<version>` (the download plus its checksum) and the image as `:<version>` and `:latest`. The office copy installs only releases, so raise the version in any PR that should reach the office.
 
@@ -130,12 +199,12 @@ It never runs on Hostinger: only made-up patients (the fake gateway) are used an
 | `lib/render.js` | The HTML, using the shared TDC look |
 | `public/daysheet.js` | The page script (tiles, search, group by, patient panel) |
 | `scripts/fake-gateway.js` | A pretend gateway with made-up patients, for trying the pages |
-| `scripts/runner.js` | Runs the Daysheet on TrueNAS and installs new releases (checked, with automatic rollback); follows the Dashboard's `update.json`, writes `version.json` |
+| `scripts/runner.js` | Runs the Daysheet in its Docker container and installs new releases (checked, with automatic rollback); follows the Dashboard's `update.json`, writes `version.json` |
 | `lib/settings.js` | Reads the Dashboard's `module.env` (secret and gateway key) and re-reads it every 30 seconds |
 | `scripts/init.js` | Makes the office settings file (`.env`) with a new secret |
 | `scripts/build.js` | Builds the release download (`npm run build`) |
-| `Dockerfile`, `truenas/compose.yaml` | The TrueNAS container and its app settings |
-| `docs/truenas.md` | Installing it on the office TrueNAS |
+| `Dockerfile`, `truenas/compose.yaml` | The Docker image and its compose file (also pasted into TrueNAS's Install via YAML) |
+| `docs/truenas.md` | Installing it on TrueNAS, step by step (see "Run it with Docker" for any Docker host) |
 | `docs/REPORT-REQUESTS.md` | What the Daysheet has asked the Connector agent to add |
 | `vendor/opendental-core/` | The shared Open Dental code, copied from opendental-claude 0.13.0. Never edit; update with `node scripts/sync-core.js <version>` |
 | `test/` | Automated tests with invented patients |
