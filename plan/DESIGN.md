@@ -139,6 +139,7 @@ Desktop and wide tablet (1100px and up): a white bar that runs the full width of
 
 - The **app name always starts in the same place**, right after the 240px logo column, in every app. Don't centre it.
 - The right column takes as much room as the buttons need. Row 1 is the person (user name or "Logging as", sound, theme). Row 2 is the page's own buttons, colour-coded as in §2.
+- **The app name is never cut off at 1100px and wider** (issue #180). If the buttons don't fit, they give way, in this order: (1) they wrap onto a third line in the right column; (2) at 1100–1279px, long labels may switch to a short label ("Appointment book" → "Book"). Never icon-only, and never the app name shortened with "…". In CSS: `.tdc-appname-title` gets `flex:none` and no `text-overflow` at 1100px and up, and the button row gets `flex-wrap:wrap`.
 - Between 641px and 1099px the same parts are kept, but the logo column shrinks to the logo's own width and the buttons may wrap to a second line.
 - Switching apps: an **Apps** button (grid icon) in row 1 opens the list of modules and links (Home, Daysheet, Lab Tracker and so on). In the suite, "Logging as" is replaced by the logged-in user's name, Lock and Log out.
 
@@ -157,7 +158,14 @@ Everything else from the header (Apps, Log, Setup, sound, theme, Log out) moves 
 A row of 4–6 tiles, one per status of the thing the page lists (Today / Overdue / Due soon …, or Active / Sent out / Overdue …).
 
 - Each tile shows **count · icon · label on one line**, 48px tall, 2px border in its status colour, soft background.
-- The selected tile is filled solid in its colour with white text, with a dark outline ring.
+- The selected tile is filled solid in its colour with white text, with a dark outline ring. **The other tiles stay in full colour**: never fade them with `opacity`, which pushes their words below 4.5:1 (issue #180).
+- **Markup** (issue #180): either `<button aria-pressed="true|false">` tiles (they filter the page), or `role="tab"` tiles inside a `role="tablist"` with `aria-selected`. Never `aria-selected` on a plain button (axe `aria-allowed-attr`). In a tablist, the phone **More** tab is a `role="tab"` too. The Dashboard's tiles use `aria-pressed`; the three apps already use the tablist pattern.
+- **What colour a tile is** (Ryan, 2026-12-01; issue #180):
+  - **`alert` (red)** = needs action **today**: overdue maintenance, a lab case late for a patient coming in, an item out of stock.
+  - **`warn` (amber)** = worth a look, but nothing breaks today: due soon, on hold, needs a delivery date.
+  - **`ok` (green)** = a normal day. A full schedule is a normal day, never red.
+  - `new` (grey) and `info` (blue) only describe, they never call for action.
+  - The Dashboard's **"Needs you today"** banner lists only `alert` items.
 - A small **corner badge** (red, mono) can flag urgent items inside a tile, for example `2 911`. Use an icon or text, never emoji.
 - Phone: the tiles become the **bottom tab bar** (icon over a short label, count as a badge) plus a **More** tab at the end.
 
@@ -252,7 +260,7 @@ Modules use these instead of writing their own:
 
 | Class | What |
 |---|---|
-| `.tdc-stats` / `.tdc-stat[data-status]` (+ `aria-selected`) | Status tile row and tiles (become the phone tab bar) |
+| `.tdc-stats` / `.tdc-stat[data-status]` (+ `aria-pressed`, or `role="tab"` + `aria-selected` inside `role="tablist"`) | Status tile row and tiles (become the phone tab bar); see §5 Status tiles |
 | `.tdc-pagehead` | Page banner (`h2`, `.tdc-count`), with `.tdc-info` (the (i) button) and `.tdc-help` (the help line, hidden until the button is tapped) |
 | `.tdc-find` | Search box + filters row |
 | `.tdc-seg` | Segmented control (Group by), buttons with `aria-pressed` |
@@ -310,6 +318,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 - [ ] Only `--tdc-*` colours and `.tdc-*` classes; no new fonts, no outside font links.
 - [ ] Status colours mean what §2 says, and each has a word or icon too.
 - [ ] App name in the shared spot; accent set by `data-module`.
+- [ ] No critical or serious axe-core (WCAG 2 A/AA) findings at 1400, 820 and 390px, light and dark.
 - [ ] Touch targets at least 44px on touch screens (check 390, 820 and 1180 with touch on); text at least 4.5:1.
 - [ ] Text fields at least 16px on touch screens; nothing under the iPhone notch or home bar.
 - [ ] Works in dark mode.
@@ -317,6 +326,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-01: status tiles: what makes a tile red, amber or green; markup (`aria-pressed`, or tabs); never fade the other tiles. The app name is never cut off at 1100px+. Checklist: axe-core with no critical or serious findings (issue #180).
 - 2026-12-01: reference pictures 0–6 redone from the current apps (made-up data) and a new colour sheet.
 - 2026-12-01: Demo data badge (§5, `.tdc-demo-badge` + `.tdc-title-row` in `tdc-shared.css`; #146).
 - 2026-11-30: on phones the step progress bar (`.tdc-steps-now .tdc-meter`) is full width (#105).
