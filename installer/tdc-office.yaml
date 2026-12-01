@@ -1,4 +1,4 @@
-# TDC Office: the whole suite in one file.
+# Dental Office Suite: the whole suite in one file (TDC Office at Toledo Dental Care).
 #
 #   TrueNAS:            Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it "dental-office-suite" and paste this file.
 #   Any Linux + Docker: docker compose -f tdc-office.yaml up -d
@@ -83,7 +83,7 @@ services:
             chmod 700 "$$d"
           done
         done
-        echo "TDC Office data folder ready"
+        echo "Dental Office Suite data folder ready"
     volumes:
       - type: volume
         source: tdc-data

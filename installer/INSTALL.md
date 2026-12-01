@@ -1,4 +1,4 @@
-# Installing TDC Office
+# Installing Dental Office Suite
 
 > **Status:** ready to try. Every step was run end to end on fake data, but not yet on a real TrueNAS. Screenshots come from the first real install.
 
@@ -16,7 +16,7 @@ Nothing is installed on the office PCs or tablets: staff use a web browser.
 2. **Name:** `dental-office-suite`. **Dataset Preset:** Apps. Under **Encryption**, untick **Inherit** and tick **Encryption**, **Encryption Type: Key**. **Save**, then **Export Key** and keep it on paper or a USB stick, not on the TrueNAS. Encryption lets the off-site backup stay unreadable to anyone without that key (BACKUP.md).
    Its full path is now `/mnt/POOL/dental-office-suite` (with your pool's name in place of `POOL`).
 
-Everything TDC Office keeps goes in this one folder, in the same subfolders whether a part was set up by hand earlier or by this file (PLAN.md, "The data folder"). **Already have the Open Dental gateway on this TrueNAS?** If you set it up with the Connector's TrueNAS guide, it's already in `dental-office-suite/gateway`. Skip making the dataset, and point the file at that same dataset: the gateway keeps its settings and Open Dental keys, and you can skip the Open Dental step in the wizard. The same goes for a Dashboard, Daysheet or Practice Numbers installed by hand there. **Stop and delete those hand-installed apps first** (**Apps → Installed →** the app **→ Delete**; the data stays in the dataset), or the two would fight over the same ports. BACKUP.md says how to back it up.
+Everything Dental Office Suite keeps goes in this one folder, in the same subfolders whether a part was set up by hand earlier or by this file (PLAN.md, "The data folder"). **Already have the Open Dental gateway on this TrueNAS?** If you set it up with the Connector's TrueNAS guide, it's already in `dental-office-suite/gateway`. Skip making the dataset, and point the file at that same dataset: the gateway keeps its settings and Open Dental keys, and you can skip the Open Dental step in the wizard. The same goes for a Dashboard, Daysheet or Practice Numbers installed by hand there. **Stop and delete those hand-installed apps first** (**Apps → Installed →** the app **→ Delete**; the data stays in the dataset), or the two would fight over the same ports. BACKUP.md says how to back it up.
 
 ### 2. Copy the install file
 

@@ -2,7 +2,7 @@
 
 ## How updates work
 
-Each part of TDC Office (the Dashboard, the gateway and every module) **updates itself**. There's nothing to download or click.
+Each part of Dental Office Suite (the Dashboard, the gateway and every module) **updates itself**. There's nothing to download or click.
 
 - **Every night at 3 am** (office time), each part checks GitHub for a newer **regular** release. Test versions are never installed.
 - A new version is installed only if:

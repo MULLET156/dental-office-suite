@@ -1,6 +1,6 @@
-# Backing up and restoring TDC Office
+# Backing up and restoring Dental Office Suite
 
-TDC Office never stores Open Dental's own data (patients, charts, appointments). **Open Dental has its own backup; keep doing it.** What TDC Office keeps is its settings, keys, staff logins and each module's own small records, all in **one data folder** (the one at the top of `tdc-office.yaml`).
+Dental Office Suite never stores Open Dental's own data (patients, charts, appointments). **Open Dental has its own backup; keep doing it.** What Dental Office Suite keeps is its settings, keys, staff logins and each module's own small records, all in **one data folder** (the one at the top of `tdc-office.yaml`).
 
 ## Two kinds of backup
 
@@ -26,7 +26,7 @@ Do both: the settings file is small and easy to keep somewhere safe; the data fo
 ## 2. Back up the data folder (TrueNAS)
 
 1. In TrueNAS go to **Data Protection → Periodic Snapshot Tasks → Add**.
-2. **Dataset:** the TDC Office data folder (for example `POOL/dental-office-suite`). **Lifetime:** 30 days. **Schedule:** daily. **Save.**
+2. **Dataset:** the Dental Office Suite data folder (for example `POOL/dental-office-suite`). **Lifetime:** 30 days. **Schedule:** daily. **Save.**
 3. Keep a copy **off the box** too. Pick one of the three choices below (TDC uses the first). The data folder holds the Open Dental keys and module records, so the copy is **always encrypted** before it leaves the box: whoever stores it sees only scrambled data. Keep the encryption key or password with the Dashboard backup passphrase, on paper, **not** on the TrueNAS. Without it the copy can't be opened.
 
 ### Choice A: a second TrueNAS (TDC's choice)
@@ -34,7 +34,7 @@ Do both: the settings file is small and easy to keep somewhere safe; the data fo
 Best if you have another TrueNAS somewhere else, for example at a second office or at home. There's no monthly fee.
 
 1. The data folder must be an **encrypted** dataset. TrueNAS can only encrypt a dataset when it's made, so INSTALL.md step 1 sets that up. Download its key: **Datasets →** the dataset **→ Export Key**.
-2. **Data Protection → Replication Tasks → Add.** Source: the TDC Office data folder. Destination: the second TrueNAS (**SSH connection**, set up once with **Credentials → Backup Credentials**). Turn on **Include Dataset Properties**, so the copy arrives still encrypted. The second box can't read it without the key from step 1.
+2. **Data Protection → Replication Tasks → Add.** Source: the Dental Office Suite data folder. Destination: the second TrueNAS (**SSH connection**, set up once with **Credentials → Backup Credentials**). Turn on **Include Dataset Properties**, so the copy arrives still encrypted. The second box can't read it without the key from step 1.
 3. **Run Automatically**, using the daily snapshot task from step 2. **Save**, then **Run Now** once and check it turns green.
 
 ### Choice B: Backblaze B2
@@ -43,7 +43,7 @@ Cloud storage from a US company. For a folder this size it costs well under a do
 
 1. Make a Backblaze B2 account and a **private** bucket, then an **application key** for that bucket only. Ask Backblaze for their **BAA** (business associate agreement): the module records refer to patients, so treat the copy like any patient data.
 2. In TrueNAS: **Credentials → Backup Credentials → Cloud Credentials → Add**, provider **Backblaze B2**, with the key from step 1.
-3. **Data Protection → Cloud Sync Tasks → Add.** Direction **Push**, the B2 credential and bucket, source the TDC Office data folder, schedule daily. Turn on **Remote Encryption** and type an encryption password and salt. **Save**, then **Run Now** once.
+3. **Data Protection → Cloud Sync Tasks → Add.** Direction **Push**, the B2 credential and bucket, source the Dental Office Suite data folder, schedule daily. Turn on **Remote Encryption** and type an encryption password and salt. **Save**, then **Run Now** once.
 
 ### Choice C: Amazon S3
 
@@ -74,7 +74,7 @@ Module records (saved lists, drafts) aren't in the settings file. To get those b
 
 - **"That passphrase doesn't open this backup":** check for typos and capitals. There is no way around a lost passphrase: start fresh in the wizard and enter the keys again (the Open Dental developer key from the Open Dental developer portal, the customer key from Open Dental's API setup).
 - **"This backup is from a newer version":** the new machine is running an older suite. Let it update (UPDATE.md), then restore again.
-- **A script or app outside TDC Office had its own gateway key:** module keys come back on their own, but a key made by hand can't be restored (only its fingerprint was kept). Make a new one for it after the restore (the gateway's `new-key` command; the developer can help).
+- **A script or app outside Dental Office Suite had its own gateway key:** module keys come back on their own, but a key made by hand can't be restored (only its fingerprint was kept). Make a new one for it after the restore (the gateway's `new-key` command; the developer can help).
 - **The gateway part fails:** the Dashboard part is still restored. Open **Settings → Connections**, enter the Open Dental keys and press **Test**.
 
 ---
