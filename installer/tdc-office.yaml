@@ -189,7 +189,21 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: finder } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/finder } }
 
-  # Insurance (127.0.0.1:3108) is added here when its image is published.
+  # Insurance (MULLET156/TDC-Insurance), 127.0.0.1:3108. Its Anthropic key comes from
+  # Dashboard -> Settings -> Connections (module.env).
+  tdc-insurance:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-insurance:latest
+    environment:
+      TZ: *tz
+      PORT: "3108"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+      # Confirm writes only to test patient 8133 until Ryan says otherwise; then "all".
+      WRITE_PATNUMS: "8133"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: insurance } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/insurance } }
 
   # Outside use (later): Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access.
   # Off by default. The tunnel's address (https://127.0.0.1:3443) is set in Cloudflare,

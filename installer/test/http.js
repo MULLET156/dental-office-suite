@@ -107,6 +107,8 @@ const CI = {
   owner: { name: 'CI Owner', username: 'ci-owner', password: 'ci-Owner-passw0rd-1' },
   practice: 'Demo Dental (CI)',
   passphrase: 'ci only backup passphrase words',
+  // Insurance joins this list (switched on in the wizard, opened through the Dashboard) once the
+  // gateway has its preset (opendental-claude#54); until then it's only started and checked.
   modules: ['daysheet', 'finder', 'numbers', 'voice'],
 };
 

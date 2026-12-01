@@ -19,7 +19,7 @@ const cfg = compose();
 const withTunnel = cfg && compose('--profile', 'outside');
 const skip = cfg ? false : 'Docker Compose not available';
 
-const MODULES = { 'tdc-daysheet': ['daysheet', '3101'], 'tdc-numbers': ['numbers', '3104'], 'tdc-finder': ['finder', '3102'] };
+const MODULES = { 'tdc-daysheet': ['daysheet', '3101'], 'tdc-numbers': ['numbers', '3104'], 'tdc-finder': ['finder', '3102'], 'tdc-insurance': ['insurance', '3108'] };
 const mount = (s, target) => (s.volumes || []).find((v) => v.target === target);
 
 test('the three settings are at the top, before any service', () => {
@@ -39,6 +39,7 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'tdc-voice': 'ghcr.io/mullet156/tdc-voice-charting:latest',
     'tdc-opendental-demo': 'ghcr.io/mullet156/opendental-demo:latest',
     'tdc-finder': 'ghcr.io/mullet156/tdc-treatment-finder:latest',
+    'tdc-insurance': 'ghcr.io/mullet156/tdc-insurance:latest',
   };
   for (const [n, img] of Object.entries(want)) assert.equal(cfg.services[n].image, img, n);
 });
@@ -131,4 +132,8 @@ test('demo Open Dental: this machine only, its own folder, nothing else', { skip
   assert.equal(d.environment.PORT, '30223');
   assert.equal(d.volumes.length, 1);
   assert.equal(mount(d, '/config').volume.subpath, 'opendental-demo');
+});
+
+test('modules that write to Open Dental stay on test patient 8133 until Ryan says otherwise', { skip }, () => {
+  for (const n of ['tdc-voice', 'tdc-insurance']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, '8133', n);
 });

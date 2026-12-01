@@ -32,6 +32,7 @@ const checks = [
   { name: 'demo Open Dental', url: 'http://127.0.0.1:30223/health', ok: (r) => r.status === 200 },
   { name: 'daysheet', url: 'http://127.0.0.1:3101/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'finder', url: 'http://127.0.0.1:3102/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
+  { name: 'insurance', url: 'http://127.0.0.1:3108/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'numbers', url: 'http://127.0.0.1:3104/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'voice', url: 'http://127.0.0.1:3103/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'dashboard', url: `https://127.0.0.1:${DASH_PORT}/health`, ok: (r, j) => r.status === 200 && j.ok === true },
