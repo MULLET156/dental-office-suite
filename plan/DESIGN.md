@@ -25,7 +25,7 @@ One warm, quiet base taken from the Toledo Dental Care logo, the same building b
 | `--tdc-olive` | `#51573D` | `#A8B680` | Logo green. Brand colour, Lab Tracker accent |
 | `--tdc-bg` | `#F4F4EF` | `#11191C` | Page background (warm off-white) |
 | `--tdc-surface` | `#FFFFFF` | `#18242A` | Cards, rows, header |
-| `--tdc-sunk` | `#EBECE4` | `#1F2E34` | Inputs, group headings, empty track of a progress bar |
+| `--tdc-sunk` | `#EBECE4` | `#1F2E34` | Inputs, second-level sub-headings inside a card, empty track of a progress bar |
 | `--tdc-line` | `#D7D9CD` | `#2D3E45` | Borders and dividers |
 | `--tdc-muted` | `#5C6459` | `#9AA69F` | Secondary text (still at least 4.5:1 on `--tdc-bg`) |
 
@@ -317,6 +317,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-01: reference pictures 0–6 redone from the current apps (made-up data) and a new colour sheet.
 - 2026-12-01: Demo data badge (§5, `.tdc-demo-badge` + `.tdc-title-row` in `tdc-shared.css`; #146).
 - 2026-11-30: on phones the step progress bar (`.tdc-steps-now .tdc-meter`) is full width (#105).
 - 2026-11-30: group headings with `data-nofold` get no fold arrow and don't fold (`tdc-shared.js`; for the Settings list page on phones, #105).
