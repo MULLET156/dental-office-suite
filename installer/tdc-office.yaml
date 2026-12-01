@@ -103,6 +103,19 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: gateway } }
       - { type: volume, source: tdc-data, target: /module-settings, volume: { nocopy: true, subpath: module-settings } }
 
+  # Demo Open Dental (MULLET156/opendental-claude): one invented practice, no real patients.
+  # Used only when the setup wizard or Settings -> Connections chooses "Try it with the demo
+  # database"; your real Open Dental is never touched by it. 127.0.0.1:30223, this machine only.
+  tdc-opendental-demo:
+    <<: *app
+    image: ghcr.io/mullet156/opendental-demo:latest
+    environment:
+      TZ: *tz
+      HOST: "127.0.0.1"
+      PORT: "30223"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: opendental-demo } }
+
   # Dental Dashboard (MULLET156/TDC-Dental-Dashboard): logins, setup wizard, settings, home
   # tiles. The only part staff browsers talk to.
   tdc-dashboard:

@@ -37,6 +37,7 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'tdc-daysheet': 'ghcr.io/mullet156/tdc-dental-daysheet:latest',
     'tdc-numbers': 'ghcr.io/mullet156/tdc-practice-numbers:latest',
     'tdc-voice': 'ghcr.io/mullet156/tdc-voice-charting:latest',
+    'tdc-opendental-demo': 'ghcr.io/mullet156/opendental-demo:latest',
   };
   for (const [n, img] of Object.entries(want)) assert.equal(cfg.services[n].image, img, n);
 });
@@ -121,4 +122,12 @@ test('demo or real is detected, never set: no TDC_STAGE or TDC_DEMO_ONLY in the 
     assert.equal(e.TDC_STAGE, undefined, `${n} still sets the retired TDC_STAGE`);
     assert.equal(e.TDC_DEMO_ONLY, undefined, `${n} sets TDC_DEMO_ONLY, which would refuse the practice's real Open Dental`);
   }
+});
+
+test('demo Open Dental: this machine only, its own folder, nothing else', { skip }, () => {
+  const d = cfg.services['tdc-opendental-demo'];
+  assert.equal(d.environment.HOST, '127.0.0.1', 'the demo must never listen on the office network');
+  assert.equal(d.environment.PORT, '30223');
+  assert.equal(d.volumes.length, 1);
+  assert.equal(mount(d, '/config').volume.subpath, 'opendental-demo');
 });

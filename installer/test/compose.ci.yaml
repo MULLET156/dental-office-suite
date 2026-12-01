@@ -1,9 +1,9 @@
-# Test only: runs tdc-office.yaml with FAKE DATA (the demo gateway from opendental-claude,
-# until the shared opendental-demo image exists) and TDC_DEMO_ONLY=on, so nothing here could
-# ever show real patients. Used by .github/workflows/ci.yml; never for an office.
+# Test only: runs tdc-office.yaml with the shared DEMO Open Dental (invented practice) and
+# the real gateway, every module set to refuse anything but demo data (TDC_DEMO_ONLY=on).
+# test/wizard.js then goes through the Dashboard's setup wizard like a person would.
+# Used by .github/workflows/ci.yml; never for an office.
 #
-#   CI_DATA=/tmp/tdc-data OD_SRC=/path/to/opendental-claude \
-#   docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
+#   CI_DATA=/tmp/tdc-data docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
 volumes:
   tdc-data:
     driver_opts:
@@ -12,42 +12,27 @@ volumes:
 x-ci-module: &ci-module
   TDC_DEMO_ONLY: "on"
   AUTO_UPDATE: "off"
-  # Throwaway test secret, used only in CI with fake data.
-  MODULE_SECRET: "0000000000000000000000000000000000000000000000000000000000c1c1c1"
 
 services:
-  # The demo gateway (fake Open Dental, published test keys) instead of the real one.
   tdc-gateway:
-    image: node:22-alpine
-    working_dir: /src
-    command: ["node", "scripts/dev-gateway.js", "--quiet"]
     environment:
       AUTO_UPDATE: "off"
-    volumes: !override
-      - ${OD_SRC:?set OD_SRC to an opendental-claude checkout}:/src:ro
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-      interval: 5s
-      retries: 20
 
   tdc-dashboard:
     environment:
       AUTO_UPDATE: "off"
+      # Throwaway code for the test's setup wizard only.
+      SETUP_CODE: "ci-setup-code-0001"
 
-  # Until the modules read /config/shared/module.env (CONTRACT §8), CI hands them their
-  # settings directly: the demo gateway's published test keys.
   tdc-daysheet:
     environment:
       <<: *ci-module
-      GATEWAY_KEY: "odg_test_daysheet_key_0001"
 
   tdc-numbers:
     environment:
       <<: *ci-module
-      GATEWAY_KEY: "odg_test_numbers_key_0004"
 
-  # No Anthropic key: drafting isn't tested here, only that it starts.
+  # No Anthropic key: drafting isn't tested here, only that it starts and opens.
   tdc-voice:
     environment:
       <<: *ci-module
-      GATEWAY_KEY: "odg_test_voice_key_0003"

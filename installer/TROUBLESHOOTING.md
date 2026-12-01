@@ -20,7 +20,7 @@ On TrueNAS, each part's own messages are under **Apps → tdc-office → (the pa
 | What you see | What to do |
 |---|---|
 | Status: **Open Dental: wrong key** | Re-enter the developer and customer keys in **Settings → Connections** and press **Test**. The customer key is in Open Dental under the API setup; a new one is made there if it was changed. |
-| Status: **Open Dental: unreachable** right after choosing **Try it with the demo database** | The demo Open Dental isn't in the install yet (coming soon). **Settings → Connections → Connect to my Open Dental**. |
+| Status: **Open Dental: unreachable** right after choosing **Try it with the demo database** | The demo's part of the install isn't running: **Apps → tdc-office** should show it running; restart the app. |
 | Status: **Open Dental: unreachable** | Open Dental's API service isn't answering. Check the Open Dental server is on and its API service is running, then **Test** again. |
 | Status: **Open Dental: not set** | The keys haven't been entered yet: **Settings → Connections**. |
 | Every page shows a **Demo data** badge | The gateway is connected to the demo Open Dental, not yours. **Settings → Connections →** choose **Connect to my Open Dental**, enter the keys and press **Test**. |

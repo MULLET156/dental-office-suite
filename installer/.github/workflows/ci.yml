@@ -32,27 +32,24 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: MULLET156/opendental-claude
-          path: opendental-claude
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Start everything (demo gateway, design stage)
+      - name: Start everything (real gateway + demo Open Dental, modules demo-only)
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
-          OD_SRC: ${{ github.workspace }}/opendental-claude
         run: |
           mkdir -p "$CI_DATA"
           docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
       - name: Check every part answers
         run: node test/smoke.js
+      - name: Go through the setup wizard on the demo, then open every module
+        run: node test/wizard.js
       - name: Check the data folder was laid out (CONTRACT §10)
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
         run: |
-          for d in gateway dashboard module-settings module-settings/gateway/inbox module-settings/daysheet module-settings/numbers module-settings/voice daysheet numbers voice lab supply maintenance; do
+          for d in gateway dashboard module-settings module-settings/gateway/inbox module-settings/daysheet module-settings/numbers module-settings/voice daysheet numbers voice lab supply maintenance opendental-demo; do
             sudo test -d "$CI_DATA/$d" || { echo "missing $d"; exit 1; }
             test "$(sudo stat -c %u "$CI_DATA/$d")" = 568 || { echo "$d is not owned by 568"; exit 1; }
           done
@@ -65,7 +62,6 @@ jobs:
         if: failure()
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
-          OD_SRC: ${{ github.workspace }}/opendental-claude
         run: |
           docker compose -f tdc-office.yaml -f test/compose.ci.yaml ps -a
           docker compose -f tdc-office.yaml -f test/compose.ci.yaml logs --no-color --tail 80
@@ -73,5 +69,4 @@ jobs:
         if: always()
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
-          OD_SRC: ${{ github.workspace }}/opendental-claude
         run: docker compose -f tdc-office.yaml -f test/compose.ci.yaml down -v

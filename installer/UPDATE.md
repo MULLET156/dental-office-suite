@@ -25,6 +25,8 @@ One row per part (Dashboard, gateway, each module) showing the version it's runn
 
 Only an owner can update, roll back or switch updates off; admins can see versions and results. Each change is listed in **Settings → History**.
 
+**The demo Open Dental** is the one part that doesn't update itself: it gets a new version when the app is updated in TrueNAS (**Apps → tdc-office → Update**, or `docker compose -f tdc-office.yaml pull && docker compose -f tdc-office.yaml up -d`). It holds only invented data, so there's no rush.
+
 ## Pinning in the install file (advanced)
 
 Normally you never edit `tdc-office.yaml` again. Two settings in it **override the Dashboard** for one part, for unusual cases:

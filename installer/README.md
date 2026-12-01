@@ -17,6 +17,7 @@ The one-file install for the **TDC Office** suite: the Dental Dashboard, its mod
 | Dental Daysheet | `ghcr.io/mullet156/tdc-dental-daysheet` | `127.0.0.1:3101` |
 | Practice Numbers | `ghcr.io/mullet156/tdc-practice-numbers` | `127.0.0.1:3104` |
 | Voice Charting | `ghcr.io/mullet156/tdc-voice-charting` | `127.0.0.1:3103` |
+| Demo Open Dental (invented practice, used only if you choose it) | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
 | Cloudflare Tunnel (off) | `cloudflare/cloudflared` | outside use, later |
 
 Treatment Finder is added when its image exists. Voice Charting writes only to test patient 8133 until Ryan says otherwise (`WRITE_PATNUMS` in the file).
@@ -29,23 +30,23 @@ Every part the install needs is built: the Dashboard's setup wizard, module swit
 
 ## How to test (on a computer with Docker)
 
-The test runs the whole file with **invented data only**, never a real Open Dental, and every module set to refuse anything but demo data (`TDC_DEMO_ONLY=on`). It uses opendental-claude's demo gateway until the shared demo Open Dental image is published (opendental-claude#42).
+The test runs the whole file against the **demo Open Dental** only (invented patients), with every module set to refuse anything but demo data (`TDC_DEMO_ONLY=on`). It goes through the setup wizard like a person would, then opens every module through the Dashboard.
 
 1. Install Docker (on Windows: Docker Desktop, then use its WSL terminal for these commands) and Node.js 22.
-2. Get this repo and opendental-claude side by side:
+2. Get this repo:
    ```
    git clone https://github.com/MULLET156/TDC-Office-Installer
-   git clone https://github.com/MULLET156/opendental-claude
    cd TDC-Office-Installer
    ```
 3. Check the file: `npm test`. Every line should say `ok`.
-4. Start it on fake data:
+4. Start it on the demo Open Dental:
    ```
    mkdir -p /tmp/tdc-data
-   CI_DATA=/tmp/tdc-data OD_SRC=$PWD/../opendental-claude docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
+   CI_DATA=/tmp/tdc-data docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
    node test/smoke.js
+   node test/wizard.js
    ```
-   You should see `ok` for the gateway, Daysheet, Numbers, Dashboard and the Dashboard's first page. Then open `https://localhost:3443` (accept the certificate warning) to see the setup page.
+   Every line should say `ok`: each part answering, then the wizard steps, the gateway on the demo, and each module opening. Then open `https://localhost:3443` (accept the certificate warning) and log in as `ci-owner` / `ci-Owner-passw0rd-1` (test-only) to look around the demo.
 5. Stop it: the same `docker compose ...` line with `down -v` in place of `up -d`.
 
 GitHub runs the same test on every pull request and every night (Actions tab, "Whole install on fake data").
