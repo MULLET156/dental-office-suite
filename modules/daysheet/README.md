@@ -199,3 +199,7 @@ It never runs on Hostinger. Outside the office it only ever sees invented patien
 | `docs/REPORT-REQUESTS.md` | What the Daysheet has asked the Connector agent to add |
 | `vendor/opendental-core/` | The shared Open Dental code, copied from opendental-claude 0.13.0. Never edit; update with `node scripts/sync-core.js <version>` |
 | `test/` | Automated tests with invented patients |
+
+## License
+
+Copyright © 2026 Ryan A. Millet. **All rights reserved.** The code is public so it can be read, but it may not be copied, changed, sold or used without written permission. See [LICENSE](LICENSE).
