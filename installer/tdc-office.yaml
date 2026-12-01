@@ -70,7 +70,7 @@ services:
         cd /data
         for d in gateway dashboard module-settings \
                  module-settings/gateway module-settings/gateway/inbox module-settings/gateway/outbox \
-                 module-settings/tunnel; do
+                 module-settings/tunnel opendental-demo; do
           [ -d "$$d" ] || mkdir -p "$$d"
           chown 568:568 "$$d"
           chmod 700 "$$d"

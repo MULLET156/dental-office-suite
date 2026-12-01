@@ -29,7 +29,7 @@ Every part the install needs is built: the Dashboard's setup wizard, module swit
 
 ## How to test (on a computer with Docker)
 
-The test runs the whole file with **fake data** (the demo gateway), never the real Open Dental.
+The test runs the whole file with **invented data only**, never a real Open Dental, and every module set to refuse anything but demo data (`TDC_DEMO_ONLY=on`). It uses opendental-claude's demo gateway until the shared demo Open Dental image is published (opendental-claude#42).
 
 1. Install Docker (on Windows: Docker Desktop, then use its WSL terminal for these commands) and Node.js 22.
 2. Get this repo and opendental-claude side by side:
