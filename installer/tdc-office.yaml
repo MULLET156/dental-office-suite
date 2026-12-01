@@ -36,6 +36,8 @@ x-tdc-settings:
 # - Every part uses the host network. Only the Dashboard listens on the office network
 #   (the port above). The gateway (127.0.0.1:8787) and the modules (127.0.0.1:31xx) are
 #   reachable only from this machine. Never point a tunnel or port forward at them.
+# - Demo or real Open Dental is detected by the gateway, never set here. Pages show a
+#   "Demo data" badge whenever it's the demo. (TDC_DEMO_ONLY is for test copies only.)
 # - Data folder layout: gateway/ (gateway only), dashboard/ (Dashboard only),
 #   module-settings/ (Dashboard + gateway: keys, on/off switches, updates),
 #   module-settings/<id>/ (that module:
@@ -110,7 +112,6 @@ services:
       TZ: *tz
       PORT: *port
       HOST: "0.0.0.0"
-      TDC_STAGE: "live"
       MODULE_SETTINGS_DIR: "/module-settings"
       SETUP_CODE: *setup_code
       OFFICE_CERT: "on" # the office's own certificate until Let's Encrypt is set up in the Dashboard
@@ -125,7 +126,6 @@ services:
     image: ghcr.io/mullet156/tdc-dental-daysheet:latest
     environment:
       TZ: *tz
-      TDC_STAGE: "live"
       PORT: "3101"
       GATEWAY_URL: "http://127.0.0.1:8787"
       UPDATE_HOUR: "3"
@@ -140,7 +140,6 @@ services:
     environment:
       TZ: *tz
       TDC_TZ: *tz
-      TDC_STAGE: "live"
       PORT: "3104"
       GATEWAY_URL: "http://127.0.0.1:8787"
       UPDATE_HOUR: "3"
@@ -155,7 +154,6 @@ services:
     image: ghcr.io/mullet156/tdc-voice-charting:latest
     environment:
       TZ: *tz
-      TDC_STAGE: "live"
       PORT: "3103"
       GATEWAY_URL: "http://127.0.0.1:8787"
       UPDATE_HOUR: "3"

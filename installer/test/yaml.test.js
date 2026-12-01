@@ -52,11 +52,10 @@ test('every part: host network, user 568, no published ports, restarts', { skip 
   }
 });
 
-test('Dashboard: the port from the top, live stage, office network', { skip }, () => {
+test('Dashboard: the port from the top, office network', { skip }, () => {
   const e = cfg.services['tdc-dashboard'].environment;
   assert.equal(e.PORT, '3443');
   assert.equal(e.HOST, '0.0.0.0');
-  assert.equal(e.TDC_STAGE, 'live');
   assert.equal(e.SETUP_CODE, '', 'blank: the Dashboard makes up a code per install');
 });
 
@@ -77,7 +76,6 @@ test('data folder layout matches CONTRACT §10', { skip }, () => {
     assert.ok(!shared.read_only, `${n}'s runner must be able to write version.json there (CONTRACT §10, issue #83)`);
     assert.equal(s[n].volumes.length, 2, `${n} must see only its own folders`);
     assert.equal(s[n].environment.PORT, port, n);
-    assert.equal(s[n].environment.TDC_STAGE, 'live', n);
   }
   // Only the Dashboard and gateway see the whole modules folder; nobody but the gateway sees gateway/.
   for (const [n, sv] of Object.entries(s)) {
@@ -109,11 +107,18 @@ test('Voice Charting: laid out like the other modules, writes only to test patie
   assert.equal(v.network_mode, 'host');
   assert.equal(v.user, '568:568');
   assert.equal(v.environment.PORT, '3103');
-  assert.equal(v.environment.TDC_STAGE, 'live');
   assert.equal(v.environment.WRITE_PATNUMS, '8133', 'writes stay on the test patient until Ryan says otherwise');
   assert.equal(v.volumes.length, 2);
   assert.equal(mount(v, '/config').volume.subpath, 'voice');
   const shared = mount(v, '/config/shared');
   assert.equal(shared.volume.subpath, 'module-settings/voice');
   assert.ok(!shared.read_only);
+});
+
+test('demo or real is detected, never set: no TDC_STAGE or TDC_DEMO_ONLY in the office file (CONTRACT §1)', { skip }, () => {
+  for (const [n, sv] of Object.entries(cfg.services)) {
+    const e = sv.environment || {};
+    assert.equal(e.TDC_STAGE, undefined, `${n} still sets the retired TDC_STAGE`);
+    assert.equal(e.TDC_DEMO_ONLY, undefined, `${n} sets TDC_DEMO_ONLY, which would refuse the practice's real Open Dental`);
+  }
 });

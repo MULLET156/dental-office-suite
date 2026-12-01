@@ -1,5 +1,6 @@
 # Test only: runs tdc-office.yaml with FAKE DATA (the demo gateway from opendental-claude,
-# TDC_STAGE=design). Used by .github/workflows/ci.yml; never for an office.
+# until the shared opendental-demo image exists) and TDC_DEMO_ONLY=on, so nothing here could
+# ever show real patients. Used by .github/workflows/ci.yml; never for an office.
 #
 #   CI_DATA=/tmp/tdc-data OD_SRC=/path/to/opendental-claude \
 #   docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
@@ -9,7 +10,7 @@ volumes:
       device: ${CI_DATA:?set CI_DATA to an empty folder}
 
 x-ci-module: &ci-module
-  TDC_STAGE: "design"
+  TDC_DEMO_ONLY: "on"
   AUTO_UPDATE: "off"
   # Throwaway test secret, used only in CI with fake data.
   MODULE_SECRET: "0000000000000000000000000000000000000000000000000000000000c1c1c1"
@@ -31,7 +32,6 @@ services:
 
   tdc-dashboard:
     environment:
-      TDC_STAGE: "design"
       AUTO_UPDATE: "off"
 
   # Until the modules read /config/shared/module.env (CONTRACT §8), CI hands them their

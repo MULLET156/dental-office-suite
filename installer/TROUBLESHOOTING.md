@@ -22,7 +22,8 @@ On TrueNAS, each part's own messages are under **Apps → tdc-office → (the pa
 | Status: **Open Dental: wrong key** | Re-enter the developer and customer keys in **Settings → Connections** and press **Test**. The customer key is in Open Dental under the API setup; a new one is made there if it was changed. |
 | Status: **Open Dental: unreachable** | Open Dental's API service isn't answering. Check the Open Dental server is on and its API service is running, then **Test** again. |
 | Status: **Open Dental: not set** | The keys haven't been entered yet: **Settings → Connections**. |
-| A module page says it's **stopped** because of the **stage** | A test setup can never touch the real database by mistake: the module and the gateway must both say `live`. This only happens if the install file was changed by hand. Put `tdc-office.yaml` back to the original lines. |
+| Every page shows a **Demo data** badge | The gateway is connected to the demo Open Dental, not yours. **Settings → Connections →** choose **Connect to my Open Dental**, enter the keys and press **Test**. |
+| A module page says it only works with **demo data** | That module was started as a test copy (`TDC_DEMO_ONLY`). The office file never sets it: put `tdc-office.yaml` back to the original lines. |
 
 ## Modules
 

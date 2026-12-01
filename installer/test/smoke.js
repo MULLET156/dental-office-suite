@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Checks a running tdc-office.yaml stack (fake data): every part's /health, the stage,
+// Checks a running tdc-office.yaml stack (fake data): every part's /health, that the gateway is a demo,
 // and the Dashboard's first page. Built-ins only.
 //
 //   node test/smoke.js            (waits up to 3 minutes for everything to come up)
@@ -28,7 +28,7 @@ function get(url) {
 }
 
 const checks = [
-  { name: 'gateway', url: 'http://127.0.0.1:8787/health', ok: (r, j) => r.status === 200 && j.ok !== false && j.stage === 'design' },
+  { name: 'gateway', url: 'http://127.0.0.1:8787/health', ok: (r, j) => r.status === 200 && j.ok !== false && (j.opendental === 'demo' || j.stage === 'design') },
   { name: 'daysheet', url: 'http://127.0.0.1:3101/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'numbers', url: 'http://127.0.0.1:3104/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'voice', url: 'http://127.0.0.1:3103/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
