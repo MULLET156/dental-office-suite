@@ -52,3 +52,7 @@ The test runs the whole file against the **demo Open Dental** only (invented pat
 5. Stop it: the same `docker compose ...` line with `down -v` in place of `up -d`.
 
 GitHub runs the same test on every pull request and every night (Actions tab, "Whole install on fake data").
+
+## License
+
+Copyright © 2026 Ryan A. Millet. **All rights reserved.** The code is public so it can be read, but it may not be copied, changed, sold or used without written permission. See [LICENSE](LICENSE).
