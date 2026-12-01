@@ -22,8 +22,9 @@ Updated 2026-12-01.
 - [ ] For use outside the office: move toledodentalcare.com's DNS to Cloudflare, then switch on the Cloudflare Tunnel in `tdc-office.yaml` (Dashboard only, behind Cloudflare Access).
 - [x] Create the public repo `TDC-Insurance` (done 2026-12-01).
 - [x] Start the **Insurance** agent. Running (v0.1.0, 2026-12-01).
-- [ ] **Make the new images public** on GitHub (Your profile → Packages → package → Package settings → Change visibility → Public): `tdc-insurance` and `tdc-treatment-finder`, if they aren't already. The office install can't download a private image.
-- [ ] **Insurance:** answer the shield icon contract change (TDC-Office-Plan #206). For phase 2, choose an eligibility service (ask the clearinghouse TDC uses for claims first).
+- [x] New images `tdc-insurance` and `tdc-treatment-finder` made public (2026-12-01).
+- [x] Shield icon for Insurance approved (#206, in CONTRACT §4).
+- [ ] **Insurance phase 2:** choose an eligibility service (ask the clearinghouse TDC uses for claims first).
 - [ ] After 1.0: combine the suite into **Dental Office Suite** (`dental-office-suite`). See PLAN.md "After 1.0".
 
 ## Keeping agents in line
