@@ -16,6 +16,8 @@ Owner **MULLET156**, with a README so the repo isn't empty. The repos are public
 
 `opendental-claude` already exists.
 
+- [x] All GitHub repos and image packages are public (2026-11-30). Keep new ones public too.
+
 ## Step 1b — The office install (Docker)
 
 - [x] Gateway running on TrueNAS (2026-11-29).

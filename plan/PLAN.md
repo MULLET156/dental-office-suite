@@ -219,6 +219,8 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 
 ## Decisions already made
 
+- **Everything on GitHub is public** (Ryan, 2026-11-29/30): every repo and every Docker image package (`ghcr.io/mullet156/…`). Anyone can read the code and pull the images without a login. So **nothing private ever goes into a repo, issue, PR, image or log**: no patient data, keys, passwords, tokens, office addresses or staff details. Keys and settings live only in each install's data folder. New repos and packages are made public too, and an agent that publishes a new image checks that its package is public.
+
 - Everything that touches Open Dental runs in the office in Docker (TrueNAS at TDC), with the real database. Building, testing and trying the suite use the one shared demo Open Dental (see "The demo Open Dental").
 - **Fully web-based for staff: nothing is installed on any office PC or tablet.** Staff open a link (for example `https://office.toledodentalcare.com`) in Chrome or Edge and log in with their password. No certificate to trust, no per-device setup.
 - The only install is on the **office Docker host** (the TrueNAS box at TDC): one YAML file. Staff devices need nothing.
