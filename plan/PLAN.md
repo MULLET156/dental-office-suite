@@ -89,7 +89,9 @@ In the office, the suite uses the practice's **real Open Dental, with full patie
 
 Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder), `voice` (Voice Charting), `numbers` (Practice Numbers), `lab`, `supply`, `maintenance`.
 
-**At Toledo Dental Care**, `${TDC_DATA}` is **`/mnt/<pool>/tdc-office`**: its own TrueNAS dataset named `tdc-office`, preset **Apps**, with **Encryption: Key** (see issue #70). For example, the Daysheet's own data is `/mnt/<pool>/tdc-office/daysheet` and its keys are in `/mnt/<pool>/tdc-office/module-settings/daysheet/module.env`. A gateway installed earlier in another folder moves its `/config` into `tdc-office/gateway` once. The Connector's guide gives the steps.
+**At Toledo Dental Care**, `${TDC_DATA}` is **`/mnt/<pool>/dental-office-suite`**: its own TrueNAS dataset named `dental-office-suite`, preset **Apps**, with **Encryption: Key** (see issue #70). For example, the Daysheet's own data is `/mnt/<pool>/dental-office-suite/daysheet` and its keys are in `/mnt/<pool>/dental-office-suite/module-settings/daysheet/module.env`. A gateway installed earlier in another folder moves its `/config` into `dental-office-suite/gateway` once. The Connector's guide gives the steps.
+
+**The default data folder is `dental-office-suite`** (Ryan, 2026-12-01), the suite's future name, so it never has to move. It used to be `tdc-office`. Every guide, example and compose file uses it, for example `/mnt/<pool>/dental-office-suite` on TrueNAS and `/srv/dental-office-suite` with plain Docker. The TrueNAS app is named `dental-office-suite` too. A practice can still choose any folder (`TDC_DATA` at the top of the YAML). The file name `tdc-office.yaml`, the variable `TDC_DATA` and the image names stay until the 1.0 rename.
 
 **One folder to back up.** Everything the suite keeps (gateway settings, Dashboard users and settings, module data) lives under the one data folder set at the top of the YAML. Open Dental data is never stored there.
 
