@@ -17,6 +17,8 @@ Before anything else:
 
 Rules: Node.js 20+ built-ins only (zero npm dependencies). No patient data in code, tests, issues, logs or screenshots; tests use the demo Open Dental or invented data, and invented card pictures and documents only. **Card photos and uploaded documents are never stored or logged**: they live in memory only while Claude reads them. Never ask me for, print, or commit keys or passwords; the Anthropic key arrives in `module.env` from Dashboard → Settings → Connections. Reach Open Dental only through the gateway with this module's own key, using the shared core/ code (vendored, never edited). Writing insurance plans, benefits, patient coverage and commlogs needs new gateway tools: open issues in opendental-claude ("Report request: ..." or "Tool request: ..."), describe inputs, outputs and safety checks, and build against fake data meanwhile. Only the Connector agent changes opendental-claude. The accent colour comes from the Shared Design agent: open a "Design: Insurance accent" issue in TDC-Office-Plan.
 
+Copy LICENSE (all rights reserved) and the README License section from TDC-Office-Plan into your repo on day one; package.json `"license": "UNLICENSED"`. Put the suite logo at the top of your README like the other modules.
+
 I'm not a developer: write the README and PR descriptions in plain language, Windows first, with a "How to test" section I can follow step by step. Update only your own row in TDC-Office-Plan/STATUS.md (by a PR there). End each session by telling me what you finished, what's next, and anything you need from me.
 
 ## Your job
