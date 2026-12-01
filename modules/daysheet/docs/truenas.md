@@ -19,21 +19,21 @@ Office browsers ──► Dashboard (TrueNAS)
 
 ## The folders
 
-Inside the suite's data folder, `/mnt/<pool>/tdc-office` (its own encrypted TrueNAS dataset, preset **Apps**; the gateway's guide makes it). Below, **`<pool>`** is your pool's name, the one thing to fill in.
+Inside the suite's data folder, `/mnt/<pool>/dental-office-suite` (its own encrypted TrueNAS dataset, preset **Apps**; the gateway's guide makes it). Below, **`<pool>`** is your pool's name, the one thing to fill in. (Already set up in `/mnt/<pool>/tdc-office`, the old default name? Keep it and use that name below: only the name changed, not what's inside.)
 
 | Folder on the NAS | In the Daysheet | What's in it |
 |---|---|---|
-| `/mnt/<pool>/tdc-office/daysheet` | `/config` | Downloaded updates (`code/`). No `data/`: the Daysheet saves nothing of its own. |
-| `/mnt/<pool>/tdc-office/module-settings/daysheet` | `/config/shared` | Written by the Dashboard and the gateway: `module.env` (the Daysheet's secret and gateway key), `update.json`. The Daysheet writes `version.json` here. |
+| `/mnt/<pool>/dental-office-suite/daysheet` | `/config` | Downloaded updates (`code/`). No `data/`: the Daysheet saves nothing of its own. |
+| `/mnt/<pool>/dental-office-suite/module-settings/daysheet` | `/config/shared` | Written by the Dashboard and the gateway: `module.env` (the Daysheet's secret and gateway key), `update.json`. The Daysheet writes `version.json` here. |
 
-You need the **gateway** and the **Dashboard** on TrueNAS, using the same `tdc-office` folder.
+You need the **gateway** and the **Dashboard** on TrueNAS, using the same `dental-office-suite` folder.
 
 ## 1. Make the two folders
 
 In **System → Shell** (one line, with your pool name):
 
 ```sh
-sudo mkdir -p /mnt/<pool>/tdc-office/daysheet /mnt/<pool>/tdc-office/module-settings/daysheet && sudo chown 568:568 /mnt/<pool>/tdc-office/daysheet /mnt/<pool>/tdc-office/module-settings/daysheet
+sudo mkdir -p /mnt/<pool>/dental-office-suite/daysheet /mnt/<pool>/dental-office-suite/module-settings/daysheet && sudo chown 568:568 /mnt/<pool>/dental-office-suite/daysheet /mnt/<pool>/dental-office-suite/module-settings/daysheet
 ```
 
 (If the Dashboard already made `module-settings/daysheet`, that's fine.)
@@ -54,8 +54,8 @@ services:
       PORT: "3101"
       GATEWAY_URL: http://127.0.0.1:8787
     volumes:
-      - /mnt/<pool>/tdc-office/daysheet:/config
-      - /mnt/<pool>/tdc-office/module-settings/daysheet:/config/shared
+      - /mnt/<pool>/dental-office-suite/daysheet:/config
+      - /mnt/<pool>/dental-office-suite/module-settings/daysheet:/config/shared
 ```
 
 Click **Save**. If TrueNAS says it can't download the image, make the package public once: **github.com/MULLET156?tab=packages → tdc-dental-daysheet → Package settings → Change visibility → Public** (the image holds code only, no settings or patient data).
@@ -66,7 +66,7 @@ The log says `Waiting for the Dashboard to write its module settings`. That's ex
 
 **Dashboard → Settings → Modules → Daysheet** (address `http://127.0.0.1:3101`):
 - Switch it **on**. The Dashboard makes the Daysheet's secret.
-- The gateway key arrives by itself when the gateway uses the same `module-settings` folder. If the Dashboard shows a **Gateway key** box for the Daysheet instead, paste the `daysheet` key from the gateway's `module-keys.txt` (`sudo cat /mnt/<pool>/tdc-office/gateway/module-keys.txt`).
+- The gateway key arrives by itself when the gateway uses the same `module-settings` folder. If the Dashboard shows a **Gateway key** box for the Daysheet instead, paste the `daysheet` key from the gateway's `module-keys.txt` (`sudo cat /mnt/<pool>/dental-office-suite/gateway/module-keys.txt`).
 
 Within 30 seconds, no restart needed, the Daysheet's log shows `settings_changed` and then a line with `"event":"opendental_ok"` and `"opendental":"real"` (or `"demo"` if the gateway uses the demo Open Dental): it reached the gateway with its key. The **Today's schedule** and **Lab cases due before seat** tiles appear on the Dashboard, and **Daysheet** is in the menu. Clinic days, closed dates, the time zone and provider colours come from **Dashboard → Settings → Office** and **Providers**.
 
@@ -85,7 +85,7 @@ answers `{"ok":true,"version":"…","contract":1}`.
 Then check it against the module contract, the way the Dashboard calls it. This borrows the Dashboard's checker from GitHub for one run and reads the Daysheet's secret from its `module.env`; nothing is installed. One line, with your pool name:
 
 ```sh
-sudo docker run --rm --network host --user 568:568 -v /mnt/<pool>/tdc-office/module-settings/daysheet:/s:ro -w /tmp node:22-alpine sh -c 'mkdir -p c/scripts c/lib && for f in scripts/check-module.js lib/env.js lib/sign.js; do wget -qO c/$f https://raw.githubusercontent.com/MULLET156/TDC-Dental-Dashboard/main/$f; done && node c/scripts/check-module.js http://127.0.0.1:3101 --env /s/module.env'
+sudo docker run --rm --network host --user 568:568 -v /mnt/<pool>/dental-office-suite/module-settings/daysheet:/s:ro -w /tmp node:22-alpine sh -c 'mkdir -p c/scripts c/lib && for f in scripts/check-module.js lib/env.js lib/sign.js; do wget -qO c/$f https://raw.githubusercontent.com/MULLET156/TDC-Dental-Dashboard/main/$f; done && node c/scripts/check-module.js http://127.0.0.1:3101 --env /s/module.env'
 ```
 
 It ends with **All required checks passed**. It only prints PASS/FAIL lines, never patient details.
@@ -123,8 +123,8 @@ The Daysheet writes `version.json` (running, previous, last check, result) for t
 To try the Daysheet before the Dashboard is installed, give it its own settings file. Leave out the second `volumes` line. Then run:
 
 ```sh
-sudo docker run --rm --user 568:568 -v /mnt/<pool>/tdc-office/daysheet:/config ghcr.io/mullet156/tdc-dental-daysheet:latest node scripts/init.js /config
-sudo nano /mnt/<pool>/tdc-office/daysheet/.env
+sudo docker run --rm --user 568:568 -v /mnt/<pool>/dental-office-suite/daysheet:/config ghcr.io/mullet156/tdc-dental-daysheet:latest node scripts/init.js /config
+sudo nano /mnt/<pool>/dental-office-suite/daysheet/.env
 ```
 
 Paste the `daysheet` gateway key after `GATEWAY_KEY=` (**Ctrl+O, Enter**, **Ctrl+X**). Remove that `.env` once the Dashboard manages the Daysheet. Its `module.env` wins over `.env` anyway.

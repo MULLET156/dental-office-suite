@@ -16,5 +16,5 @@ services:
       # AUTO_UPDATE: "off"     # never download (wins over Dashboard -> Settings -> Updates)
       # UPDATE_PIN: "0.4.1"    # stay on one version
     volumes:
-      - /mnt/<pool>/tdc-office/daysheet:/config
-      - /mnt/<pool>/tdc-office/module-settings/daysheet:/config/shared
+      - /mnt/<pool>/dental-office-suite/daysheet:/config
+      - /mnt/<pool>/dental-office-suite/module-settings/daysheet:/config/shared
