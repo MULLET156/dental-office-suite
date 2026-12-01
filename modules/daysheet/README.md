@@ -21,36 +21,34 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
 
 It is part of **TDC Office** ([the plan](https://github.com/MULLET156/TDC-Office-Plan)). Staff open it through the Dental Dashboard; it never shows up on its own. It **only reads** from Open Dental, and only through the office gateway.
 
-**Waiting on the gateway:** goal cards, production, age and the "$… of $… left" bar need report changes the Connector agent hasn't released yet ([docs/REPORT-REQUESTS.md](docs/REPORT-REQUESTS.md)). Until then those parts just don't show. To see everything now, use the fake gateway below.
 
 ## What you need
 
 - **Node.js 20 or newer.** Check in a Command Prompt: `node -v`. If it's missing or older, install the "LTS" version from [nodejs.org](https://nodejs.org).
 - The **Dental Dashboard** running (it handles logins).
-- An **Open Dental gateway**: on a laptop, this repository's pretend gateway (`npm run fake-gateway`, made-up patients) until the shared demo Open Dental replaces it; in the office, the gateway running in Docker (on the TrueNAS box at TDC), connected to the practice's Open Dental or the demo.
+- An **Open Dental gateway**: on a laptop, the shared **demo Open Dental** with the real gateway (`npm run demo` in opendental-claude, invented patients); in the office, the gateway running in Docker (on the TrueNAS box at TDC), connected to the practice's Open Dental or the demo.
 
 Nothing to install with npm: this module uses Node.js only.
 
-## Try it on your Windows computer (made-up patients)
+## Try it on your Windows computer (invented patients)
 
-This runs everything on your own computer with made-up patients, using this repository's own pretend gateway. (Once the shared **demo Open Dental** is released, opendental-claude #42, it replaces the pretend gateway: the real gateway connected to the demo, with the same steps otherwise.)
+This runs everything on your own computer with the shared **demo Open Dental** (one invented practice) and the real gateway.
 
-1. **Download this repository** (**Code → Download ZIP**, then **Extract All**).
-2. **Start the pretend gateway.** In the extracted folder, open a Command Prompt (type `cmd` in the folder's address bar and press Enter) and run `npm run fake-gateway`. Leave it open.
-3. **Start the Dashboard** as its README says, and log in as the owner.
-4. **Add the Daysheet to the Dashboard.** In the Dashboard: **Settings → Modules → Add a module**:
+1. **Start the demo Open Dental.** Download [opendental-claude](https://github.com/MULLET156/opendental-claude) (**Code → Download ZIP**, then right-click → **Extract All**) and double-click **start-demo.cmd** in it (or run `npm run demo` in that folder). Leave that window open. It prints a test key for `daysheet` (it starts with `odg_test_daysheet`).
+2. **Start the Dashboard** as its README says, and log in as the owner.
+3. **Add the Daysheet to the Dashboard.** In the Dashboard: **Settings → Modules → Add a module**:
    - id: `daysheet`
    - address: `http://127.0.0.1:3101`
    - leave **Secret** empty and click **Add module**. The Dashboard shows a new secret once. Keep that page open.
+4. **Download this repository** (**Code → Download ZIP**, then **Extract All**).
 5. In the extracted folder, copy **`.env.example`** and rename the copy to **`.env`**. Open `.env` in Notepad and fill in:
-   - `MODULE_SECRET=` the secret from step 4
-   - `GATEWAY_URL=http://127.0.0.1:8788`
-   - `GATEWAY_KEY=odg_fake_daysheet_key_0001`
+   - `MODULE_SECRET=` the secret from step 3
+   - `GATEWAY_KEY=` the `daysheet` test key from step 1
    - leave the rest as it is (`TDC_DEMO_ONLY=on` keeps this copy away from real patients). Save.
 6. Double-click **`start.cmd`**. You should see `Dental Daysheet … (demo only) listening on http://127.0.0.1:3101/`. Leave it open.
-7. In the browser, open the Dashboard. The home page now shows **Today's schedule** and **Lab cases due before seat**, and the **Apps** menu has **Dental Daysheet**.
+7. In the browser, open the Dashboard. The home page now shows **Today's schedule** and **Lab cases due before seat**, the **Apps** menu has **Dental Daysheet**, and every page shows the **Demo data** badge.
 
-To stop it, close the `start.cmd` and gateway windows (or press Ctrl+C in them).
+To stop it, close the `start.cmd` and demo windows (or press Ctrl+C in them). The demo's schedule follows today's date, so Today is never empty. `npm run demo -- --fresh` starts the demo data over.
 
 ## How to test
 
@@ -71,7 +69,7 @@ With the steps above running:
 7. **Phone and dark mode.** Open the pages on a phone (tiles become the bottom tab bar; goal cards sit two to a row), and try the moon button.
 8. **Safety check.** Close the gateway window and reload: a red message replaces the patient data. Start it again and reload after a minute.
 
-For developers: `npm test` runs the automated tests (fake data only), and from the Dashboard folder `node scripts\check-module.js http://127.0.0.1:3101 --env C:\path\to\TDC-Dental-Daysheet\.env` checks the module against the contract.
+For developers: `npm test` runs the automated tests (invented data only; GitHub also runs the Daysheet against the demo Open Dental on every pull request), and from the Dashboard folder `node scripts\check-module.js http://127.0.0.1:3101 --env C:\path\to\TDC-Dental-Daysheet\.env` checks the module against the contract.
 
 ## Run it with Docker
 
@@ -149,7 +147,7 @@ Every step, with screenshots: **[docs/truenas.md](docs/truenas.md)**.
 
 Each container checks GitHub for a new release every night (`UPDATE_HOUR`, default 3 am). It checks the download, switches to it, and goes back to the last good version by itself if the new one doesn't start. In the suite, **Dashboard → Settings → Updates** can switch automatic updates off, pin a version, update now or roll back. To pin by hand, change `:latest` to a version, for example `:1.2.3`.
 
-It never runs on Hostinger. Outside the office it only ever sees invented patients: the shared demo Open Dental, or the fake gateway below.
+It never runs on Hostinger. Outside the office it only ever sees invented patients: the shared demo Open Dental.
 
 **Releases.** Every merge into `main` runs the tests and pushes the image `ghcr.io/mullet156/tdc-dental-daysheet:main`. When `main` (or a pushed tag `v<version>`) has a new version in `package.json`, it also publishes release `v<version>` (the download plus its checksum) and the image as `:<version>` and `:latest`. The office copy installs only releases, so raise the version in any PR that should reach the office.
 
@@ -190,7 +188,6 @@ It never runs on Hostinger. Outside the office it only ever sees invented patien
 | `lib/data.js` | Reads the gateway reports and shapes them for the pages |
 | `lib/render.js` | The HTML, using the shared TDC look |
 | `public/daysheet.js` | The page script (tiles, search, group by, patient panel) |
-| `scripts/fake-gateway.js` | A pretend gateway with made-up patients, for trying the pages |
 | `scripts/runner.js` | Runs the Daysheet in its Docker container and installs new releases (checked, with automatic rollback); follows the Dashboard's `update.json`, writes `version.json` |
 | `lib/settings.js` | Reads the Dashboard's `module.env` (secret and gateway key) and re-reads it every 30 seconds |
 | `scripts/init.js` | Makes the office settings file (`.env`) with a new secret |

@@ -8,7 +8,7 @@ What the Daysheet asked the gateway for, in **MULLET156/opendental-claude**:
 | [#20 more columns](https://github.com/MULLET156/opendental-claude/issues/20) | **Released** in gateway v0.19.0 (2026-11-30) |
 | [#38 ProvHyg in daysheet](https://github.com/MULLET156/opendental-claude/issues/38) | **Released** in gateway v0.23.1 (2026-11-30) |
 
-`scripts/fake-gateway.js` serves fake data shaped like all of them, until the shared demo Open Dental answers them (opendental-claude #42); the Daysheet hides what the gateway doesn't send. The requests as filed are below, for reference.
+The shared demo Open Dental (opendental-claude #42, `npm run demo`) answers all of them with an invented practice; the Daysheet hides what a gateway doesn't send. For a new request, the Connector adds demo answers too (PLAN.md rule 8). The requests as filed are below, for reference.
 
 ---
 

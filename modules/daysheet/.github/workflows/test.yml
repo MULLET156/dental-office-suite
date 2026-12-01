@@ -28,3 +28,45 @@ jobs:
             exit 1
           fi
           echo "No outside font links."
+  demo:
+    # The Daysheet against the shared demo Open Dental and the real gateway (CONTRACT §1,
+    # PLAN.md "The demo Open Dental"), checked with the Dashboard's contract checker.
+    # Invented patients only; TDC_DEMO_ONLY=on refuses anything else.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: MULLET156/opendental-claude, path: _od }
+      - uses: actions/checkout@v4
+        with: { repository: MULLET156/TDC-Dental-Dashboard, path: _dash }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start the demo Open Dental and the gateway
+        run: |
+          (cd _od && npm run demo -- --fresh > ../demo.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8787/health && break; sleep 1; done
+          curl -s http://127.0.0.1:8787/health | grep -q '"opendental":"demo"'
+      - name: Start the Daysheet (demo only)
+        run: |
+          KEY=$(grep -o 'odg_test_daysheet[A-Za-z0-9_]*' demo.log | head -1)
+          [ -n "$KEY" ] || { echo "::error::The demo printed no daysheet test key"; exit 1; }
+          echo "::add-mask::$KEY"
+          SECRET=$(openssl rand -hex 32); echo "::add-mask::$SECRET"
+          printf 'TDC_DEMO_ONLY=on\nPORT=3101\nGATEWAY_URL=http://127.0.0.1:8787\nGATEWAY_KEY=%s\nMODULE_SECRET=%s\n' "$KEY" "$SECRET" > .env
+          (node server.js > daysheet.log 2>&1 &)
+          for i in $(seq 1 30); do grep -q '"event":"opendental_ok"' daysheet.log && break; sleep 1; done
+          grep -q '"opendental":"demo"' daysheet.log
+      - name: Contract check against the demo
+        run: node _dash/scripts/check-module.js http://127.0.0.1:3101 --env "$PWD/.env"
+      - name: Pages answer with demo data
+        run: |
+          node -e "
+          const http=require('http'),fs=require('fs');const {tdcSignature}=require('./lib/tdc-verify.js');
+          const s=fs.readFileSync('.env','utf8').match(/^MODULE_SECRET=(.*)$/m)[1];
+          const get=(p)=>new Promise(r=>{const t=String(Date.now());http.get({host:'127.0.0.1',port:3101,path:p,headers:{'x-tdc-user':'ci','x-tdc-roles':'front','x-tdc-base':'/m/daysheet','x-tdc-time':t,'x-tdc-sig':tdcSignature(s,t,'GET',p,'ci','front','/m/daysheet')}},res=>{let b='';res.on('data',c=>b+=c);res.on('end',()=>r({status:res.statusCode,b}))})});
+          (async()=>{let bad=0;for(const p of ['/','/book','/week','/unscheduled','/tiles/today','/tiles/lab-due']){const r=await get(p);const ok=r.status===200&&!/Paused/.test(r.b);console.log(p,r.status,ok?'ok':'FAIL');if(!ok)bad++;}
+          const t=JSON.parse((await get('/tiles/today')).b);if(!(t.items&&t.items.length)){console.log('Today tile is empty');bad++;}
+          process.exit(bad?1:0)})();"
+      - name: Logs (no keys or patient names)
+        if: always()
+        run: tail -n 20 daysheet.log | cut -c1-200
