@@ -193,6 +193,16 @@ A segmented control labelled **Group by** above the list (for example Due date �
 
 Keep the existing `.tdc-card`, `.tdc-tile`, `.tdc-table`, `.tdc-form` and `.tdc-badge-*` classes, restyled with the tokens above. Dashboard tiles get a 5px accent strip on top in the colour of the module they come from.
 
+### Demo data badge (CONTRACT §6; issue #146)
+
+When the gateway says `"opendental": "demo"`, the Dashboard's `shell.js` puts a **Demo data** badge in the shared header of every page, Dashboard and modules alike. Modules never draw their own.
+
+- **Look:** an amber pill with a 1.5px amber border, a small beaker icon and the words **Demo data** (Figtree 700, 13px). The border and icon set it apart from ordinary amber status badges ("Locked out", "Off"), because it describes the whole page, not one item. Class: `.tdc-demo-badge`, in `tdc-shared.css`.
+- **Place:** right after the page title, in `.tdc-title-row`. On phones the title is shortened with "…" first, so the badge always stays whole.
+- **Tap or click** shows the explanation as a toast: "Demo Open Dental: invented patients. Nothing here reaches a real chart." It's a `<button>`, not a hover tooltip, so it works on iPads and phones (§10). Give it `tdc-compact` too, so it keeps its size and gets a 44px tap area on touch screens.
+- **Printing:** it prints, in black outline, so a printed page from the demo is marked too.
+- When the gateway says `"real"`, nothing is shown. There is no "Real data" badge.
+
 ### Settings and other pages with many tabs (issue #105)
 
 Group the tabs. Dashboard Settings uses four groups:
@@ -251,6 +261,7 @@ Modules use these instead of writing their own:
 | `.tdc-toast`, `.tdc-scrim`, `.tdc-dialog`, `.tdc-sheet`, `.tdc-form` | Pop-up message, dimmed page, dialog box, phone bottom sheet, form area (§11) |
 | `.tdc-steps` (+ `.tdc-step[data-state="done|skipped|todo"]`, `aria-current="step"`, `.tdc-step-n`, `.tdc-step-name`, `.tdc-steps-now` for phones) | Step bar for the setup wizard (§5 Steps); in `tdc-shared.css`, markup in its comment |
 | `.tdc-prov-swatch`, `.tdc-prov-chip`, `.tdc-prov-pick`, tokens `--tdc-prov-<name>` / `--tdc-prov-<name>-tint` | Provider colour dot (12px), name chip (tint background, colour text, pill), and picker (radio swatches, 44px tap area on touch). Names: blue, teal, purple, magenta, brown, slate (§2). In `tdc-shared.css` (§9), so the Daysheet and the Dashboard use the same chip (#105). |
+| `.tdc-title-row`, `.tdc-demo-badge` | Page title with the Demo data badge after it (§5 Demo data badge); drawn only by the Dashboard shell |
 | `.tdc-info`, `.tdc-compact` | Small round buttons that keep their size and get an invisible 44px tap area on touch screens |
 | `.tdc-chip`, `.tdc-chip-911` | Small labels |
 | `.tdc-meter` (`--value`, optional `--mark`) | Progress / stock bar |
@@ -306,6 +317,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-01: Demo data badge (§5, `.tdc-demo-badge` + `.tdc-title-row` in `tdc-shared.css`; #146).
 - 2026-11-30: on phones the step progress bar (`.tdc-steps-now .tdc-meter`) is full width (#105).
 - 2026-11-30: group headings with `data-nofold` get no fold arrow and don't fold (`tdc-shared.js`; for the Settings list page on phones, #105).
 - 2026-11-30: provider colour tokens and classes and the `.tdc-steps` step bar are now in `tdc-shared.css` (#105).
