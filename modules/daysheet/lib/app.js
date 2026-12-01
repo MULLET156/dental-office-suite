@@ -10,7 +10,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { verifyTdcRequest, hasRole } = require('./tdc-verify');
-const { officeToday, parseDate, shortDate, clock, daysBetween } = require('./dates');
+const { officeToday, parseDate, compact, shortDate, clock, daysBetween } = require('./dates');
 const { labState, shortName } = require('./data');
 const { officeFromHeaders, isClinicDay } = require('./office');
 const R = require('./render');
@@ -98,7 +98,9 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       status: !cases.length ? 'ok' : urgent ? 'alert' : 'warn',
       items: shaped.slice(0, 8).map(({ l, s }) => ({
         text: `Seat ${shortDate(l.seat, t)} · ${shortName(l)} — ${s.label.toLowerCase()}${l.due ? ', due ' + shortDate(l.due, t) : ''}`,
-        href: `/day?date=${l.seat}&apt=${l.aptNum}`,
+        // Compact date in tile links: the Dashboard's checker warns on ISO dates in tiles
+        // (could be a birthdate). Pages accept both forms (#21).
+        href: `/day?date=${compact(l.seat)}&apt=${l.aptNum}`,
       })),
       link: '/',
       updated: new Date().toISOString(),

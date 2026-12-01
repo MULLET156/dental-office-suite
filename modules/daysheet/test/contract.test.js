@@ -44,8 +44,7 @@ test('tiles are JSON, at most 8 items, module-relative links, no HTML or dates t
     assert.ok(Array.isArray(t.items) && t.items.length <= 8);
     for (const h of [t.link, ...t.items.map((i) => i.href)]) assert.match(h, /^\/(?!\/)/);
     assert.doesNotMatch(JSON.stringify(t), /<[a-z]/i);
-    // No birthdate-looking dates in tile text; the seat date in a link (?date=, #21) is fine.
-    assert.doesNotMatch(JSON.stringify(t).replace(/date=\d{4}-\d{2}-\d{2}/g, 'date=x'), /\b(19|20)\d{2}-\d{2}-\d{2}\b(?!T)/);
+    assert.doesNotMatch(JSON.stringify(t), /\b(19|20)\d{2}-\d{2}-\d{2}\b(?!T)/, 'nothing that looks like a birthdate');
   }
 });
 
@@ -61,7 +60,7 @@ test('lab-due tile lists cases not back before their seat date, not the ones alr
   assert.strictEqual(t.value, '2 cases');
   assert.strictEqual(t.status, 'alert');
   assert.ok(!t.items.some((i) => /Dummer/.test(i.text)));
-  assert.ok(t.items.every((i) => /^\/day\?date=\d{4}-\d{2}-\d{2}&apt=\d+$/.test(i.href)), 'one date format: ISO (#21)');
+  assert.ok(t.items.every((i) => /^\/day\?date=\d{8}&apt=\d+$/.test(i.href)), 'compact in tiles, so the contract checker sees no birthdate-like date (#21)');
 });
 
 test('a role outside the manifest gets 403 on pages and tiles', async () => {
