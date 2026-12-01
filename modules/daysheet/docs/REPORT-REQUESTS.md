@@ -6,7 +6,7 @@ What the Daysheet asked the gateway for, in **MULLET156/opendental-claude**:
 |---|---|
 | [#19 daysheet_goals](https://github.com/MULLET156/opendental-claude/issues/19) | **Released** in gateway v0.19.0 (2026-11-30) |
 | [#20 more columns](https://github.com/MULLET156/opendental-claude/issues/20) | **Released** in gateway v0.19.0 (2026-11-30) |
-| [#38 ProvHyg in daysheet](https://github.com/MULLET156/opendental-claude/issues/38) | Open (2026-11-30). Until then hygienists get their colour from `daysheet_goals`. |
+| [#38 ProvHyg in daysheet](https://github.com/MULLET156/opendental-claude/issues/38) | **Released** in gateway v0.23.1 (2026-11-30) |
 
 `scripts/fake-gateway.js` serves fake data shaped like all of them; the Daysheet hides what the gateway doesn't send yet. The requests as filed are below, for reference.
 
