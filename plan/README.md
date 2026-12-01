@@ -16,3 +16,7 @@ This repo is the **big plan** for Toledo Dental Care's office web apps. Every ag
 | [prompts/](prompts/) | The kickoff message to paste into each agent, plus `0-sync.md`: the catch-up message for any agent |
 
 Agents change this repo by pull request and merge it themselves (their own STATUS row, or what Ryan asked for). **Contract and design changes** need Ryan's OK first: open an issue titled `Contract change: ...`.
+
+## License
+
+Copyright © 2026 Ryan A. Millet. **All rights reserved.** The code is public so it can be read, but it may not be copied, changed, sold or used without written permission. See [LICENSE](LICENSE).
