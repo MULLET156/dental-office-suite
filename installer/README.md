@@ -17,12 +17,13 @@ The one-file install for the **TDC Office** suite: the Dental Dashboard, its mod
 | Dental Dashboard | `ghcr.io/mullet156/tdc-dental-dashboard` | `https://<machine>:3443` (office network) |
 | Open Dental gateway | `ghcr.io/mullet156/opendental-claude` | `127.0.0.1:8787` |
 | Dental Daysheet | `ghcr.io/mullet156/tdc-dental-daysheet` | `127.0.0.1:3101` |
+| Treatment Finder | `ghcr.io/mullet156/tdc-treatment-finder` | `127.0.0.1:3102` |
 | Practice Numbers | `ghcr.io/mullet156/tdc-practice-numbers` | `127.0.0.1:3104` |
 | Voice Charting | `ghcr.io/mullet156/tdc-voice-charting` | `127.0.0.1:3103` |
 | Demo Open Dental (invented practice, used only if you choose it) | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
 | Cloudflare Tunnel (off) | `cloudflare/cloudflared` | outside use, later |
 
-Treatment Finder and Insurance (3108, added to the plan 2026-12-01) are added when their images exist. Voice Charting writes only to test patient 8133 until Ryan says otherwise (`WRITE_PATNUMS` in the file).
+Insurance (3108, added to the plan 2026-12-01) is added when its image exists. Voice Charting writes only to test patient 8133 until Ryan says otherwise (`WRITE_PATNUMS` in the file).
 
 ## Ready to try
 

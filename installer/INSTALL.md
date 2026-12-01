@@ -44,7 +44,7 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
      - **Try it with the demo database:** a pretend practice with invented patients, already on the server. No keys needed: just your password. Every page then shows a **Demo data** badge, and nothing reaches a real chart. Good for a first look or for training. **Reset demo data** in **Settings → Connections** puts it back to the start.
      - **Connect to my Open Dental:** your password again, the two Open Dental keys, and the Open Dental API address if you use the API Service on the office server (e.g. `http://192.168.1.201:30223/api/v1`; leave it empty for Open Dental's cloud). The gateway tests them; **Settings → Status** shows a green light. Skip it if your gateway already has its keys.
      You can switch between them any time in **Settings → Connections**.
-   - **Modules:** tick the ones to turn on (Daysheet, Practice Numbers, Voice Charting). Each gets its keys within a minute.
+   - **Modules:** tick the ones to turn on (Daysheet, Treatment Finder, Practice Numbers, Voice Charting). Each gets its keys within a minute.
    - **Staff:** add the rest of the team and their roles.
    - **HTTPS:** a proper certificate later (optional; the office's own one works meanwhile).
 5. For Voice Charting, add the **Anthropic key** in **Settings → Connections**.

@@ -107,7 +107,7 @@ const CI = {
   owner: { name: 'CI Owner', username: 'ci-owner', password: 'ci-Owner-passw0rd-1' },
   practice: 'Demo Dental (CI)',
   passphrase: 'ci only backup passphrase words',
-  modules: ['daysheet', 'numbers', 'voice'],
+  modules: ['daysheet', 'finder', 'numbers', 'voice'],
 };
 
 module.exports = { DASH, req, json, sleep, ok, fail, anyFailed, until, post, checkSuiteWorks, CI };
