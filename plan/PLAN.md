@@ -235,7 +235,7 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - "X-ray eligibility" means the insurance plan's frequency limits plus the dates x-rays were last taken. A live eligibility check with the insurer through a clearinghouse is out of scope for now.
 
 - **Seven improvements from the bug check** (Ryan, 2026-12-01; plan issue #180 and the per-repo bug-check issues):
-  1. **Treatment Finder starts next** (`prompts/2-treatment-finder.md`).
+  1. **Treatment Finder starts next** (`prompts/4-treatment-finder.md`).
   2. **Unbuilt modules show as "Coming soon"** in the wizard and Settings → Modules (greyed out, can't be switched on) until their image exists and `/health` answers.
   3. **Comparisons by clinic day.** Production is compared per clinic day (Settings → Office clinic days) with the same point last month and last year. No percent change against a zero or negative baseline (show the dollar difference). Month-end pace says "too early to tell" for the first 3 clinic days.
   4. **Morning huddle page** in the Daysheet (`/huddle`, printable): today's x-rays due, lab cases not back, unscheduled treatment for today's patients, and the day's goal.
