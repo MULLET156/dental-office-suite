@@ -170,13 +170,19 @@ All of it runs on the office server. **No patient data goes on Hostinger or on a
 
 ## After 1.0: one repo (Ryan, 2026-11-30)
 
-While the suite is being built, each part keeps its own repo, so several agents can work at the same time. **Once version 1.0 is finished, the suite moves into one repo, `TDC-Office`**, with each part in its own folder and still published as its own Docker image:
+While the suite is being built, each part keeps its own repo, so several agents can work at the same time. **Once version 1.0 is finished, the suite moves into one repo, `dental-office-suite`**, with each part in its own folder and still published as its own Docker image:
 - the plan (this repo), the Dental Dashboard, every module and the Installer;
 - the **Lab Tracker, Supply Room and Maintenance Tracker**, as modules.
 
 Why: one place for issues, docs and releases; a suite-wide change becomes one pull request instead of six; one suite version ("TDC Office 1.0"); and one obvious place for another practice to start.
 
 **Lab Tracker, Supply Room and Maintenance Tracker can also stay separate apps.** A practice that wants just one of them can keep running it on its own, outside the suite. Each keeps a way to run standalone: its own login and its own Docker image or web install. Inside the suite it's simply a module with an on/off switch.
+
+**The name (Ryan, 2026-11-30): Dental Office Suite**, repo `dental-office-suite`. It says what it is to anyone who finds it.
+- **GitHub description:** *"Self-hosted office tools for dental practices on Open Dental: dashboard, daysheet, treatment finder, practice numbers, voice charting, lab, supply and maintenance tracking. Runs in Docker."*
+- **Topics:** `open-dental`, `dental-practice`, `self-hosted`, `docker`.
+- **No "Open Dental" in the product name.** It's Open Dental Software's trademark, so it appears only as "for Open Dental" or "on Open Dental" in descriptions. Check with someone who knows trademarks before publishing widely.
+- **TDC stays as history.** The README opens with "Started at Toledo Dental Care (TDC) in Toledo, Oregon", and Toledo Dental Care's own install can still be called "TDC Office". The old `TDC-…` repos redirect.
 
 **Stays separate:** `opendental-claude`, which holds the Open Dental connector, the gateway and the demo Open Dental. It's also a product on its own (the Claude connector for Open Dental), and the suite uses its published images.
 
