@@ -61,6 +61,7 @@ The accent is the app's main colour: the "+ New" button, focus rings, and the de
 | Treatment Finder | `#6A3FC4` / `#EFE8FC` | `#9A7DD7` / `#2F3449` | `#AC94DE` | Violet |
 | Voice Charting | `#A02A72` / `#F9E3F0` | `#D664AA` / `#3A3041` | `#DD80B9` | Magenta |
 | Practice Numbers | `#7A4E1C` / `#F5E9DA` | `#C17B2C` / `#36342A` | `#D48F42` | Bronze |
+| Insurance | `#5B2A6E` / `#F0E7F3` | `#A97BC0` / `#362F45` | `#C29BD5` | Aubergine (issue #199). Picked because it is the farthest from every other accent and from the status colours; greens and teals were too close to Maintenance teal and the "ok" green the module shows a lot. |
 
 In dark mode the accent is used for borders, stripes and fills; where a "dark text colour" is given, use it for accent-coloured text.
 
@@ -326,6 +327,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-01: Insurance accent: aubergine `#5B2A6E` (#199).
 - 2026-12-01: status tiles: what makes a tile red, amber or green; markup (`aria-pressed`, or tabs); never fade the other tiles. The app name is never cut off at 1100px+. Checklist: axe-core with no critical or serious findings (issue #180).
 - 2026-12-01: reference pictures 0–6 redone from the current apps (made-up data) and a new colour sheet.
 - 2026-12-01: Demo data badge (§5, `.tdc-demo-badge` + `.tdc-title-row` in `tdc-shared.css`; #146).
