@@ -40,7 +40,8 @@ Everything TDC Office keeps goes in this one folder, in the same subfolders whet
 3. The first screen offers **Start fresh** or **Restore from a backup** (BACKUP.md). Start fresh asks for the setup code and the **owner account** (your name, login and password).
 4. The wizard then walks through five steps. Each can be skipped and finished later (**Settings → Restart the setup wizard**):
    - **Practice:** name, clinic days, time zone.
-   - **Open Dental:** your password again, the two Open Dental keys, and the Open Dental API address if you use the API Service on the office server (e.g. `http://192.168.1.201:30223/api/v1`; leave it empty for Open Dental's cloud). The gateway tests them; **Settings → Status** shows a green light. Skip it if your gateway already has its keys.
+   - **Open Dental:** choose **Connect to my Open Dental**: your password again, the two Open Dental keys, and the Open Dental API address if you use the API Service on the office server (e.g. `http://192.168.1.201:30223/api/v1`; leave it empty for Open Dental's cloud). The gateway tests them; **Settings → Status** shows a green light. Skip it if your gateway already has its keys.
+     **Try it with the demo database** isn't ready yet: the demo Open Dental will be added to the install soon (opendental-claude#42). Until then, choosing it leaves Open Dental "unreachable"; switch back in **Settings → Connections**.
    - **Modules:** tick the ones to turn on (Daysheet, Practice Numbers, Voice Charting). Each gets its keys within a minute.
    - **Staff:** add the rest of the team and their roles.
    - **HTTPS:** a proper certificate later (optional; the office's own one works meanwhile).
