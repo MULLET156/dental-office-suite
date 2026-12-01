@@ -21,7 +21,9 @@ Updated 2026-12-01.
 - [ ] As the one-file install settles: start the **Supply Room**, **Maintenance Tracker** and **Lab Tracker** agents (`prompts/9`, `11`, `10`). Lab Tracker goes live after the Daysheet runs in the office. *(Reminder set for Dec 6.)*
 - [ ] For use outside the office: move toledodentalcare.com's DNS to Cloudflare, then switch on the Cloudflare Tunnel in `tdc-office.yaml` (Dashboard only, behind Cloudflare Access).
 - [x] Create the public repo `TDC-Insurance` (done 2026-12-01).
-- [ ] **Insurance** module: start its agent (`prompts/12-insurance.md`). For phase 2, choose an eligibility service (ask the clearinghouse TDC uses for claims first).
+- [x] Start the **Insurance** agent. Running (v0.1.0, 2026-12-01).
+- [ ] **Make the new images public** on GitHub (Your profile → Packages → package → Package settings → Change visibility → Public): `tdc-insurance` and `tdc-treatment-finder`, if they aren't already. The office install can't download a private image.
+- [ ] **Insurance:** answer the shield icon contract change (TDC-Office-Plan #206). For phase 2, choose an eligibility service (ask the clearinghouse TDC uses for claims first).
 - [ ] After 1.0: combine the suite into **Dental Office Suite** (`dental-office-suite`). See PLAN.md "After 1.0".
 
 ## Keeping agents in line
@@ -51,7 +53,7 @@ Updated 2026-12-01.
 | Supply Room | TDC-Supply-Room ✎ | `prompts/9-supply-room.md` | Standalone; becomes a module later |
 | Lab Tracker | TDC-Lab-Tracker ✎ | `prompts/10-lab-tracker.md` | Standalone; becomes a module later |
 | Maintenance Tracker | TDC-Maintenance-Tracker ✎ | `prompts/11-maintenance-tracker.md` | Standalone; becomes a module later |
-| Insurance | TDC-Insurance ✎ | `prompts/12-insurance.md` | Repo created; agent starting |
+| Insurance | TDC-Insurance ✎ | `prompts/12-insurance.md` | Running |
 
 Each kickoff's first line attaches the repos it needs. Other repos are attached read-only, so the agent can look at them without changing them.
 
