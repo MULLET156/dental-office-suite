@@ -241,6 +241,7 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 
 ## Decisions already made
 
+- **All rights reserved** (Ryan, 2026-12-01): every repo has a LICENSE file, "Copyright © 2026 Ryan A. Millet. All rights reserved." The code is public to read, but it may not be copied, changed, sold or used without Ryan's written permission. New repos get the same LICENSE file and README section; package.json uses `"license": "UNLICENSED"`. (opendental-claude and truenas-claude were MIT; releases already published keep MIT.)
 - **Everything on GitHub is public** (Ryan, 2026-11-29/30): every repo and every Docker image package (`ghcr.io/mullet156/…`). Anyone can read the code and pull the images without a login. So **nothing private ever goes into a repo, issue, PR, image or log**: no patient data, keys, passwords, tokens, office addresses or staff details. Keys and settings live only in each install's data folder. New repos and packages are made public too, and an agent that publishes a new image checks that its package is public.
 
 - Everything that touches Open Dental runs in the office in Docker (TrueNAS at TDC), with the real database. Building, testing and trying the suite use the one shared demo Open Dental (see "The demo Open Dental").
