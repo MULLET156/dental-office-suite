@@ -17,10 +17,11 @@ Updated 2026-12-01.
 
 ## Later
 
-- [ ] Start the **Treatment Finder** agent (`prompts/4-treatment-finder.md`). Nothing blocks it.
+- [x] Start the **Treatment Finder** agent. Running (v0.2.0, 2026-12-01).
 - [ ] As the one-file install settles: start the **Supply Room**, **Maintenance Tracker** and **Lab Tracker** agents (`prompts/9`, `11`, `10`). Lab Tracker goes live after the Daysheet runs in the office. *(Reminder set for Dec 6.)*
 - [ ] For use outside the office: move toledodentalcare.com's DNS to Cloudflare, then switch on the Cloudflare Tunnel in `tdc-office.yaml` (Dashboard only, behind Cloudflare Access).
-- [ ] **Insurance** module: create the public repo `TDC-Insurance`, then start its agent (`prompts/12-insurance.md`). For phase 2, choose an eligibility service (ask the clearinghouse TDC uses for claims first).
+- [x] Create the public repo `TDC-Insurance` (done 2026-12-01).
+- [ ] **Insurance** module: start its agent (`prompts/12-insurance.md`). For phase 2, choose an eligibility service (ask the clearinghouse TDC uses for claims first).
 - [ ] After 1.0: combine the suite into **Dental Office Suite** (`dental-office-suite`). See PLAN.md "After 1.0".
 
 ## Keeping agents in line
@@ -42,7 +43,7 @@ Updated 2026-12-01.
 | Connector | opendental-claude ✎ | `prompts/1-connector.md` | Running |
 | Dental Dashboard | TDC-Dental-Dashboard ✎ | `prompts/2-dashboard.md` | Running |
 | Dental Daysheet | TDC-Dental-Daysheet ✎ | `prompts/3-daysheet.md` | Running |
-| Treatment Finder | TDC-Treatment-Finder ✎ | `prompts/4-treatment-finder.md` | Not started |
+| Treatment Finder | TDC-Treatment-Finder ✎ | `prompts/4-treatment-finder.md` | Running |
 | Voice Charting | TDC-Voice-Charting ✎ | `prompts/5-voice-charting.md` | Running |
 | Practice Numbers | TDC-Practice-Numbers ✎ | `prompts/6-practice-numbers.md` | Running |
 | Installer | TDC-Office-Installer ✎ | `prompts/7-installer.md` | Running |
@@ -50,7 +51,7 @@ Updated 2026-12-01.
 | Supply Room | TDC-Supply-Room ✎ | `prompts/9-supply-room.md` | Standalone; becomes a module later |
 | Lab Tracker | TDC-Lab-Tracker ✎ | `prompts/10-lab-tracker.md` | Standalone; becomes a module later |
 | Maintenance Tracker | TDC-Maintenance-Tracker ✎ | `prompts/11-maintenance-tracker.md` | Standalone; becomes a module later |
-| Insurance | TDC-Insurance ✎ (to create) | `prompts/12-insurance.md` | Not started; starts later |
+| Insurance | TDC-Insurance ✎ | `prompts/12-insurance.md` | Repo created; agent starting |
 
 Each kickoff's first line attaches the repos it needs. Other repos are attached read-only, so the agent can look at them without changing them.
 
