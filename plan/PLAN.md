@@ -15,6 +15,7 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 | Treatment Finder | `MULLET156/TDC-Treatment-Finder` | Filter patients to find work to schedule: planned treatment, no future appointment, insurance benefits remaining, x-rays due, and so on. Save or export lists. | Read only |
 | Voice Charting | `MULLET156/TDC-Voice-Charting` | Dictate (with Wispr Flow) or type, then review a draft treatment plan or note, then Confirm to write it to Open Dental. | **Read and write** (chart only, never signs) |
 | Practice Numbers | `MULLET156/TDC-Practice-Numbers` | Production, collections, A/R, new patients, trends. Owner and admin only. | Read only |
+| Insurance | `MULLET156/TDC-Insurance` (to create) | Reads insurance cards, explains benefit booklets and EOBs in plain words, shows benefit breakdowns, saves them to Open Dental after Confirm, and prints a plain-language sheet for the patient. **Added 2026-12-01, starts later.** | **Read and write** (insurance plans, benefits, patient coverage, commlogs; never signs) |
 | Connector and Gateway | `MULLET156/opendental-claude` (exists) | Shared Open Dental code (`core/`), the gateway, and **all reports**. | Owns it |
 | Shared Design | TDC-Office-Plan (DESIGN.md, `brand/`) | Keeps every page in one look: DESIGN.md, logos, fonts, reference pictures; keeps Lab Tracker, Supply Room and Maintenance Tracker in line; reviews the Dashboard's shared look and module pages. | None |
 | Lab Tracker | `MULLET156/TDC-Lab-Tracker` | Lab cases: sent, due back, received, checked, seated. PHP app on Hostinger now; becomes a module **later**. | Read and write lab cases (once it's a module) |
@@ -149,6 +150,25 @@ The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP
 - **When:** the kickoffs (`prompts/9`, `10`, `11`) are ready, but Ryan starts these agents when the one-file install (phase 5) is further along.
 - **Supply Room's Claude connector** (its MCP tools) moves into the module. In the office, Claude can reach it only through the Cloudflare Tunnel. How Claude signs in there must be worked out (Cloudflare Access would block Claude's connector servers) **before** the Hostinger Supply Room is turned off; until then that copy stays.
 
+## Insurance module (Ryan, 2026-12-01: kickoff ready, agent starts later)
+
+Module id `insurance`, port **3108**, repo `MULLET156/TDC-Insurance` (Ryan creates it, public). It reads and **writes** Open Dental, so it follows Voice Charting's safety design: Claude only drafts, staff check every field, **Confirm** writes, every write is read back, nothing is signed, and on real data writes go to PatNum 8133 only until Ryan says otherwise. Claude is reached with the practice's Anthropic key (BAA in place).
+
+**Phase 1: no outside service**
+- **Card reader:** a photo (tablet or phone camera) or scan of the insurance card. Claude pulls out carrier, subscriber, member ID, group number, payer ID, phone and claims address; staff check them beside the photo; Confirm adds or updates the patient's coverage (and the plan, if it's new). **The photo is never stored.**
+- **Booklet and EOB explainer:** paste text or upload a PDF.
+  - Booklets and plan summaries: deductible, annual maximum, coverage % by category, frequency limits, waiting periods, missing-tooth clause, downgrades, all in plain words. It is compared with what Open Dental has for the plan, and differences are flagged; Confirm updates the plan's benefits.
+  - EOBs: what was paid, what the patient owes, and each denial or reason code in plain words. Confirm adds a commlog. Payment posting is a later idea.
+  - **Documents are never stored**; only what was confirmed is kept (in Open Dental).
+- **Benefit breakdown** from Open Dental: active plans, annual maximum and used/remaining, deductible met, coverage %, frequency limits with last dates (x-rays, cleanings, exams), waiting periods, and an estimated patient portion for planned treatment (by CDT code).
+- **Where it saves (after Confirm):** the **insurance plan** (carrier, group, maximums, deductibles, benefit table), the **patient's coverage** (subscriber, member ID, relationship), and the **chart** as a commlog ("Benefits verified 12/1 by …"). A plan is often shared by many patients: the Confirm screen shows "this plan is used by N patients" and every change before and after.
+- **Printable patient sheet:** one page in plain words for the patient: their plan and coverage, what's left this year, deductible, what the planned treatment may cost them, and frequency limits that matter ("cleanings: 2 a year, next one covered after March 3"). It carries the practice's name and logo (Settings → Office) and always ends with this notice: **"This sheet is for reference only. It is an estimate based on the information we have, not a guarantee of payment. Please contact your insurance company to confirm your benefits."** Printed from the browser, never stored.
+- **Who:** front, admin and owner draft and confirm; doctors and hygienists can view breakdowns and print the sheet.
+
+**Phase 2: live checks with the insurance company (open decision, see Open questions)**
+- Active coverage, remaining maximum and deductible, history, frequencies, waiting periods and CDT-level detail straight from the insurer, through **one eligibility service** (a clearinghouse or a dental eligibility API). Results show in the same breakdown and save with the same Confirm.
+- Its key is entered in Dashboard → Settings → Connections (CONTRACT §8) and placed in `module-settings/insurance/module.env`. The service must sign a BAA.
+
 ## How it fits together
 
 ```
@@ -232,7 +252,7 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - Staff log in individually, so the audit trail shows who dictated and who confirmed each change.
 - Devices: Windows PCs in operatories, front-desk PCs, Android tablets.
 - "Hygiene" treatment is left out of the "planned but not scheduled" lists. Hygiene codes (Ryan, 2026-11-16): **D0120, D0140, D0150, D0210, D0272, D0274, D1110, D1120, D1206, D1208, D4341, D4342, D4346, D4355, D4910**. Keep the list in one setting, not hard-coded per module.
-- "X-ray eligibility" means the insurance plan's frequency limits plus the dates x-rays were last taken. A live eligibility check with the insurer through a clearinghouse is out of scope for now.
+- "X-ray eligibility" means the insurance plan's frequency limits plus the dates x-rays were last taken. A live eligibility check with the insurer through a clearinghouse is out of scope for now, except as **phase 2 of the Insurance module** (Ryan, 2026-12-01), once the service is chosen.
 
 - **Seven improvements from the bug check** (Ryan, 2026-12-01; plan issue #180 and the per-repo bug-check issues):
   1. **Treatment Finder starts next** (`prompts/4-treatment-finder.md`).
@@ -248,3 +268,4 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - [x] Hygiene codes: decided 2026-11-16 (see Decisions).
 - [x] Roles: confirmed 2026-11-29 (SITE-OUTLINE.md).
 - [x] Anthropic BAA: Ryan has one (confirmed 2026-11-29).
+- [ ] **Insurance phase 2:** which eligibility service (check first whether the clearinghouse TDC already uses for claims offers eligibility and benefits; otherwise compare dental eligibility APIs), its cost, and its BAA.

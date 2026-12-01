@@ -27,8 +27,9 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Lab Tracker (`lab`) | `127.0.0.1:3105` | Dashboard only |
 | Supply Room (`supply`) | `127.0.0.1:3106` | Dashboard only |
 | Maintenance Tracker (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
+| Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
-| Next modules | `3108`–`3109` | Assigned in this file (`3110` stays reserved for a later local speech engine) |
+| Next modules | `3109` | Assigned in this file (`3110` stays reserved for a later local speech engine) |
 
 Modules **must** listen on `127.0.0.1` only (inside their container network on TrueNAS). The port comes from `PORT`, defaulting to the value above.
 
@@ -189,7 +190,8 @@ The Dashboard serves the shared pieces, and every module page includes them:
   | Key | Used by | Where the Dashboard puts it |
   |---|---|---|
   | Open Dental developer + customer key | gateway | `${TDC_DATA}/module-settings/gateway/inbox/opendental.env` (drop box, below) |
-  | Anthropic API key | Voice Charting | `/module-settings/voice/module.env` as `ANTHROPIC_API_KEY` |
+  | Anthropic API key | Voice Charting, Insurance | `/module-settings/voice/module.env` and `/module-settings/insurance/module.env` as `ANTHROPIC_API_KEY` (only for modules that are switched on) |
+| Eligibility service key (Insurance phase 2, later) | Insurance | `/module-settings/insurance/module.env` |
   | Cloudflare DNS token (Let's Encrypt) | Dashboard | Dashboard `data/` |
   | Cloudflare Tunnel token (later) | tunnel container | `/module-settings/tunnel/token`: the token alone, nothing else (mode 600, owner 568); the tunnel container reads it with `--token-file` |
   | Tile tokens (§5b) | Dashboard | Dashboard `data/` |
@@ -244,6 +246,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 ## Changes
 
 - 2026-12-01: the default data folder is **`dental-office-suite`** (was `tdc-office`), the suite's future name (Ryan). Only examples and defaults change; the layout inside is the same.
+- 2026-12-01: **Insurance** module (`insurance`, 3108, manifest `"opendental": "write"`) added by Ryan; the Anthropic key also goes to its `module.env`; an eligibility-service key later (phase 2). Next free port 3109. Still contract version 1: additive.
 
 - 2026-11-30: **demo or real through the drop box** (issue #145, approved by Ryan): the Dashboard's demo/real choice writes `gateway/inbox/opendental.env` (demo: address only, no keys); **Reset demo data** is `gateway/inbox/demo-reset`; `status.json` gains `"opendental": "demo"` and `demoReset` (§8). Still contract version 1: additive.
 - 2026-11-30: **one shared demo Open Dental** (Docker image `opendental-demo`), which the real gateway connects to instead of a real Open Dental. The gateway reports `"opendental": "demo" | "real"` (detected, never set by hand). Modules use `TDC_DEMO_ONLY=on` for laptops, tests and CI instead of `TDC_STAGE`. A **Demo data** badge appears in the shared header. The old demo gateway retires (Ryan; §1, §6, §8, §10). Still contract version 1: `stage`, `fake` and `TDC_STAGE` keep working during the switch-over.

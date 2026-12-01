@@ -82,6 +82,15 @@ The **Unscheduled** page lists patients, the planned $ total and the oldest plan
 
 Month-to-date and year-to-date cards, a trend chart by month, and breakdowns by provider. The date range can be picked on every page.
 
+## Insurance (added 2026-12-01; starts later)
+
+- **Read a card:** pick the patient → take a photo or upload a scan → check the fields beside the photo → **Confirm** saves the coverage (and a new plan if needed). The photo is not kept.
+- **Explain a booklet or EOB:** pick the patient → paste text or upload a PDF → plain-language summary, with differences from Open Dental flagged → **Confirm** updates the plan's benefits or adds a commlog.
+- **Benefit breakdown** (per patient): plans, maximum used/left, deductible, coverage %, frequency limits with last dates, waiting periods, estimated patient portion for planned treatment. Phase 2 adds **Check with insurer** (live).
+- **Print for patient:** one plain-language page with the practice's logo, ending with the reference-only notice (PLAN.md "Insurance module").
+- **History:** who confirmed what and when (no documents, no photos).
+- Tile: **Insurance to verify**: patients on the next clinic day whose benefits weren't checked in the last 30 days.
+
 ## Roles (confirmed by Ryan, 2026-11-29)
 
 **A person can have more than one role** (Ryan, 2026-11-29), for example **owner + doctor**. They get everything any of their roles allows. The Dashboard's staff settings let you tick several roles per person, and modules check `X-TDC-Roles` for *any* matching role (CONTRACT §3 already sends a comma-separated list).
@@ -93,4 +102,5 @@ Month-to-date and year-to-date cards, a trend chart by month, and breakdowns by 
 | Treatment Finder | ✓ | ✓ | ✓ | ✓ |   | ✓ |
 | Voice Charting | ✓ |   | ✓ | ✓ | ✓ (draft only) |   |
 | Practice Numbers | ✓ | ✓ |   |   |   |   |
+| Insurance | ✓ | ✓ | view, print | view, print |   | ✓ |
 | Settings | ✓ | ✓ |   |   |   |   |
