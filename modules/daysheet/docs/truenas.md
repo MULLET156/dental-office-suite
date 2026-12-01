@@ -1,6 +1,6 @@
 # Daysheet on TrueNAS (the office server)
 
-> **Later, a practice installs everything at once** with the one-file install (`tdc-office.yaml` in MULLET156/TDC-Office-Installer). This page installs the Daysheet **by hand** in **the same folders** (PLAN.md, "The data folder"), so the one-file install takes over later without moving anything.
+> **Install the suite with [INSTALL.md](https://github.com/MULLET156/TDC-Office-Installer/blob/main/INSTALL.md)** (the one-file install, which includes the Daysheet). This page installs the Daysheet **by hand** in **the same folders** (PLAN.md, "The data folder"), so the one-file install takes over later without moving anything.
 
 The Daysheet runs **inside the office**, on the TrueNAS box, next to the gateway and the Dental Dashboard. It reads the real Open Dental only through the gateway on the same box, listens only on the NAS itself (`127.0.0.1:3101`), and updates itself from GitHub.
 
@@ -51,7 +51,6 @@ services:
     user: "568:568"
     environment:
       TZ: America/Los_Angeles
-      TDC_STAGE: live
       PORT: "3101"
       GATEWAY_URL: http://127.0.0.1:8787
     volumes:
@@ -69,7 +68,7 @@ The log says `Waiting for the Dashboard to write its module settings`. That's ex
 - Switch it **on**. The Dashboard makes the Daysheet's secret.
 - The gateway key arrives by itself when the gateway uses the same `module-settings` folder. If the Dashboard shows a **Gateway key** box for the Daysheet instead, paste the `daysheet` key from the gateway's `module-keys.txt` (`sudo cat /mnt/<pool>/tdc-office/gateway/module-keys.txt`).
 
-Within 30 seconds, no restart needed, the Daysheet's log shows `settings_changed` and then a line with `"event":"stage_ok"`, `"stage":"live"` and `"fake":false`: it reached the real gateway with its key. The **Today's schedule** and **Lab cases due before seat** tiles appear on the Dashboard, and **Daysheet** is in the menu. Clinic days, closed dates, the time zone and provider colours come from **Dashboard → Settings → Office** and **Providers**.
+Within 30 seconds, no restart needed, the Daysheet's log shows `settings_changed` and then a line with `"event":"opendental_ok"` and `"opendental":"real"` (or `"demo"` if the gateway uses the demo Open Dental): it reached the gateway with its key. The **Today's schedule** and **Lab cases due before seat** tiles appear on the Dashboard, and **Daysheet** is in the menu. Clinic days, closed dates, the time zone and provider colours come from **Dashboard → Settings → Office** and **Providers**.
 
 Switched **off** in the Dashboard, the Daysheet's pages say so (no error), and it asks nothing of Open Dental.
 
@@ -110,10 +109,11 @@ The Daysheet writes `version.json` (running, previous, last check, result) for t
 |---|---|
 | Log: `Waiting for the Dashboard to write its module settings` | Switch the Daysheet on in Dashboard → Settings → Modules (step 3). Check the second `volumes` line points at `module-settings/daysheet`. |
 | Pages: "switched off in the Dashboard" | Switch it on there, or the gateway key hasn't arrived yet (step 3). |
-| Log: `Cannot start: … TDC_STAGE …` | The YAML needs `TDC_STAGE: live` (step 2). |
+| Log: `Cannot start: TDC_STAGE is retired` | Remove `TDC_STAGE` from the YAML. |
 | Log: `Gateway check failed: … not responding` | Is the gateway app running? `curl http://127.0.0.1:8787/health` |
 | Log: `Gateway check failed` about the key | Paste the `daysheet` key again in the Dashboard (step 3). If you made new gateway keys, every module needs its new one. |
-| Log or page: stage doesn't match | The gateway's `/health` must say `"stage":"live"`, and the YAML `TDC_STAGE: live`. |
+| Page: "only works with the demo Open Dental" | Remove `TDC_DEMO_ONLY` from the YAML: that's for test copies. |
+| Page: "not connected to an Open Dental yet" | Connect the gateway in Dashboard → Settings → Connections (demo or your Open Dental). |
 | Dashboard says the module is down | The address must be `http://127.0.0.1:3101`. |
 | Log: `can't write to /config/shared` | The second folder must be owned by 568 (step 1); the Dashboard won't see `version.json` until it is. |
 | Log: `update check failed` | Usually a short GitHub problem; it tries again the next night. The running version keeps working. |

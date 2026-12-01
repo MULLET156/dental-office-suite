@@ -69,7 +69,11 @@ function fakeRows(name, params) {
   }
 }
 
-function startFakeGateway({ stage = 'design', fake = true } = {}) {
+/**
+ * A pretend gateway with invented people. opendental: "demo" | "real" | "not-set" (what new
+ * gateways report, CONTRACT §1), or null to act like an older gateway that only says stage/fake.
+ */
+function startFakeGateway({ opendental = 'demo', stage = 'design', fake = true } = {}) {
   const calls = [];
   const server = http.createServer((req, res) => {
     let body = '';
@@ -77,7 +81,7 @@ function startFakeGateway({ stage = 'design', fake = true } = {}) {
     req.on('end', () => {
       const url = new URL(req.url, 'http://gw');
       const send = (status, obj) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
-      if (url.pathname === '/health') return send(200, { ok: true, version: '0.13.0', stage: server.stage, fake });
+      if (url.pathname === '/health') return send(200, { ok: true, version: '0.24.0', ...(server.opendental ? { opendental: server.opendental } : {}), stage: server.stage, fake: server.fake });
       if (req.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: { message: 'bad key' } });
       const m = url.pathname.match(/^\/v1\/reports\/([a-z0-9_]+)$/);
       if (!m) return send(403, { error: { message: 'not allowed' } });
@@ -88,16 +92,18 @@ function startFakeGateway({ stage = 'design', fake = true } = {}) {
       return send(200, { report: m[1], count: rows.length, truncated: false, rows });
     });
   });
+  server.opendental = opendental;
   server.stage = stage;
+  server.fake = fake;
   server.calls = calls;
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-async function startModule({ gateway, gatewayUrl, stage = 'design', today = TODAY } = {}) {
+async function startModule({ gateway, gatewayUrl, demoOnly = true, today = TODAY } = {}) {
   const logs = [];
   const url = gatewayUrl || `http://127.0.0.1:${gateway.address().port}`;
-  const data = createData({ gatewayUrl: url, gatewayKey: KEY, stage });
-  const app = createApp({ secret: SECRET, stage, data, log: (o) => logs.push(JSON.stringify(o)), today: () => today });
+  const data = createData({ gatewayUrl: url, gatewayKey: KEY, demoOnly });
+  const app = createApp({ secret: SECRET, data, log: (o) => logs.push(JSON.stringify(o)), today: () => today });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   return { app, data, logs, port: app.address().port };
 }

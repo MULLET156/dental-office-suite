@@ -55,9 +55,9 @@ async function fakeGitHub(version, tgz, { badSum = false } = {}) {
 async function setup(port) {
   const dir = tmpDir();
   init(dir);
-  // Design stage, a gateway that isn't there: pages pause, /health still answers.
+  // Demo only, a gateway that isn't there: pages pause, /health still answers.
   fs.appendFileSync(path.join(dir, '.env'), `\nGATEWAY_URL=http://127.0.0.1:9\nGATEWAY_KEY=odg_test_key_for_unit_tests_0001\n`);
-  const text = fs.readFileSync(path.join(dir, '.env'), 'utf8').replace('TDC_STAGE=live', 'TDC_STAGE=design').replace('PORT=3101', `PORT=${port}`);
+  const text = fs.readFileSync(path.join(dir, '.env'), 'utf8').replace('PORT=3101', 'TDC_DEMO_ONLY=on\nPORT=3101').replace('PORT=3101', `PORT=${port}`);
   fs.writeFileSync(path.join(dir, '.env'), text);
   const { parseEnv } = require('../lib/env');
   return { dir, env: { ...process.env, ...parseEnv(text), UPDATE_REPO: 'x' } };
@@ -88,7 +88,8 @@ test('init writes live settings with a new secret, only once', () => {
   const dir = tmpDir();
   const file = init(dir);
   const text = fs.readFileSync(file, 'utf8');
-  assert.match(text, /^TDC_STAGE=live$/m);
+  assert.doesNotMatch(text, /^TDC_STAGE=/m, 'retired');
+  assert.doesNotMatch(text, /^TDC_DEMO_ONLY=on/m, 'the office works with demo or real');
   assert.match(text, /^GATEWAY_URL=http:\/\/127\.0\.0\.1:8787$/m);
   assert.match(text, /^MODULE_SECRET=[0-9a-f]{64}$/m);
   if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
@@ -98,9 +99,9 @@ test('init writes live settings with a new secret, only once', () => {
 
 test('the server checks its settings with --check', () => {
   const { spawnSync } = require('node:child_process');
-  const ok = spawnSync(process.execPath, [path.join(ROOT, 'server.js'), '--check'], { env: { ...process.env, TDC_STAGE: 'design', MODULE_SECRET: 'a'.repeat(64), GATEWAY_KEY: 'odg_test_key_for_unit_tests_0001', TDC_CONFIG: tmpDir() }, encoding: 'utf8' });
+  const ok = spawnSync(process.execPath, [path.join(ROOT, 'server.js'), '--check'], { env: { ...process.env, TDC_DEMO_ONLY: 'on', MODULE_SECRET: 'a'.repeat(64), GATEWAY_KEY: 'odg_test_key_for_unit_tests_0001', TDC_CONFIG: tmpDir() }, encoding: 'utf8' });
   assert.equal(ok.status, 0, ok.stderr);
-  const bad = spawnSync(process.execPath, [path.join(ROOT, 'server.js'), '--check'], { env: { ...process.env, TDC_STAGE: 'design', MODULE_SECRET: '', TDC_CONFIG: tmpDir() }, encoding: 'utf8' });
+  const bad = spawnSync(process.execPath, [path.join(ROOT, 'server.js'), '--check'], { env: { ...process.env, TDC_DEMO_ONLY: 'on', MODULE_SECRET: '', TDC_CONFIG: tmpDir() }, encoding: 'utf8' });
   assert.notEqual(bad.status, 0);
 });
 

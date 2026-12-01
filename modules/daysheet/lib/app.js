@@ -49,7 +49,7 @@ function send(res, status, body, type = 'text/html; charset=utf-8') {
 }
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
 
-function createApp({ secret, stage, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
+function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
   const today = todayIn;
   // secret: a string (laptops, tests), or a function when the Dashboard manages it
   // (/config/shared/module.env, CONTRACT §8). Until a function returns a good one, signed

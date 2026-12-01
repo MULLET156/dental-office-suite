@@ -46,14 +46,14 @@ This runs everything on your own computer with made-up patients.
    - `MODULE_SECRET=` the secret from step 3
    - `GATEWAY_KEY=` the `daysheet` test key from step 1
    - leave the rest as it is. Save.
-6. Double-click **`start.cmd`**. You should see `Dental Daysheet 0.2.0 (design stage) listening on http://127.0.0.1:3101/`. Leave it open.
+6. Double-click **`start.cmd`**. You should see `Dental Daysheet … (demo only) listening on http://127.0.0.1:3101/`. Leave it open.
 7. In the browser, open the Dashboard. The home page now shows **Today's schedule** and **Lab cases due before seat**, and the **Apps** menu has **Dental Daysheet**.
 
 To stop it, close the `start.cmd` window (or press Ctrl+C in it).
 
 ### Seeing every new part (fake gateway)
 
-The Connector's demo gateway doesn't have the goal and production columns yet. This repository has its own pretend gateway with made-up patients that does:
+Until the shared **demo Open Dental** is released (opendental-claude #42; it replaces the demo gateway and this one), this repository has its own pretend gateway with made-up patients:
 
 1. Close the demo gateway window from step 1 above.
 2. In this folder, open a Command Prompt (type `cmd` in the folder's address bar and press Enter) and run `npm run fake-gateway`. Leave it open.
@@ -109,7 +109,7 @@ The Dental Daysheet is published as a **Docker image**: **`ghcr.io/mullet156/tdc
 | Variable | |
 |---|---|
 | `TZ` | Time zone, for example `America/Los_Angeles` |
-| `TDC_STAGE` | `live` in the office (`design` only for fake-data testing) |
+| `TDC_DEMO_ONLY` | Leave it out in the office (demo or real both work). `on` only for a test copy. |
 | `PORT` | `3101` |
 | `GATEWAY_URL` | The gateway, `http://127.0.0.1:8787` |
 
@@ -130,7 +130,6 @@ The Dental Daysheet is published as a **Docker image**: **`ghcr.io/mullet156/tdc
        user: "568:568"
        environment:
          TZ: America/Los_Angeles
-         TDC_STAGE: live
          PORT: "3101"
          GATEWAY_URL: http://127.0.0.1:8787
        volumes:
@@ -157,7 +156,7 @@ Every step, with screenshots: **[docs/truenas.md](docs/truenas.md)**.
 
 Each container checks GitHub for a new release every night (`UPDATE_HOUR`, default 3 am). It checks the download, switches to it, and goes back to the last good version by itself if the new one doesn't start. In the suite, **Dashboard → Settings → Updates** can switch automatic updates off, pin a version, update now or roll back. To pin by hand, change `:latest` to a version, for example `:1.2.3`.
 
-It never runs on Hostinger. Only made-up patients (the fake gateway) are used anywhere outside the office.
+It never runs on Hostinger. Outside the office it only ever sees invented patients: the shared demo Open Dental, or the fake gateway below.
 
 **Releases.** Every merge into `main` runs the tests and pushes the image `ghcr.io/mullet156/tdc-dental-daysheet:main`. When `main` (or a pushed tag `v<version>`) has a new version in `package.json`, it also publishes release `v<version>` (the download plus its checksum) and the image as `:<version>` and `:latest`. The office copy installs only releases, so raise the version in any PR that should reach the office.
 
@@ -165,7 +164,7 @@ It never runs on Hostinger. Only made-up patients (the fake gateway) are used an
 
 | Setting | What it is |
 |---|---|
-| `TDC_STAGE` | `design` (building and testing, fake data) or `live` (office server, real data). It must match what the gateway says, or patient pages stop. |
+| `TDC_DEMO_ONLY` | `on` on a laptop, in tests and CI: the Daysheet then refuses anything but the demo Open Dental. Leave it out in the office. (The old `TDC_STAGE` still works: `design` = on, `live` = off.) |
 | `PORT` | `3101`. |
 | `MODULE_SECRET` | From Dashboard → Settings → Modules. 64 characters. |
 | `GATEWAY_URL` | The gateway's address. |
@@ -184,7 +183,7 @@ It never runs on Hostinger. Only made-up patients (the fake gateway) are used an
 
 - **Read only.** It never writes to Open Dental, and refuses anything but GET.
 - **Gateway only**, with its own key that can only read the schedule, x-rays, planned treatment and lab cases.
-- **Stage check.** At startup and every 5 minutes it asks the gateway which stage it's in. If that doesn't match `TDC_STAGE` (for example a test copy on fake settings pointed at the real gateway), it stops showing patient pages by itself and forgets what it had.
+- **Demo or real check.** At startup and every 5 minutes it asks the gateway whether it's connected to the demo Open Dental or a real one (the gateway detects it; nobody types it). A test copy (`TDC_DEMO_ONLY=on`) stops showing patient pages by itself if it ever sees a real one, and forgets what it had. In the office both work, and the Dashboard shows a **Demo data** badge on every page when it's the demo. Switching between them clears what the Daysheet had in memory.
 - **Nothing on disk.** Open Dental answers are kept in memory for one minute at most, never saved to a file.
 - **Logs** list only who opened which page, never patient names or numbers.
 - **Every request is signed** by the Dashboard; anything else gets "Unauthorized".

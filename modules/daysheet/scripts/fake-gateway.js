@@ -8,7 +8,8 @@
 //   node scripts/fake-gateway.js            (listens on http://127.0.0.1:8788)
 //   then in .env:  GATEWAY_URL=http://127.0.0.1:8788   GATEWAY_KEY=odg_fake_daysheet_key_0001
 //
-// It says "stage": "design" and "fake": true.
+// It says "opendental": "demo" (and the older "stage": "design", "fake": true).
+// Retires once the shared demo Open Dental (opendental-claude #42) is released.
 
 const http = require('node:http');
 
@@ -118,7 +119,7 @@ http.createServer((req, res) => {
   req.on('end', () => {
     const url = new URL(req.url, 'http://fake');
     const send = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
-    if (url.pathname === '/health') return send(200, { ok: true, version: 'fake', stage: 'design', fake: true });
+    if (url.pathname === '/health') return send(200, { ok: true, version: 'fake', opendental: 'demo', stage: 'design', fake: true });
     const m = url.pathname.match(/^\/v1\/reports\/([a-z0-9_]+)$/);
     if (!m) return send(404, { error: { message: 'not found' } });
     let params = {};
@@ -127,4 +128,4 @@ http.createServer((req, res) => {
     if (!rows) return send(403, { error: { message: 'not in the fake gateway' } });
     return send(200, { report: m[1], count: rows.length, truncated: false, rows });
   });
-}).listen(PORT, '127.0.0.1', () => console.log(`Fake gateway (made-up patients) on http://127.0.0.1:${PORT}/  - stage design`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Fake gateway (made-up patients) on http://127.0.0.1:${PORT}/  - demo`));

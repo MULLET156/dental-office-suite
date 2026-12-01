@@ -40,8 +40,8 @@ test('module.env wins over .env, and changes are picked up', () => {
 
 test('switched off: friendly page and tile, no Open Dental calls; switching on works without a restart', async () => {
   const gateway = await startFakeGateway();
-  const data = createData({ gatewayUrl: `http://127.0.0.1:${gateway.address().port}`, gatewayKey: '', stage: 'design' });
-  const app = createApp({ secret: () => SECRET, stage: 'design', data, log: () => {}, today: () => TODAY });
+  const data = createData({ gatewayUrl: `http://127.0.0.1:${gateway.address().port}`, gatewayKey: '', demoOnly: true });
+  const app = createApp({ secret: () => SECRET, data, log: () => {}, today: () => TODAY });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   const port = app.address().port;
   try {
@@ -67,8 +67,8 @@ test('switched off: friendly page and tile, no Open Dental calls; switching on w
 
 test('no secret from the Dashboard yet: signed pages wait, /health answers', async () => {
   let secret = '';
-  const data = createData({ gatewayUrl: 'http://127.0.0.1:9', gatewayKey: '', stage: 'design' });
-  const app = createApp({ secret: () => secret, stage: 'design', data, log: () => {} });
+  const data = createData({ gatewayUrl: 'http://127.0.0.1:9', gatewayKey: '', demoOnly: true });
+  const app = createApp({ secret: () => secret, data, log: () => {} });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   const port = app.address().port;
   try {

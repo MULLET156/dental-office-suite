@@ -3,8 +3,8 @@
 // (CONTRACT §7), with the shared core/ code. Read only.
 //
 // Open Dental data stays in memory, briefly (CONTRACT §1): a small cache of
-// report answers for CACHE_MS, never written to disk, cleared when the stage
-// check fails.
+// report answers for CACHE_MS, never written to disk, cleared when the demo/real
+// check fails (lib/demo.js) or the gateway switches between demo and real.
 //
 // Reports used (opendental-claude docs/tdc-office.md):
 //   daysheet               one day's appointments
@@ -16,13 +16,13 @@
 //   daysheet_goals         provider goals for the day (requested; optional until released)
 
 const { createClient } = require('../vendor/opendental-core/odclient');
-const { checkStage } = require('../vendor/opendental-core/gateway-client');
+const { checkOpenDental } = require('./demo');
 const { runReport } = require('../vendor/opendental-core/reports');
 const { odDate, daysBetween, addDays, addMonths } = require('./dates');
 const { isClinicDay, nextClinicDay } = require('./office');
 
 const CACHE_MS = 60 * 1000;
-const STAGE_EVERY_MS = 5 * 60 * 1000;
+const CHECK_EVERY_MS = 5 * 60 * 1000;
 const CACHE_MAX = 400;
 
 /** Settings that differ between practices (README "Settings"). */
@@ -37,17 +37,19 @@ function settingsFrom(env = process.env) {
   };
 }
 
-function createData({ gatewayUrl, gatewayKey, stage, client, now = () => Date.now(), log = () => {}, settings = settingsFrom() }) {
+function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () => Date.now(), log = () => {}, settings = settingsFrom() }) {
   // The gateway key can change while running (Dashboard → /config/shared/module.env, CONTRACT §8).
   // No key = the module is switched off in the Dashboard: no client, no Open Dental calls.
   const makeClient = (key) => (key ? createClient({ gatewayUrl: gatewayUrl || 'http://127.0.0.1:8787', gatewayKey: key, timeoutMs: 20000 }) : null);
   let key = client ? 'given' : String(gatewayKey || '').trim();
   let od = client || makeClient(key);
+  // CONTRACT §1. `stage` is the old setting: "design" means demo only.
+  const onlyDemo = demoOnly !== undefined ? Boolean(demoOnly) : String(stage || '').toLowerCase() === 'design';
   const cache = new Map();
   const guard = { ok: false, reason: 'Not checked yet', checkedAt: 0, gateway: null };
   let checking = null;
 
-  /** New key from the Dashboard: new client, nothing cached from the old one, check the stage again. */
+  /** New key from the Dashboard: new client, nothing cached from the old one, check demo/real again. */
   function setGatewayKey(next) {
     next = String(next || '').trim();
     if (client || next === key) return false;
@@ -68,14 +70,15 @@ function createData({ gatewayUrl, gatewayKey, stage, client, now = () => Date.no
     }
     checking = (async () => {
       try {
-        const h = await checkStage(od, stage);
-        guard.ok = true; guard.reason = ''; guard.gateway = { version: h.version, stage: h.stage, fake: h.fake === true };
+        const { health: h, kind } = await checkOpenDental(od, onlyDemo);
+        if (guard.gateway && guard.gateway.opendental !== kind) cache.clear(); // demo ↔ real: nothing from the other one
+        guard.ok = true; guard.reason = ''; guard.gateway = { version: h.version, opendental: kind };
       } catch (e) {
         guard.ok = false;
-        guard.reason = e && e.code === 'unreachable' ? 'The Open Dental gateway is not responding.' : String((e && e.message) || 'Stage check failed');
+        guard.reason = e && e.code === 'unreachable' ? 'The Open Dental gateway is not responding.' : String((e && e.message) || 'Open Dental check failed');
         guard.gateway = null;
         cache.clear(); // never keep data from a gateway we no longer trust
-        log({ event: 'stage_check_failed', code: (e && e.code) || 'error' });
+        log({ event: 'opendental_check_failed', code: (e && e.code) || 'error' });
       } finally {
         guard.checkedAt = now();
         checking = null;
@@ -86,7 +89,7 @@ function createData({ gatewayUrl, gatewayKey, stage, client, now = () => Date.no
   }
 
   async function ready() {
-    if (!guard.checkedAt || now() - guard.checkedAt > STAGE_EVERY_MS || (!guard.ok && now() - guard.checkedAt > 30 * 1000)) await checkNow();
+    if (!guard.checkedAt || now() - guard.checkedAt > CHECK_EVERY_MS || (!guard.ok && now() - guard.checkedAt > 30 * 1000)) await checkNow();
     return guard;
   }
 

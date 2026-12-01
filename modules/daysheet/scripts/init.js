@@ -3,7 +3,7 @@
 /**
  * Makes the Daysheet's settings file for the office server (TrueNAS).
  *
- *   node scripts/init.js /config            writes /config/.env (live stage)
+ *   node scripts/init.js /config            writes /config/.env (office: demo or real)
  *   node scripts/init.js /config --force    replaces an existing one
  *
  * It fills in a new random MODULE_SECRET; enter the same secret in the Dashboard
@@ -18,7 +18,7 @@ const crypto = require('node:crypto');
 function settingsText(secret) {
   return `# Dental Daysheet settings on the office server. Only the owner can read this file.
 # Never paste its values into GitHub, email or chat.
-TDC_STAGE=live
+# Demo or real comes from the gateway (CONTRACT §1). TDC_DEMO_ONLY=on only for test copies.
 PORT=3101
 
 # The gateway on this NAS, and the "daysheet" key from its module-keys.txt.
