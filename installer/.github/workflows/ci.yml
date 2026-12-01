@@ -61,7 +61,7 @@ jobs:
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
         run: |
-          for d in gateway dashboard module-settings module-settings/gateway/inbox module-settings/daysheet module-settings/numbers module-settings/voice daysheet numbers voice lab supply maintenance opendental-demo; do
+          for d in gateway dashboard module-settings module-settings/gateway/inbox module-settings/daysheet module-settings/numbers module-settings/voice daysheet numbers voice lab supply maintenance insurance opendental-demo; do
             sudo test -d "$CI_DATA/$d" || { echo "missing $d"; exit 1; }
             test "$(sudo stat -c %u "$CI_DATA/$d")" = 568 || { echo "$d is not owned by 568"; exit 1; }
           done

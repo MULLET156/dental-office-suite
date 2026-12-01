@@ -76,7 +76,7 @@ services:
           chmod 700 "$$d"
         done
         # One settings folder and one data folder per module id (CONTRACT §1).
-        for id in daysheet finder voice numbers lab supply maintenance; do
+        for id in daysheet finder voice numbers lab supply maintenance insurance; do
           for d in "module-settings/$$id" "$$id"; do
             [ -d "$$d" ] || mkdir -p "$$d"
             chown 568:568 "$$d"

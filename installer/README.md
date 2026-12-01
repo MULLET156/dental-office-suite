@@ -22,7 +22,7 @@ The one-file install for the **TDC Office** suite: the Dental Dashboard, its mod
 | Demo Open Dental (invented practice, used only if you choose it) | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
 | Cloudflare Tunnel (off) | `cloudflare/cloudflared` | outside use, later |
 
-Treatment Finder is added when its image exists. Voice Charting writes only to test patient 8133 until Ryan says otherwise (`WRITE_PATNUMS` in the file).
+Treatment Finder and Insurance (3108, added to the plan 2026-12-01) are added when their images exist. Voice Charting writes only to test patient 8133 until Ryan says otherwise (`WRITE_PATNUMS` in the file).
 
 ## Ready to try
 
