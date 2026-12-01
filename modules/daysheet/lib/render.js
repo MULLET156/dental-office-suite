@@ -24,7 +24,9 @@ const chip = (text, status) => `<span class="tdc-chip"${status ? ` data-status="
 // chip; the row's left stripe stays the status colour. No colour from the Dashboard: plain chip.
 const C = (c) => (PROV_COLOURS.includes(c) ? c : null);
 const swatch = (c) => (C(c) ? `<span class="tdc-prov-swatch" style="background:var(--tdc-prov-${c})" aria-hidden="true"></span>` : '');
-const provChip = (name, c) => (C(c) ? `<span class="tdc-prov-chip" style="background:var(--tdc-prov-${c}-tint);color:var(--tdc-prov-${c});margin-right:0">${swatch(c)}${esc(name)}</span>` : chip(name));
+// Text in the normal ink colour: four of the six provider colours on their own tint are under
+// 4.5:1 in dark mode (TDC-Office-Plan design issue); the dot carries the colour.
+const provChip = (name, c) => (C(c) ? `<span class="tdc-prov-chip" style="background:var(--tdc-prov-${c}-tint);color:var(--tdc-ink);margin-right:0">${swatch(c)}${esc(name)}</span>` : chip(name));
 /** The day's provider colours: { abbr: colour }. */
 const coloursFor = (d, prov) => dayColours(
   [...(d.goals ? d.goals.providers.map((p) => p.name) : []), ...d.rows.flatMap((r) => [r.appt.Provider, r.appt.Hygienist])].filter(Boolean),
@@ -86,7 +88,7 @@ function dayBar(b, path, date, today, { step = 1, backLabel = 'Today', backHref 
   const prev = addDays(date, -step); const next = addDays(date, step);
   const label = step === 7 ? 'week' : 'day';
   return `<div class="tdc-btn-row" style="margin:0 0 12px;gap:8px">
-  <a class="tdc-btn" href="${b}${path}?date=${prev}" aria-label="Previous ${label}">‹ Prev</a>
+  <a class="tdc-btn" href="${b}${path}?date=${prev}" aria-label="Prev ${label}">‹ Prev</a>
   <form method="get" action="${b}${path}" id="ds-daypick" style="margin:0">
     <input type="date" name="date" value="${esc(date)}" aria-label="Pick a day" style="min-height:44px;padding:0 10px;font:inherit;font-family:var(--tdc-font-mono);color:var(--tdc-ink);background:var(--tdc-sunk);border:1px solid var(--tdc-line);border-radius:10px">
   </form>
@@ -238,7 +240,8 @@ function dayRow(r, { base, date, colours = {} }) {
 }
 
 function statTile(key, status, icon, label, short, count, selected, badge) {
-  return `<button class="tdc-stat" type="button" data-filter="${key}" data-status="${status}" aria-selected="${selected ? 'true' : 'false'}"><span class="tdc-stat-count">${count}</span><span data-icon="${icon}"></span><span class="tdc-stat-label"${short ? ` data-short="${short}"` : ''}>${label}</span>${badge ? `<span class="tdc-stat-badge">${esc(badge)}</span>` : ''}</button>`;
+  // DESIGN.md §5 (#180): tiles inside a role="tablist" are role="tab" with aria-selected.
+  return `<button class="tdc-stat" type="button" role="tab" data-filter="${key}" data-status="${status}" aria-selected="${selected ? 'true' : 'false'}"><span class="tdc-stat-count">${count}</span><span data-icon="${icon}"></span><span class="tdc-stat-label"${short ? ` data-short="${short}"` : ''}>${label}</span>${badge ? `<span class="tdc-stat-badge">${esc(badge)}</span>` : ''}</button>`;
 }
 
 function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '', prov = {} }) {
@@ -262,13 +265,13 @@ function dayPage(d, { base, today, current, showBroken, settings, isHome, closed
 
   return page({
     base, title: isToday ? 'Today' : shortDate(d.date, today), current,
-    body: `<nav class="tdc-stats" aria-label="Show">
+    body: `<div class="tdc-stats" role="tablist" aria-label="Show">
 ${statTile('all', 'accent', 'calendar', 'Patients', '', c.all, true)}
 ${statTile('xray', 'warn', 'tooth', 'X-rays to add', 'X-rays', c.xray, false)}
 ${statTile('planned', 'info', 'dollar', 'Unsched Tx', 'Tx', c.planned, false, c.plannedIns ? `${c.plannedIns} ins` : '')}
 ${statTile('lab', 'alert', 'flask', 'Lab not back', 'Lab', c.lab, false)}
 ${statTile('done', 'ok', 'check', 'Done', '', c.done, false)}
-</nav>
+</div>
 ${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for planned treatment that isn't scheduled (hygiene left out), insurance left this year, x-rays due and lab cases for the visit.`)}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
 ${goalCards(d.goals, colours)}
@@ -329,7 +332,7 @@ function bookPage(d, ops, { base, today, prov = {} }) {
     const h = Math.max(22, Math.round((ends[i] - starts[i]) * PX) - 3);
     const add = r.complete ? [] : r.panel.due.flags.filter((f) => f.state === 'add').map((f) => '+' + f.name);
     return `<a href="${b}/day?date=${d.date}&amp;apt=${esc(a.AptNum)}" title="${esc(shortName(a))} · ${esc(a.Procedures || '')}" style="position:absolute;left:4px;right:4px;top:${top}px;height:${h}px;overflow:hidden;border-radius:8px;border:1px solid var(--tdc-line);border-left:6px solid var(--tdc-${r.status === 'new' ? 'accent' : r.status});background:${C(colours[blockProv(a)]) ? `var(--tdc-prov-${colours[blockProv(a)]}-tint)` : 'var(--tdc-surface)'};color:var(--tdc-ink);text-decoration:none;padding:3px 6px;font-size:12px;line-height:1.25">
-  ${add.length ? `<span class="tdc-chip" data-status="warn" style="float:right;font-size:10px;padding:0 4px;margin-left:4px">${esc(add.join(' '))}</span>` : ''}<strong style="display:flex;align-items:center;gap:5px;font-size:13px">${swatch(colours[blockProv(a)])}${esc(shortName(a))}</strong>${h >= 56 ? `<span style="display:block;color:var(--tdc-muted)">${esc(a.ProcDescript || a.Procedures || '')}</span>` : ''}${feeOf(a) && h >= 40 ? `<span class="tdc-mono" style="font-weight:700;font-size:11.5px">${esc(money(feeOf(a)))}</span>` : ''}
+  ${add.length ? `<span class="tdc-chip" data-status="warn" style="float:right;font-size:10px;padding:0 4px;margin-left:4px">${esc(add.join(' '))}</span>` : ''}<strong style="display:flex;align-items:center;gap:5px;font-size:13px">${swatch(colours[blockProv(a)])}${esc(shortName(a))}</strong>${h >= 56 ? `<span style="display:block;color:${C(colours[blockProv(a)]) ? 'var(--tdc-ink)' : 'var(--tdc-muted)'}">${esc(a.ProcDescript || a.Procedures || '')}</span>` : ''}${feeOf(a) && h >= 40 ? `<span class="tdc-mono" style="font-weight:700;font-size:11.5px">${esc(money(feeOf(a)))}</span>` : ''}
 </a>`;
   };
   const colHtml = cols.map((op) => `<div style="position:relative;height:${height}px;border-left:1px solid var(--tdc-line);background:${lines}">${rows.map((r, i) => (r.appt.OpName === op ? block(r, i) : '')).join('')}</div>`).join('');
@@ -415,13 +418,13 @@ function unscheduledPage(u, { base, today, settings }) {
   }).join('\n');
   return page({
     base, title: 'Unscheduled treatment', current: 'unscheduled',
-    body: `<nav class="tdc-stats" aria-label="Show">
+    body: `<div class="tdc-stats" role="tablist" aria-label="Show">
 ${statTile('all', 'accent', 'list', 'All patients', 'All', pats.length, true)}
 ${statTile('left', 'ok', 'dollar', 'Insurance left', 'Ins left', n('left'), false)}
 ${statTile('nomax', 'alert', 'alert', 'No max on file', 'No max', n('nomax'), false)}
 ${statTile('used', 'warn', 'pending', 'Max used up', 'Used up', n('used'), false)}
 ${statTile('noins', 'new', 'user', 'No insurance', 'No ins', n('noins'), false)}
-</nav>
+</div>
 ${banner('dollar', 'Unscheduled treatment', `${plural(pats.length, 'patient')} · ${money(total)}`, 'Active patients with treatment planned but not on a scheduled appointment. Hygiene isn\'t counted; a crown and its buildup show as one item. Insurance left is an estimate from Open Dental.')}
 ${u.truncated ? '<div class="tdc-callout" data-status="warn" role="status"><span data-icon="alert"></span><div><strong>List cut short</strong>There are more planned procedures than this page can show. Use the Treatment Finder to narrow it down.</div></div>' : ''}
 <div class="tdc-find">

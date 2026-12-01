@@ -20,6 +20,25 @@
     var count = document.getElementById('ds-count');
     var seg = document.getElementById('ds-groupby');
     var tiles = Array.prototype.slice.call(document.querySelectorAll('.tdc-stats .tdc-stat[data-filter]'));
+    // Tiles are tabs (DESIGN.md §5): arrow keys move between them. The shell's phone
+    // "More" button joins this tablist, so it becomes a tab too.
+    var bar = document.querySelector('.tdc-stats[role=tablist]');
+    if (bar) {
+      var fixMore = function () {
+        bar.querySelectorAll('.tdc-stat-more:not([role])').forEach(function (m) { m.setAttribute('role', 'tab'); m.setAttribute('aria-selected', 'false'); });
+      };
+      fixMore();
+      new MutationObserver(fixMore).observe(bar, { childList: true });
+      bar.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+        var all = Array.prototype.slice.call(bar.querySelectorAll('[role=tab]')).filter(function (x) { return x.offsetParent !== null; });
+        var i = all.indexOf(document.activeElement);
+        if (i < 0) return;
+        e.preventDefault();
+        var n = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+        all[n].focus();
+      });
+    }
     var filter = 'all';
     var group = seg ? seg.querySelector('[aria-pressed="true"]').getAttribute('data-group') : 'static';
     var countWord = count ? count.textContent : '';

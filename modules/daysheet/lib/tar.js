@@ -2,7 +2,7 @@
 /**
  * Minimal tar reader and writer (ustar, with pax/GNU long names on read), built-ins
  * only. Used by the self-updating runner and the release build.
- * Copied from opendental-claude gateway/tar.js (same owner, MIT).
+ * Copied from opendental-claude gateway/tar.js (same owner).
  */
 
 /** Read a tar buffer into [{ name, data }] (regular files only). */

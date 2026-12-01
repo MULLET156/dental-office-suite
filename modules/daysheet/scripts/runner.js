@@ -25,7 +25,7 @@
  * AUTO_UPDATE or UPDATE_PIN set in the YAML win over update.json. AUTO_UPDATE=off means
  * the runner never downloads anything (no nightly check, no update-now, no pin).
  *
- * Adapted from opendental-claude gateway/runner.js (same owner, MIT), so the gateway and
+ * Adapted from opendental-claude gateway/runner.js (same owner), so the gateway and
  * the modules update the same way.
  *
  * Settings (environment, or /config/.env):
