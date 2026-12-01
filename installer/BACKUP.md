@@ -26,7 +26,7 @@ Do both: the settings file is small and easy to keep somewhere safe; the data fo
 ## 2. Back up the data folder (TrueNAS)
 
 1. In TrueNAS go to **Data Protection → Periodic Snapshot Tasks → Add**.
-2. **Dataset:** the TDC Office data folder (for example `POOL/tdc-office`). **Lifetime:** 30 days. **Schedule:** daily. **Save.**
+2. **Dataset:** the TDC Office data folder (for example `POOL/dental-office-suite`). **Lifetime:** 30 days. **Schedule:** daily. **Save.**
 3. Keep a copy **off the box** too. Pick one of the three choices below (TDC uses the first). The data folder holds the Open Dental keys and module records, so the copy is **always encrypted** before it leaves the box: whoever stores it sees only scrambled data. Keep the encryption key or password with the Dashboard backup passphrase, on paper, **not** on the TrueNAS. Without it the copy can't be opened.
 
 ### Choice A: a second TrueNAS (TDC's choice)
@@ -67,7 +67,7 @@ Module records (saved lists, drafts) aren't in the settings file. To get those b
 
 ## 4. Restore the data folder
 
-- **Undo a mistake on the same TrueNAS:** **Datasets →** the data folder **→ Snapshots**, pick the day, **Rollback**. Then restart the app (**Apps → tdc-office → Restart**).
+- **Undo a mistake on the same TrueNAS:** **Datasets →** the data folder **→ Snapshots**, pick the day, **Rollback**. Then restart the app (**Apps → dental-office-suite → Restart**).
 - **New machine:** copy the data folder to the new machine, paste `tdc-office.yaml` with that folder at the top, start. Everything comes back as it was.
 
 ## If something goes wrong

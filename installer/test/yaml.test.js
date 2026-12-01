@@ -24,7 +24,7 @@ const mount = (s, target) => (s.volumes || []).find((v) => v.target === target);
 
 test('the three settings are at the top, before any service', () => {
   const top = text.slice(0, text.indexOf('\nservices:'));
-  assert.match(top, /device: \/mnt\/POOL\/tdc-office/);
+  assert.match(top, /device: \/mnt\/POOL\/dental-office-suite/);
   assert.match(top, /port: &port "3443"/);
   assert.match(top, /tz: &tz America\//);
   assert.match(top, /setup_code: &setup_code ""/, 'the setup code ships blank, never a default anyone could look up');

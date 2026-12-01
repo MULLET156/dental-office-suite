@@ -13,25 +13,25 @@ Nothing is installed on the office PCs or tablets: staff use a web browser.
 ### 1. Make the data folder
 
 1. **Datasets →** click your pool (the top line, e.g. `POOL`) **→ Add Dataset**.
-2. **Name:** `tdc-office`. **Dataset Preset:** Apps. Under **Encryption**, untick **Inherit** and tick **Encryption**, **Encryption Type: Key**. **Save**, then **Export Key** and keep it on paper or a USB stick, not on the TrueNAS. Encryption lets the off-site backup stay unreadable to anyone without that key (BACKUP.md).
-   Its full path is now `/mnt/POOL/tdc-office` (with your pool's name in place of `POOL`).
+2. **Name:** `dental-office-suite`. **Dataset Preset:** Apps. Under **Encryption**, untick **Inherit** and tick **Encryption**, **Encryption Type: Key**. **Save**, then **Export Key** and keep it on paper or a USB stick, not on the TrueNAS. Encryption lets the off-site backup stay unreadable to anyone without that key (BACKUP.md).
+   Its full path is now `/mnt/POOL/dental-office-suite` (with your pool's name in place of `POOL`).
 
-Everything TDC Office keeps goes in this one folder, in the same subfolders whether a part was set up by hand earlier or by this file (PLAN.md, "The data folder"). **Already have the Open Dental gateway on this TrueNAS?** If you set it up with the Connector's TrueNAS guide, it's already in `tdc-office/gateway`. Skip making the dataset, and point the file at that same dataset: the gateway keeps its settings and Open Dental keys, and you can skip the Open Dental step in the wizard. The same goes for a Dashboard, Daysheet or Practice Numbers installed by hand there. **Stop and delete those hand-installed apps first** (**Apps → Installed →** the app **→ Delete**; the data stays in the dataset), or the two would fight over the same ports. BACKUP.md says how to back it up.
+Everything TDC Office keeps goes in this one folder, in the same subfolders whether a part was set up by hand earlier or by this file (PLAN.md, "The data folder"). **Already have the Open Dental gateway on this TrueNAS?** If you set it up with the Connector's TrueNAS guide, it's already in `dental-office-suite/gateway`. Skip making the dataset, and point the file at that same dataset: the gateway keeps its settings and Open Dental keys, and you can skip the Open Dental step in the wizard. The same goes for a Dashboard, Daysheet or Practice Numbers installed by hand there. **Stop and delete those hand-installed apps first** (**Apps → Installed →** the app **→ Delete**; the data stays in the dataset), or the two would fight over the same ports. BACKUP.md says how to back it up.
 
 ### 2. Copy the install file
 
 1. Open https://github.com/MULLET156/TDC-Office-Installer/blob/main/tdc-office.yaml and click the **copy** button (two squares, top right of the file).
 2. Paste it into Notepad and change the four things at the top:
-   1. **The data folder:** the `device:` line, e.g. `device: /mnt/POOL/tdc-office`.
+   1. **The data folder:** the `device:` line, e.g. `device: /mnt/POOL/dental-office-suite`.
    2. **The port:** leave `3443` unless something else on the box uses it.
    3. **The time zone:** e.g. `America/Los_Angeles`, `America/Denver`, `America/Chicago`, `America/New_York`.
-   4. **A setup code you choose:** between the quotes on the `setup_code` line, e.g. `setup_code: &setup_code "blue-otter-42"`. At least 8 characters; you'll type it once on the Dashboard's first screen. It protects the few minutes before the owner account exists: without it, anyone on the office network who opened the Dashboard first could make themselves the owner. (Leave it `""` and the Dashboard makes one up: copy it from **Apps → tdc-office → Logs**.)
+   4. **A setup code you choose:** between the quotes on the `setup_code` line, e.g. `setup_code: &setup_code "blue-otter-42"`. At least 8 characters; you'll type it once on the Dashboard's first screen. It protects the few minutes before the owner account exists: without it, anyone on the office network who opened the Dashboard first could make themselves the owner. (Leave it `""` and the Dashboard makes one up: copy it from **Apps → dental-office-suite → Logs**.)
 
 ### 3. Install it
 
 1. In TrueNAS: **Apps → Discover Apps → ⋮ (top right) → Install via YAML**.
-2. **Name:** `tdc-office`. Paste the file from Notepad. **Save.**
-3. Wait until **Apps → Installed** shows `tdc-office` as **Running** (a few minutes the first time, while it downloads).
+2. **Name:** `dental-office-suite`. Paste the file from Notepad. **Save.**
+3. Wait until **Apps → Installed** shows `dental-office-suite` as **Running** (a few minutes the first time, while it downloads).
 
 ### 4. Open the Dashboard and run the setup wizard
 
@@ -52,9 +52,9 @@ Everything TDC Office keeps goes in this one folder, in the same subfolders whet
 
 ## On any other Linux machine with Docker
 
-1. Make the data folder, e.g. `sudo mkdir -p /srv/tdc-office`.
+1. Make the data folder, e.g. `sudo mkdir -p /srv/dental-office-suite`.
 2. Download the file: `curl -LO https://raw.githubusercontent.com/MULLET156/TDC-Office-Installer/main/tdc-office.yaml`
-3. Edit the four things at the top (`nano tdc-office.yaml`); the data folder is `/srv/tdc-office`.
+3. Edit the four things at the top (`nano tdc-office.yaml`); the data folder is `/srv/dental-office-suite`.
 4. Start it: `sudo docker compose -f tdc-office.yaml up -d`
 5. Open `https://<this machine's address>:3443` and follow step 4 above.
 

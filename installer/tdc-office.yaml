@@ -1,6 +1,6 @@
 # TDC Office: the whole suite in one file.
 #
-#   TrueNAS:            Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it "tdc-office" and paste this file.
+#   TrueNAS:            Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it "dental-office-suite" and paste this file.
 #   Any Linux + Docker: docker compose -f tdc-office.yaml up -d
 #
 # Step-by-step guide: INSTALL.md at https://github.com/MULLET156/TDC-Office-Installer
@@ -16,8 +16,8 @@ volumes:
       o: bind
       # 1. THE DATA FOLDER. Everything the suite keeps lives here (see BACKUP.md).
       #    It must already exist. On TrueNAS: the encrypted dataset you made for it
-#    (INSTALL.md step 1), e.g. /mnt/POOL/tdc-office with your pool's name.
-      device: /mnt/POOL/tdc-office
+#    (INSTALL.md step 1), e.g. /mnt/POOL/dental-office-suite with your pool's name.
+      device: /mnt/POOL/dental-office-suite
 
 x-tdc-settings:
   # 2. THE DASHBOARD'S PORT. Staff open https://<this machine's address>:3443
@@ -28,7 +28,7 @@ x-tdc-settings:
   # 4. A SETUP CODE YOU CHOOSE (at least 8 characters). The Dashboard's first screen asks
   #    for it before anyone can create the owner account; it stops working once the owner
   #    exists. Leave it "" and the Dashboard makes one up and shows it in its log
-  #    (TrueNAS: Apps -> tdc-office -> Logs).
+  #    (TrueNAS: Apps -> dental-office-suite -> Logs).
   setup_code: &setup_code ""
 # ─────────────────────────────────────────────────────────────────────────────────────────
 #
