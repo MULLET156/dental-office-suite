@@ -20,7 +20,7 @@ test("what the gateway is connected to, from new and older gateways", () => {
   assert.strictEqual(openDentalKind({ opendental: 'not-set' }), 'not-set');
   assert.strictEqual(openDentalKind({ stage: 'design', fake: true }), 'demo', 'older gateway');
   assert.strictEqual(openDentalKind({ stage: 'live', fake: false }), 'real', 'older gateway');
-  assert.strictEqual(openDentalKind({}), 'real', 'unknown counts as real: the safe side');
+  assert.strictEqual(openDentalKind({}), 'not-set', 'unknown: not set, so pages stop either way');
 });
 
 test('demo only: a gateway on a real Open Dental stops patient pages', async () => {
@@ -29,7 +29,7 @@ test('demo only: a gateway on a real Open Dental stops patient pages', async () 
   try {
     const r = await call(mod.port, 'GET', '/');
     assert.strictEqual(r.status, 503);
-    assert.match(r.text, /only works with the demo Open Dental/);
+    assert.match(r.text, /TDC_DEMO_ONLY is on, but the gateway/);
     assert.ok(!r.text.includes('Testerson'));
     assert.strictEqual(gw.calls.length, 0, 'no report was asked for');
     assert.strictEqual((await call(mod.port, 'GET', '/tiles/today')).json.value, 'Paused');

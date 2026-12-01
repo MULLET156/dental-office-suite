@@ -670,7 +670,7 @@ ORDER BY t.LName, t.FName, t.PatNum LIMIT ${cap(p.limit)}`,
     description:
       "One day's appointments (scheduled and complete; broken too with include_broken=true) with patient, provider, hygienist, operatory, confirmation, length and procedures.",
     params: { date: { type: "date", required: true }, provider: { type: "id" }, op: { type: "id" }, include_broken: { type: enumType("true", "false"), default: "false" } },
-    columns: ["AptNum", "AptDateTime", "Time", "Minutes", "Status", "PatNum", "LName", "FName", "Preferred", "Age", "ProvNum", "Provider", "Hygienist", "OpNum", "OpName", "OpOrder", "IsHygiene", "IsNewPatient", "Confirmed", "Procedures", "ProcDescript", "ScheduledFee"],
+    columns: ["AptNum", "AptDateTime", "Time", "Minutes", "Status", "PatNum", "LName", "FName", "Preferred", "Age", "ProvNum", "Provider", "ProvHyg", "Hygienist", "OpNum", "OpName", "OpOrder", "IsHygiene", "IsNewPatient", "Confirmed", "Procedures", "ProcDescript", "ScheduledFee"],
     sql: (p) => `SELECT a.AptNum, a.AptDateTime, LENGTH(a.Pattern) * 5 AS Minutes, a.AptStatus, a.PatNum, p.LName, p.FName, p.Preferred,
   IF(p.Birthdate < '1880-01-01', NULL, TIMESTAMPDIFF(YEAR, p.Birthdate, DATE(a.AptDateTime))) AS Age,
   a.ProvNum, pr.Abbr AS Provider, a.ProvHyg, ph.Abbr AS Hygienist, a.Op AS OpNum, o.OpName, o.ItemOrder AS OpOrder, a.ProcDescript, a.IsHygiene, a.IsNewPatient,
@@ -701,6 +701,8 @@ ORDER BY a.AptDateTime, o.ItemOrder, a.AptNum`,
         Age: r.Age === null || r.Age === undefined || r.Age === "" ? null : Number(r.Age),
         OpOrder: r.OpOrder === null || r.OpOrder === undefined ? null : Number(r.OpOrder),
         ScheduledFee: Number(r.ScheduledFee || 0),
+        ProvNum: Number(r.ProvNum || 0),
+        ProvHyg: Number(r.ProvHyg || 0),
       })),
   },
 
@@ -852,10 +854,36 @@ function rawValue(type, sql) {
   return sql;
 }
 
-/** Validate params and return the SQL for a named report. */
+/**
+ * Report label (issue #42): every report's SQL carries a comment naming the report and
+ * its checked parameters, e.g.
+ *   SELECT /* tdc-report:daysheet v1 {"date":"2026-11-16"} *\/ a.AptNum, ...
+ * Real Open Dental ignores comments; the shared demo Open Dental reads the label and
+ * answers with invented rows in the real report's columns. The parameters are the
+ * already-validated values (dates, numbers, codes), never anything else.
+ */
+const LABEL_VERSION = 1;
+function labelSql(name, raw, sql) {
+  const params = JSON.stringify(raw || {}).replace(/\*\//g, "*\\/");
+  const label = `/* tdc-report:${name} v${LABEL_VERSION} ${params} */`;
+  return /^\s*SELECT\b/i.test(sql) ? sql.replace(/^\s*SELECT\b/i, `SELECT ${label}`) : `${label} ${sql}`;
+}
+
+/** Read the label back: { name, version, params } or null. */
+function parseLabel(sql) {
+  const m = /\/\* tdc-report:([a-z0-9_]+) v(\d+) (\{.*?\}) \*\//.exec(String(sql || ""));
+  if (!m) return null;
+  try {
+    return { name: m[1], version: Number(m[2]), params: JSON.parse(m[3].replace(/\*\\\//g, "*/")) };
+  } catch {
+    return null;
+  }
+}
+
+/** Validate params and return the (labelled) SQL for a named report. */
 function buildReport(name, input = {}) {
-  const { def, values } = parseReportParams(name, input);
-  return def.sql(values);
+  const { def, values, raw } = parseReportParams(name, input);
+  return labelSql(name, raw, def.sql(values));
 }
 
 /**
@@ -868,7 +896,7 @@ async function runReport(od, name, input = {}, { limit } = {}) {
   if (od && typeof od.runReport === "function") return od.runReport(name, input, { limit });
   const { def, values, raw } = parseReportParams(name, input);
   const result =
-    od && typeof od.fakeReportRows === "function" ? await od.fakeReportRows(name, raw, { limit }) : await od.shortQuery(def.sql(values), { limit });
+    od && typeof od.fakeReportRows === "function" ? await od.fakeReportRows(name, raw, { limit }) : await od.shortQuery(labelSql(name, raw, def.sql(values)), { limit });
   let rows = def.post ? def.post(result.rows, raw) : result.rows;
   // Only the columns the pages use leave the gateway (issue #6: minimal data).
   const cols = (def.columnsFor && def.columnsFor(raw)) || def.columns;
@@ -899,6 +927,8 @@ function describeReports() {
 module.exports = {
   REPORTS,
   buildReport,
+  labelSql,
+  parseLabel,
   parseReportParams,
   runReport,
   describeReports,

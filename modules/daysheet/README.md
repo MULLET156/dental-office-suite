@@ -27,41 +27,34 @@ It is part of **TDC Office** ([the plan](https://github.com/MULLET156/TDC-Office
 
 - **Node.js 20 or newer.** Check in a Command Prompt: `node -v`. If it's missing or older, install the "LTS" version from [nodejs.org](https://nodejs.org).
 - The **Dental Dashboard** running (it handles logins).
-- An **Open Dental gateway**: on a laptop, the fake gateway (`npm run fake-gateway`) or opendental-claude's demo gateway, both with made-up patients; in the office, the gateway running in Docker (on the TrueNAS box at TDC).
+- An **Open Dental gateway**: on a laptop, this repository's pretend gateway (`npm run fake-gateway`, made-up patients) until the shared demo Open Dental replaces it; in the office, the gateway running in Docker (on the TrueNAS box at TDC), connected to the practice's Open Dental or the demo.
 
 Nothing to install with npm: this module uses Node.js only.
 
-## Try it on your Windows computer (fake data)
+## Try it on your Windows computer (made-up patients)
 
-This runs everything on your own computer with made-up patients.
+This runs everything on your own computer with made-up patients, using this repository's own pretend gateway. (Once the shared **demo Open Dental** is released, opendental-claude #42, it replaces the pretend gateway: the real gateway connected to the demo, with the same steps otherwise.)
 
-1. **Start the demo gateway.** Download [opendental-claude](https://github.com/MULLET156/opendental-claude) (**Code → Download ZIP**, then right-click → **Extract All**) and double-click **start-demo.cmd** in it. Leave that window open. It prints a test key for `daysheet` (it starts with `odg_test_daysheet`).
-2. **Start the Dashboard** as its README says, and log in as the owner.
-3. **Add the Daysheet to the Dashboard.** In the Dashboard: **Settings → Modules → Add a module**:
+1. **Download this repository** (**Code → Download ZIP**, then **Extract All**).
+2. **Start the pretend gateway.** In the extracted folder, open a Command Prompt (type `cmd` in the folder's address bar and press Enter) and run `npm run fake-gateway`. Leave it open.
+3. **Start the Dashboard** as its README says, and log in as the owner.
+4. **Add the Daysheet to the Dashboard.** In the Dashboard: **Settings → Modules → Add a module**:
    - id: `daysheet`
    - address: `http://127.0.0.1:3101`
    - leave **Secret** empty and click **Add module**. The Dashboard shows a new secret once. Keep that page open.
-4. **Download this repository** (**Code → Download ZIP**, then **Extract All**).
 5. In the extracted folder, copy **`.env.example`** and rename the copy to **`.env`**. Open `.env` in Notepad and fill in:
-   - `MODULE_SECRET=` the secret from step 3
-   - `GATEWAY_KEY=` the `daysheet` test key from step 1
-   - leave the rest as it is. Save.
+   - `MODULE_SECRET=` the secret from step 4
+   - `GATEWAY_URL=http://127.0.0.1:8788`
+   - `GATEWAY_KEY=odg_fake_daysheet_key_0001`
+   - leave the rest as it is (`TDC_DEMO_ONLY=on` keeps this copy away from real patients). Save.
 6. Double-click **`start.cmd`**. You should see `Dental Daysheet … (demo only) listening on http://127.0.0.1:3101/`. Leave it open.
 7. In the browser, open the Dashboard. The home page now shows **Today's schedule** and **Lab cases due before seat**, and the **Apps** menu has **Dental Daysheet**.
 
-To stop it, close the `start.cmd` window (or press Ctrl+C in it).
-
-### Seeing every new part (fake gateway)
-
-Until the shared **demo Open Dental** is released (opendental-claude #42; it replaces the demo gateway and this one), this repository has its own pretend gateway with made-up patients:
-
-1. Close the demo gateway window from step 1 above.
-2. In this folder, open a Command Prompt (type `cmd` in the folder's address bar and press Enter) and run `npm run fake-gateway`. Leave it open.
-3. In `.env` set `GATEWAY_URL=http://127.0.0.1:8788` and `GATEWAY_KEY=odg_fake_daysheet_key_0001`, then restart `start.cmd`.
+To stop it, close the `start.cmd` and gateway windows (or press Ctrl+C in them).
 
 ## How to test
 
-With the steps above running (the fake gateway shows every part):
+With the steps above running:
 
 1. **Home page tiles.** On the Dashboard home, *Today's schedule* shows the number of patients and production and the next appointments; *Lab cases due before seat* lists cases not back with a seat appointment in the next 7 days. Tap a line: it opens that patient.
 2. **Today.** Open **Apps → Dental Daysheet**. Check the five coloured tiles, the blue banner (patients · production), the goal cards (office, then each provider, with a dark tick at the goal), and the rows under MORNING and AFTERNOON with a total on the right of each heading.

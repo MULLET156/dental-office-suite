@@ -21,12 +21,12 @@ const env = process.env;
 
 // CONTRACT §1: TDC_DEMO_ONLY=on on laptops, in tests and CI (old: TDC_STAGE=design); unset in
 // the office, where demo or real both work.
-const demoOnly = demoOnlyFrom(env);
-const mode = demoOnly ? 'demo only' : 'demo or real';
-if (env.TDC_STAGE && !['design', 'live'].includes(String(env.TDC_STAGE).trim().toLowerCase())) {
-  console.error('Cannot start: TDC_STAGE is retired. Remove it, or use TDC_DEMO_ONLY=on for a test copy.');
+let demoOnly;
+try { demoOnly = demoOnlyFrom(env); } catch (err) {
+  console.error(`Cannot start: ${err.message}`);
   process.exit(1);
 }
+const mode = demoOnly ? 'demo only' : 'demo or real';
 const port = Number(env.PORT || 3101);
 // CONTRACT §1: modules listen on 127.0.0.1 only.
 const host = '127.0.0.1';

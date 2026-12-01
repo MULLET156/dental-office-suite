@@ -109,7 +109,7 @@ The Daysheet writes `version.json` (running, previous, last check, result) for t
 |---|---|
 | Log: `Waiting for the Dashboard to write its module settings` | Switch the Daysheet on in Dashboard → Settings → Modules (step 3). Check the second `volumes` line points at `module-settings/daysheet`. |
 | Pages: "switched off in the Dashboard" | Switch it on there, or the gateway key hasn't arrived yet (step 3). |
-| Log: `Cannot start: TDC_STAGE is retired` | Remove `TDC_STAGE` from the YAML. |
+| Log: `Cannot start: TDC_STAGE (retired) …` or `TDC_DEMO_ONLY must be …` | Remove `TDC_STAGE` and `TDC_DEMO_ONLY` from the YAML: the office needs neither. |
 | Log: `Gateway check failed: … not responding` | Is the gateway app running? `curl http://127.0.0.1:8787/health` |
 | Log: `Gateway check failed` about the key | Paste the `daysheet` key again in the Dashboard (step 3). If you made new gateway keys, every module needs its new one. |
 | Page: "only works with the demo Open Dental" | Remove `TDC_DEMO_ONLY` from the YAML: that's for test copies. |
