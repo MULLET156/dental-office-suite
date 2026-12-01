@@ -45,6 +45,18 @@ jobs:
         run: node test/smoke.js
       - name: Go through the setup wizard on the demo, then open every module
         run: node test/wizard.js
+      - name: Make a settings backup (Settings -> Backup)
+        run: node test/backup.js make "$RUNNER_TEMP/ci.tdcbak"
+      - name: Start again on a new, empty data folder (a new machine)
+        env:
+          CI_DATA: ${{ runner.temp }}/tdc-data
+        run: |
+          docker compose -f tdc-office.yaml -f test/compose.ci.yaml down -v
+          sudo rm -rf "$CI_DATA" && mkdir -p "$CI_DATA"
+          docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
+          node test/smoke.js
+      - name: Restore the backup on the first screen, then open every module
+        run: node test/backup.js restore "$RUNNER_TEMP/ci.tdcbak"
       - name: Check the data folder was laid out (CONTRACT §10)
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
