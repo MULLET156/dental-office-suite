@@ -234,6 +234,15 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - "Hygiene" treatment is left out of the "planned but not scheduled" lists. Hygiene codes (Ryan, 2026-11-16): **D0120, D0140, D0150, D0210, D0272, D0274, D1110, D1120, D1206, D1208, D4341, D4342, D4346, D4355, D4910**. Keep the list in one setting, not hard-coded per module.
 - "X-ray eligibility" means the insurance plan's frequency limits plus the dates x-rays were last taken. A live eligibility check with the insurer through a clearinghouse is out of scope for now.
 
+- **Seven improvements from the bug check** (Ryan, 2026-12-01; plan issue #180 and the per-repo bug-check issues):
+  1. **Treatment Finder starts next** (`prompts/2-treatment-finder.md`).
+  2. **Unbuilt modules show as "Coming soon"** in the wizard and Settings → Modules (greyed out, can't be switched on) until their image exists and `/health` answers.
+  3. **Comparisons by clinic day.** Production is compared per clinic day (Settings → Office clinic days) with the same point last month and last year. No percent change against a zero or negative baseline (show the dollar difference). Month-end pace says "too early to tell" for the first 3 clinic days.
+  4. **Morning huddle page** in the Daysheet (`/huddle`, printable): today's x-rays due, lab cases not back, unscheduled treatment for today's patients, and the day's goal.
+  5. **What colour a tile is** (DESIGN.md): `alert` (red) = needs action today, `warn` (yellow) = worth a look, `ok` = a normal day. A full schedule is never red. "Needs you today" lists only `alert` items.
+  6. **Neutral defaults.** A fresh install is called "Dental Office Suite" with the suite's own logo (`brand/suite/`). The practice's name and logo come only from Settings → Office (TDC's install keeps its own).
+  7. **Backup check.** Settings → Backup and the home page show when the last settings backup was made and warn when it is older than 7 days.
+
 ## Open questions (Ryan)
 
 - [x] Hygiene codes: decided 2026-11-16 (see Decisions).
