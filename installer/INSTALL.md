@@ -1,4 +1,4 @@
-# Installing Dental Office Suite
+# Install guide: Dental Office Suite
 
 > **Status:** ready to try. Every step was run end to end on fake data, but not yet on a real TrueNAS. Screenshots come from the first real install.
 
@@ -36,7 +36,7 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
 ### 4. Open the Dashboard and run the setup wizard
 
 1. On an office PC, open `https://<the TrueNAS address>:3443`, e.g. `https://192.168.1.20:3443`, and enter your setup code.
-2. The browser warns about the certificate the first time. That's the office's own certificate: the wizard shows how to trust it once on each PC, tablet and phone (with a QR code for phones).
+2. The browser warns about the certificate the first time. That's the office's own certificate: click **Advanced → Continue** for now, then trust it once on each PC, tablet and phone (**[Trust the office certificate](#trust-the-office-certificate-on-each-device)** below).
 3. The first screen offers **Start fresh** or **Restore from a backup** (BACKUP.md). Start fresh asks for the setup code and the **owner account** (your name, login and password).
 4. The wizard then walks through five steps. Each can be skipped and finished later (**Settings → Restart the setup wizard**):
    - **Practice:** name, clinic days, time zone.
@@ -56,7 +56,21 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
 2. Download the file: `curl -LO https://raw.githubusercontent.com/MULLET156/TDC-Office-Installer/main/tdc-office.yaml`
 3. Edit the four things at the top (`nano tdc-office.yaml`); the data folder is `/srv/dental-office-suite`.
 4. Start it: `sudo docker compose -f tdc-office.yaml up -d`
-5. Open `https://<this machine's address>:3443` and follow step 4 above.
+5. Open `https://<this machine's address>:3443` and follow step 4 above, then trust the office certificate on each device (next section).
+
+## Trust the office certificate on each device
+
+Do this once per PC, tablet and phone. Until you do, the browser shows a "Your connection is not private" warning. (Later, **Settings → HTTPS** can switch to a Let's Encrypt certificate that every device trusts on its own; then this step isn't needed.)
+
+On the device, open `https://<server address>:3443/office-ca.crt`. The first time, the browser warns: click **Advanced → Continue** (Chrome and Edge) or **Show Details → visit this website** (Safari). A file called **Office-CA.crt** downloads. It's a public certificate, with no password or key in it.
+
+- **Windows** (Chrome and Edge): double-click the file → **Install Certificate** → **Local Machine** → **Place all certificates in the following store** → **Browse** → **Trusted Root Certification Authorities** → **Next → Finish**.
+- **iPads and phones, the easy way:** on a computer, open **Settings → Status** (or the setup wizard's HTTPS step) and point the iPad's or phone's camera at the QR code there. It opens the link above.
+- **iPhone / iPad:** open the link in **Safari** → **Allow**. Then **Settings → General → VPN & Device Management → Office local CA → Install**, then **Settings → General → About → Certificate Trust Settings** → turn on **Office local CA**.
+- **Android:** **Settings → Security (or Security & privacy) → More security settings → Encryption & credentials → Install a certificate → CA certificate** → **Install anyway** → pick the file.
+- **Mac:** double-click the file → **Keychain Access** puts it in **login**. Double-click **Office local CA** → **Trust → When using this certificate: Always Trust**.
+
+Close and reopen the browser, then open `https://<server address>:3443`. No warning means it worked. The office certificate is good for 10 years; the server's own certificate renews itself every year without touching the devices again.
 
 ## Good to know
 
