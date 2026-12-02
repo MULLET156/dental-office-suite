@@ -70,6 +70,7 @@ The **Unscheduled** page lists patients, the planned $ total and the oldest plan
 - **Results table:** patient · planned $ · benefits remaining · last visit · next appointment · phone shown only after a tap. Sortable.
 - **Save search** (Ryan, 2026-12-01): keep the filters under a name and open them again any day; it always finds who matches **today**. Shown as **Saved:** buttons above the filters and on the Saved searches page, with how many patients match now. Only the filters are stored.
 - **Save as call list:** keep today's patients and mark each one as called / scheduled / declined. Export to CSV (owner, admin, front).
+- **Call notes** (#248): on a call list, each patient has a note box with quick phrases (Left voicemail, No answer, Wants a call back…). **Add to Open Dental** shows the exact text, then **Confirm** saves it as a commlog (Mode Phone) and reads it back. 8133 only on real data until Ryan says otherwise.
 
 ## Voice Charting
 

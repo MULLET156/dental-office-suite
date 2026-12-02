@@ -99,7 +99,7 @@ Each module serves `GET /manifest.json`:
 }
 ```
 
-`opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker) or `"none"` (§1).
+`opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only) or `"none"` (§1).
 
 `icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`).
 
@@ -246,6 +246,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-01: **Treatment Finder adds call notes** to Open Dental as commlogs (§4 `"opendental": "write"`; issue #248, approved by Ryan): only commlogs, through Confirm and a read-back, never edits or deletes. Still contract version 1: additive.
 - 2026-12-01: **`recheck` file** after a database switch (§8; Dashboard #52, approved by Ryan): the Dashboard writes `module-settings/<id>/recheck`; the module clears its cache, re-checks demo/real and deletes it within 30 s. Still contract version 1: additive.
 - 2026-12-01: **`shield` and `shield-check` icons** added to the shared icon set (§4; issues #206 and #224, approved by Ryan): `shield` (plain) means insurance; `shield-check` means insurance that has been confirmed / verified. Drawn by the Dashboard's `shell.js`. Still contract version 1: additive.
 - 2026-12-01: the default data folder is **`dental-office-suite`** (was `tdc-office`), the suite's future name (Ryan). Only examples and defaults change; the layout inside is the same.
