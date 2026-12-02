@@ -273,4 +273,4 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - [x] Hygiene codes: decided 2026-11-16 (see Decisions).
 - [x] Roles: confirmed 2026-11-29 (SITE-OUTLINE.md).
 - [x] Anthropic BAA: Ryan has one (confirmed 2026-11-29).
-- [ ] **Insurance phase 2:** which eligibility service (check first whether the clearinghouse TDC already uses for claims offers eligibility and benefits; otherwise compare dental eligibility APIs), its cost, and its BAA.
+- [ ] **Insurance phase 2:** which eligibility service (check first whether the clearinghouse TDC already uses for claims offers eligibility and benefits; otherwise compare dental eligibility APIs), its cost, and its BAA. **Comparison done (Ryan chose "compare services", 2026-12-01): MULLET156/TDC-Insurance#8.** Suggested: build against Stedi first (published pay-per-check price, BAA, free sandbox), with Vyne/Onederful as the dental-detail fallback. Still to tell the Insurance agent: which clearinghouse TDC sends claims through.
