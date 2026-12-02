@@ -12,6 +12,7 @@ Updated 2026-12-01.
 - [ ] **Move your hand-installed gateway** into the same install. INSTALL.md and opendental-claude docs/truenas.md have the steps. Delete `module-keys.txt` afterwards.
 - [ ] **Trust the office certificate** on each PC, tablet and phone, once. Scan the QR code in Settings → Status.
 - [ ] **Voice Charting:** draft notes from an Auto Note and a default note on the demo, then Confirm one on **PatNum 8133** on the real Open Dental.
+- [ ] **Insurance:** on the demo, read an invented card and explain a booklet; then on the real Open Dental, Confirm one change on **PatNum 8133** and print the patient sheet.
 - [ ] **Wispr Flow:** sign its HIPAA BAA before dictating about real patients (desktop app → Settings → Data & Privacy, or the iOS app). Android tablets need a Wispr Flow team account with the BAA signed by the admin. Turn off any screenshot or "context" feature you don't need, and add your dental words to Flow's dictionary.
 - [ ] **Tiles from the other apps:** make the tile codes in the Lab Tracker and Supply Room and paste them into Dashboard → Settings → Other apps.
 
