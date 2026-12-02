@@ -85,7 +85,15 @@ The current page's button is filled solid in its colour with white text.
 
 ### Provider colours (Daysheet appointment book and goal cards; issue #54, Ryan 2026-11-29)
 
-A fixed set of six. Each provider is given one in Dashboard → Settings (pre-filled with the closest match to their Open Dental colour, `provider.ProvColor`); Open Dental's own colours are never shown directly. A provider colour is a **dot, a name chip or a light tint** on the appointment block or goal card; the 6px stripe on the left stays the **status** colour. Always show the provider's name or initials too. All values pass 4.5:1 (colour on white or on dark surface `#18242A`; text on the tint).
+A fixed set of six. Each provider is given one in Dashboard → Settings (pre-filled with the closest match to their Open Dental colour, `provider.ProvColor`); Open Dental's own colours are never shown directly. A provider colour is a **dot, a name chip or a light tint** on the appointment block or goal card; the 6px stripe on the left stays the **status** colour. Always show the provider's name or initials too.
+
+**Chip recipe** (issue #218): provider **tint background, ink text (`--tdc-ink`), and the provider colour in the 12px `.tdc-prov-swatch` dot**:
+
+```html
+<span class="tdc-prov-chip" style="background:var(--tdc-prov-blue-tint)"><span class="tdc-prov-swatch" style="background:var(--tdc-prov-blue)"></span>DR</span>
+```
+
+Never put the provider colour on the text: in dark mode blue, purple, magenta and brown are only 4.0–4.45:1 on their tint. Ink on every tint passes 4.5:1 in light and dark mode. The provider colours themselves pass 4.5:1 on white and on the dark surface `#18242A`, so they can also be used for dots, the left edge of a goal bar, or a 2px outline.
 
 | Name | Light | Light tint | Dark | Dark tint |
 |---|---|---|---|---|
@@ -235,6 +243,31 @@ When the gateway says `"opendental": "demo"`, the Dashboard's `shell.js` puts a 
 - **Printing:** it prints, in black outline, so a printed page from the demo is marked too.
 - When the gateway says `"real"`, nothing is shown. There is no "Real data" badge.
 
+### Icons (issue #224)
+
+One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). Use an icon's name, never draw your own.
+
+- **Where icons go:** status tiles, the Dashboard's module tiles, the Apps menu, page and group headings, section headings in a panel, and links or chips that open another module.
+- **Not in running text:** no icons inside sentences, form labels, table cells or printouts, and never one on every mention of a word.
+- **Icons name a thing, colour and words tell how it's going.** A status still needs its colour and word (§2): an icon alone never means "done" or "late".
+- **One name, one meaning, in every app:**
+
+| Icon | Means |
+|---|---|
+| `calendar` | The schedule, appointments, Dental Daysheet |
+| `search` | Treatment Finder, search |
+| `mic` | Voice Charting |
+| `chart` | Practice Numbers, goals |
+| `flask` | Lab cases, Lab Tracker |
+| `box` | Supplies, Supply Room |
+| `wrench` | Maintenance, Maintenance Tracker |
+| `home` | Dashboard home only (never a fallback for something else) |
+| `settings` | Settings, Setup |
+| `shield` | Insurance: the Insurance module, insurance tiles, headings and groups (Ryan, 2026-12-01) |
+| `shield-check` | Insurance that has been **verified** (for example benefits checked in the last 30 days). Only then, never as decoration. Not an app icon. |
+
+- **A new icon** goes to Shared Design (`Design:` issue). The app icon list in CONTRACT §4 is a contract change on top of that.
+
 ### Settings and other pages with many tabs (issue #105)
 
 Group the tabs. Dashboard Settings uses four groups:
@@ -350,6 +383,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-01: provider chips: ink text on the tint, colour in the dot (#218). New §5 Icons: where icons go, one meaning per name, `shield` and `shield-check` (#224).
 - 2026-12-01: §4 covers both logos: the practice's own logo when set, otherwise the Dental Office Suite logo (`brand/suite/`, #185), with the same rules for both.
 - 2026-12-01: Insurance accent: aubergine `#5B2A6E` (#199).
 - 2026-12-01: status tiles: what makes a tile red, amber or green; markup (`aria-pressed`, or tabs); never fade the other tiles. The app name is never cut off at 1100px+. Checklist: axe-core with no critical or serious findings (issue #180).
