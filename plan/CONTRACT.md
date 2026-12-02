@@ -101,6 +101,8 @@ Each module serves `GET /manifest.json`:
 
 `opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only) or `"none"` (§1).
 
+`uses` (optional, #273): `["ai"]`, `["scrapers"]` or both. It says which shared **Connections** groups the module needs keys for (§8). Missing = none. Voice Charting and Insurance declare `"ai"`; the Supply Room declares `"ai"` and `"scrapers"` once it is a module.
+
 `icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`).
 
 ## 5. Tiles
@@ -190,7 +192,8 @@ The Dashboard serves the shared pieces, and every module page includes them:
   | Key | Used by | Where the Dashboard puts it |
   |---|---|---|
   | Open Dental developer + customer key | gateway | `${TDC_DATA}/module-settings/gateway/inbox/opendental.env` (drop box, below) |
-  | Anthropic API key | Voice Charting, Insurance | `/module-settings/voice/module.env` and `/module-settings/insurance/module.env` as `ANTHROPIC_API_KEY` (only for modules that are switched on) |
+  | **AI** keys (#273): `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `AI_ORDER=claude,openai,gemini` | modules whose manifest has `"uses": ["ai"]`, switched on | their `/module-settings/<id>/module.env`. A module that uses Open Dental (`"opendental"` is not `"none"`) gets **only** the AI keys ticked **OK for patient information (BAA signed)** (off by default). Modules with `"opendental": "none"` get every AI key. |
+  | **Web page services** (scrapers, #273): `APIFY_TOKEN`, `SCRAPINGBEE_KEY`, `BRIGHTDATA_KEY` + `BRIGHTDATA_ZONE`, and `SCRAPER_ORDER=…` | modules with `"uses": ["scrapers"]`, switched on | their `module.env`. Product details only, never patient data, so **no BAA box** (Ryan, 2026-12-02). |
 | Eligibility service key (Insurance phase 2, later) | Insurance | `/module-settings/insurance/module.env` |
   | Cloudflare DNS token (Let's Encrypt) | Dashboard | Dashboard `data/` |
   | Cloudflare Tunnel token (later) | tunnel container | `/module-settings/tunnel/token`: the token alone, nothing else (mode 600, owner 568); the tunnel container reads it with `--token-file` |
@@ -246,6 +249,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-02: **AI and web page service connections** (#273, approved by Ryan): Settings → Connections gets **AI** (Claude, OpenAI, Gemini) and **Web page services** (Apify, ScrapingBee, Bright Data) groups. Each service has a card with Test, a status, Replace/Remove, and a **Use first** order per group. Keys go only to switched-on modules whose manifest `uses` the group (§4, §8). Modules with Open Dental get only the AI keys ticked *OK for patient information (BAA signed)*; scrapers need no BAA. The Supply Room keeps its own setup when running alone. Still contract version 1: additive (replaces the fixed Anthropic row).
 - 2026-12-01: **Treatment Finder adds call notes** to Open Dental as commlogs (§4 `"opendental": "write"`; issue #248, approved by Ryan): only commlogs, through Confirm and a read-back, never edits or deletes. Still contract version 1: additive.
 - 2026-12-01: **`recheck` file** after a database switch (§8; Dashboard #52, approved by Ryan): the Dashboard writes `module-settings/<id>/recheck`; the module clears its cache, re-checks demo/real and deletes it within 30 s. Still contract version 1: additive.
 - 2026-12-01: **`shield` and `shield-check` icons** added to the shared icon set (§4; issues #206 and #224, approved by Ryan): `shield` (plain) means insurance; `shield-check` means insurance that has been confirmed / verified. Drawn by the Dashboard's `shell.js`. Still contract version 1: additive.
