@@ -22,10 +22,11 @@ https://<office server>:3443/        (later: https://office.toledodentalcare.com
 │   ├── /unscheduled               Patients with planned, unscheduled treatment
 │   └── /patient?patient=&apt=     Patient panel
 │
-├── /m/finder/                     Treatment Finder (not built yet)
-│   ├── /                          Filter builder + results
-│   ├── /lists                     Saved lists
-│   └── /lists/<id>                One saved list (call status, export CSV)
+├── /m/finder/                     Treatment Finder              [owner, admin, doctor, hygienist, front]
+│   ├── /                          Filter builder + results (quick picks, Saved: buttons)
+│   ├── /searches                  Saved searches: filters kept under a name, run fresh each time
+│   ├── /lists                     Call lists
+│   └── /lists/<id>                One call list (call status, export CSV)
 │
 ├── /m/voice/                      Voice Charting                [doctor, hygienist, assistant, owner]
 │   ├── /                          Pick patient → Plan or Note → dictate (Wispr Flow) or type → Draft
@@ -67,7 +68,8 @@ The **Unscheduled** page lists patients, the planned $ total and the oldest plan
 
 - **Filters** (combine any): has planned treatment (code or category, min $) · no future appointment · last visit before/after · insurance plan / carrier · benefits remaining ≥ $ · x-rays due · recall overdue · provider · age range.
 - **Results table:** patient · planned $ · benefits remaining · last visit · next appointment · phone shown only after a tap. Sortable.
-- **Save as list:** mark each patient as called / scheduled / declined. Export to CSV.
+- **Save search** (Ryan, 2026-12-01): keep the filters under a name and open them again any day; it always finds who matches **today**. Shown as **Saved:** buttons above the filters and on the Saved searches page, with how many patients match now. Only the filters are stored.
+- **Save as call list:** keep today's patients and mark each one as called / scheduled / declined. Export to CSV (owner, admin, front).
 
 ## Voice Charting
 
