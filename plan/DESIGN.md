@@ -264,7 +264,7 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 | `home` | Dashboard home only (never a fallback for something else) |
 | `settings` | Settings, Setup |
 | `shield` | Insurance: the Insurance module, insurance tiles, headings and groups (Ryan, 2026-12-01) |
-| `shield-check` | Insurance that has been **verified** (for example benefits checked in the last 30 days). Only then, never as decoration. Not an app icon. |
+| `shield-check` | Insurance that has been **verified** (for example benefits checked in the last 30 days). Only then, never as decoration. It is in the CONTRACT §4 list, but a module's **app icon** stays `shield`: the app icon names the module, not a result. |
 
 - **A new icon** goes to Shared Design (`Design:` issue). The app icon list in CONTRACT §4 is a contract change on top of that.
 
