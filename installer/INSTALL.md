@@ -1,6 +1,6 @@
 # Install guide: Dental Office Suite
 
-> **Status:** ready to try. Every step was run end to end on fake data, but not yet on a real TrueNAS. Screenshots come from the first real install.
+> **Status:** in use. First installed with this file on a real TrueNAS at Toledo Dental Care on 2026-12-01 (demo first, then the real Open Dental). Every step is also run end to end on demo data on every change.
 
 You need:
 - a **TrueNAS SCALE** box (25.04 or newer) in the office, or any Linux machine with Docker (Docker Engine 26 or newer);
@@ -17,6 +17,8 @@ Nothing is installed on the office PCs or tablets: staff use a web browser.
    Its full path is now `/mnt/POOL/dental-office-suite` (with your pool's name in place of `POOL`).
 
 Everything Dental Office Suite keeps goes in this one folder, in the same subfolders whether a part was set up by hand earlier or by this file (PLAN.md, "The data folder"). **Already have the Open Dental gateway on this TrueNAS?** If you set it up with the Connector's TrueNAS guide, it's already in `dental-office-suite/gateway`. Skip making the dataset, and point the file at that same dataset: the gateway keeps its settings and Open Dental keys, and you can skip the Open Dental step in the wizard. The same goes for a Dashboard, Daysheet or Practice Numbers installed by hand there. **Stop and delete those hand-installed apps first** (**Apps → Installed →** the app **→ Delete**; the data stays in the dataset), or the two would fight over the same ports. BACKUP.md says how to back it up.
+
+**Gateway installed by hand in another folder** (for example an older `opendental-gateway` app, as at TDC): the install makes a fresh gateway in `dental-office-suite/gateway`. Delete the old app first (**Apps → Installed →** the app **→ Delete**), then enter the Open Dental keys in the wizard's **Open Dental** step. Keep the old folder for a week in case you need something from it, then delete it; it holds keys the new gateway doesn't use.
 
 ### 2. Copy the install file
 

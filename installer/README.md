@@ -30,7 +30,7 @@ Voice Charting and Insurance write only to test patient 8133 until Ryan says oth
 
 Every part the install needs is built: the Dashboard's setup wizard, module switches, Updates page and backup, and the gateway taking its keys from the Dashboard and making module keys itself. A fresh install was run end to end on fake data (wizard → Open Dental keys → modules on → keys made → module pages open → settings backup).
 
-**Not yet tried on a real TrueNAS.** The first install at TDC is the real test. If a part doesn't start, its log (Apps → dental-office-suite → Logs) and TROUBLESHOOTING.md are the place to start.
+**In use at Toledo Dental Care** since 2026-12-01, installed with this file on its TrueNAS. If a part doesn't start, its log (Apps → dental-office-suite → Logs) and TROUBLESHOOTING.md are the place to start.
 
 ## How to test (on a computer with Docker)
 

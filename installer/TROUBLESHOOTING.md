@@ -28,6 +28,8 @@ On TrueNAS, each part's own messages are under **Apps → dental-office-suite �
 
 ## Modules
 
+_After switching between the demo and your real Open Dental (Settings → Connections), every module re-checks within about 30 seconds on its own; no restart is needed._
+
 | What you see | What to do |
 |---|---|
 | A module's tile says **Not responding** | **Settings → Status**: is its light red? Restart the app. If it stays red, check that module's **Logs**. |
