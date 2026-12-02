@@ -137,7 +137,9 @@ test('morning huddle: x-rays, lab not back, unscheduled treatment and goal for o
   assert.doesNotMatch(r.text, /<script>|onclick=/, 'no inline scripts');
   assert.doesNotMatch(r.text, /Testerson, Jo\b/, 'names as first initial + last name');
   const today = await call(mod.port, 'GET', '/');
-  assert.match(today.text, /href="\/m\/daysheet\/huddle\?date=\d{4}-\d{2}-\d{2}">Morning huddle</, 'linked from Today');
+  assert.match(today.text, /<nav class="tdc-actions"[^]*?<a class="tdc-hbtn" data-kind="list" data-icon="clock" href="\/m\/daysheet\/huddle\?date=\d{4}-\d{2}-\d{2}">Morning huddle<\/a>[^]*?<\/nav>/, 'in the top row of page buttons, for the day shown');
+  const wk = await call(mod.port, 'GET', '/week');
+  assert.match(wk.text, /href="\/m\/daysheet\/huddle">Morning huddle</, 'on every page');
   const plain = await call(mod.port, 'GET', '/huddle');
   assert.equal(plain.status, 200, 'no date: the day Today shows');
 });
