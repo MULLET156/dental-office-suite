@@ -101,7 +101,7 @@ Each module serves `GET /manifest.json`:
 
 `opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker) or `"none"` (§1).
 
-`icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`).
+`icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`).
 
 ## 5. Tiles
 
@@ -245,7 +245,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
-- 2026-12-01: **`shield` icon** added to the shared icon set (§4; issue #206, approved by Ryan): a shield with a check, for Insurance and benefit tiles. Drawn by the Dashboard's `shell.js`. Still contract version 1: additive.
+- 2026-12-01: **`shield` and `shield-check` icons** added to the shared icon set (§4; issues #206 and #224, approved by Ryan): `shield` (plain) means insurance; `shield-check` means insurance that has been confirmed / verified. Drawn by the Dashboard's `shell.js`. Still contract version 1: additive.
 - 2026-12-01: the default data folder is **`dental-office-suite`** (was `tdc-office`), the suite's future name (Ryan). Only examples and defaults change; the layout inside is the same.
 - 2026-12-01: **Insurance** module (`insurance`, 3108, manifest `"opendental": "write"`) added by Ryan; the Anthropic key also goes to its `module.env`; an eligibility-service key later (phase 2). Next free port 3109. Still contract version 1: additive.
 
