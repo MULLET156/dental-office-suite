@@ -28,7 +28,7 @@ Updated 2026-12-01.
 - [x] New images `tdc-insurance` and `tdc-treatment-finder` made public (2026-12-01).
 - [x] Shield icon for Insurance approved (#206, in CONTRACT §4).
 - [ ] **Insurance phase 2:** choose an eligibility service (ask the clearinghouse TDC uses for claims first).
-- [ ] After 1.0: combine the suite into **Dental Office Suite** (`dental-office-suite`). See PLAN.md "After 1.0".
+- [ ] After 1.0: combine the suite into **Dental Office Suite** (`dental-office-suite`), then one agent for everything. The 1.0 checklist is in PLAN.md "When is it 1.0?". The planning agent reports progress on each sync.
 
 ## Keeping agents in line
 

@@ -200,6 +200,29 @@ Why: one place for issues, docs and releases; a suite-wide change becomes one pu
 
 **Lab Tracker, Supply Room and Maintenance Tracker can also stay separate apps.** A practice that wants just one of them can keep running it on its own, outside the suite. Each keeps a way to run standalone: its own login and its own Docker image or web install. Inside the suite it's simply a module with an on/off switch.
 
+### When is it 1.0? (Ryan, 2026-12-02)
+
+All three must be true. The planning agent checks them on each sync and tells Ryan when they are.
+
+1. **The open fixes are done:**
+   - [ ] Settings and Connections redesign, with the AI and Web page services groups (Dashboard #52, #54; contract #273)
+   - [ ] **Update all** on Settings → Updates (Dashboard #55)
+   - [ ] Claude drafts and reading in about 5–8 s (Voice Charting #18, Insurance #12)
+   - [ ] Treatment Finder per-patient searches, under 5 s on TDC's data (Treatment Finder #13; opendental-claude #73)
+   - [ ] Insurance: basic/major compared, no duplicate commlog on retry (Insurance #10)
+   - [ ] No open bug issues in any suite repo
+2. **About two weeks in the office with no urgent bugs:** staff use it every clinic day, and Voice Charting and Insurance are trusted beyond PatNum 8133 (Ryan widens `WRITE_PATNUMS`).
+3. **The contract has stopped changing:** no new contract change for one to two weeks.
+
+**Then the switch-over** (one agent, in a fresh session):
+1. Move every repo into `dental-office-suite`, one folder each, keeping its git history.
+2. One CLAUDE.md, one CI and one release, still one Docker image per part.
+3. Point `tdc-office.yaml` at the combined releases. Images keep their names, so the office notices nothing.
+4. Bring in the Lab Tracker, Supply Room and Maintenance Tracker as modules (phase 6), still runnable standalone.
+5. Archive the old repos with a link to the new one.
+
+After that Ryan talks to **one agent** for everything; it can still split big jobs into parallel helpers.
+
 **The name (Ryan, 2026-11-30): Dental Office Suite**, repo `dental-office-suite`. It says what it is to anyone who finds it.
 - **GitHub description:** *"Self-hosted office tools for dental practices on Open Dental: dashboard, daysheet, treatment finder, practice numbers, voice charting, lab, supply and maintenance tracking. Runs in Docker."*
 - **Topics:** `open-dental`, `dental-practice`, `self-hosted`, `docker`.
