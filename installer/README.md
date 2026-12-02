@@ -24,7 +24,7 @@ The one-file install for the **TDC Office** suite: the Dental Dashboard, its mod
 | Demo Open Dental (invented practice, used only if you choose it) | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
 | Cloudflare Tunnel (off) | `cloudflare/cloudflared` | outside use, later |
 
-Insurance is in the file but **don't switch it on yet**: the gateway can't give it access until opendental-claude#54 is done. Voice Charting and Insurance write only to test patient 8133 until Ryan says otherwise (`WRITE_PATNUMS` in the file).
+Voice Charting and Insurance write only to test patient 8133 until Ryan says otherwise (`WRITE_PATNUMS` in the file).
 
 ## Ready to try
 
