@@ -83,3 +83,23 @@ test('no secret from the Dashboard yet: signed pages wait, /health answers', asy
     await close(app);
   }
 });
+
+test('recheck file (CONTRACT §8): runs the recheck once, then deletes the file', async () => {
+  const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
+  const { createModuleSettings } = require('../lib/settings');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'daysheet-recheck-'));
+  const file = path.join(dir, 'module.env');
+  fs.writeFileSync(file, 'MODULE_SECRET=x\nGATEWAY_KEY=y\n');
+  let n = 0;
+  const s = createModuleSettings({ env: {}, file, onRecheck: async () => { n++; } });
+  assert.strictEqual(n, 0);
+  fs.writeFileSync(path.join(dir, 'recheck'), '');
+  s.refresh();
+  await s.checkRecheck();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.strictEqual(n, 1);
+  assert.ok(!fs.existsSync(path.join(dir, 'recheck')));
+  s.refresh();
+  assert.strictEqual(n, 1, 'no file, no recheck');
+  fs.rmSync(dir, { recursive: true, force: true });
+});

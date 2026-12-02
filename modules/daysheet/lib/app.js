@@ -48,6 +48,8 @@ function send(res, status, body, type = 'text/html; charset=utf-8') {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
 }
+/** Treatment Finder sits next to us under the Dashboard: /m/daysheet → /m/finder. */
+const finderBase = (base) => (base && /\/[^/]+$/.test(base) ? base.replace(/\/[^/]+$/, '/finder') : '/m/finder');
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
 
 function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
@@ -121,7 +123,7 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       const out = await Promise.race([build(), timeout]);
       if (out) { lastTile.set(id, out); return json(res, 200, out); }
       const prev = lastTile.get(id);
-      return json(res, 200, prev || { title: MANIFEST.tiles.find((x) => x.id === id).title, value: 'Loading…', status: 'warn', items: [], link: '/', updated: new Date().toISOString() });
+      return json(res, 200, prev || { title: MANIFEST.tiles.find((x) => x.id === id).title, value: 'Loading…', status: 'new', items: [], link: '/', updated: new Date().toISOString() });
     } catch (e) {
       log({ time: new Date().toISOString(), event: 'tile_error', tile: id, code: e.code || 'error' });
       return json(res, 200, lastTile.get(id) || { title: MANIFEST.tiles.find((x) => x.id === id).title, value: 'Not available', status: 'warn', items: [], link: '/', updated: new Date().toISOString() });
@@ -206,7 +208,9 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     }
 
     if (p === '/unscheduled') {
-      return guarded(res, who, 'unscheduled', async () => send(res, 200, R.unscheduledPage(await data.unscheduled(), { base: who.base, today: today(), settings })));
+      // PLAN.md Decisions (Ryan, 2026-12-01; #30): the full unscheduled list lives in Treatment Finder.
+      res.writeHead(302, { Location: `${finderBase(who.base)}/?p=planned`, 'Cache-Control': 'no-store' });
+      return res.end();
     }
 
     if (p === '/patient') {

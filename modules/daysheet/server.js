@@ -39,6 +39,7 @@ let app; let data;
 const settings = createModuleSettings({
   env,
   file: managed ? sharedFile : null,
+  onRecheck: () => data && data.recheck().then((g) => log({ time: new Date().toISOString(), event: 'recheck', ok: g.ok, opendental: g.gateway ? g.gateway.opendental : 'none' })),
   onChange: (v) => {
     if (!data) return;
     // Never log the values: only what changed.

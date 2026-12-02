@@ -64,7 +64,7 @@ jobs:
           const http=require('http'),fs=require('fs');const {tdcSignature}=require('./lib/tdc-verify.js');
           const s=fs.readFileSync('.env','utf8').match(/^MODULE_SECRET=(.*)$/m)[1];
           const get=(p)=>new Promise(r=>{const t=String(Date.now());http.get({host:'127.0.0.1',port:3101,path:p,headers:{'x-tdc-user':'ci','x-tdc-roles':'front','x-tdc-base':'/m/daysheet','x-tdc-time':t,'x-tdc-sig':tdcSignature(s,t,'GET',p,'ci','front','/m/daysheet')}},res=>{let b='';res.on('data',c=>b+=c);res.on('end',()=>r({status:res.statusCode,b}))})});
-          (async()=>{let bad=0;for(const p of ['/','/book','/week','/unscheduled','/tiles/today','/tiles/lab-due']){const r=await get(p);const ok=r.status===200&&!/Paused/.test(r.b);console.log(p,r.status,ok?'ok':'FAIL');if(!ok)bad++;}
+          (async()=>{let bad=0;for(const p of ['/','/book','/week','/huddle','/tiles/today','/tiles/lab-due']){const r=await get(p);const ok=r.status===200&&!/Paused/.test(r.b);console.log(p,r.status,ok?'ok':'FAIL');if(!ok)bad++;}
           const t=JSON.parse((await get('/tiles/today')).b);if(!(t.items&&t.items.length)){console.log('Today tile is empty');bad++;}
           process.exit(bad?1:0)})();"
       - name: Logs (no keys or patient names)

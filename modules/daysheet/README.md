@@ -18,7 +18,7 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
   - lab cases for the visit.
 - **Appointment book:** the day by chair, like Open Dental's. Each block shows the name, procedure and production, with a small **+FMX / +BWX** tag. Tapping a block opens that patient. On phones the chairs scroll sideways.
 - **This week:** patients coming in this week who have insurance left *and* unscheduled treatment, grouped by day with totals.
-- **Unscheduled:** every patient with planned treatment that isn't scheduled. It's grouped by *insurance left this year / no insurance max on file / used up / no insurance*, or by plan age or amount, with the total and an insurance-left bar.
+- **Unscheduled:** opens Treatment Finder's *Unscheduled treatment* search, which has the full list for the whole practice (Ryan, 2026-12-01). The Daysheet keeps the *Unsched Tx* chips on each patient and the morning huddle.
 - **Morning huddle:** one printable page for the team meeting: x-rays to take, lab cases not back, unscheduled treatment for that day's patients, and the day's goal. Open it from Today (**Morning huddle**), or the app menu. **Print** gives a plain black-on-white page.
 - Two **Dashboard tiles**: *Today's schedule* and *Lab cases due before seat*.
 
@@ -68,7 +68,7 @@ With the steps above running:
    - *Close*, tapping outside, or Esc closes it.
 4. **Appointment book.** Tap **Appointment book**. Chairs run across in Open Dental's order with the provider under each; times run down. Tap a block: Today opens on that patient. On a phone, swipe the chairs sideways.
 5. **This week.** Tap **This week**. Only patients with insurance left and unscheduled treatment are listed, by day, with "$… ins left" (red under $100). Use **Next ›** for next week.
-6. **Unscheduled.** Tap **Unscheduled**. Groups: *Insurance left in 2026*, *No insurance max on file - verify coverage*, *used up*, *no insurance*. Try **Group by → Plan age** and the **$1,000 and up** filter. Tap a patient for the panel.
+6. **Unscheduled.** Tap **Unscheduled**. Treatment Finder opens with its *Unscheduled treatment* quick pick.
 7. **Morning huddle.** On Today, tap **Morning huddle**. You see the day's goal, then *X-rays to add*, *Lab cases not back* and *Unscheduled treatment*, each with a count. Tap **Print** (or Ctrl+P): the buttons and date picker drop away.
 8. **Phone and dark mode.** Open the pages on a phone (tiles become the bottom tab bar; goal cards sit two to a row), and try the moon button.
 9. **Safety check.** Close the gateway window and reload: a red message replaces the patient data. Start it again and reload after a minute.

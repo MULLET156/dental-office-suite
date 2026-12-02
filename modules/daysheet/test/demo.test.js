@@ -82,7 +82,7 @@ test('a gateway with no Open Dental yet says so', async () => {
 test('an unreachable gateway shows a plain message, not an error dump', async () => {
   const mod = await startModule({ gatewayUrl: 'http://127.0.0.1:9' });
   try {
-    const r = await call(mod.port, 'GET', '/unscheduled');
+    const r = await call(mod.port, 'GET', '/week');
     assert.strictEqual(r.status, 503);
     assert.match(r.text, /gateway is not responding/);
   } finally { await close(mod.app); }

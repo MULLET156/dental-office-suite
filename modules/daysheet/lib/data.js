@@ -88,6 +88,13 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
     return checking;
   }
 
+  /** CONTRACT §8 recheck file: forget every Open Dental answer and check demo/real again. */
+  async function recheck() {
+    cache.clear();
+    guard.checkedAt = 0;
+    return checkNow();
+  }
+
   async function ready() {
     if (!guard.checkedAt || now() - guard.checkedAt > CHECK_EVERY_MS || (!guard.ok && now() - guard.checkedAt > 30 * 1000)) await checkNow();
     return guard;
@@ -226,7 +233,7 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
   /** Today, or the next clinic day when the office is closed today. */
   function clinicDay(today, office = fallbackOffice()) { return nextClinicDay(office, today); }
 
-  return { get od() { return od; }, setGatewayKey, isOff, guard, settings, fallbackOffice, checkNow, ready, day, patient, unscheduled, week, labsBeforeSeat, operatories, clinicDay, _cache: cache };
+  return { get od() { return od; }, setGatewayKey, isOff, guard, settings, fallbackOffice, checkNow, recheck, ready, day, patient, unscheduled, week, labsBeforeSeat, operatories, clinicDay, _cache: cache };
 }
 
 // ---------- Shaping the report rows (pure functions, tested with fake data) ----------

@@ -93,15 +93,10 @@ test('this week: only patients with insurance left and unscheduled treatment', a
   assert.match(r.text, /\$932 ins left/);
 });
 
-test('Unscheduled: one row per patient, grouped by insurance, crown and buildup together', async () => {
+test('Unscheduled opens Treatment Finder (PLAN decision 2026-12-01, #30)', async () => {
   const r = await call(mod.port, 'GET', '/unscheduled');
-  assert.strictEqual(r.status, 200);
-  sharedLook(r.text);
-  assert.strictEqual((r.text.match(/B\. Sampleton/g) || []).length, 1);
-  assert.match(r.text, /Insurance left in 2026/);
-  assert.match(r.text, /No insurance<\/span>/);
-  assert.match(r.text, /Crown \+ buildup #19 \$1,500/);
-  assert.match(r.text, /href="\/m\/finder\/"/);
+  assert.strictEqual(r.status, 302);
+  assert.strictEqual(r.headers.location, '/m/finder/?p=planned');
 });
 
 test('patient page works without JavaScript', async () => {
@@ -156,6 +151,6 @@ test('insurance shield: shield-check with words when verified in the last 30 day
   assert.match(n.text, /data-icon="shield"><\/span>Insurance this year/);
   assert.doesNotMatch(n.text, /shield-check/);
   const d = await call(mod.port, 'GET', '/day?date=2026-11-16');
-  assert.match(d.text, /data-icon="shield-check"><\/span>Pretend Mutual · verified/);
-  assert.match(d.text, /data-icon="shield"><\/span>Imaginary Dental</);
+  assert.match(d.text, /Pretend Mutual · verified</);
+  assert.doesNotMatch(d.text, /data-icon="shield[^"]*"><\/span>(Pretend|Imaginary)/, 'icons on headings, not in each row (DESIGN §5 Benefits left)');
 });

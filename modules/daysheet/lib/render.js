@@ -111,14 +111,6 @@ function bar(pct, status, { height = 6, tick = null, width = '100%' } = {}) {
 function insVerified(ins, today) {
   return !!(ins && !ins.none && ins.verified && today && daysBetween(ins.verified, today) >= 0 && daysBetween(ins.verified, today) <= 30);
 }
-/** DESIGN.md §5 Icons (#224): `shield` = insurance, `shield-check` = verified, always with words. */
-function insLabel(ins, today, { long = false } = {}) {
-  if (!ins || ins.none) return 'No insurance';
-  const ok = insVerified(ins, today);
-  const when = ok ? (long ? ` · verified ${shortDate(ins.verified, today)}` : ' · verified') : '';
-  return `<span data-icon="${ok ? 'shield-check' : 'shield'}"></span>${esc(ins.carrier || 'Insurance')}${when}`;
-}
-
 /** "$932 of $2,000 left" with a bar (amber when low); or why there's no number. */
 function insuranceBlock(ins, { low = 500, compact = false } = {}) {
   if (ins.none) return compact ? '<div class="tdc-muted" style="font-size:13px">No insurance</div>' : '<p class="tdc-muted" style="margin:4px 0">No insurance on file.</p>';
@@ -248,7 +240,7 @@ function dayRow(r, { base, date, today, colours = {} }) {
     ${a.ProcDescript ? `<div class="tdc-row-sub" style="color:var(--tdc-ink)">${esc(a.ProcDescript)}</div>` : ''}
     <div class="tdc-row-chips">${a.ProcDescript ? '' : procs.slice(0, 4).map((x) => chip(x)).join('') + (procs.length > 4 ? chip(`+${procs.length - 4}`) : '')}${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${xrayChips}${p.items.length ? chip(`Unsched Tx ${money(p.total)}`, 'info') : ''}${!p.ins.none && p.ins.left === null ? chip('No ins max on file', 'alert') : ''}${a.IsNewPatient ? chip('New patient', 'info') : ''}${r.broken ? chip('Broken', 'new') : ''}${r.complete ? chip('Done', 'ok') : a.Confirmed ? chip(a.Confirmed) : ''}${labChip}</div>
   </div>
-  <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}<div>${p.ins.none ? 'No insurance' : insLabel(p.ins, today)}</div></div>
+  <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}<div>${esc(p.ins.carrier || (p.ins.none ? 'No insurance' : ''))}${insVerified(p.ins, today) ? ' · verified' : ''}</div></div>
 </div>`;
 }
 
@@ -399,68 +391,6 @@ ${panelShell}`,
   });
 }
 
-// ---------- Unscheduled ----------
-
-function ageGroup(oldest, today) {
-  if (!oldest) return { key: 'none', status: 'new', label: 'No plan date' };
-  const days = daysBetween(oldest, today);
-  if (days > 365) return { key: 'year', status: 'alert', label: 'Over a year' };
-  if (days > 182) return { key: 'half', status: 'warn', label: '6 to 12 months' };
-  return { key: 'recent', status: 'new', label: 'Under 6 months' };
-}
-function insGroup(ins) { return ins.none ? 'noins' : ins.left === null ? 'nomax' : ins.left > 0 ? 'left' : 'used'; }
-
-function unscheduledPage(u, { base, today, settings }) {
-  const b = esc(base);
-  const year = today.slice(0, 4);
-  const pats = u.patients.map((p) => ({ ...p, age: ageGroup(p.oldest, today), ig: insGroup(p.ins) })).sort((x, y) => y.total - x.total);
-  const total = pats.reduce((s, p) => s + p.total, 0);
-  const n = (k) => pats.filter((p) => p.ig === k).length;
-  const row = (p) => `<div class="tdc-row" data-status="${p.ig === 'nomax' ? 'alert' : p.ig === 'left' ? 'ok' : p.age.status}" data-age="${p.age.key}" data-ins="${p.ig}" data-total="${p.total}" data-search="${esc([p.LName, p.FName, shortName(p), p.PatNum, p.ins.carrier, ...p.items.map((i) => i.label + ' ' + i.codes.join(' '))].join(' ').toLowerCase())}" style="cursor:pointer">
-  <div class="tdc-row-main">
-    <p class="tdc-row-title"><a href="${b}/patient?patient=${esc(p.PatNum)}&amp;from=unscheduled" data-fetch="${esc(p.PatNum)}" style="color:inherit;text-decoration:none">${esc(shortName(p))}</a> <span class="tdc-id">#${esc(p.PatNum)}</span></p>
-    <div class="tdc-row-chips">${p.items.slice(0, 4).map((i) => chip(`${i.label} ${money(i.fee)}`, 'info')).join('')}${p.items.length > 4 ? chip(`+${p.items.length - 4} more`) : ''}${p.oldest ? chip('Planned ' + shortDate(p.oldest, today), p.age.status === 'new' ? undefined : p.age.status) : ''}</div>
-  </div>
-  <div class="tdc-row-side"><div style="color:var(--tdc-ink);font-weight:700;font-size:16px">${esc(money(p.total))}</div>${insuranceBlock(p.ins, { low: settings.lowInsurance, compact: true })}</div>
-</div>`;
-  const groups = [['left', 'ok', `Insurance left in ${year}`], ['nomax', 'alert', 'No insurance max on file - verify coverage'], ['used', 'warn', `Insurance used up for ${year}`], ['noins', 'new', 'No insurance']];
-  const list = groups.map(([k, s, label]) => {
-    const rs = pats.filter((p) => p.ig === k);
-    if (!rs.length) return '';
-    return `<h3 class="tdc-gh" data-status="${s}" data-gk="ins:${k}"><span>${esc(label)}</span><span class="tdc-gcount">${rs.length}</span><span class="tdc-mono" style="margin-left:auto;text-transform:none">${esc(money(rs.reduce((x, p) => x + p.total, 0)))}</span></h3>\n${rs.map(row).join('\n')}`;
-  }).join('\n');
-  return page({
-    base, title: 'Unscheduled treatment', current: 'unscheduled',
-    body: `<div class="tdc-stats" role="tablist" aria-label="Show">
-${statTile('all', 'accent', 'list', 'All patients', 'All', pats.length, true)}
-${statTile('left', 'ok', 'dollar', 'Insurance left', 'Ins left', n('left'), false)}
-${statTile('nomax', 'alert', 'alert', 'No max on file', 'No max', n('nomax'), false)}
-${statTile('used', 'warn', 'pending', 'Max used up', 'Used up', n('used'), false)}
-${statTile('noins', 'new', 'user', 'No insurance', 'No ins', n('noins'), false)}
-</div>
-${banner('dollar', 'Unscheduled treatment', `${plural(pats.length, 'patient')} · ${money(total)}`, 'Active patients with treatment planned but not on a scheduled appointment. Hygiene isn\'t counted; a crown and its buildup show as one item. Insurance left is an estimate from Open Dental.')}
-${u.truncated ? '<div class="tdc-callout" data-status="warn" role="status"><span data-icon="alert"></span><div><strong>List cut short</strong>There are more planned procedures than this page can show. Use the Treatment Finder to narrow it down.</div></div>' : ''}
-<div class="tdc-find">
-  <input type="search" id="ds-search" placeholder="Search name, patient #, carrier, procedure…" aria-label="Search">
-  <select id="ds-min" aria-label="Amount"><option value="0">Any amount</option><option value="500">$500 and up</option><option value="1000">$1,000 and up</option><option value="2500">$2,500 and up</option></select>
-</div>
-<div class="tdc-groupby">
-  <span class="tdc-seg-label">Group by</span>
-  <div class="tdc-seg" role="group" aria-label="Group by" data-remember="daysheet-unsched-groupby" id="ds-groupby">
-    <button type="button" data-group="ins" aria-pressed="true">Insurance</button>
-    <button type="button" data-group="age" aria-pressed="false">Plan age</button>
-    <button type="button" data-group="amount" aria-pressed="false">Amount</button>
-  </div>
-  <a class="tdc-btn" href="/m/finder/" style="margin-left:auto">Treatment Finder</a>
-</div>
-<section class="tdc-list" id="ds-list" aria-label="Patients" data-money="1" data-year="${year}">
-${list}
-</section>
-<div class="tdc-empty" id="ds-empty"${pats.length ? ' hidden' : ''}><p>${pats.length ? 'No patients match' : 'All caught up'}</p>${pats.length ? 'Try another tile or <a href="#" id="ds-clear">Clear search</a>.' : 'No planned treatment is waiting to be scheduled.'}</div>
-${panelShell}`,
-  });
-}
-
 /** The panel as its own page (no-JavaScript fallback and direct links). */
 function patientPage(panel, { base, today, back, settings }) {
   return page({
@@ -513,4 +443,4 @@ ${section('info', 'Unscheduled treatment', tx, (r) => line(r, `<div class="tdc-r
   return page({ base, title: 'Morning huddle', current: 'huddle', body });
 }
 
-module.exports = { esc, money, page, problemPage, renderPanel, dayPage, bookPage, weekPage, unscheduledPage, patientPage, huddlePage };
+module.exports = { esc, money, page, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };
