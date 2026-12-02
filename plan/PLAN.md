@@ -241,6 +241,10 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 
 ## Decisions already made
 
+- **Three decisions after the first live install** (Ryan, 2026-12-01):
+  1. **Unscheduled treatment lives in Treatment Finder.** The full list and its totals are Treatment Finder's. The Daysheet keeps the per-patient *Unsched Tx* chips and the morning huddle; its Unscheduled tab opens Treatment Finder (Daysheet #30, Finder #9).
+  2. **No restart after a database switch:** the `recheck` file (CONTRACT §8, Dashboard #52).
+  3. **Settings and Connections redesign approved** as drawn on Ryan's canvas (https://claude.ai/artifact/8GnxWAHkREgoueuUVMdf5r): Settings as tiles in four groups with a status badge each and a *Things need you* banner (no duplicate pill row); Connections with *Which Open Dental?* at the top, one card per service, **Test Claude**, one password prompt (Dashboard #52, Design #251).
 - **All rights reserved** (Ryan, 2026-12-01): every repo has a LICENSE file, "Copyright © 2026 Ryan A. Millet. All rights reserved." The code is public to read, but it may not be copied, changed, sold or used without Ryan's written permission. New repos get the same LICENSE file and README section; package.json uses `"license": "UNLICENSED"`. (opendental-claude and truenas-claude were MIT; releases already published keep MIT.)
 - **Everything on GitHub is public** (Ryan, 2026-11-29/30): every repo and every Docker image package (`ghcr.io/mullet156/…`). Anyone can read the code and pull the images without a login. So **nothing private ever goes into a repo, issue, PR, image or log**: no patient data, keys, passwords, tokens, office addresses or staff details. Keys and settings live only in each install's data folder. New repos and packages are made public too, and an agent that publishes a new image checks that its package is public.
 
