@@ -171,7 +171,9 @@ Desktop and wide tablet (1100px and up): a white bar that runs the full width of
 
 - The **app name always starts in the same place**, right after the 240px logo column, in every app. Don't centre it.
 - The right column takes as much room as the buttons need. Row 1 is the person (user name or "Logging as", sound, theme). Row 2 is the page's own buttons, colour-coded as in §2.
-- **The app name is never cut off at 1100px and wider** (issue #180). If the buttons don't fit, they give way, in this order: (1) they wrap onto a third line in the right column; (2) at 1100–1279px, long labels may switch to a short label ("Appointment book" → "Book"). Never icon-only, and never the app name shortened with "…". In CSS: `.tdc-appname-title` gets `flex:none` and no `text-overflow` at 1100px and up, and the button row gets `flex-wrap:wrap`.
+- **The app name is never cut off, at any width** (issues #180, #251). If the buttons don't fit, they give way, in this order: (1) they wrap onto a third line in the right column; (2) at 1100–1279px, long labels may switch to a short label ("Appointment book" → "Book"). Never icon-only, and never the app name shortened with "…".
+  - **Tablets (641–1099px):** the page's own buttons (row 2) move to **their own full-width row under the header**, left-aligned and wrapping, so the logo, the app name and row 1 share the top row. The name may use a smaller size (down to 20px) but stays whole.
+  - **Phones (640px and narrower):** the mark, the app name (18–20px, allowed to wrap onto two lines, never "…") and the initials ▾. The page's buttons are in the More sheet or on the page, not in the header. The Demo data badge goes on its own line under the name. In CSS: `.tdc-appname-title` gets `flex:none` and no `text-overflow` at 1100px and up, and the button row gets `flex-wrap:wrap`.
 - Between 641px and 1099px the same parts are kept, but the logo column shrinks to the logo's own width and the buttons may wrap to a second line.
 - Switching apps: an **Apps** button (grid icon) in row 1 opens the list of modules and links (Home, Daysheet, Lab Tracker and so on). In the suite, "Logging as" is replaced by the logged-in user's name, Lock and Log out.
 
@@ -192,6 +194,7 @@ A row of 4–6 tiles, one per status of the thing the page lists (Today / Overdu
 - Each tile shows **count · icon · label on one line**, 48px tall, 2px border in its status colour, soft background.
 - The selected tile is filled solid in its colour with white text, with a dark outline ring. **The other tiles stay in full colour**: never fade them with `opacity`, which pushes their words below 4.5:1 (issue #180).
 - **Markup** (issue #180): either `<button aria-pressed="true|false">` tiles (they filter the page), or `role="tab"` tiles inside a `role="tablist"` with `aria-selected`. Never `aria-selected` on a plain button (axe `aria-allowed-attr`). In a tablist, the phone **More** tab is a `role="tab"` too. The Dashboard's tiles use `aria-pressed`; the three apps already use the tablist pattern.
+- **A tile that is still loading** (or has no number yet: "Loading…", "—") is **`new` (grey)**, never `warn` or any other colour. A colour is only shown once the number is known (#251). If loading fails, it shows "Couldn't load" in `new` grey with a Retry link; it's `alert` only if the failure is itself something to fix today.
 - **What colour a tile is** (Ryan, 2026-12-01; issue #180):
   - **`alert` (red)** = needs action **today**: overdue maintenance, a lab case late for a patient coming in, an item out of stock.
   - **`warn` (amber)** = worth a look, but nothing breaks today: due soon, on hold, needs a delivery date.
@@ -238,7 +241,7 @@ Keep the existing `.tdc-card`, `.tdc-tile`, `.tdc-table`, `.tdc-form` and `.tdc-
 When the gateway says `"opendental": "demo"`, the Dashboard's `shell.js` puts a **Demo data** badge in the shared header of every page, Dashboard and modules alike. Modules never draw their own.
 
 - **Look:** an amber pill with a 1.5px amber border, a small beaker icon and the words **Demo data** (Figtree 700, 13px). The border and icon set it apart from ordinary amber status badges ("Locked out", "Off"), because it describes the whole page, not one item. Class: `.tdc-demo-badge`, in `tdc-shared.css`.
-- **Place:** right after the page title, in `.tdc-title-row`. On phones the title is shortened with "…" first, so the badge always stays whole.
+- **Place:** right after the page title, in `.tdc-title-row`. On phones the badge goes on its own line under the title, so neither the title nor the badge is cut off (#251).
 - **Tap or click** shows the explanation as a toast: "Demo Open Dental: invented patients. Nothing here reaches a real chart." It's a `<button>`, not a hover tooltip, so it works on iPads and phones (§10). Give it `tdc-compact` too, so it keeps its size and gets a 44px tap area on touch screens.
 - **Printing:** it prints, in black outline, so a printed page from the demo is marked too.
 - When the gateway says `"real"`, nothing is shown. There is no "Real data" badge.
@@ -257,6 +260,15 @@ Insurance benefits remaining look the same in every module (Daysheet, Treatment 
 - **Compact** (rows, table cells, call lists; `.tdc-benefits-compact`): leave out the carrier. The bar is 150px in rows and the cell width in tables (at least 90px). The amount stays right-aligned in a money column.
 - Show the icon `shield` (or `shield-check` when verified) on headings and tiles about benefits, not inside each row (§5 Icons).
 - With it, the same footnote wherever there's room: "Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer."
+
+### Names of people (issue #251)
+
+One format in every module, on every screen:
+- **Patients:** first initial and last name: **"J. Smith"**. Use the preferred name's initial if Open Dental has one.
+- **Staff and providers:** as they're set up in Settings (name or initials).
+- The full name ("Jane Smith") appears only where one patient is open: the patient panel's title, a printed sheet for that patient.
+- Never "Smith, J." or "SMITH, JANE" on screen. Sorting by last name is fine; showing it first is not.
+- CSV exports keep separate Last name and First name columns.
 
 ### Icons (issue #224)
 
@@ -283,21 +295,34 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 
 - **A new icon** goes to Shared Design (`Design:` issue). The app icon list in CONTRACT §4 is a contract change on top of that.
 
-### Settings and other pages with many tabs (issue #105)
+### Settings and other pages with many tabs (issues #105, #251; Ryan approved the Settings and Connections redesign 2026-12-01, Dashboard #52)
 
-Group the tabs. Dashboard Settings uses four groups:
-- **Practice:** Office, Providers, Staff, Login times.
-- **Connections:** Connections.
-- **Modules:** Modules, Other apps, Tiles.
-- **System:** Status, Updates, History.
+**Settings is a page of tiles, not a row of pills.** Four groups, each a `.tdc-gh` heading (`data-nofold`) over a grid of **settings tiles** (`.tdc-settiles` / `.tdc-settile` in `tdc-shared.css`):
 
-- **Desktop and tablet (wider than 640px):** one row of `.tdc-tabs` pills, with a small Archivo group label in capitals before each group. The current tab uses `aria-current="page"`. The row may wrap to a second line, never more.
-- **Phone (640px and narrower):** no pills. Settings opens on a **list page**:
-  - a `.tdc-gh` heading for each group (not foldable: `data-nofold`);
-  - under it, `.tdc-row` rows, one per tab: icon · name · one-line status in muted text ("2 of 3 connected", "Up to date", "Last change 2h ago") · chevron;
-  - tapping a row opens that page, with a "‹ Settings" back link at the top left in place of the banner icon.
-  - This is the same pattern as iPhone and Android Settings.
-- Any page with more than 6 tabs follows this pattern.
+| Group | Tiles |
+|---|---|
+| Practice | Office, Staff, Providers, Login times |
+| Connections | Open Dental, Claude, Other apps |
+| Modules | Modules, Home tiles |
+| System | Status, Updates, Backup, History, Setup wizard |
+
+- **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.
+- **The status badge** (`.tdc-sbadge[data-status]`) is a dot and a few words, coloured by §2 and the tile rule:
+  - `ok`: set and working ("All running", "Colours set");
+  - `info`: just a fact ("7 tiles", "12 h · PIN lock");
+  - `new`: not set up yet;
+  - `warn`: worth doing soon ("No backup yet");
+  - `alert`: broken now ("Last test failed").
+  - Always words, never a dot alone.
+- **"Things need you" banner** (`.tdc-needs`) above the groups, only when at least one tile is `warn` or `alert`. It counts them ("2 things need you"), lists them in one line, most urgent first, and links to the first. It takes the colour of its **most urgent** item: `alert` if any is, otherwise `warn`. When nothing needs anyone, it isn't shown (no green "all good" banner).
+- No pill row on top of the tiles, and no second copy of the groups. Same tiles on phones: the grid becomes one column. Each page opened from a tile has a "← Settings" back link above its title.
+- **Connections page:**
+  - It starts with **"Which Open Dental?"**: a **choice card** for each option (`.tdc-choices` / `.tdc-choice`). Each card is a real radio button inside a label: the name in bold, one muted line saying what it means, and a status badge ("In use · connected · tested 8:07 PM" / "Not in use"). The chosen card has a 2px accent border on `--tdc-sunk`, and keyboard focus shows a ring.
+  - Then **one card per service** (Open Dental, Claude, other connections). Each has its title with a status badge, **detail rows** (`<dl class="tdc-details">`: label · value; they stack on phones), and buttons: the primary one filled ("Test connection", **"Test Claude"**), the others outlined.
+  - Addresses and key starts are in mono. A key is never shown after it's entered.
+  - Changing or removing a key asks for the password **once**, in a `.tdc-dialog`.
+  - A blue info callout explains what a switch does ("Switching takes about a minute…").
+- **Any page with more than 6 tabs** uses the same tiles (a page of tiles with status badges), not a row of more than 6 pills.
 
 ### Steps (setup wizard and other step-by-step flows; issue #105)
 
@@ -342,6 +367,11 @@ Modules use these instead of writing their own:
 | `.tdc-steps` (+ `.tdc-step[data-state="done|skipped|todo"]`, `aria-current="step"`, `.tdc-step-n`, `.tdc-step-name`, `.tdc-steps-now` for phones) | Step bar for the setup wizard (§5 Steps); in `tdc-shared.css`, markup in its comment |
 | `.tdc-prov-swatch`, `.tdc-prov-chip`, `.tdc-prov-pick`, tokens `--tdc-prov-<name>` / `--tdc-prov-<name>-tint` | Provider colour dot (12px), name chip (tint background, colour text, pill), and picker (radio swatches, 44px tap area on touch). Names: blue, teal, purple, magenta, brown, slate (§2). In `tdc-shared.css` (§9), so the Daysheet and the Dashboard use the same chip (#105). |
 | `.tdc-benefits` (+ `data-status="ok|warn"`, `.tdc-benefits-text`, `.tdc-benefits-left`, `.tdc-benefits-carrier`, `.tdc-benefits-bar` with `--tdc-pct`, `.tdc-benefits-compact`) | Benefits left: amount, "of $max left", bar (§5 Benefits left) |
+| `.tdc-sbadge[data-status]` | Status badge: dot + words (settings tiles, connection cards, choice cards) |
+| `.tdc-settiles` / `.tdc-settile` (+ `-head`, `-desc`) | Settings tile: icon + name, description, status badge; a link (§5 Settings) |
+| `.tdc-needs[data-status]` (+ `.tdc-needs-list`) | "Things need you" banner, coloured by its most urgent item |
+| `.tdc-choices` / `.tdc-choice` (+ `.tdc-choice-text`) | "Which one?" cards around real radio buttons |
+| `<dl class="tdc-details">` | Label · value rows in a card; stack on phones |
 | `.tdc-title-row`, `.tdc-demo-badge` | Page title with the Demo data badge after it (§5 Demo data badge); drawn only by the Dashboard shell |
 | `.tdc-info`, `.tdc-compact` | Small round buttons that keep their size and get an invisible 44px tap area on touch screens |
 | `.tdc-chip`, `.tdc-chip-911` | Small labels |
@@ -399,6 +429,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-01: Settings as tiles with status badges, a "Things need you" banner and "Which Open Dental?" choice cards (Ryan, Dashboard #52); `.tdc-sbadge`, `.tdc-settile`, `.tdc-needs`, `.tdc-choice`, `.tdc-details` in `tdc-shared.css`. The app name is never cut off at any width; loading tiles are grey; patient names are "J. Smith" (#251).
 - 2026-12-01: §5 Benefits left: the Daysheet's design is the one design for every module (`.tdc-benefits` in `tdc-shared.css`).
 - 2026-12-01: provider chips: ink text on the tint, colour in the dot (#218). New §5 Icons: where icons go, one meaning per name, `shield` and `shield-check` (#224).
 - 2026-12-01: §4 covers both logos: the practice's own logo when set, otherwise the Dental Office Suite logo (`brand/suite/`, #185), with the same rules for both.
