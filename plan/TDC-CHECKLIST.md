@@ -13,6 +13,7 @@ Updated 2026-12-01.
 - [ ] **Trust the office certificate** on each PC, tablet and phone, once. Scan the QR code in Settings → Status.
 - [ ] **Voice Charting:** draft notes from an Auto Note and a default note on the demo, then Confirm one on **PatNum 8133** on the real Open Dental.
 - [ ] **Insurance:** on the demo, read an invented card and explain a booklet; then on the real Open Dental, Confirm one change on **PatNum 8133** and print the patient sheet.
+- [ ] **Add the Anthropic key as a GitHub secret** so Voice Charting tests the real Claude on every change: TDC-Voice-Charting → Settings → Secrets and variables → Actions → New repository secret, name `ANTHROPIC_API_KEY`. (Same for TDC-Insurance if its agent asks.)
 - [ ] **Wispr Flow:** sign its HIPAA BAA before dictating about real patients (desktop app → Settings → Data & Privacy, or the iOS app). Android tablets need a Wispr Flow team account with the BAA signed by the admin. Turn off any screenshot or "context" feature you don't need, and add your dental words to Flow's dictionary.
 - [ ] **Tiles from the other apps:** make the tile codes in the Lab Tracker and Supply Room and paste them into Dashboard → Settings → Other apps.
 
