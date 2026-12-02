@@ -243,6 +243,21 @@ When the gateway says `"opendental": "demo"`, the Dashboard's `shell.js` puts a 
 - **Printing:** it prints, in black outline, so a printed page from the demo is marked too.
 - When the gateway says `"real"`, nothing is shown. There is no "Real data" badge.
 
+### Benefits left (Ryan, 2026-12-01)
+
+Insurance benefits remaining look the same in every module (Daysheet, Treatment Finder, Insurance, Practice Numbers): the **Daysheet's design**. Classes: `.tdc-benefits` in `tdc-shared.css` (markup in its comment).
+
+- **Text:** the amount left in **bold mono in the status colour**, then "of $2,000 left", then the carrier in muted text: "**$932** of $2,000 left · Delta Dental".
+- **Bar:** 6px, rounded, `--tdc-sunk` track, filled in the status colour to the share of the annual maximum that is **left** (left ÷ max).
+- **Colour:**
+  - **ok** (green) when the amount left is at or above the low line;
+  - **warn** (amber) when it is below. The low line is **$500** unless the office changes it (the Daysheet's `INSURANCE_LOW`).
+  - Never red: low benefits are worth a look, not action today (§5 Status tiles).
+- **No maximum on file:** an `alert` chip "No ins max on file". **No insurance:** muted "No insurance". In both cases there is no bar.
+- **Compact** (rows, table cells, call lists; `.tdc-benefits-compact`): leave out the carrier. The bar is 150px in rows and the cell width in tables (at least 90px). The amount stays right-aligned in a money column.
+- Show the icon `shield` (or `shield-check` when verified) on headings and tiles about benefits, not inside each row (§5 Icons).
+- With it, the same footnote wherever there's room: "Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer."
+
 ### Icons (issue #224)
 
 One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). Use an icon's name, never draw your own.
@@ -326,6 +341,7 @@ Modules use these instead of writing their own:
 | `.tdc-toast`, `.tdc-scrim`, `.tdc-dialog`, `.tdc-sheet`, `.tdc-form` | Pop-up message, dimmed page, dialog box, phone bottom sheet, form area (§11) |
 | `.tdc-steps` (+ `.tdc-step[data-state="done|skipped|todo"]`, `aria-current="step"`, `.tdc-step-n`, `.tdc-step-name`, `.tdc-steps-now` for phones) | Step bar for the setup wizard (§5 Steps); in `tdc-shared.css`, markup in its comment |
 | `.tdc-prov-swatch`, `.tdc-prov-chip`, `.tdc-prov-pick`, tokens `--tdc-prov-<name>` / `--tdc-prov-<name>-tint` | Provider colour dot (12px), name chip (tint background, colour text, pill), and picker (radio swatches, 44px tap area on touch). Names: blue, teal, purple, magenta, brown, slate (§2). In `tdc-shared.css` (§9), so the Daysheet and the Dashboard use the same chip (#105). |
+| `.tdc-benefits` (+ `data-status="ok|warn"`, `.tdc-benefits-text`, `.tdc-benefits-left`, `.tdc-benefits-carrier`, `.tdc-benefits-bar` with `--tdc-pct`, `.tdc-benefits-compact`) | Benefits left: amount, "of $max left", bar (§5 Benefits left) |
 | `.tdc-title-row`, `.tdc-demo-badge` | Page title with the Demo data badge after it (§5 Demo data badge); drawn only by the Dashboard shell |
 | `.tdc-info`, `.tdc-compact` | Small round buttons that keep their size and get an invisible 44px tap area on touch screens |
 | `.tdc-chip`, `.tdc-chip-911` | Small labels |
@@ -383,6 +399,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-01: §5 Benefits left: the Daysheet's design is the one design for every module (`.tdc-benefits` in `tdc-shared.css`).
 - 2026-12-01: provider chips: ink text on the tint, colour in the dot (#218). New §5 Icons: where icons go, one meaning per name, `shield` and `shield-check` (#224).
 - 2026-12-01: §4 covers both logos: the practice's own logo when set, otherwise the Dental Office Suite logo (`brand/suite/`, #185), with the same rules for both.
 - 2026-12-01: Insurance accent: aubergine `#5B2A6E` (#199).
