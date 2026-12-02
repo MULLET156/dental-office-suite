@@ -7,7 +7,7 @@ Dental Office Suite never stores Open Dental's own data (patients, charts, appoi
 | | **Settings backup** (one file) | **Data folder backup** |
 |---|---|---|
 | What it is | One file, locked with a passphrase you choose, made in the Dashboard | A copy of the whole data folder |
-| What's in it | Staff and their logins, every setting and key, which modules are on, the office certificate | Everything above, plus each module's own records (saved lists, drafts waiting for Confirm) and logs |
+| What's in it | Staff and their logins, every setting and key (Open Dental, AI, web page services), which modules are on, the office certificate | Everything above, plus each module's own records (saved lists, drafts waiting for Confirm) and logs |
 | Never in it | Open Dental data, module records | Open Dental data |
 | Good for | A new or rebuilt server, a second office | Undoing a mistake on the same machine, getting module records back |
 | How often | After any change to staff or keys, and at least weekly (the Dashboard warns after 7 days) | Automatic, daily |
@@ -88,7 +88,7 @@ Agreed in TDC-Office-Plan#77, from CONTRACT §8 and §10 (issue #70, approved by
 | Part | Made by | Contents | Left out |
 |---|---|---|---|
 | `dashboard` | Dashboard | `users.json` (password and PIN hashes only), `config.json` (modules list, module base URLs, tile tokens, Cloudflare DNS token, practice profile, office settings, links), settings history, the office CA and its key (`certs/local-ca.pem` + key), the Let's Encrypt account key | `sessions.json` (everyone logs in again), `SETUP-CODE.txt`, the current leaf certificate (re-made), `code/`, logs |
-| `modules` | Dashboard | `enabled.json`, each `/module-settings/<id>/update.json` (auto-update and pins), Anthropic key and tunnel token (these are entered in Connections and live under `/module-settings`) | `module.env` secrets and gateway keys (made fresh on restore), `version.json`, `status.json`, the inbox |
+| `modules` | Dashboard | `enabled.json`, each `/module-settings/<id>/update.json` (auto-update and pins), every **Connections** key (AI: Claude, OpenAI, Gemini, with each one's "OK for patient information" box and the **Use first** order; web page services: Apify, ScrapingBee, Bright Data; the tunnel token), as entered in Settings → Connections (CONTRACT §8, #273) | `module.env` secrets and gateway keys (made fresh on restore), `version.json`, `status.json`, the inbox |
 | `gateway` | **Gateway**, encrypted by the gateway | `gateway.config.json` (apps, presets, allow lists, lab sync settings, stage), the Open Dental developer and customer keys, `OD_BASE_URL`/`OD_API_PLAN`, and `LAB_SYNC_SECRET` (without it, a restored gateway would bring every lab case in a second time) | Module key hashes (made fresh on restore), `logs/`, `code/`, runner state |
 
 **The demo Open Dental's folder** (`${TDC_DATA}/opendental-demo`) isn't in the settings file and isn't worth backing up: it's invented data, and **Reset demo data** puts it back to the start. (Data-folder snapshots include it anyway; that's harmless.)
