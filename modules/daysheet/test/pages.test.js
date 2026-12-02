@@ -131,3 +131,18 @@ test('provider colours from the Dashboard: chips on rows, dots on goal cards, ti
   const plain = await call(mod.port, 'GET', `/day?date=${TODAY}`);
   assert.doesNotMatch(plain.text, /tdc-prov-chip/);
 });
+
+test('morning huddle: x-rays, lab not back, unscheduled treatment and goal for one day; printable; linked from Today (#22)', async () => {
+  const r = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.equal(r.status, 200);
+  assert.match(r.text, /Morning huddle · /);
+  for (const h of ['X-rays to add', 'Lab cases not back', 'Unscheduled treatment']) assert.match(r.text, new RegExp(`<h3 class="tdc-gh"[^>]*><span>${h}</span><span class="tdc-gcount">\\d+</span>`));
+  assert.match(r.text, /Add (FMX|BWX)/, 'x-rays to add listed');
+  assert.match(r.text, /<button class="tdc-btn" type="button" data-print/, 'Print button (hidden when printing by the shared .tdc-btn print rule)');
+  assert.doesNotMatch(r.text, /<script>|onclick=/, 'no inline scripts');
+  assert.doesNotMatch(r.text, /Testerson, Jo\b/, 'names as first initial + last name');
+  const today = await call(mod.port, 'GET', '/');
+  assert.match(today.text, /href="\/m\/daysheet\/huddle\?date=\d{4}-\d{2}-\d{2}">Morning huddle</, 'linked from Today');
+  const plain = await call(mod.port, 'GET', '/huddle');
+  assert.equal(plain.status, 200, 'no date: the day Today shows');
+});

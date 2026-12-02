@@ -216,4 +216,7 @@
   // A tile or appointment-book link like ?apt=5372 opens that patient straight away.
   var m = location.search.match(/[?&]apt=(\d+)/);
   if (m) openApt(m[1], null);
+
+  // Morning huddle: the Print button (no inline scripts, CONTRACT §6).
+  document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 })();

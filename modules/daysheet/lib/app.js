@@ -33,6 +33,7 @@ const MANIFEST = {
     { label: 'This week', path: '/week' },
     { label: 'Appointment book', path: '/book' },
     { label: 'Unscheduled treatment', path: '/unscheduled' },
+    { label: 'Morning huddle', path: '/huddle' },
   ],
   tiles: [
     { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120 },
@@ -195,6 +196,13 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       const t = today();
       const date = parseDate(q.get('date')) || data.clinicDay(t, office);
       return guarded(res, who, 'week', async () => send(res, 200, R.weekPage(await data.week(date, office), { base: who.base, today: t, settings })));
+    }
+
+    if (p === '/huddle') {
+      // Morning huddle (#22): the day Today shows (next clinic day when closed), or ?date=.
+      const t = today();
+      const date = parseDate(q.get('date')) || data.clinicDay(t, office);
+      return guarded(res, who, 'huddle', async () => send(res, 200, R.huddlePage(await data.day(date), { base: who.base, today: t, closed: closedNote(date) })));
     }
 
     if (p === '/unscheduled') {

@@ -2,7 +2,7 @@
 
 Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/3-daysheet.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
-Module id `daysheet`, port 3101, **read only**. Pages: Today (`/`, next clinic day when closed), any day (`/day?date=`), Appointment book (`/book`), This week (`/week`), Unscheduled (`/unscheduled`), patient panel (`/patient?patient=&apt=&date=`, `&fragment=1` for the panel only). Tiles: `/tiles/today`, `/tiles/lab-due`.
+Module id `daysheet`, port 3101, **read only**. Pages: Today (`/`, next clinic day when closed), any day (`/day?date=`), Appointment book (`/book`), This week (`/week`), Unscheduled (`/unscheduled`), Morning huddle (`/huddle?date=`, printable, #22), patient panel (`/patient?patient=&apt=&date=`, `&fragment=1` for the panel only). Tiles: `/tiles/today`, `/tiles/lab-due`.
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
