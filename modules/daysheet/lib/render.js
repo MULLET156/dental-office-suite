@@ -107,6 +107,18 @@ function bar(pct, status, { height = 6, tick = null, width = '100%' } = {}) {
 </div>`;
 }
 
+/** Insurance verified in the last 30 days (opendental-claude #60: LastVerified). */
+function insVerified(ins, today) {
+  return !!(ins && !ins.none && ins.verified && today && daysBetween(ins.verified, today) >= 0 && daysBetween(ins.verified, today) <= 30);
+}
+/** DESIGN.md §5 Icons (#224): `shield` = insurance, `shield-check` = verified, always with words. */
+function insLabel(ins, today, { long = false } = {}) {
+  if (!ins || ins.none) return 'No insurance';
+  const ok = insVerified(ins, today);
+  const when = ok ? (long ? ` · verified ${shortDate(ins.verified, today)}` : ' · verified') : '';
+  return `<span data-icon="${ok ? 'shield-check' : 'shield'}"></span>${esc(ins.carrier || 'Insurance')}${when}`;
+}
+
 /** "$932 of $2,000 left" with a bar (amber when low); or why there's no number. */
 function insuranceBlock(ins, { low = 500, compact = false } = {}) {
   if (ins.none) return compact ? '<div class="tdc-muted" style="font-size:13px">No insurance</div>' : '<p class="tdc-muted" style="margin:4px 0">No insurance on file.</p>';
@@ -140,7 +152,7 @@ ${p.items.map((x) => `<div class="tdc-row" data-status="${x.priority ? 'info' : 
 </section>`
     : `<div class="tdc-empty"><p>Nothing waiting</p>No planned treatment that isn't already scheduled (hygiene isn't counted).</div>`;
 
-  const ins = `${h3('Insurance this year')}${insuranceBlock(p.ins, { low: settings.lowInsurance })}
+  const ins = `${h3(`<span data-icon="${insVerified(p.ins, today) ? 'shield-check' : 'shield'}"></span>Insurance this year`)}${!p.ins.none && p.ins.verified !== undefined ? `<p style="margin:0 0 6px;font-size:13px">${insVerified(p.ins, today) ? `Benefits verified ${esc(shortDate(p.ins.verified, today))}` : p.ins.verified ? `<span class="tdc-muted">Last verified ${esc(shortDate(p.ins.verified, today))}</span>` : '<span class="tdc-muted">Not verified in Open Dental</span>'}</p>` : ''}${insuranceBlock(p.ins, { low: settings.lowInsurance })}
 <p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer.</p>`;
 
   const flags = p.due.flags.map((f) => chip(f.state === 'add' ? `Add ${f.name}` : `${f.name} on appt`, f.state === 'add' ? 'warn' : 'ok')).join('');
@@ -220,7 +232,7 @@ ${goals.available ? '' : '<p class="tdc-muted" style="font-size:13px;margin:-6px
 function timeGroup(hour) { return hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening'; }
 const feeOf = (a) => (a.ScheduledFee !== undefined && a.ScheduledFee !== null ? Number(a.ScheduledFee) : null);
 
-function dayRow(r, { base, date, colours = {} }) {
+function dayRow(r, { base, date, today, colours = {} }) {
   const a = r.appt;
   const t = clock(a.Time || a.AptDateTime) || { text: '', ap: '', hour: 0 };
   const p = r.panel;
@@ -236,7 +248,7 @@ function dayRow(r, { base, date, colours = {} }) {
     ${a.ProcDescript ? `<div class="tdc-row-sub" style="color:var(--tdc-ink)">${esc(a.ProcDescript)}</div>` : ''}
     <div class="tdc-row-chips">${a.ProcDescript ? '' : procs.slice(0, 4).map((x) => chip(x)).join('') + (procs.length > 4 ? chip(`+${procs.length - 4}`) : '')}${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${xrayChips}${p.items.length ? chip(`Unsched Tx ${money(p.total)}`, 'info') : ''}${!p.ins.none && p.ins.left === null ? chip('No ins max on file', 'alert') : ''}${a.IsNewPatient ? chip('New patient', 'info') : ''}${r.broken ? chip('Broken', 'new') : ''}${r.complete ? chip('Done', 'ok') : a.Confirmed ? chip(a.Confirmed) : ''}${labChip}</div>
   </div>
-  <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}<div>${esc(p.ins.carrier || (p.ins.none ? 'No insurance' : ''))}</div></div>
+  <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}<div>${p.ins.none ? 'No insurance' : insLabel(p.ins, today)}</div></div>
 </div>`;
 }
 
@@ -257,7 +269,7 @@ function dayPage(d, { base, today, current, showBroken, settings, isHome, closed
     const rs = rows.filter((r) => timeGroup((clock(r.appt.Time || r.appt.AptDateTime) || { hour: 0 }).hour) === g);
     if (!rs.length) return '';
     const tot = rs.reduce((s, r) => s + Number(feeOf(r.appt) || 0), 0);
-    return `<h3 class="tdc-gh" data-gk="time:${g}"><span>${g}</span><span class="tdc-gcount">${rs.length}</span>${d.production !== null ? `<span class="tdc-mono" style="margin-left:auto;text-transform:none">${esc(money(tot))}</span>` : ''}</h3>\n${rs.map((r) => dayRow(r, { base: b, date: d.date, colours })).join('\n')}`;
+    return `<h3 class="tdc-gh" data-gk="time:${g}"><span>${g}</span><span class="tdc-gcount">${rs.length}</span>${d.production !== null ? `<span class="tdc-mono" style="margin-left:auto;text-transform:none">${esc(money(tot))}</span>` : ''}</h3>\n${rs.map((r) => dayRow(r, { base: b, date: d.date, today, colours })).join('\n')}`;
   }).join('\n');
   const panels = rows.map((r) => `<template id="ds-p-${esc(r.appt.AptNum)}">${renderPanel(r.panel, { today, settings })}</template>`).join('\n');
   const title = isHome && !isToday ? `Next clinic day · ${shortDate(d.date, today)}` : `${isToday ? 'Today' : 'Schedule'} · ${shortDate(d.date, today)}`;

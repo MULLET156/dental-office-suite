@@ -146,3 +146,16 @@ test('morning huddle: x-rays, lab not back, unscheduled treatment and goal for o
   const plain = await call(mod.port, 'GET', '/huddle');
   assert.equal(plain.status, 200, 'no date: the day Today shows');
 });
+
+test('insurance shield: shield-check with words when verified in the last 30 days, plain shield otherwise (#224, od #60)', async () => {
+  const v = await call(mod.port, 'GET', '/patient?patient=9001&apt=501&date=2026-11-16&fragment=1');
+  assert.strictEqual(v.status, 200);
+  assert.match(v.text, /data-icon="shield-check"><\/span>Insurance this year/);
+  assert.match(v.text, /Benefits verified/);
+  const n = await call(mod.port, 'GET', '/patient?patient=9002&apt=502&date=2026-11-16&fragment=1');
+  assert.match(n.text, /data-icon="shield"><\/span>Insurance this year/);
+  assert.doesNotMatch(n.text, /shield-check/);
+  const d = await call(mod.port, 'GET', '/day?date=2026-11-16');
+  assert.match(d.text, /data-icon="shield-check"><\/span>Pretend Mutual · verified/);
+  assert.match(d.text, /data-icon="shield"><\/span>Imaginary Dental</);
+});

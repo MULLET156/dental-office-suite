@@ -8,7 +8,7 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
 - **Today:** goal cards for the office and each provider on the schedule (scheduled production against the provider's hourly goal × scheduled hours), then every appointment grouped Morning / Afternoon. Each row shows:
   - the time and length, and the name as first initial + last name, patient number and age;
   - what's being done, plus chips for provider, chair, **Add FMX / Add BWX** (or "on appt"), **Unsched Tx $…**, **No ins max on file**, confirmation and lab case;
-  - the production and the insurance carrier on the right.
+  - the production and the insurance carrier on the right, with a shield; a shield with a check and "verified" when the benefits were verified in Open Dental in the last 30 days.
 
   Coloured tiles filter the list: *Patients*, *X-rays to add*, *Unsched Tx* (the red corner badge counts those with insurance left), *Lab not back*, *Done*. On a day the office is closed, Today shows the next clinic day.
 - **Tap a patient** for the panel:
@@ -63,7 +63,7 @@ With the steps above running:
    - Search for a name or a code like `D2740`. Try **Group by → Provider** and **Chair** (remembered on this device).
 3. **Patient panel.** Tap a patient with an *Unsched Tx* chip. Check:
    - crowns with a buildup appear as one line "Crown + buildup #n" with both codes, sorted by priority;
-   - **Insurance this year** shows "$… of $… left" (amber under $500), or *No ins max on file*;
+   - **Insurance this year** shows "$… of $… left" (amber under $500), or *No ins max on file*, and when the benefits were last verified (shield with a check if within 30 days);
    - **X-rays** shows *Add* or *on appt* chips, the last FMX and BWX dates, and the plan's limits;
    - *Close*, tapping outside, or Esc closes it.
 4. **Appointment book.** Tap **Appointment book**. Chairs run across in Open Dental's order with the provider under each; times run down. Tap a block: Today opens on that patient. On a phone, swipe the chairs sideways.

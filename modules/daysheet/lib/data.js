@@ -244,7 +244,7 @@ function shortName(n) {
 function insurance(r) {
   if (!r) return { carrier: null, max: null, used: null, left: null, none: true };
   const num = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
-  return { carrier: r.Carrier || null, max: num(r.AnnualMax), used: num(r.Used), left: num(r.Remaining), none: false, yearStart: odDate(r.BenefitYearStart) };
+  return { carrier: r.Carrier || null, max: num(r.AnnualMax), used: num(r.Used), left: num(r.Remaining), none: false, yearStart: odDate(r.BenefitYearStart), verified: 'LastVerified' in r ? odDate(r.LastVerified) || null : undefined };
 }
 
 // Procedures that belong together are shown as one item (fees add up).
