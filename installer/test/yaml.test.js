@@ -104,13 +104,12 @@ test('AUTO_UPDATE is not set, so the Dashboard\'s Updates page decides (CONTRACT
   }
 });
 
-test('Voice Charting: laid out like the other modules, writes only to test patient 8133', { skip }, () => {
+test('Voice Charting: laid out like the other modules', { skip }, () => {
   const v = cfg.services['tdc-voice'];
   assert.equal(v.image, 'ghcr.io/mullet156/tdc-voice-charting:latest');
   assert.equal(v.network_mode, 'host');
   assert.equal(v.user, '568:568');
   assert.equal(v.environment.PORT, '3103');
-  assert.equal(v.environment.WRITE_PATNUMS, '8133', 'writes stay on the test patient until Ryan says otherwise');
   assert.equal(v.volumes.length, 2);
   assert.equal(mount(v, '/config').volume.subpath, 'voice');
   const shared = mount(v, '/config/shared');
@@ -134,6 +133,6 @@ test('demo Open Dental: this machine only, its own folder, nothing else', { skip
   assert.equal(mount(d, '/config').volume.subpath, 'opendental-demo');
 });
 
-test('modules that write to Open Dental stay on test patient 8133 until Ryan says otherwise', { skip }, () => {
-  for (const n of ['tdc-voice', 'tdc-insurance']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, '8133', n);
+test("Voice Charting and Insurance may write to any patient, set in the file so an image default can't take it back", { skip }, () => {
+  for (const n of ['tdc-voice', 'tdc-insurance']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, 'all', n);
 });
