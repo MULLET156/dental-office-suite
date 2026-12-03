@@ -352,6 +352,11 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 - No pill row on top of the tiles, and no second copy of the groups. Same tiles on phones: the grid becomes one column. Each page opened from a tile has a "← Settings" back link above its title.
 - **Connections page:**
   - It starts with **"Which Open Dental?"**: a **choice card** for each option (`.tdc-choices` / `.tdc-choice`). Each card is a real radio button inside a label: the name in bold, one muted line saying what it means, and a status badge ("In use · connected · tested 8:07 PM" / "Not in use"). The chosen card has a 2px accent border on `--tdc-sunk`, and keyboard focus shows a ring.
+  - **Any either/or choice** (here, the setup wizard's demo-or-real step, and anywhere else) is numbered (Ryan, #287):
+    - each card starts with a small **"Option 1" / "Option 2"** label (`.tdc-choice-step`: 12px, bold, capitals, muted);
+    - picking a card shows **only what that option needs**, below the cards (fields for one, nothing for the other);
+    - then one button named for the choice ("Use my Open Dental", "Use the demo");
+    - one muted line says it can be changed later and where ("You can switch any time in Settings → Connections").
   - Then **one card per service** (Open Dental, Claude, other connections). Each has its title with a status badge, **detail rows** (`<dl class="tdc-details">`: label · value; they stack on phones), and buttons: the primary one filled ("Test connection", **"Test Claude"**), the others outlined.
   - Addresses and key starts are in mono. A key is never shown after it's entered.
   - Changing or removing a key asks for the password **once**, in a `.tdc-dialog`.
@@ -404,7 +409,7 @@ Modules use these instead of writing their own:
 | `.tdc-sbadge[data-status]` | Status badge: dot + words (settings tiles, connection cards, choice cards) |
 | `.tdc-settiles` / `.tdc-settile` (+ `-head`, `-desc`) | Settings tile: icon + name, description, status badge; a link (§5 Settings) |
 | `.tdc-needs[data-status]` (+ `.tdc-needs-list`) | "Things need you" banner, coloured by its most urgent item |
-| `.tdc-choices` / `.tdc-choice` (+ `.tdc-choice-text`) | "Which one?" cards around real radio buttons |
+| `.tdc-choices` / `.tdc-choice` (+ `.tdc-choice-text`, `.tdc-choice-step`) | "Which one?" cards around real radio buttons |
 | `<dl class="tdc-details">` | Label · value rows in a card; stack on phones |
 | `.tdc-title-row`, `.tdc-demo-badge` | Page title with the Demo data badge after it (§5 Demo data badge); drawn only by the Dashboard shell |
 | `.tdc-modbar` (nav, `a[aria-current="page"]`, `.tdc-modbar-count`) | Module bar under the suite header (§5 Which module you're in) |
@@ -467,6 +472,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-02: either/or choices are numbered "Option 1 / Option 2", show only what the picked option needs, and say it can be changed later (#287); `.tdc-choice-step` and the `.tdc-form .tdc-choice` layout fix in `tdc-shared.css`.
 - 2026-12-02: which module you're in (header tinted in the module colour, 8px top bar, module chip) and switching (module bar, Go to… with Ctrl+K and Alt+1–9, phone module sheet, back to the last page), Ryan's pick on the canvas.
 - 2026-12-01: Settings as tiles with status badges, a "Things need you" banner and "Which Open Dental?" choice cards (Ryan, Dashboard #52); `.tdc-sbadge`, `.tdc-settile`, `.tdc-needs`, `.tdc-choice`, `.tdc-details` in `tdc-shared.css`. The app name is never cut off at any width; loading tiles are grey; patient names are "J. Smith" (#251).
 - 2026-12-01: §5 Benefits left: the Daysheet's design is the one design for every module (`.tdc-benefits` in `tdc-shared.css`).
