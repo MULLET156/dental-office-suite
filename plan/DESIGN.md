@@ -209,7 +209,13 @@ Staff should know which module they're in **without reading**, and reach any oth
 - The bar replaces the **Apps** button on desktop and tablet.
 
 **Go to… (switching 2).** **Ctrl + K** (⌘ + K on a Mac), or a click on the app name, opens a `.tdc-dialog` titled "Go to":
-- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Voice 5, Numbers 6, Lab 7, Supply 8, Maint. 9. A module that's off or not allowed leaves its number unused; the others never shift. Under them, each module's own pages from its manifest `nav`; typing filters both.
+- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Voice 5, Numbers 6, Lab 7, Supply 8, Maint. 9. A module that's off or not allowed leaves its number unused; the others never shift.
+- **The order is set in Settings → Modules** (Ryan, 2026-12-02), for the whole office, so everyone learns the same shortcuts:
+  - **Home** is always first and **Alt + 1**.
+  - Each other module is a row: icon chip, name, its **Alt number**, and **Move up / Move down** buttons (44px on touch screens; real buttons, so it works with a keyboard). Dragging is optional, never the only way.
+  - The Alt numbers follow this order, and so do the module bar, the Go to list and the phone sheet.
+  - A new module goes at the end. A module that's switched off keeps its place and number for when it comes back.
+  - Changes show in Settings → History and apply on every device at the next page load. "Reset to the standard order" puts back Daysheet, Finder, Insurance, Voice, Numbers, Lab, Supply, Maint. Under them, each module's own pages from its manifest `nav`; typing filters both.
 - **Recent:** the last 5 pages this person opened, as "Page · Module".
 - **No patient names** in the recent list. It's kept in the browser, and patient details never go into browser storage, logs or URLs.
 - Enter opens the highlighted line, and Esc closes the dialog.
@@ -480,6 +486,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-02: module order is set in Settings → Modules, office-wide; Home stays Alt + 1; the bar, Go to and phone sheet follow it (Ryan).
 - 2026-12-02: Alt + 1–9 are fixed per module (Lab is always Alt + 7); the Dashboard's build decisions for the module bar and Go to are recorded (#289).
 - 2026-12-02: either/or choices are numbered "Option 1 / Option 2", show only what the picked option needs, and say it can be changed later (#287); `.tdc-choice-step` and the `.tdc-form .tdc-choice` layout fix in `tdc-shared.css`.
 - 2026-12-02: which module you're in (header tinted in the module colour, 8px top bar, module chip) and switching (module bar, Go to… with Ctrl+K and Alt+1–9, phone module sheet, back to the last page), Ryan's pick on the canvas.
