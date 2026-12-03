@@ -162,7 +162,7 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 
 ### Header (drawn by `shell.js`)
 
-Desktop and wide tablet (1100px and up): a white bar that runs the full width of the window, with **one 4px line** along its bottom edge in the current page colour (see §2). No second line, no shadow instead of it. Laid out in three columns:
+Desktop and wide tablet (1100px and up): a bar that runs the full width of the window, with **one 4px line** along its bottom edge in the current page colour (see §2). No second line, no shadow instead of it. In the suite the bar is **tinted in the module's colour** (see "Which module you're in" below); the standalone apps on Hostinger keep a white bar until they become modules. Laid out in three columns:
 
 ```
 | logo (240px column) | App name (Archivo 28px)         | user · Lock · Log out      |
@@ -186,6 +186,40 @@ Phone (640px and down):
 ```
 
 Everything else from the header (Apps, Log, Setup, sound, theme, Log out) moves into the **More** tab of the bottom bar. Tapping **initials ▾** opens the same More sheet (in the suite it also holds My account and Lock).
+
+### Which module you're in, and switching modules (Ryan, 2026-12-02; canvas page "Know where you are · switch fast", option A + 1, 2, 3)
+
+Staff should know which module they're in **without reading**, and reach any other module in **one tap**. `shell.js` draws all of this, so every module gets it at once.
+
+**Colour band (option A).** The suite header shows the module's identity:
+- **Background:** the module's accent-soft (dark mode: its dark soft).
+- **Top edge:** an **8px bar** in the module's accent.
+- **Module chip:** left of the app name, a **40px rounded square** (32px on phones) filled with the accent, holding the module's icon in white (§5 Icons). In dark mode the square uses the dark accent and the icon is `#11191C`, as on buttons. The Dashboard home uses `home` in Dashboard navy.
+- **App name:** in the module's accent (dark mode: its dark text colour, §2), never cut off (§5 Header). Every module's name passes 4.5:1 on its own tint, in light (5.1–10.4:1) and dark (4.6–5.4:1).
+- **Logo:** sits on a white rounded tile so it stays readable on the tint.
+- **Bottom line:** the 4px page-colour line stays as it is, below everything else.
+- The accent band is identity only. Status still comes only from status colours, so a red tile in a magenta module still means "today".
+
+**Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) right under the header, on every suite page:
+- **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Voice, Numbers, Lab, Supply, Maint. Each pill is the module icon in its accent and a short name.
+- **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
+- **Current module:** filled in its accent with white text, `aria-current="page"`.
+- **Count badge:** a small mono badge on another module's pill, only when one of that module's tiles is `alert` (red) or `warn` (amber). It shows that tile's number, from the same tile data the Dashboard home uses. Never on the current module.
+- **Layout:** pills are 40px tall on desktop and 44px on touch screens, and wrap onto a second line rather than scroll.
+- The bar replaces the **Apps** button on desktop and tablet.
+
+**Go to… (switching 2).** **Ctrl + K** (⌘ + K on a Mac), or a click on the app name, opens a `.tdc-dialog` titled "Go to":
+- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9** (in the bar's order). Under them, each module's own pages from its manifest `nav`; typing filters both.
+- **Recent:** the last 5 pages this person opened, as "Page · Module".
+- **No patient names** in the recent list. It's kept in the browser, and patient details never go into browser storage, logs or URLs.
+- Enter opens the highlighted line, and Esc closes the dialog.
+- Alt + 1 … 9 also work without opening the dialog. They never fire while someone is typing in a field.
+
+**Phones (switching 3).** No module bar. The module chip + app name in the header is one button with a ▾:
+- Tapping it opens a **bottom sheet**, "Switch to…", with a 3-column grid of module tiles: the soft tint, the chip, the short name and the same count badges. The current module is filled in its accent.
+- Two taps from anywhere to any module. This replaces the Apps button on phones.
+
+**Back where you were.** When you switch to a module you've already used today, the shell opens the **page you last had open there**, not its home page. The shell remembers one path per module for this browser tab only, and paths never contain patient details (CONTRACT). Choosing the module you're already in takes you to its home page.
 
 ### Status tiles (top of a list page)
 
@@ -373,6 +407,10 @@ Modules use these instead of writing their own:
 | `.tdc-choices` / `.tdc-choice` (+ `.tdc-choice-text`) | "Which one?" cards around real radio buttons |
 | `<dl class="tdc-details">` | Label · value rows in a card; stack on phones |
 | `.tdc-title-row`, `.tdc-demo-badge` | Page title with the Demo data badge after it (§5 Demo data badge); drawn only by the Dashboard shell |
+| `.tdc-modbar` (nav, `a[aria-current="page"]`, `.tdc-modbar-count`) | Module bar under the suite header (§5 Which module you're in) |
+| `.tdc-modchip` | Module chip: accent square with the module icon, before the app name and in the switcher |
+| `.tdc-goto` (a `.tdc-dialog`) | "Go to…" dialog: search, modules with Alt shortcuts, module pages, recent pages |
+| `.tdc-modsheet` | Phone "Switch to…" sheet with the module grid |
 | `.tdc-info`, `.tdc-compact` | Small round buttons that keep their size and get an invisible 44px tap area on touch screens |
 | `.tdc-chip`, `.tdc-chip-911` | Small labels |
 | `.tdc-meter` (`--value`, optional `--mark`) | Progress / stock bar |
@@ -429,6 +467,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-02: which module you're in (header tinted in the module colour, 8px top bar, module chip) and switching (module bar, Go to… with Ctrl+K and Alt+1–9, phone module sheet, back to the last page), Ryan's pick on the canvas.
 - 2026-12-01: Settings as tiles with status badges, a "Things need you" banner and "Which Open Dental?" choice cards (Ryan, Dashboard #52); `.tdc-sbadge`, `.tdc-settile`, `.tdc-needs`, `.tdc-choice`, `.tdc-details` in `tdc-shared.css`. The app name is never cut off at any width; loading tiles are grey; patient names are "J. Smith" (#251).
 - 2026-12-01: §5 Benefits left: the Daysheet's design is the one design for every module (`.tdc-benefits` in `tdc-shared.css`).
 - 2026-12-01: provider chips: ink text on the tint, colour in the dot (#218). New §5 Icons: where icons go, one meaning per name, `shield` and `shield-check` (#224).
