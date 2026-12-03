@@ -209,11 +209,19 @@ Staff should know which module they're in **without reading**, and reach any oth
 - The bar replaces the **Apps** button on desktop and tablet.
 
 **Go to… (switching 2).** **Ctrl + K** (⌘ + K on a Mac), or a click on the app name, opens a `.tdc-dialog` titled "Go to":
-- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9** (in the bar's order). Under them, each module's own pages from its manifest `nav`; typing filters both.
+- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Voice 5, Numbers 6, Lab 7, Supply 8, Maint. 9. A module that's off or not allowed leaves its number unused; the others never shift. Under them, each module's own pages from its manifest `nav`; typing filters both.
 - **Recent:** the last 5 pages this person opened, as "Page · Module".
 - **No patient names** in the recent list. It's kept in the browser, and patient details never go into browser storage, logs or URLs.
 - Enter opens the highlighted line, and Esc closes the dialog.
 - Alt + 1 … 9 also work without opening the dialog. They never fire while someone is typing in a field.
+
+**Decided while building it** (Dashboard v0.22.0, #289):
+- The header logo is always the **light** logo, on its white tile, in dark mode too.
+- **Settings** is a header button (gear, "Setup / settings" grey, row 1) for owners and admins, since the Apps button is gone. On phones it's in the account sheet.
+- **Home** in the bar always opens the home page; "back where you were" is for modules only.
+- **Count badges:** red counts are filled `--tdc-alert` with white text. Amber counts are `--tdc-warn-soft` with ink text and a 1px `--tdc-warn` ring, because white on amber fails 4.5:1.
+- **Recent pages** are named only from the module's manifest `nav` or the Dashboard's own page titles, never from a page's own title (it could hold a patient's name). Only paths are kept, without query strings, in `sessionStorage`.
+- **Go to** lists a module's `nav` pages when it has 2 or more, and Settings for people who can open it.
 
 **Phones (switching 3).** No module bar. The module chip + app name in the header is one button with a ▾:
 - Tapping it opens a **bottom sheet**, "Switch to…", with a 3-column grid of module tiles: the soft tint, the chip, the short name and the same count badges. The current module is filled in its accent.
@@ -472,6 +480,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-02: Alt + 1–9 are fixed per module (Lab is always Alt + 7); the Dashboard's build decisions for the module bar and Go to are recorded (#289).
 - 2026-12-02: either/or choices are numbered "Option 1 / Option 2", show only what the picked option needs, and say it can be changed later (#287); `.tdc-choice-step` and the `.tdc-form .tdc-choice` layout fix in `tdc-shared.css`.
 - 2026-12-02: which module you're in (header tinted in the module colour, 8px top bar, module chip) and switching (module bar, Go to… with Ctrl+K and Alt+1–9, phone module sheet, back to the last page), Ryan's pick on the canvas.
 - 2026-12-01: Settings as tiles with status badges, a "Things need you" banner and "Which Open Dental?" choice cards (Ryan, Dashboard #52); `.tdc-sbadge`, `.tdc-settile`, `.tdc-needs`, `.tdc-choice`, `.tdc-details` in `tdc-shared.css`. The app name is never cut off at any width; loading tiles are grey; patient names are "J. Smith" (#251).
