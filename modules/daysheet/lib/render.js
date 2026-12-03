@@ -4,7 +4,8 @@
 // shared file has no class (goal cards, insurance bars, appointment book).
 // No inline scripts (CONTRACT §6): the page script is /static/daysheet.js.
 
-const { shortDate, clock, addDays, daysBetween } = require('./dates');
+const { shortDate, longDate, clock, addDays, daysBetween } = require('./dates');
+const { clockText } = require('./huddle');
 const { shortName } = require('./data');
 const { dayColours, PROV_COLOURS } = require('./office');
 
@@ -212,11 +213,77 @@ function goalCard(g, { office = false, colour = null } = {}) {
 </div>`;
 }
 
-function goalCards(goals, colours = {}) {
+function goalCards(goals, colours = {}, { skipOffice = false } = {}) {
   if (goals.office.scheduled === null) return '';
-  const cards = [goalCard(goals.office, { office: true }), ...goals.providers.map((p) => goalCard(p, { colour: colours[p.name] }))].filter(Boolean);
+  if (skipOffice && !goals.providers.length) return '';
+  const cards = [skipOffice ? '' : goalCard(goals.office, { office: true }), ...goals.providers.map((p) => goalCard(p, { colour: colours[p.name] }))].filter(Boolean);
   return `<section aria-label="Production and goals" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px">${cards.join('')}</section>
 ${goals.available ? '' : '<p class="tdc-muted" style="font-size:13px;margin:-6px 0 14px">Provider goals appear when the gateway shares each provider\'s hourly goal and scheduled hours.</p>'}`;
+}
+
+// ---------- Day summary cards (Ryan, 2026-12-02): Today's focal point, and the top of the huddle ----------
+
+/** A goal bar: green at goal, amber under 80%, accent between. */
+function meter(p) {
+  if (p === null || p === undefined) return '';
+  const s = p >= 100 ? 'ok' : p < 80 ? 'warn' : 'accent';
+  return `<span class="tdc-meter" style="--value:${Math.max(0, Math.min(p, 100))}%;--s:var(--tdc-${s})" aria-hidden="true"></span><span class="tdc-meter-label">${p}%</span>`;
+}
+const card = (icon, title, inner, extra = '') => `<div class="tdc-card" style="padding:14px 16px;margin:0;min-width:0"${extra}>
+<h3 style="display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px"><span data-icon="${icon}"></span>${esc(title)}</h3>
+${inner}</div>`;
+const kv = (label, value, sub = '') => `<div style="display:flex;gap:8px;align-items:baseline;justify-content:space-between;padding:3px 0"><span>${label}</span><span class="tdc-mono" style="text-align:right">${value}${sub ? `<span class="tdc-muted" style="font-weight:400"> ${sub}</span>` : ''}</span></div>`;
+const when = (o, today) => `${o.date === today ? 'Today' : esc(shortDate(o.date, today))} · ${esc(clockText(o.start))}–${esc(clockText(o.end))}`;
+
+/**
+ * The summary cards. where: 'day' (Today / any day; "Show them" filters the list) or 'huddle'.
+ * Each card shows only when its report answered, so an older gateway just shows fewer cards.
+ */
+function summaryCards(s, { base, today, where = 'day' }) {
+  if (!s) return '';
+  const b = esc(base);
+  const cards = [];
+  const lines = s.goalLines.filter((l) => l.goal || l.amount !== null);
+  if (lines.length) {
+    cards.push(card('chart', 'Goal', lines.map((l) => `<div style="padding:4px 0">
+<div style="display:flex;gap:8px;align-items:baseline;justify-content:space-between"><strong>${esc(l.label)}</strong><span class="tdc-muted" style="font-size:13px">${esc(shortDate(l.date, today))}</span></div>
+<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><span class="tdc-mono" style="font-weight:700">${l.amount !== null ? esc(money(l.amount)) : '–'}</span>${l.goal ? ` <span class="tdc-muted" style="font-size:13px">of ${esc(money(l.goal))} ${l.kind === 'produced' ? 'produced' : 'scheduled'}</span>` : ''}</span><span>${meter(l.pct)}</span></div></div>`).join('')));
+  }
+  if (s.month && s.month.goal) {
+    const m = s.month;
+    cards.push(card('calendar', `${m.label} goal`, `${kv('<strong>Projected</strong>', `<strong>${esc(money(m.projected))}</strong>`, `of ${esc(money(m.goal))}`)}
+<div style="text-align:right;padding:2px 0 6px">${meter(m.pct)}</div>
+${m.produced !== null ? kv('Produced so far', esc(money(m.produced))) : ''}
+${kv('Scheduled from today', esc(money(m.scheduled)))}
+<p class="tdc-muted" style="margin:6px 0 0;font-size:12px">Goal = the providers' daily goals added up. Projected = produced so far + scheduled.</p>`));
+  }
+  const pl = s.planned;
+  if (pl && pl.patients) {
+    const show = where === 'day'
+      ? `<button class="tdc-btn tdc-noprint" type="button" data-show="planned" style="margin-top:8px">Show them</button>`
+      : '';
+    cards.push(card('dollar', 'Planned, not scheduled', `<p style="margin:0 0 4px"><span class="tdc-mono" style="font-size:22px;font-weight:700">${esc(money(pl.total))}</span> <span class="tdc-muted">on ${esc(plural(pl.patients, 'patient'))} here ${s.date === today ? 'today' : 'this day'}</span></p>
+${pl.split ? `${kv('To schedule', esc(money(pl.schedule)))}${kv('To discuss', esc(money(pl.discuss)))}${pl.declinedPatients ? kv('<span class="tdc-muted">Declined</span>', `<span class="tdc-muted">${esc(money(pl.declined))}</span>`) : ''}` : ''}
+<p class="tdc-muted" style="margin:6px 0 0;font-size:12px">Doctor treatment only: cleanings, exams, x-rays and fluoride are left out.</p>${show}`));
+  }
+  if (s.openings) {
+    const name = { production: 'Production', filling: 'Filling', hygiene: 'Hygiene' };
+    cards.push(card('clock', 'Next openings', s.openings.map((o) => kv(`<strong>${name[o.kind]}</strong>`, o.first ? `<a href="${b}/book?date=${o.first.date}" style="color:inherit">${when(o.first, today)}</a>` : '<span class="tdc-muted">none in 60 days</span>')).join('')));
+  }
+  if (s.wins) {
+    const w = s.wins;
+    cards.push(card('check', `Wins · ${shortDate(w.date, today)}`, `${w.production !== null ? kv('Produced', `<strong>${esc(money(w.production))}</strong>`, w.pct !== null ? `${w.pct}% of goal` : '') : ''}
+${w.scheduledAmount !== null ? kv('Scheduled from plans', esc(money(w.scheduledAmount)), w.scheduledProcedures ? `${w.scheduledProcedures} proc` : '') : ''}
+${w.sameDayAmount !== null ? kv('Same-day treatment', esc(money(w.sameDayAmount)), w.sameDayProcedures ? `${w.sameDayProcedures} proc` : '') : ''}
+${w.newPatients !== null ? kv('New patients', esc(w.newPatients)) : ''}`));
+  }
+  if (where === 'day' && s.tight.length) {
+    cards.push(card('alert', 'Tight spots', `${s.tight.slice(0, 4).map((t) => `<p style="margin:3px 0;font-size:14px">${chip(t.status === 'alert' ? 'Check' : 'Heads-up', t.status)} ${esc(t.title)}</p>`).join('')}${s.tight.length > 4 ? `<p class="tdc-muted" style="margin:4px 0 0;font-size:13px">+${s.tight.length - 4} more on the Morning huddle</p>` : ''}`));
+  }
+  if (!cards.length) return '';
+  return `<section aria-label="Day summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 16px">
+${cards.join('\n')}
+</section>`;
 }
 
 // ---------- Today / any day ----------
@@ -249,7 +316,7 @@ function statTile(key, status, icon, label, short, count, selected, badge) {
   return `<button class="tdc-stat" type="button" role="tab" data-filter="${key}" data-status="${status}" aria-selected="${selected ? 'true' : 'false'}"><span class="tdc-stat-count">${count}</span><span data-icon="${icon}"></span><span class="tdc-stat-label"${short ? ` data-short="${short}"` : ''}>${label}</span>${badge ? `<span class="tdc-stat-badge">${esc(badge)}</span>` : ''}</button>`;
 }
 
-function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '', prov = {} }) {
+function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '', prov = {}, summary = null }) {
   const isToday = d.date === today;
   const colours = coloursFor(d, prov);
   const c = d.counts;
@@ -270,7 +337,8 @@ function dayPage(d, { base, today, current, showBroken, settings, isHome, closed
 
   return page({
     base, title: isToday ? 'Today' : shortDate(d.date, today), current, date: d.date,
-    body: `<div class="tdc-stats" role="tablist" aria-label="Show">
+    body: `${summaryCards(summary, { base, today, where: 'day' })}
+<div class="tdc-stats" role="tablist" aria-label="Show">
 ${statTile('all', 'accent', 'calendar', 'Patients', '', c.all, true)}
 ${statTile('xray', 'warn', 'tooth', 'X-rays to add', 'X-rays', c.xray, false)}
 ${statTile('planned', 'info', 'dollar', 'Unsched Tx', 'Tx', c.planned, false, c.plannedIns ? `${c.plannedIns} ins` : '')}
@@ -279,7 +347,7 @@ ${statTile('done', 'ok', 'check', 'Done', '', c.done, false)}
 </div>
 ${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for planned treatment that isn't scheduled (hygiene left out), insurance left this year, x-rays due and lab cases for the visit.`)}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
-${goalCards(d.goals, colours)}
+${goalCards(d.goals, colours, { skipOffice: !!(summary && summary.goalLines.some((l) => l.date === d.date && l.goal)) })}
 ${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/' })}
 <div class="tdc-find">
   <input type="search" id="ds-search" placeholder="Search name, patient #, procedure, carrier…" aria-label="Search">
@@ -401,46 +469,71 @@ function patientPage(panel, { base, today, back, settings }) {
 }
 
 /**
- * Morning huddle (#22, plan item 4): one printable page for a clinic day. X-rays to add,
- * lab cases not back for that day's seats, unscheduled treatment for that day's patients,
- * and the day's goal. Broken appointments are left out. Prints black on white (shared
- * print rules, DESIGN.md §11): no header buttons, group headings kept with their rows.
+ * Morning huddle (#22; redesigned with Ryan, 2026-12-02): one printable page for a clinic day.
+ * The summary cards on top (goal, month, planned treatment, next openings, wins), then short
+ * lists: tight spots, room to add treatment, doctor treatment to schedule / to discuss (hygiene
+ * left out), x-rays due, lab cases. Broken appointments are left out. Prints black on white
+ * (shared print rules, DESIGN.md §11): no header buttons, group headings kept with their rows.
  */
-function huddlePage(d, { base, today, closed = '' }) {
+function huddlePage(d, { base, today, closed = '', summary = null }) {
   const b = esc(base);
+  const s = summary;
   const live = d.rows.filter((r) => !r.broken);
   const tm = (a) => { const c = clock(a.Time || a.AptDateTime); return c ? c.text + ' ' + c.ap : ''; };
-  const line = (r, rest) => `<div class="tdc-row" data-status="${r.status}" style="padding:8px 12px">
-  <div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px"><span class="tdc-mono" style="font-weight:700">${esc(tm(r.appt))}</span> ${esc(shortName(r.appt))}<span class="tdc-muted" style="font-weight:400"> · ${esc(r.appt.Hygienist || r.appt.Provider || '')}${r.appt.OpName ? ' · ' + esc(r.appt.OpName) : ''}</span></p>
+  const who = (r) => `<span class="tdc-mono" style="font-weight:700">${esc(tm(r.appt))}</span> ${esc(shortName(r.appt))}<span class="tdc-muted" style="font-weight:400"> · ${esc(r.appt.Hygienist || r.appt.Provider || '')}${r.appt.OpName ? ' · ' + esc(r.appt.OpName) : ''}</span>`;
+  const line = (r, rest, status = r.status) => `<div class="tdc-row" data-status="${status}" style="padding:8px 12px">
+  <div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px">${who(r)}</p>
   ${rest}</div></div>`;
-  const section = (status, title, rows, render, none) => `<section style="margin:0 0 18px">
-<h3 class="tdc-gh" data-status="${status}"><span>${esc(title)}</span><span class="tdc-gcount">${rows.length}</span></h3>
-${rows.length ? `<div class="tdc-list">${rows.map(render).join('\n')}</div>` : `<p class="tdc-muted" style="margin:4px 2px 0">${esc(none)}</p>`}
+  const section = (id, status, title, items, render, none, note = '') => `<section id="${id}" style="margin:0 0 18px">
+<h3 class="tdc-gh" data-status="${status}"><span>${esc(title)}</span><span class="tdc-gcount">${items.length}</span></h3>
+${items.length ? `<div class="tdc-list">${items.map(render).join('\n')}</div>` : `<p class="tdc-muted" style="margin:4px 2px 0">${esc(none)}</p>`}${note}
 </section>`;
+  const codes = (cs) => cs.slice(0, 6).map((c) => chip(c, 'info')).join('') + (cs.length > 6 ? chip(`+${cs.length - 6}`) : '');
 
   const xr = live.filter((r) => r.xrayAdd);
   const labs = live.filter((r) => r.labNotBack);
-  const tx = live.filter((r) => r.panel.items.length);
-  const g = d.goals;
-  const pct = (a, b2) => (b2 ? Math.round((a / b2) * 100) + '%' : '');
-  const goalLine = (x) => `<li style="display:flex;gap:10px;align-items:baseline;padding:3px 0"><strong style="min-width:5.5em">${esc(x.name)}${x.hygienist ? ' <span class="tdc-muted" style="font-weight:400">(hyg)</span>' : ''}</strong><span class="tdc-mono" style="font-weight:700">${esc(money(x.scheduled || 0))}</span>${x.goal ? `<span class="tdc-muted">of ${esc(money(x.goal))} goal · <span class="tdc-mono">${pct(x.scheduled || 0, x.goal)}</span></span>` : ''}</li>`;
-  const goals = g && g.office && g.office.scheduled !== null
-    ? `<section style="margin:0 0 18px"><h3 class="tdc-gh" data-status="accent"><span>The day's goal</span></h3>
-<div class="tdc-card" style="padding:12px 16px;margin:0"><ul style="list-style:none;margin:0;padding:0">${[g.office, ...g.providers].map(goalLine).join('')}</ul>${g.available ? '' : '<p class="tdc-muted" style="margin:6px 0 0;font-size:13px">Goals per provider show once the gateway sends them.</p>'}</div></section>`
-    : '';
+
+  // Tight spots
+  const tight = s ? section('hd-tight', 'alert', 'Tight spots', s.tight, (t) => `<div class="tdc-row" data-status="${t.status}" style="padding:8px 12px"><div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px">${esc(t.title)}</p>
+  <div class="tdc-row-sub">${t.rows.slice(0, 6).map((r) => `${esc(tm(r.appt))} ${esc(shortName(r.appt))}${r.appt.OpName ? ' (' + esc(r.appt.OpName) + ')' : ''}`).join(' · ')}${t.rows.length > 6 ? ` · +${t.rows.length - 6}` : ''}</div></div></div>`, 'Nothing double-booked, every lab case is back and everyone is confirmed.') : '';
+
+  // Room to add treatment today
+  let room = '';
+  if (s && (s.openToday.length || s.room.length)) {
+    const kind = { production: 'Production block', filling: 'Filling block' };
+    room = `<section id="hd-room" style="margin:0 0 18px">
+<h3 class="tdc-gh" data-status="ok"><span>Room to add treatment</span><span class="tdc-gcount">${s.openToday.length}</span></h3>
+${s.openToday.length ? `<div class="tdc-list">${s.openToday.map((o) => `<div class="tdc-row" data-status="ok" style="padding:8px 12px"><div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px"><span class="tdc-mono" style="font-weight:700">${esc(clockText(o.start))}–${esc(clockText(o.end))}</span> ${esc(kind[o.kind] || 'Open')} <span class="tdc-muted" style="font-weight:400">· ${esc(o.minutes)} min open</span></p></div></div>`).join('\n')}</div>` : `<p class="tdc-muted" style="margin:4px 2px 0">No open production or filling time ${s.date === today ? 'today' : 'this day'}.</p>`}
+${s.room.length ? `<p style="margin:8px 2px 0">${esc(plural(s.room.length, 'patient'))} here ${s.date === today ? 'today' : 'this day'} ${s.room.length === 1 ? 'has' : 'have'} treatment that could go in: see <a href="#hd-tx">Treatment to schedule</a>${s.planned && s.planned.split ? ' and <a href="#hd-discuss">to discuss</a>' : ''}.</p>` : ''}
+</section>`;
+  }
+
+  // Doctor treatment: to schedule / to discuss (plan_status), or one list on older gateways.
+  let tx;
+  if (s && s.planned && s.planned.split) {
+    const insLeft = (r) => (r.panel.ins.left > 0 ? chip(`Ins left ${money(r.panel.ins.left)}`, 'ok') : '');
+    const render = (x) => line(x.r, `<div class="tdc-row-chips">${codes(x.p.codes)}${insLeft(x.r)}</div><p class="tdc-muted" style="margin:4px 0 0;font-size:13px">${esc(plural(x.p.procedures, 'procedure'))} · <span class="tdc-mono" style="font-weight:700">${esc(money(x.p.total))}</span></p>`, 'info');
+    tx = section('hd-tx', 'info', 'Treatment to schedule', s.schedule, render, 'Nobody here has presented treatment waiting to be scheduled.', '<p class="tdc-muted" style="margin:6px 2px 0;font-size:13px">Planned before their last visit, so already presented. Doctor treatment only.</p>')
+      + section('hd-discuss', 'info', 'Treatment to discuss', s.discuss, render, 'Nothing new to discuss.', `<p class="tdc-muted" style="margin:6px 2px 0;font-size:13px">Planned at or since their last visit.${s.planned.declinedPatients ? ` ${esc(plural(s.planned.declinedPatients, 'patient'))} declined treatment (${esc(money(s.planned.declined))}), not listed.` : ''}</p>`);
+  } else {
+    const items = live.filter((r) => r.panel.items.length);
+    tx = section('hd-tx', 'info', 'Unscheduled treatment', items, (r) => line(r, `<div class="tdc-row-chips">${r.panel.items.map((i) => chip(`${i.label} ${money(i.fee)}`, 'info')).join('')}${r.panel.ins.left > 0 ? chip(`Ins left ${money(r.panel.ins.left)}`, 'ok') : ''}</div><p class="tdc-muted" style="margin:4px 0 0;font-size:13px">Planned: <span class="tdc-mono" style="font-weight:700">${esc(money(r.panel.total))}</span></p>`), 'Nobody this day has planned treatment waiting.');
+  }
 
   const body = `<header class="tdc-pagehead">
-  <h2><span data-icon="clock"></span>Morning huddle · ${esc(shortDate(d.date, today))}</h2>
-  <span class="tdc-count">${esc(plural(live.length, 'patient'))}${d.production !== null ? ' · ' + esc(money(d.production)) : ''}</span>
-  <p class="tdc-help">For the team's morning meeting: x-rays to take, lab cases that aren't back, and planned treatment that isn't scheduled, for this day's patients. Print it, or show it on a screen.</p>
+  <h2><span data-icon="clock"></span>Morning huddle · ${esc(longDate(d.date))}</h2>
+  <span class="tdc-count">${esc(plural(live.length, 'patient'))}${d.production !== null ? ' · ' + esc(money(d.production)) + ' scheduled' : ''}</span>
+  <p class="tdc-help">For the team's morning meeting. Print it, or show it on a screen.</p>
 </header>
 <div class="tdc-noprint">${dayBar(b, '/huddle', d.date, today, { backHref: '/day?date=' + d.date, backLabel: 'Back to the day', extra: '\n  <button class="tdc-btn" type="button" data-print data-icon="list">Print</button>' })}</div>
 ${closed ? `<div class="tdc-callout" data-status="info" role="status" style="margin:0 0 14px"><span data-icon="calendar"></span><div><strong>${closed === 'closed' ? 'The office is closed this day.' : 'Not a clinic day.'}</strong></div></div>` : ''}
-${goals}
-${section('warn', 'X-rays to add', xr, (r) => line(r, `<div class="tdc-row-chips">${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => chip('Add ' + f.name, 'warn')).join('')}</div>`), 'No x-rays due.')}
-${section('alert', 'Lab cases not back', labs, (r) => line(r, `<div class="tdc-row-chips">${r.panel.labsHere.filter((l) => l.status !== 'ok').map((l) => chip(`${l.lab}: ${l.label}${l.due ? ' · due ' + shortDate(l.due, today) : ''}`, l.status)).join('')}</div>`), 'Every lab case for this day is back.')}
-${section('info', 'Unscheduled treatment', tx, (r) => line(r, `<div class="tdc-row-chips">${r.panel.items.map((i) => chip(`${i.label} ${money(i.fee)}`, 'info')).join('')}${r.panel.ins.left > 0 ? chip(`Ins left ${money(r.panel.ins.left)}`, 'ok') : ''}</div><p class="tdc-muted" style="margin:4px 0 0;font-size:13px">Planned: <span class="tdc-mono" style="font-weight:700">${esc(money(r.panel.total))}</span></p>`), 'Nobody this day has planned treatment waiting.')}`;
+${summaryCards(s, { base, today, where: 'huddle' })}
+${tight}
+${room}
+${tx}
+${section('hd-xray', 'warn', 'X-rays due', xr, (r) => line(r, `<div class="tdc-row-chips">${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => chip('Add ' + f.name, 'warn')).join('')}</div>`), 'No x-rays due.', '<p class="tdc-muted" style="margin:6px 2px 0;font-size:13px">Due by insurance and not already on the appointment.</p>')}
+${section('hd-lab', 'alert', 'Lab cases not back', labs, (r) => line(r, `<div class="tdc-row-chips">${r.panel.labsHere.filter((l) => l.status !== 'ok').map((l) => chip(`${l.lab}: ${l.label}${l.due ? ' · due ' + shortDate(l.due, today) : ''}`, l.status)).join('')}</div>`), 'Every lab case for this day is back.')}`;
   return page({ base, title: 'Morning huddle', current: 'huddle', date: d.date, body });
 }
 
-module.exports = { esc, money, page, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };
+module.exports = { esc, money, page, summaryCards, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };

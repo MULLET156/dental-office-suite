@@ -64,6 +64,34 @@ function fakeRows(name, params) {
         { LabCaseNum: 802, PatNum: 9006, LName: 'Placeholder', FName: 'Flo', Lab: 'In-house mill', ProvNum: 1, DateTimeCreated: '2026-11-10 10:00:00', DateTimeSent: '0001-01-01 00:00:00', DateTimeDue: '2026-11-19 12:00:00', DateTimeRecd: '0001-01-01 00:00:00', AptNum: 610, SeatAppt: '2026-11-20 10:00:00', AptStatus: 1, Status: 'not_sent', Overdue: 0, SeatRisk: 1, Instructions: '' },
         { LabCaseNum: 803, PatNum: 9007, LName: 'Dummer', FName: 'Gus', Lab: 'Pretend Lab', ProvNum: 1, DateTimeCreated: '2026-11-01 10:00:00', DateTimeSent: '2026-11-02 10:00:00', DateTimeDue: '2026-11-12 12:00:00', DateTimeRecd: '2026-11-12 09:00:00', AptNum: 611, SeatAppt: '2026-11-18 10:00:00', AptStatus: 1, Status: 'received_not_checked', Overdue: 0, SeatRisk: 0, Instructions: '' },
       ];
+    case 'goals_by_day':
+    case 'production_by_day': {
+      // Weekdays from..to: two providers' goals, or a day's production.
+      const out = [];
+      for (let t = Date.parse(params.from + 'T00:00:00Z'); t <= Date.parse(params.to + 'T00:00:00Z'); t += 86400000) {
+        const k = new Date(t).toISOString().slice(0, 10);
+        const wd = new Date(t).getUTCDay();
+        if (wd === 0 || wd === 6) continue;
+        if (name === 'production_by_day') out.push({ ProcDate: k, GrossProduction: 4000, ProcCount: 20 });
+        else out.push({ Date: k, ProvNum: 1, Provider: 'DOC1', IsHygienist: false, HourlyGoal: 600, Hours: 6, Goal: 3600, ScheduledProduction: k === TODAY ? 1350 : 2500 }, { Date: k, ProvNum: 3, Provider: 'HYG1', IsHygienist: true, HourlyGoal: 150, Hours: 8, Goal: 1200, ScheduledProduction: k === TODAY ? 180 : 900 });
+      }
+      return out;
+    }
+    case 'daily_wins':
+      return [{ Date: params.date, Production: 5100, NewPatients: 2, ScheduledProcedures: 7, ScheduledAmount: 4350, SameDayProcedures: 1, SameDayAmount: 180 }];
+    case 'next_openings':
+      return [
+        { Kind: 'production', Date: TODAY, Start: '14:00:00', End: '15:00:00', Minutes: 60, OpNum: 1, ProvNum: 1 },
+        { Kind: 'production', Date: '2026-11-19', Start: '08:00:00', End: '11:00:00', Minutes: 180, OpNum: 1, ProvNum: 1 },
+        { Kind: 'filling', Date: '2026-11-18', Start: '10:00:00', End: '10:30:00', Minutes: 30, OpNum: 2, ProvNum: 2 },
+        { Kind: 'hygiene', Date: '2026-11-17', Start: '09:00:00', End: '10:00:00', Minutes: 60, OpNum: 3, ProvNum: 3 },
+      ];
+    case 'plan_status':
+      return [
+        { PatNum: 9002, Status: 'schedule', Procedures: 1, Total: 320, Codes: 'D2950', OldestDateTP: '2025-09-01', LastVisit: '2026-01-10' },
+        { PatNum: 9002, Status: 'discuss', Procedures: 2, Total: 1500, Codes: 'D2740,D2950', OldestDateTP: '2026-10-01', LastVisit: '2026-01-10' },
+        { PatNum: 9003, Status: 'declined', Procedures: 1, Total: 500, Codes: 'D6010', OldestDateTP: '2026-02-01', LastVisit: '2026-03-01' },
+      ].filter((r) => params.patients.map(Number).includes(r.PatNum));
     default:
       return null;
   }

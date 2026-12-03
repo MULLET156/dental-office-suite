@@ -172,6 +172,8 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     if (p === '/tiles/lab-due') return tile(res, 'lab-due', () => tileLabDue(office));
 
     const settings = data.settings;
+    // The summary cards never take the page down: if a report fails, the cards are left out.
+    const summaryOf = (d, t) => data.summary(d, { today: t, office }).catch(() => null);
     const closedNote = (date) => (isClinicDay(office, date) ? '' : office.closed.has(date) ? 'closed' : 'noclinic');
     if (p === '/' || p === '/day') {
       const t = today();
@@ -181,7 +183,8 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       return guarded(res, who, current, async () => {
         const showBroken = q.get('broken') === '1';
         const d = await data.day(date, { includeBroken: showBroken });
-        return send(res, 200, R.dayPage(d, { base: who.base, today: t, current, showBroken, settings, isHome, closed: closedNote(date), prov: office.prov }));
+        const summary = await summaryOf(d, t);
+        return send(res, 200, R.dayPage(d, { base: who.base, today: t, current, showBroken, settings, isHome, closed: closedNote(date), prov: office.prov, summary }));
       });
     }
 
@@ -204,7 +207,11 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       // Morning huddle (#22): the day Today shows (next clinic day when closed), or ?date=.
       const t = today();
       const date = parseDate(q.get('date')) || data.clinicDay(t, office);
-      return guarded(res, who, 'huddle', async () => send(res, 200, R.huddlePage(await data.day(date), { base: who.base, today: t, closed: closedNote(date) })));
+      return guarded(res, who, 'huddle', async () => {
+        const d = await data.day(date);
+        const summary = await summaryOf(d, t);
+        return send(res, 200, R.huddlePage(d, { base: who.base, today: t, closed: closedNote(date), summary, prov: office.prov }));
+      });
     }
 
     if (p === '/unscheduled') {

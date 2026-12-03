@@ -57,6 +57,13 @@ function nextClinicDay(office, d) {
   return x;
 }
 
+/** This date, or the last day before it the office was open (looks back up to 60 days). */
+function prevClinicDay(office, d) {
+  let x = d;
+  for (let i = 0; i < 60 && !isClinicDay(office, x); i++) x = addDays(x, -1);
+  return x;
+}
+
 /**
  * Colours for one day's providers (DESIGN.md §2): each provider's Dashboard colour, but two
  * providers never share one on the same day if it can be avoided (the later one gets the
@@ -77,4 +84,4 @@ function dayColours(names, numByName = {}, prov = {}) {
   return out;
 }
 
-module.exports = { officeFromHeaders, isClinicDay, nextClinicDay, dayColours, PROV_COLOURS };
+module.exports = { officeFromHeaders, isClinicDay, nextClinicDay, prevClinicDay, dayColours, PROV_COLOURS };

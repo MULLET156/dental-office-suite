@@ -16,7 +16,8 @@
  *  - Treatment-plan changes are checked against the named patient.
  */
 
-const { ODError, redact, checkDate, recordId } = require("./odclient");
+const { upcomingAppointment } = require("./appointment-plan");
+const { ODError, listAll, redact, checkDate, recordId } = require("./odclient");
 
 const READ = { readOnlyHint: true, openWorldHint: true };
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
@@ -150,8 +151,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
 
   async function definitions(category) {
     if (!defCache.has(category)) {
-      const rows = await od.request("GET", "/definitions", { params: { Category: category } });
-      defCache.set(category, Array.isArray(rows) ? rows : []);
+      defCache.set(category, await listAll(od, "/definitions", { Category: category }));
     }
     return defCache.get(category);
   }
@@ -219,8 +219,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
   }
 
   async function planAttaches(planNum) {
-    const rows = await od.request("GET", "/treatplanattaches", { params: { TreatPlanNum: planNum } });
-    return Array.isArray(rows) ? rows : [];
+    return listAll(od, "/treatplanattaches", { TreatPlanNum: planNum });
   }
 
   /** Set a plan item's priority and confirm it. */
@@ -234,7 +233,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
 
   /** Keep a procedure's plan-item priorities in step with its own priority (Active and Inactive plans). */
   async function syncPlanItems(patNum, procNum, defNum) {
-    const plans = await od.request("GET", "/treatplans", { params: { PatNum: patNum } });
+    const plans = await listAll(od, "/treatplans", { PatNum: patNum });
     const updated = [];
     for (const plan of Array.isArray(plans) ? plans : []) {
       if (plan.TPStatus === "Saved") continue;
@@ -292,7 +291,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
   }
 
   async function getPlan(treatPlanNum, patNum) {
-    const plans = await od.request("GET", "/treatplans", { params: { PatNum: patNum } });
+    const plans = await listAll(od, "/treatplans", { PatNum: patNum });
     const plan = Array.isArray(plans) ? plans.find((t) => Number(t.TreatPlanNum) === treatPlanNum) : null;
     if (!plan) throw new ODError(`Treatment plan ${treatPlanNum} was not found for patient ${patNum}. Nothing was changed.`, { code: "not_found" });
     return plan;
@@ -340,9 +339,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
       inputSchema: obj({ pat_num: int("PatNum"), proc_num: int("Optional ProcNum.") }, ["pat_num"]),
       run: async (a) =>
         out(
-          await od.request("GET", "/procnotes", {
-            params: { PatNum: recordId("pat_num", a.pat_num), ProcNum: recordId("proc_num", a.proc_num, { required: false }) },
-          })
+          await listAll(od, "/procnotes", { PatNum: recordId("pat_num", a.pat_num), ProcNum: recordId("proc_num", a.proc_num, { required: false }) })
         ),
     },
     {
@@ -367,12 +364,12 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
         ["pat_num"]
       ),
       run: async (a) => {
-        const plans = await od.request("GET", "/treatplans", { params: { PatNum: recordId("pat_num", a.pat_num), TPStatus: a.status } });
+        const plans = await listAll(od, "/treatplans", { PatNum: recordId("pat_num", a.pat_num), TPStatus: a.status });
         if (!Array.isArray(plans) || a.include_items === false) return out(plans);
         const result = [];
         for (const p of plans.slice(0, 20)) {
           const path = p.TPStatus === "Saved" ? "/proctps" : "/treatplanattaches";
-          const items = await od.request("GET", path, { params: { TreatPlanNum: p.TreatPlanNum } }).catch((e) => ({ error: e.message }));
+          const items = await listAll(od, path, { TreatPlanNum: p.TreatPlanNum }).catch((e) => ({ error: e.message }));
           result.push({ ...p, items });
         }
         return out(result, plans.length > 20 ? { truncated: "Only the first 20 plans include items." } : {});
@@ -565,6 +562,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
           prov_num: int("Provider ProvNum. Default: the patient's provider."),
           note: str("Optional procedure note (saved unsigned)."),
           treat_plan_num: int("Optional: also add it to this treatment plan."),
+          apt_num: int("Optional: put it on this patient's scheduled appointment (today or later), so it shows on that visit."),
         },
         ["pat_num", "proc_code"]
       ),
@@ -584,6 +582,12 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
         if (priNum) body.Priority = priNum;
         if (dxNum) body.Dx = dxNum;
         if (a.prov_num != null) body.ProvNum = recordId("prov_num", a.prov_num);
+        if (a.apt_num != null) {
+          // #78: the patient's own scheduled appointment, today or later (checked before saving).
+          const appt = await upcomingAppointment(od, recordId("apt_num", a.apt_num), patNum, today());
+          body.AptNum = Number(appt.AptNum || a.apt_num);
+          body.ProcDate = String(appt.AptDateTime).slice(0, 10);
+        }
         const planNum = recordId("treat_plan_num", a.treat_plan_num, { required: false });
         let plan;
         if (planNum) {
@@ -936,7 +940,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
       description: "Read the patient's tooth chart markings: missing teeth, hidden (unerupted) teeth, positions showing primary teeth (with their letters), and tooth movements.",
       inputSchema: obj({ pat_num: int("PatNum") }, ["pat_num"]),
       run: async (a) => {
-        const rows = await od.request("GET", "/toothinitials", { params: { PatNum: recordId("pat_num", a.pat_num) } });
+        const rows = await listAll(od, "/toothinitials", { PatNum: recordId("pat_num", a.pat_num) });
         const list = Array.isArray(rows) ? rows : [];
         const of = (t) => list.filter((r) => r.InitialType === t).map((r) => String(r.ToothNum));
         return out({
@@ -975,7 +979,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
           if (/S$/.test(valid)) throw new ODError(`Supernumerary teeth (${valid}) can't be marked here.`, { code: "bad_input" });
           return kind === "Primary" ? permanentPosition(valid) : valid;
         });
-        const existing = await od.request("GET", "/toothinitials", { params: { PatNum: patNum } });
+        const existing = await listAll(od, "/toothinitials", { PatNum: patNum });
         const marks = (Array.isArray(existing) ? existing : []).filter((r) => r.InitialType === kind && Number(r.PatNum ?? patNum) === patNum);
         const results = [];
         for (const t of [...new Set(teeth)]) {
@@ -998,7 +1002,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
           }
         }
         // Read back the chart and confirm every tooth is now in the requested state.
-        const after = await od.request("GET", "/toothinitials", { params: { PatNum: patNum } });
+        const after = await listAll(od, "/toothinitials", { PatNum: patNum });
         const now = new Set((Array.isArray(after) ? after : []).filter((r) => r.InitialType === kind).map((r) => String(r.ToothNum).toUpperCase()));
         const wrong = [...new Set(teeth)].filter((t) => now.has(t) !== adding);
         if (wrong.length) throw new ODError(`After saving, Open Dental's chart still doesn't show teeth ${wrong.join(", ")} as ${a.status.replace("_", " ")}. Check the chart in Open Dental.`, { code: "not_applied" });

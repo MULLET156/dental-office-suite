@@ -5,7 +5,15 @@
 The day at a glance for a dental office, built for Toledo Dental Care but meant to suit most practices that use Open Dental.
 
 - **Provider colours:** each provider's colour from **Dashboard → Settings → Providers** shows as a dot or name chip on rows, goal cards and the appointment book (blocks get a light tint). The stripe on the left still shows the status. Two providers on the same day never share a colour if it can be avoided. No colours set: plain chips.
-- **Today:** goal cards for the office and each provider on the schedule (scheduled production against the provider's hourly goal × scheduled hours), then every appointment grouped Morning / Afternoon. Each row shows:
+- **Summary cards** (top of Today and of the Morning huddle):
+  - **Goal:** yesterday (produced), today and tomorrow (scheduled), each against the goal, with a bar.
+  - **Month goal:** the providers' daily goals added up, and the projection (produced so far + scheduled from today) with % of goal.
+  - **Planned, not scheduled:** doctor treatment on that day's patients, split *to schedule* (planned before their last visit) and *to discuss* (planned since), declined apart. **Show them** filters the list.
+  - **Next openings:** the next open PRODUCTION block, FILLS/EXT block and hygiene hour; tap one for the appointment book that day.
+  - **Wins** from the last clinic day: produced, treatment scheduled from plans, same-day treatment, new patients.
+  - **Tight spots:** a chair double-booked, a lab case not back for its seat, patients not confirmed.
+  Each card shows only when the gateway has its report, so an older gateway shows fewer cards.
+- **Today:** goal cards for each provider on the schedule (scheduled production against the provider's hourly goal × scheduled hours), then every appointment grouped Morning / Afternoon. Each row shows:
   - the time and length, and the name as first initial + last name, patient number and age;
   - what's being done, plus chips for provider, chair, **Add FMX / Add BWX** (or "on appt"), **Unsched Tx $…**, **No ins max on file**, confirmation and lab case;
   - the production and the insurance carrier on the right, with a shield; a shield with a check and "verified" when the benefits were verified in Open Dental in the last 30 days.
@@ -19,7 +27,7 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
 - **Appointment book:** the day by chair, like Open Dental's. Each block shows the name, procedure and production, with a small **+FMX / +BWX** tag. Tapping a block opens that patient. On phones the chairs scroll sideways.
 - **This week:** patients coming in this week who have insurance left *and* unscheduled treatment, grouped by day with totals.
 - **Unscheduled:** opens Treatment Finder's *Unscheduled treatment* search, which has the full list for the whole practice (Ryan, 2026-12-01). The Daysheet keeps the *Unsched Tx* chips on each patient and the morning huddle.
-- **Morning huddle:** one printable page for the team meeting: x-rays to take, lab cases not back, unscheduled treatment for that day's patients, and the day's goal. Open it with **Morning huddle** in the top row of buttons (next to Today, on every Daysheet page), or the app menu. **Print** gives a plain black-on-white page.
+- **Morning huddle:** one printable page for the team meeting: the date, the summary cards, then *Tight spots*, *Room to add treatment* (open production or filling time that day), *Treatment to schedule* and *Treatment to discuss* (doctor treatment only), *X-rays due* and *Lab cases not back*, in appointment order. Open it with **Morning huddle** in the top row of buttons (next to Today, on every Daysheet page), or the app menu. **Print** gives a plain black-on-white page.
 - Two **Dashboard tiles**: *Today's schedule* and *Lab cases due before seat*.
 
 It is part of **TDC Office** ([the plan](https://github.com/MULLET156/TDC-Office-Plan)). Staff open it through the Dental Dashboard; it never shows up on its own. It **only reads** from Open Dental, and only through the office gateway.
@@ -69,7 +77,7 @@ With the steps above running:
 4. **Appointment book.** Tap **Appointment book**. Chairs run across in Open Dental's order with the provider under each; times run down. Tap a block: Today opens on that patient. On a phone, swipe the chairs sideways.
 5. **This week.** Tap **This week**. Only patients with insurance left and unscheduled treatment are listed, by day, with "$… ins left" (red under $100). Use **Next ›** for next week.
 6. **Unscheduled.** Tap **Unscheduled**. Treatment Finder opens with its *Unscheduled treatment* quick pick.
-7. **Morning huddle.** Tap **Morning huddle** in the top row, next to **Today** (on a phone it may be under **More**). You see the day's goal, then *X-rays to add*, *Lab cases not back* and *Unscheduled treatment*, each with a count. Tap **Print** (or Ctrl+P): the buttons and date picker drop away.
+7. **Summary cards and Morning huddle.** On Today, the cards on top show Goal, the month goal and projection, Planned not scheduled (tap **Show them**), Next openings, Wins and Tight spots. Tap **Morning huddle** in the top row (on a phone it may be under **More**): the date, the same cards, then *Tight spots*, *Room to add treatment*, *Treatment to schedule*, *Treatment to discuss*, *X-rays due* and *Lab cases not back*. Tap **Print** (or Ctrl+P): the buttons and date picker drop away.
 8. **Phone and dark mode.** Open the pages on a phone (tiles become the bottom tab bar; goal cards sit two to a row), and try the moon button.
 9. **Safety check.** Close the gateway window and reload: a red message replaces the patient data. Start it again and reload after a minute.
 

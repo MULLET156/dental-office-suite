@@ -220,3 +220,13 @@
   // Morning huddle: the Print button (no inline scripts, CONTRACT §6).
   document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 })();
+
+// "Show them" on the Planned card: pick that status tab and go to the list.
+document.querySelectorAll('[data-show]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var tab = document.querySelector('.tdc-stats .tdc-stat[data-filter="' + b.getAttribute('data-show') + '"]');
+    if (tab) tab.click();
+    var list = document.getElementById('ds-list');
+    if (list) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});

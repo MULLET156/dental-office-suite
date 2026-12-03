@@ -57,7 +57,7 @@ test('panel: grouped treatment, insurance left bar, x-ray flags and plan limits,
 test('only the reports this module needs are asked for, and hygiene is left to the gateway', async () => {
   for (const c of gw.calls.filter((x) => x.report === 'unscheduled_treatment')) assert.ok(!('include_hygiene' in c.params));
   for (const r of new Set(gw.calls.map((c) => c.report))) {
-    assert.ok(['daysheet', 'xray_history', 'unscheduled_treatment', 'insurance_remaining', 'lab_cases_open', 'operatories', 'daysheet_goals'].includes(r), r);
+    assert.ok(['daysheet', 'xray_history', 'unscheduled_treatment', 'insurance_remaining', 'lab_cases_open', 'operatories', 'daysheet_goals', 'goals_by_day', 'production_by_day', 'daily_wins', 'next_openings', 'plan_status'].includes(r), r);
   }
 });
 
@@ -131,7 +131,7 @@ test('morning huddle: x-rays, lab not back, unscheduled treatment and goal for o
   const r = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
   assert.equal(r.status, 200);
   assert.match(r.text, /Morning huddle · /);
-  for (const h of ['X-rays to add', 'Lab cases not back', 'Unscheduled treatment']) assert.match(r.text, new RegExp(`<h3 class="tdc-gh"[^>]*><span>${h}</span><span class="tdc-gcount">\\d+</span>`));
+  for (const h of ['X-rays due', 'Lab cases not back', 'Treatment to schedule']) assert.match(r.text, new RegExp(`<h3 class="tdc-gh"[^>]*><span>${h}</span><span class="tdc-gcount">\\d+</span>`));
   assert.match(r.text, /Add (FMX|BWX)/, 'x-rays to add listed');
   assert.match(r.text, /<button class="tdc-btn" type="button" data-print/, 'Print button (hidden when printing by the shared .tdc-btn print rule)');
   assert.doesNotMatch(r.text, /<script>|onclick=/, 'no inline scripts');
@@ -155,4 +155,33 @@ test('insurance shield: shield-check with words when verified in the last 30 day
   const d = await call(mod.port, 'GET', '/day?date=2026-11-16');
   assert.match(d.text, /Pretend Mutual · verified</);
   assert.doesNotMatch(d.text, /data-icon="shield[^"]*"><\/span>(Pretend|Imaginary)/, 'icons on headings, not in each row (DESIGN §5 Benefits left)');
+});
+
+test('day summary cards on Today and the huddle (Ryan, 2026-12-02)', async () => {
+  const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.equal(r.status, 200);
+  assert.match(r.text, /aria-label="Day summary"/);
+  for (const t of ['Goal', 'November goal', 'Planned, not scheduled', 'Next openings', 'Tight spots']) assert.match(r.text, new RegExp(`</span>${t}</h3>`), t);
+  assert.match(r.text, /<strong>Today<\/strong>/);
+  assert.match(r.text, /\$1,820<\/span> <span class="tdc-muted">on 1 patient/, 'planned on this day\'s patients: to schedule + to discuss, declined apart');
+  assert.match(r.text, /data-show="planned"/);
+  assert.match(r.text, /Production<\/strong><\/span><span class="tdc-mono" style="text-align:right"><a href="\/m\/daysheet\/book\?date=2026-11-16"/);
+  const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.match(h.text, /Morning huddle · Monday, November 16, 2026/);
+  for (const t of ['Tight spots', 'Room to add treatment', 'Treatment to schedule', 'Treatment to discuss', 'X-rays due', 'Lab cases not back']) assert.match(h.text, new RegExp(`<span>${t}</span><span class="tdc-gcount">`), t);
+  assert.match(h.text, /2:00 pm–3:00 pm<\/span> Production block/);
+  assert.match(h.text, /1 not confirmed/);
+  assert.match(h.text, /declined treatment \(\$500\)/);
+});
+
+test('tight spots: double-booked chair, lab not back, unconfirmed; a doctor in two chairs is normal', () => {
+  const { tightSpots } = require('../lib/huddle');
+  const row = (n, op, prov, t, min, extra = {}) => ({ appt: { AptNum: n, PatNum: n, LName: 'Fake' + n, FName: 'A', OpName: op, Provider: prov, Time: t, Minutes: min, Confirmed: 'Confirmed', IsHygiene: false, ...extra }, broken: false, complete: false, labNotBack: false });
+  const t = tightSpots([row(1, 'Op 1', 'DOC1', '09:00', 60), row(2, 'Op 1', 'DOC2', '09:30', 30), row(3, 'Op 2', 'DOC1', '09:15', 30), row(4, 'Hyg 1', 'DOC1', '09:00', 60, { IsHygiene: true, Confirmed: '' }), { ...row(5, 'Op 3', 'DOC2', '14:00', 30), labNotBack: true }]);
+  const titles = t.map((x) => x.title);
+  assert.ok(titles.includes('Double-booked: Op 1 at 9:30 am'), titles.join(' | '));
+  assert.ok(!titles.some((x) => /two chairs/.test(x)), 'doctor running two chairs is not flagged');
+  assert.ok(titles.includes('Lab case not back for 2:00 pm'));
+  assert.ok(titles.includes('1 not confirmed'));
+  assert.ok(!titles.some((x) => /Hyg 1/.test(x)), 'the doctor popping into hygiene is not a tight spot');
 });

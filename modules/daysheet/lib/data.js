@@ -13,13 +13,19 @@
 //   insurance_remaining    primary plan: carrier, annual max, used, left (estimate)
 //   lab_cases_open         open lab cases with their seat appointment
 //   operatories            chairs in Open Dental's order (appointment book)
-//   daysheet_goals         provider goals for the day (requested; optional until released)
+//   daysheet_goals         provider goals for the day
+//   goals_by_day           goals and scheduled production per day (month goal and projection)
+//   production_by_day      production per day (last clinic day, month so far)
+//   daily_wins             the last clinic day's wins (totals only)
+//   next_openings          next open production / filling block and hygiene time
+//   plan_status            planned treatment to discuss / to schedule / declined, per patient
 
 const { createClient } = require('../vendor/opendental-core/odclient');
 const { checkOpenDental } = require('./demo');
 const { runReport } = require('../vendor/opendental-core/reports');
 const { odDate, daysBetween, addDays, addMonths } = require('./dates');
-const { isClinicDay, nextClinicDay } = require('./office');
+const { isClinicDay, nextClinicDay, prevClinicDay } = require('./office');
+const { buildSummary } = require('./huddle');
 
 const CACHE_MS = 60 * 1000;
 const CHECK_EVERY_MS = 5 * 60 * 1000;
@@ -149,6 +155,37 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
     return assembleDay(date, appts, xrays, labs, unsched, ins, goals, settings);
   }
 
+  /**
+   * The day summary for Today's cards and the Morning huddle (Ryan, 2026-12-02). Every report
+   * here is optional: an older gateway without it just leaves that card out.
+   */
+  async function summary(d, { today, office = fallbackOffice() }) {
+    const date = d.date;
+    const prev = prevClinicDay(office, addDays(date, -1));
+    const next = nextClinicDay(office, addDays(date, 1));
+    const monthStart = `${date.slice(0, 7)}-01`;
+    const monthEnd = addDays(addMonths(monthStart, 1), -1);
+    const from = prev < monthStart ? prev : monthStart;
+    const to = next > monthEnd ? next : monthEnd;
+    const prodTo = addDays(today, -1) < to ? addDays(today, -1) : to;
+    const pats = [...new Set(d.rows.filter((r) => !r.broken).map((r) => r.appt.PatNum))];
+    const plans = async () => {
+      if (!pats.length) return [];
+      const out = [];
+      for (let i = 0; i < pats.length; i += 500) out.push(cached('plan_status', { patients: pats.slice(i, i + 500), min_fee: 0.01 }, { optional: true }));
+      const got = await Promise.all(out);
+      return got.some((g) => g === null) ? null : got.flat();
+    };
+    const [goals, prod, wins, openings, plan] = await Promise.all([
+      cached('goals_by_day', { from, to }, { optional: true }),
+      prodTo >= from ? cached('production_by_day', { from, to: prodTo }, { optional: true }) : Promise.resolve([]),
+      prev < today ? cached('daily_wins', { date: prev }, { optional: true }) : Promise.resolve(null),
+      cached('next_openings', { from: date > today ? date : today, count: 3 }, { optional: true }),
+      plans(),
+    ]);
+    return buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan });
+  }
+
   /** One patient (panel opened from Unscheduled or This week). */
   async function patient(patNum, { today, aptNum } = {}) {
     const [unsched, xrays, labs, ins] = await Promise.all([
@@ -233,7 +270,7 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
   /** Today, or the next clinic day when the office is closed today. */
   function clinicDay(today, office = fallbackOffice()) { return nextClinicDay(office, today); }
 
-  return { get od() { return od; }, setGatewayKey, isOff, guard, settings, fallbackOffice, checkNow, recheck, ready, day, patient, unscheduled, week, labsBeforeSeat, operatories, clinicDay, _cache: cache };
+  return { get od() { return od; }, setGatewayKey, isOff, guard, settings, fallbackOffice, checkNow, recheck, ready, day, summary, patient, unscheduled, week, labsBeforeSeat, operatories, clinicDay, _cache: cache };
 }
 
 // ---------- Shaping the report rows (pure functions, tested with fake data) ----------
