@@ -47,6 +47,14 @@ jobs:
         run: node test/wizard.js
       - name: Make a settings backup (Settings -> Backup)
         run: node test/backup.js make "$RUNNER_TEMP/ci.tdcbak"
+      - name: The AI key reached only the modules that use AI
+        env:
+          CI_DATA: ${{ runner.temp }}/tdc-data
+        run: |
+          S="$CI_DATA/module-settings"
+          for i in $(seq 1 20); do sudo grep -q '^OPENAI_API_KEY=' "$S/voice/module.env" 2>/dev/null && break; sleep 3; done
+          for m in voice insurance; do sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" || { echo "FAIL  $m didn't get the AI key"; exit 1; }; echo "ok    $m got the AI key"; done
+          for m in daysheet finder numbers; do if sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" 2>/dev/null; then echo "FAIL  $m got an AI key it doesn't use"; exit 1; fi; echo "ok    $m has no AI key"; done
       - name: Start again on a new, empty data folder (a new machine)
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
@@ -57,6 +65,14 @@ jobs:
           node test/smoke.js
       - name: Restore the backup on the first screen, then open every module
         run: node test/backup.js restore "$RUNNER_TEMP/ci.tdcbak"
+      - name: "After restore: the AI key is back, only where it was"
+        env:
+          CI_DATA: ${{ runner.temp }}/tdc-data
+        run: |
+          S="$CI_DATA/module-settings"
+          for i in $(seq 1 20); do sudo grep -q '^OPENAI_API_KEY=' "$S/voice/module.env" 2>/dev/null && break; sleep 3; done
+          for m in voice insurance; do sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" || { echo "FAIL  $m didn't get the AI key"; exit 1; }; echo "ok    $m got the AI key"; done
+          for m in daysheet finder numbers; do if sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" 2>/dev/null; then echo "FAIL  $m got an AI key it doesn't use"; exit 1; fi; echo "ok    $m has no AI key"; done
       - name: Check the data folder was laid out (CONTRACT §10)
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data

@@ -107,6 +107,8 @@ const CI = {
   owner: { name: 'CI Owner', username: 'ci-owner', password: 'ci-Owner-passw0rd-1' },
   practice: 'Demo Dental (CI)',
   passphrase: 'ci only backup passphrase words',
+  // The right shape for an OpenAI key, but not a real one: nothing calls OpenAI in the test.
+  fakeAiKey: 'sk-ci-fake-not-a-real-key-0000000000000000',
   modules: ['daysheet', 'finder', 'numbers', 'voice', 'insurance'],
 };
 

@@ -8,7 +8,7 @@
 // "make" also checks that the outside of the file shows nothing private. "restore" checks
 // the owner can log in again and the whole suite works again, with fresh module keys.
 const fs = require('node:fs');
-const { DASH, req, json, ok, fail, anyFailed, checkSuiteWorks, CI } = require('./http');
+const { DASH, req, json, ok, fail, anyFailed, post, checkSuiteWorks, CI } = require('./http');
 
 async function login(label) {
   const r = await req(`${DASH}/login`, { form: { username: CI.owner.username, password: CI.owner.password } });
@@ -17,6 +17,11 @@ async function login(label) {
 
 async function make(file) {
   await login('');
+  // An AI key in Settings → Connections (CONTRACT §8, #273), marked OK for patient information,
+  // so the backup has to carry it and the restore has to give it out again. The workflow checks
+  // which modules got it (only the ones that use AI).
+  await post('/settings/connections/key-openai', { password: CI.owner.password, key: CI.fakeAiKey }, 'save an AI key in Settings → Connections');
+  await post('/settings/connections/baa-openai', { password: CI.owner.password, baa: 'yes' }, 'mark it OK for patient information');
   const r = await req(`${DASH}/settings/backup/make`, { form: { password: CI.owner.password, passphrase: CI.passphrase, passphrase2: CI.passphrase } });
   if (r.status !== 200 || !/attachment/i.test(r.headers['content-disposition'] || '')) return fail('make a settings backup', `HTTP ${r.status} ${r.location}`);
   ok('make a settings backup');
