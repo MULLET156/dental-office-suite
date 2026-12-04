@@ -273,7 +273,7 @@ A segmented control labelled **Group by** above the list (for example Due date �
 ### Rows (lists of tasks, cases, products, patients)
 
 - White rows inside a card with a 1px border, separated by 1px lines.
-- **Group headings** sit *above* their card, on the page background (not a bar inside the card): a 12px colour dot (or a 28px icon chip `.tdc-gicon`, as in Maintenance, a supplier logo or a pin) · the NAME in Archivo capitals (19px desktop, 16px phone) · a mono count pill · a **fold arrow**. Tapping the heading folds or opens the group, and the device remembers it. Totals or tools (Order online, Quick count, Select all) go to the right of the same heading. The dot takes the group's status colour (911/overdue red, needs a date amber, ready green, later grey) or the page colour. A second level inside a card (a case type within Crown & bridge) is a small grey sub-heading row. Built by `tdc-shared.css`/`tdc-shared.js` (§9).
+- **Group headings** sit *above* their card, on the page background (not a bar inside the card): a 12px colour dot (or a 28px icon chip `.tdc-gicon`, as in Maintenance, a supplier logo or a pin) · the NAME in Archivo capitals (19px desktop, 16px phone) · a mono count pill · a **fold arrow**. Tapping the heading folds or opens the group, and the device remembers it. A section that should start **folded on phones** (summary cards above the list people came for, like the Daysheet's "At a glance") uses the same heading with `data-fold-phone`: folded at 640px and narrower until someone opens it there, open on wider screens. Use this, not a `<details>` with its own "Hide" text, so every fold in the suite looks and works the same. Totals or tools (Order online, Quick count, Select all) go to the right of the same heading. The dot takes the group's status colour (911/overdue red, needs a date amber, ready green, later grey) or the page colour. A second level inside a card (a case type within Crown & bridge) is a small grey sub-heading row. Built by `tdc-shared.css`/`tdc-shared.js` (§9).
 - A **6px solid stripe** on the left edge in the row's status colour (red 911/overdue, amber due soon, yellow below reserve, green done/ready, grey not started). Solid, never hatched or tinted across the whole row.
 - Name in Figtree 600; under it, small **chips** (6px corners: type, tooth, lab, frequency). The solid red **911** chip marks the most urgent rows.
 - Dates and money on the right in mono, the most urgent line in red.
@@ -486,6 +486,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-04: group headings with `data-fold-phone` start folded on phones (`tdc-shared.js`; for the Daysheet's "At a glance" cards).
 - 2026-12-03: the module bar sits at the very top of the page, above the header, and scrolls away (Ryan; Dashboard v0.24.1).
 - 2026-12-02: module order is set in Settings → Modules, office-wide; Home stays Alt + 1; the bar, Go to and phone sheet follow it (Ryan).
 - 2026-12-02: Alt + 1–9 are fixed per module (Lab is always Alt + 7); the Dashboard's build decisions for the module bar and Go to are recorded (#289).
