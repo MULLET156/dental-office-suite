@@ -27,7 +27,7 @@ jobs:
       - run: npm test
 
   whole-install:
-    name: Whole install on fake data
+    name: Whole install on the demo Open Dental
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -2,7 +2,7 @@
   "name": "tdc-office-installer",
   "version": "0.1.0",
   "private": true,
-  "description": "One-file Docker install for the TDC Office suite",
+  "description": "One-file Docker install for Dental Office Suite",
   "scripts": {
     "test": "node --test test/yaml.test.js",
     "smoke": "node test/smoke.js"

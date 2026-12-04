@@ -6,6 +6,7 @@ This repo owns **the install**: `tdc-office.yaml`, its CI test, and the practice
 
 ## Rules
 - **Merge as you go** (Ryan, 2026-11-16): short branch, pull request, merge it yourself once CI is green and your own checks pass.
+- On each `sync`, re-read README, CLAUDE.md and the practice docs as if new and fix what no longer matches (prompts/0-sync.md step 5).
 - Node.js 20+ built-ins only. Tests and screenshots use **the shared demo Open Dental only** (PLAN.md "The demo Open Dental"; image `opendental-demo`). No patient data, keys or passwords anywhere.
 - Docs for practices are plain language, TrueNAS first, step by step.
 - Update only the Installer row in TDC-Office-Plan/STATUS.md, by PR there.

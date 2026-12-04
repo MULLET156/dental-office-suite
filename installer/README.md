@@ -2,7 +2,7 @@
 
 # TDC Office Installer
 
-The one-file install for the **TDC Office** suite: the Dental Dashboard, its modules and the Open Dental gateway, all in Docker on one machine in the office.
+The one-file install for **Dental Office Suite** (called TDC Office at Toledo Dental Care): the Dental Dashboard, its modules and the Open Dental gateway, all in Docker on one machine in the office. Staff use it from any web browser; nothing is installed on office PCs or tablets.
 
 - **`tdc-office.yaml`**: one Docker Compose file. Run it with `docker compose` on any Docker host, or paste it into TrueNAS SCALE (**Apps → Discover Apps → ⋮ → Install via YAML**). At the top you set four things: the data folder, the Dashboard's port, the time zone and a setup code you choose. Everything else is set in the Dashboard's setup wizard.
 - **[INSTALL.md](INSTALL.md)**: how to install it, with Docker on any machine, and on TrueNAS step by step.
@@ -12,25 +12,27 @@ The one-file install for the **TDC Office** suite: the Dental Dashboard, its mod
 
 ## What's in the file today
 
-| Part | Image | Address (this machine only, except the Dashboard) |
-|---|---|---|
-| Dental Dashboard | `ghcr.io/mullet156/tdc-dental-dashboard` | `https://<machine>:3443` (office network) |
-| Open Dental gateway | `ghcr.io/mullet156/opendental-claude` | `127.0.0.1:8787` |
-| Dental Daysheet | `ghcr.io/mullet156/tdc-dental-daysheet` | `127.0.0.1:3101` |
-| Treatment Finder | `ghcr.io/mullet156/tdc-treatment-finder` | `127.0.0.1:3102` |
-| Practice Numbers | `ghcr.io/mullet156/tdc-practice-numbers` | `127.0.0.1:3104` |
-| Insurance | `ghcr.io/mullet156/tdc-insurance` | `127.0.0.1:3108` |
-| Voice Charting | `ghcr.io/mullet156/tdc-voice-charting` | `127.0.0.1:3103` |
-| Demo Open Dental (invented practice, used only if you choose it) | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
-| Cloudflare Tunnel (off) | `cloudflare/cloudflared` | outside use, later |
+| Part | What it does | Image | Address (this machine only, except the Dashboard) |
+|---|---|---|---|
+| Dental Dashboard | Login, staff and roles, Settings, home tiles; the only part staff browsers talk to | `ghcr.io/mullet156/tdc-dental-dashboard` | `https://<machine>:3443` (office network) |
+| Open Dental gateway | The only way into Open Dental; one key per module | `ghcr.io/mullet156/opendental-claude` | `127.0.0.1:8787` |
+| Dental Daysheet | Today, appointment book, week, morning huddle | `ghcr.io/mullet156/tdc-dental-daysheet` | `127.0.0.1:3101` |
+| Treatment Finder | Patients with unscheduled treatment, call lists and notes | `ghcr.io/mullet156/tdc-treatment-finder` | `127.0.0.1:3102` |
+| Voice Charting | Dictate, Claude drafts, Confirm saves the note or plan | `ghcr.io/mullet156/tdc-voice-charting` | `127.0.0.1:3103` |
+| Practice Numbers | Production, collections, A/R (owner and admin) | `ghcr.io/mullet156/tdc-practice-numbers` | `127.0.0.1:3104` |
+| Insurance | Read cards, booklets and EOBs, compare with Open Dental, save after Confirm | `ghcr.io/mullet156/tdc-insurance` | `127.0.0.1:3108` |
+| Demo Open Dental | An invented practice, used only if you choose it | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
+| Cloudflare Tunnel (off) | Outside use, later | `cloudflare/cloudflared` | Dashboard only |
+
+The Lab Tracker, Supply Room and Maintenance Tracker stay standalone apps for now and join this file as modules later.
 
 Voice Charting and Insurance may save to any patient after Confirm (`WRITE_PATNUMS: "all"` in the file; a practice that wants to test first can put a test patient's number there).
 
-## Ready to try
-
-Every part the install needs is built: the Dashboard's setup wizard, module switches, Updates page and backup, and the gateway taking its keys from the Dashboard and making module keys itself. A fresh install was run end to end on fake data (wizard → Open Dental keys → modules on → keys made → module pages open → settings backup).
+## Status
 
 **In use at Toledo Dental Care** since 2026-12-01, installed with this file on its TrueNAS. If a part doesn't start, its log (Apps → dental-office-suite → Logs) and TROUBLESHOOTING.md are the place to start.
+
+Every change to this repo, and every night, GitHub runs a complete first install on the demo Open Dental: each part answering, the setup wizard, every module opening through the Dashboard with its own keys, an AI key reaching only the modules that use AI, and a settings backup restored onto a fresh install.
 
 ## How to test (on a computer with Docker)
 
@@ -50,10 +52,11 @@ The test runs the whole file against the **demo Open Dental** only (invented pat
    node test/smoke.js
    node test/wizard.js
    ```
+   To try the backup too: `node test/backup.js make /tmp/ci.tdcbak`, then stop everything, empty `/tmp/tdc-data`, start it again and run `node test/backup.js restore /tmp/ci.tdcbak`.
    Every line should say `ok`: each part answering, then the wizard steps, the gateway on the demo, and each module opening. Then open `https://localhost:3443` (accept the certificate warning) and log in as `ci-owner` / `ci-Owner-passw0rd-1` (test-only) to look around the demo.
 5. Stop it: the same `docker compose ...` line with `down -v` in place of `up -d`.
 
-GitHub runs the same test on every pull request and every night (Actions tab, "Whole install on fake data").
+GitHub runs the same test on every pull request and every night (Actions tab, "Whole install on the demo Open Dental").
 
 ## License
 
