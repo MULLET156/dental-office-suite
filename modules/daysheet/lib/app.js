@@ -52,7 +52,7 @@ function send(res, status, body, type = 'text/html; charset=utf-8') {
 const finderBase = (base) => (base && /\/[^/]+$/.test(base) ? base.replace(/\/[^/]+$/, '/finder') : '/m/finder');
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
 
-function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
+function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz), tileMs = TILE_MS }) {
   const today = todayIn;
   // secret: a string (laptops, tests), or a function when the Dashboard manages it
   // (/config/shared/module.env, CONTRACT §8). Until a function returns a good one, signed
@@ -118,9 +118,13 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     const g = await data.ready();
     if (!g.ok) return json(res, 200, { title: MANIFEST.tiles.find((x) => x.id === id).title, value: 'Paused', status: 'warn', items: [{ text: 'Open Dental gateway not available', href: '/' }], link: '/', updated: new Date().toISOString() });
     let timer;
-    const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(null), TILE_MS); });
+    const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(null), tileMs); });
+    // A slow gateway answers after the tile has said "Loading…": keep that answer for the next
+    // poll instead of throwing it away (seen at TDC, 2026-12-03: every poll took > 2.5 s).
+    const building = build();
+    building.then((o) => { if (o) lastTile.set(id, o); }, () => {});
     try {
-      const out = await Promise.race([build(), timeout]);
+      const out = await Promise.race([building, timeout]);
       if (out) { lastTile.set(id, out); return json(res, 200, out); }
       const prev = lastTile.get(id);
       return json(res, 200, prev || { title: MANIFEST.tiles.find((x) => x.id === id).title, value: 'Loading…', status: 'new', items: [], link: '/', updated: new Date().toISOString() });

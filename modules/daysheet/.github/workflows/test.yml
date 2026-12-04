@@ -33,6 +33,10 @@ jobs:
     # PLAN.md "The demo Open Dental"), checked with the Dashboard's contract checker.
     # Invented patients only; TDC_DEMO_ONLY=on refuses anything else.
     runs-on: ubuntu-latest
+    # The demo's "today" comes from the computer's clock; the Daysheet's from the office time
+    # zone (Los Angeles). On UTC they differ from 4 pm to midnight Pacific: keep them on one day.
+    env:
+      TZ: America/Los_Angeles
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
