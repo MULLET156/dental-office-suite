@@ -40,18 +40,18 @@ function settingsFrom(env = process.env) {
     bwxMonths: Math.max(1, Number(env.XRAY_BWX_MONTHS) || 12),
     lowInsurance: Number(env.INSURANCE_LOW) || 500,
     tz: env.OFFICE_TZ || 'America/Los_Angeles',
-    // Who Plan BWX/FMX may write to on real data (PLAN.md: writes go to test patient 8133 until
-    // Ryan widens it, like Voice Charting and Insurance): "all", or PatNums. Demo: anyone.
+    // Who Plan BWX/FMX may write to on real data: any patient (Ryan, 2026-12-04, as Voice Charting
+    // and Insurance), or only the PatNums listed (e.g. 8133 while testing a new write). Demo: anyone.
     writePatNums: writePatNumsFrom(env.WRITE_PATNUMS),
   };
 }
 
-/** "all" -> 'all'; "8133, 9001" -> Set of numbers; unset or empty -> test patient 8133 only. */
+/** unset, empty or "all" -> 'all'; "8133, 9001" -> Set of numbers. */
 function writePatNumsFrom(v) {
-  const t = String(v === undefined ? '8133' : v).trim().toLowerCase();
-  if (t === 'all') return 'all';
+  const t = String(v === undefined ? '' : v).trim().toLowerCase();
+  if (t === '' || t === 'all') return 'all';
   const nums = t.split(/[\s,]+/).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
-  return new Set(nums.length ? nums : [8133]);
+  return nums.length ? new Set(nums) : 'all';
 }
 
 function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () => Date.now(), log = () => {}, settings = settingsFrom() }) {

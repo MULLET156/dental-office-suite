@@ -75,10 +75,10 @@ test('unsigned posts are refused', async () => {
   assert.ok(r.status === 401 || r.status === 403, String(r.status));
 });
 
-test('real data: only WRITE_PATNUMS (default the test patient 8133) until Ryan widens it', async () => {
+test('real data: any patient by default; a WRITE_PATNUMS list limits it', async () => {
   const real = await startFakeGateway({ opendental: 'real' });
-  const only = await startModule({ gateway: real, demoOnly: false, env: {} });
-  const all = await startModule({ gateway: real, demoOnly: false, env: { WRITE_PATNUMS: 'all' } });
+  const only = await startModule({ gateway: real, demoOnly: false, env: { WRITE_PATNUMS: '8133' } });
+  const all = await startModule({ gateway: real, demoOnly: false, env: {} });
   try {
     await only.data.ready(); await all.data.ready();
     const d = await call(only.port, 'GET', `/day?date=${TODAY}`);
@@ -87,10 +87,12 @@ test('real data: only WRITE_PATNUMS (default the test patient 8133) until Ryan w
     assert.match(r.headers.location, /plan_error=test_only$/);
     assert.equal((real.actions || []).length, 0, 'nothing reached the gateway');
     const d2 = await call(all.port, 'GET', `/day?date=${TODAY}`);
-    assert.match(d2.text, /plan-xray/, '"all": buttons for everyone');
+    assert.match(d2.text, /plan-xray/, 'default: buttons for everyone');
     const { settingsFrom } = require('../lib/data');
     assert.deepEqual([...settingsFrom({ WRITE_PATNUMS: '8133, 9002' }).writePatNums], [8133, 9002]);
-    assert.deepEqual([...settingsFrom({}).writePatNums], [8133]);
+    assert.equal(settingsFrom({}).writePatNums, 'all');
+    assert.equal(settingsFrom({ WRITE_PATNUMS: '' }).writePatNums, 'all');
+    assert.equal(settingsFrom({ WRITE_PATNUMS: 'all' }).writePatNums, 'all');
   } finally {
     await close(only.app); await close(all.app); await close(real);
   }

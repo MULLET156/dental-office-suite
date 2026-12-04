@@ -139,7 +139,7 @@ const PLAN_CODES = { FMX: [['D0210', 'FMX']], BWX: [['D0274', '4 BWX'], ['D0272'
  * plan: { base, back, today, can } ; only for a scheduled appointment today or later.
  */
 function planXrayForm(appt, flag, plan) {
-  // plan.can: true/false, or a test per PatNum (WRITE_PATNUMS: test patient 8133 until Ryan widens it).
+  // plan.can: true/false, or a test per PatNum (WRITE_PATNUMS: any patient unless a list is set).
   if (!plan || !appt || !PLAN_CODES[flag] || !(typeof plan.can === 'function' ? plan.can(appt.PatNum) : plan.can)) return '';
   const date = String(appt.AptDateTime || '').slice(0, 10);
   if (!date || date < plan.today || appt.Status !== 'Scheduled') return '';
@@ -159,7 +159,7 @@ function planNotice(q) {
   const ok = q.get('planned');
   const err = q.get('plan_error');
   if (ok && /^D\d{4}$/.test(ok)) return `<div class="tdc-callout" data-status="ok" role="status" style="margin:0 0 14px"><span data-icon="check"></span><div><strong>Planned ${esc(ok)}.</strong> It's on the chart as treatment planned and attached to the appointment.</div></div>`;
-  const why = { forbidden: 'The gateway didn\'t allow it: that code isn\'t on the office x-ray list, or the appointment isn\'t this patient\'s or has passed.', conflict: 'That x-ray is already planned for this patient. Nothing was changed.', not_available: 'Planning x-rays isn\'t switched on with this gateway yet.', test_only: 'For now it only plans x-rays for the test patient (WRITE_PATNUMS in the install file).', paused: 'Open Dental isn\'t available here right now. Nothing was changed.', bad_input: 'Something was missing from the request. Nothing was changed.' };
+  const why = { forbidden: 'The gateway didn\'t allow it: that code isn\'t on the office x-ray list, or the appointment isn\'t this patient\'s or has passed.', conflict: 'That x-ray is already planned for this patient. Nothing was changed.', not_available: 'Planning x-rays isn\'t switched on with this gateway yet.', test_only: 'Planning x-rays is limited to listed test patients right now (WRITE_PATNUMS in the install file).', paused: 'Open Dental isn\'t available here right now. Nothing was changed.', bad_input: 'Something was missing from the request. Nothing was changed.' };
   if (err) return `<div class="tdc-callout" data-status="alert" role="alert" style="margin:0 0 14px"><span data-icon="alert"></span><div><strong>Not planned.</strong> ${esc(why[err] || 'Open Dental didn\'t confirm it. Check the chart before trying again.')}</div></div>`;
   return '';
 }
