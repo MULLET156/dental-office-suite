@@ -99,7 +99,7 @@ Each module serves `GET /manifest.json`:
 }
 ```
 
-`opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only) or `"none"` (§1).
+`opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only, Dental Daysheet: plan BWX/FMX on that day's appointment only) or `"none"` (§1).
 
 `uses` (optional, #273): `["ai"]`, `["scrapers"]` or both. It says which shared **Connections** groups the module needs keys for (§8). Missing = none. Voice Charting and Insurance declare `"ai"`; the Supply Room declares `"ai"` and `"scrapers"` once it is a module.
 
@@ -249,6 +249,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-03: **Dental Daysheet** (`daysheet`) manifest `"opendental": "write"` for one action: plan BWX/FMX as treatment planned and attach it to that day's appointment, after a confirm. The gateway's `daysheet` key allows only that (office x-ray codes, that patient's appointment; opendental-claude #78); tested on PatNum 8133 first (issue #285, approved by Ryan 2026-12-02). Still contract version 1: additive.
 - 2026-12-02: **AI and web page service connections** (#273, approved by Ryan): Settings → Connections gets **AI** (Claude, OpenAI, Gemini) and **Web page services** (Apify, ScrapingBee, Bright Data) groups. Each service has a card with Test, a status, Replace/Remove, and a **Use first** order per group. Keys go only to switched-on modules whose manifest `uses` the group (§4, §8). Modules with Open Dental get only the AI keys ticked *OK for patient information (BAA signed)*; scrapers need no BAA. The Supply Room keeps its own setup when running alone. Still contract version 1: additive (replaces the fixed Anthropic row).
 - 2026-12-01: **Treatment Finder adds call notes** to Open Dental as commlogs (§4 `"opendental": "write"`; issue #248, approved by Ryan): only commlogs, through Confirm and a read-back, never edits or deletes. Still contract version 1: additive.
 - 2026-12-01: **`recheck` file** after a database switch (§8; Dashboard #52, approved by Ryan): the Dashboard writes `module-settings/<id>/recheck`; the module clears its cache, re-checks demo/real and deletes it within 30 s. Still contract version 1: additive.
