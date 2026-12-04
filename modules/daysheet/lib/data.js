@@ -40,7 +40,18 @@ function settingsFrom(env = process.env) {
     bwxMonths: Math.max(1, Number(env.XRAY_BWX_MONTHS) || 12),
     lowInsurance: Number(env.INSURANCE_LOW) || 500,
     tz: env.OFFICE_TZ || 'America/Los_Angeles',
+    // Who Plan BWX/FMX may write to on real data (PLAN.md: writes go to test patient 8133 until
+    // Ryan widens it, like Voice Charting and Insurance): "all", or PatNums. Demo: anyone.
+    writePatNums: writePatNumsFrom(env.WRITE_PATNUMS),
   };
+}
+
+/** "all" -> 'all'; "8133, 9001" -> Set of numbers; unset or empty -> test patient 8133 only. */
+function writePatNumsFrom(v) {
+  const t = String(v === undefined ? '8133' : v).trim().toLowerCase();
+  if (t === 'all') return 'all';
+  const nums = t.split(/[\s,]+/).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  return new Set(nums.length ? nums : [8133]);
 }
 
 function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () => Date.now(), log = () => {}, settings = settingsFrom() }) {
@@ -99,6 +110,33 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
     cache.clear();
     guard.checkedAt = 0;
     return checkNow();
+  }
+
+  /** True when this core and gateway client can ask for gateway actions (opendental-core >= 0.37). */
+  const canPlan = () => !!od && typeof od.action === 'function';
+
+  /** May Plan BWX/FMX write to this patient? Demo: anyone; real: WRITE_PATNUMS (default 8133). */
+  function mayWrite(patNum) {
+    if (!guard.gateway || guard.gateway.opendental === 'demo') return !!guard.gateway;
+    const w = settings.writePatNums;
+    return w === 'all' || w.has(Number(patNum));
+  }
+
+  /**
+   * The Daysheet's one write (CONTRACT §4, TDC-Office-Plan #285): plan BWX/FMX on that patient's
+   * appointment. The gateway's plan_xray action checks everything (office x-ray codes, the
+   * appointment is this patient's and today or later, not already planned) and reads it back.
+   */
+  async function planXray({ patNum, aptNum, code }) {
+    if (!canPlan()) throw Object.assign(new Error('Planning x-rays is not available with this gateway yet.'), { code: 'not_available' });
+    const g = await ready();
+    if (!g.ok) throw Object.assign(new Error(g.reason), { code: 'paused' });
+    if (!mayWrite(patNum)) throw Object.assign(new Error('Only the test patient for now.'), { code: 'test_only' });
+    try {
+      return await od.action('plan_xray', { PatNum: Number(patNum), AptNum: Number(aptNum), code });
+    } finally {
+      cache.clear(); // the appointment and its x-ray flags have changed
+    }
   }
 
   async function ready() {
@@ -270,7 +308,7 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
   /** Today, or the next clinic day when the office is closed today. */
   function clinicDay(today, office = fallbackOffice()) { return nextClinicDay(office, today); }
 
-  return { get od() { return od; }, setGatewayKey, isOff, guard, settings, fallbackOffice, checkNow, recheck, ready, day, summary, patient, unscheduled, week, labsBeforeSeat, operatories, clinicDay, _cache: cache };
+  return { get od() { return od; }, setGatewayKey, isOff, guard, settings, fallbackOffice, checkNow, recheck, ready, day, summary, patient, unscheduled, week, canPlan, mayWrite, planXray, labsBeforeSeat, operatories, clinicDay, _cache: cache };
 }
 
 // ---------- Shaping the report rows (pure functions, tested with fake data) ----------

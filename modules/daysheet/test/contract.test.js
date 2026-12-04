@@ -31,7 +31,7 @@ test('manifest follows §4', async () => {
   assert.strictEqual(m.id, 'daysheet');
   assert.strictEqual(m.icon, 'calendar');
   assert.deepStrictEqual(m.tiles.map((t) => t.id), ['today', 'lab-due']);
-  assert.strictEqual(m.opendental, 'read', 'reads Open Dental, never writes (§4)');
+  assert.strictEqual(m.opendental, 'write', 'its one write: Plan BWX/FMX on the appointment (§4, #285)');
   for (const n of m.nav) assert.match(n.path, /^\/(?!\/)/);
 });
 

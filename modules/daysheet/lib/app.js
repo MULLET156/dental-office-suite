@@ -39,7 +39,7 @@ const MANIFEST = {
     { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120 },
     { id: 'lab-due', title: 'Lab cases due before seat', path: '/tiles/lab-due', roles: ALL_ROLES, refreshSeconds: 300 },
   ],
-  opendental: 'read', // CONTRACT §4: reads Open Dental through the gateway, never writes
+  opendental: 'write', // CONTRACT §4 (#285): reads Open Dental; its one write is Plan BWX/FMX on the day's appointment
 };
 
 const STATIC = { '/static/daysheet.js': ['daysheet.js', 'text/javascript; charset=utf-8'] };
@@ -151,13 +151,64 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     }
   }
 
+  /** Read a small form body (Plan x-rays only). */
+  function readForm(req, max = 4096) {
+    return new Promise((resolve, reject) => {
+      let size = 0; const parts = [];
+      req.on('data', (c) => { size += c.length; if (size > max) { reject(Object.assign(new Error('too big'), { code: 'bad_input' })); req.destroy(); } else parts.push(c); });
+      req.on('end', () => resolve(new URLSearchParams(Buffer.concat(parts).toString('utf8'))));
+      req.on('error', reject);
+    });
+  }
+
+  /**
+   * POST /plan-xray (CONTRACT §4, #285): patient, apt, date, code, back, confirm=yes.
+   * Without confirm=yes it shows the confirm step. The gateway's plan_xray action checks
+   * the rest. Back to the page it came from with ?planned= or ?plan_error=.
+   */
+  async function planXrayRoute(req, res, who, today) {
+    let f;
+    try { f = await readForm(req); } catch { return send(res, 400, 'Bad request', 'text/plain; charset=utf-8'); }
+    const patNum = Number(f.get('patient'));
+    const aptNum = Number(f.get('apt'));
+    const code = String(f.get('code') || '');
+    const date = parseDate(f.get('date'));
+    let back = String(f.get('back') || '/');
+    if (!/^\/(?!\/)[A-Za-z0-9/?=&_.%-]*$/.test(back)) back = '/';
+    const t = today();
+    const go = (k, v) => {
+      const sep = back.includes('?') ? '&' : '?';
+      res.writeHead(303, { Location: `${who.base}${back}${sep}${k}=${encodeURIComponent(v)}`, 'Cache-Control': 'no-store' });
+      return res.end();
+    };
+    if (!Number.isSafeInteger(patNum) || patNum <= 0 || !Number.isSafeInteger(aptNum) || aptNum <= 0 || !/^D\d{4}$/.test(code) || !date) return go('plan_error', 'bad_input');
+    if (f.get('confirm') !== 'yes') {
+      return guarded(res, who, '', async () => {
+        const d = await data.day(date);
+        const row = d.rows.find((r) => r.appt.AptNum === aptNum && r.appt.PatNum === patNum);
+        return send(res, 200, R.confirmPlanPage({ base: who.base, today: t, appt: row ? row.appt : null, code, date, back }));
+      });
+    }
+    try {
+      await data.planXray({ patNum, aptNum, code });
+      log({ time: new Date().toISOString(), event: 'plan_xray', ok: true, code });
+      return go('planned', code);
+    } catch (e) {
+      const why = ['not_available', 'paused', 'test_only'].includes(e.code) ? e.code : e.status === 403 ? 'forbidden' : e.status === 409 ? 'conflict' : e.status === 400 ? 'bad_input' : 'failed';
+      log({ time: new Date().toISOString(), event: 'plan_xray', ok: false, code, why });
+      return go('plan_error', why);
+    }
+  }
+
   async function handle(req, res, who) {
     const url = new URL(req.url, 'http://module');
     const p = url.pathname;
     const q = url.searchParams;
     const office = officeFromHeaders(req, data.fallbackOffice());
     const today = () => todayIn(office.tz);
-    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'This module is read only.', 'text/plain; charset=utf-8');
+    // One write (CONTRACT §4, #285): POST /plan-xray. Everything else is read only.
+    const isPlan = req.method === 'POST' && p === '/plan-xray';
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !isPlan) return send(res, 405, 'Only Plan x-rays writes to Open Dental here.', 'text/plain; charset=utf-8');
 
     if (p === '/manifest.json') return json(res, 200, MANIFEST);
 
@@ -178,6 +229,8 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     const settings = data.settings;
     // The summary cards never take the page down: if a report fails, the cards are left out.
     const summaryOf = (d, t) => data.summary(d, { today: t, office }).catch(() => null);
+    // Plan BWX/FMX: shown when the gateway client has actions and this patient may be written to.
+    const planTest = () => (data.canPlan() ? (patNum) => data.mayWrite(patNum) : false);
     const closedNote = (date) => (isClinicDay(office, date) ? '' : office.closed.has(date) ? 'closed' : 'noclinic');
     if (p === '/' || p === '/day') {
       const t = today();
@@ -188,7 +241,7 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
         const showBroken = q.get('broken') === '1';
         const d = await data.day(date, { includeBroken: showBroken });
         const summary = await summaryOf(d, t);
-        return send(res, 200, R.dayPage(d, { base: who.base, today: t, current, showBroken, settings, isHome, closed: closedNote(date), prov: office.prov, summary }));
+        return send(res, 200, R.dayPage(d, { base: who.base, today: t, current, showBroken, settings, isHome, closed: closedNote(date), prov: office.prov, summary, canPlan: planTest(), notice: R.planNotice(q) }));
       });
     }
 
@@ -214,9 +267,11 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       return guarded(res, who, 'huddle', async () => {
         const d = await data.day(date);
         const summary = await summaryOf(d, t);
-        return send(res, 200, R.huddlePage(d, { base: who.base, today: t, closed: closedNote(date), summary, prov: office.prov }));
+        return send(res, 200, R.huddlePage(d, { base: who.base, today: t, closed: closedNote(date), summary, prov: office.prov, canPlan: planTest(), notice: R.planNotice(q) }));
       });
     }
+
+    if (isPlan) return planXrayRoute(req, res, who, today);
 
     if (p === '/unscheduled') {
       // PLAN.md Decisions (Ryan, 2026-12-01; #30): the full unscheduled list lives in Treatment Finder.
@@ -238,10 +293,12 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
           panel = row ? row.panel : null;
         }
         if (!panel) panel = await data.patient(patNum, { today: t, aptNum });
-        if (q.get('fragment') === '1') return send(res, 200, R.renderPanel(panel, { today: t, settings, showFinder: true }));
+        const self = `/patient?${[...q].filter(([k]) => !['planned', 'plan_error', 'fragment'].includes(k)).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
+        const plan = { can: planTest(), base: who.base, today: t, back: self };
+        if (q.get('fragment') === '1') return send(res, 200, R.renderPanel(panel, { today: t, settings, showFinder: true, plan }));
         const from = q.get('from');
         const back = `${who.base}${from === 'unscheduled' ? '/unscheduled' : from === 'week' ? '/week' : date && date !== t ? `/day?date=${date}` : '/'}`;
-        return send(res, 200, R.patientPage(panel, { base: who.base, today: t, back, settings }));
+        return send(res, 200, R.patientPage(panel, { base: who.base, today: t, back, settings, canPlan: planTest(), self, notice: R.planNotice(q) }));
       });
     }
 

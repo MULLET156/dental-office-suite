@@ -50,7 +50,7 @@ ${btn('money', 'dollar', 'Unscheduled', '/unscheduled', 'unscheduled')}
 </nav>`;
 }
 
-function page({ base, title, current, body, date }) {
+function page({ base, title, current, body, date, notice = '' }) {
   const b = esc(base);
   return `<!doctype html>
 <html lang="en"><head>
@@ -64,7 +64,7 @@ function page({ base, title, current, body, date }) {
 <body data-module="daysheet" data-base="${b}">
 <main class="tdc-main">
 ${actions(b, current, date)}
-${body}
+${notice}${body}
 </main>
 </body></html>`;
 }
@@ -130,7 +130,41 @@ function insuranceBlock(ins, { low = 500, compact = false } = {}) {
 
 // ---------- The patient panel (opened from a row) ----------
 
-function renderPanel(p, { today, settings, showFinder = false }) {
+/** X-ray codes the Plan button offers (the gateway enforces the office list: xrayPlanCodes). */
+const PLAN_CODES = { FMX: [['D0210', 'FMX']], BWX: [['D0274', '4 BWX'], ['D0272', '2 BWX']] };
+
+/**
+ * Plan BWX / FMX (CONTRACT §4, #285): adds it to the chart as treatment planned on this
+ * appointment. Posts to /plan-xray, which asks to confirm first (daysheet.js confirms in place).
+ * plan: { base, back, today, can } ; only for a scheduled appointment today or later.
+ */
+function planXrayForm(appt, flag, plan) {
+  // plan.can: true/false, or a test per PatNum (WRITE_PATNUMS: test patient 8133 until Ryan widens it).
+  if (!plan || !appt || !PLAN_CODES[flag] || !(typeof plan.can === 'function' ? plan.can(appt.PatNum) : plan.can)) return '';
+  const date = String(appt.AptDateTime || '').slice(0, 10);
+  if (!date || date < plan.today || appt.Status !== 'Scheduled') return '';
+  let codes = PLAN_CODES[flag];
+  if (flag === 'BWX' && appt.Age !== null && appt.Age !== undefined && Number(appt.Age) < 13) codes = [codes[1], codes[0]];
+  const t = clock(appt.Time || appt.AptDateTime);
+  const ask = `Plan ${flag} for ${shortName(appt)} on the ${t ? t.text + ' ' + t.ap : ''} appointment (${shortDate(date, plan.today)})? It goes on the chart as treatment planned, attached to that appointment.`;
+  const hidden = (n, v) => `<input type="hidden" name="${n}" value="${esc(v)}">`;
+  return `<form method="post" action="${esc(plan.base)}/plan-xray" class="tdc-noprint" data-confirm="${esc(ask)}" style="display:inline-flex;gap:6px;align-items:center;margin:6px 8px 0 0">
+${hidden('patient', appt.PatNum)}${hidden('apt', appt.AptNum)}${hidden('date', date)}${hidden('back', plan.back)}
+${codes.length > 1 ? `<select name="code" aria-label="Which ${flag}" style="font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--tdc-line);background:var(--tdc-card);color:var(--tdc-ink)">${codes.map(([c, l]) => `<option value="${c}">${esc(l)} (${c})</option>`).join('')}</select>` : hidden('code', codes[0][0])}
+<button class="tdc-btn" type="submit" data-icon="plus">Plan ${esc(flag)}</button></form>`;
+}
+
+/** After a Plan button: ?planned=CODE or ?plan_error=reason, shown once on the page it came back to. */
+function planNotice(q) {
+  const ok = q.get('planned');
+  const err = q.get('plan_error');
+  if (ok && /^D\d{4}$/.test(ok)) return `<div class="tdc-callout" data-status="ok" role="status" style="margin:0 0 14px"><span data-icon="check"></span><div><strong>Planned ${esc(ok)}.</strong> It's on the chart as treatment planned and attached to the appointment.</div></div>`;
+  const why = { forbidden: 'The gateway didn\'t allow it: that code isn\'t on the office x-ray list, or the appointment isn\'t this patient\'s or has passed.', conflict: 'That x-ray is already planned for this patient. Nothing was changed.', not_available: 'Planning x-rays isn\'t switched on with this gateway yet.', test_only: 'For now it only plans x-rays for the test patient (WRITE_PATNUMS in the install file).', paused: 'Open Dental isn\'t available here right now. Nothing was changed.', bad_input: 'Something was missing from the request. Nothing was changed.' };
+  if (err) return `<div class="tdc-callout" data-status="alert" role="alert" style="margin:0 0 14px"><span data-icon="alert"></span><div><strong>Not planned.</strong> ${esc(why[err] || 'Open Dental didn\'t confirm it. Check the chart before trying again.')}</div></div>`;
+  return '';
+}
+
+function renderPanel(p, { today, settings, showFinder = false, plan = null }) {
   const a = p.appt;
   const t = a ? clock(a.Time || a.AptDateTime) : null;
   const head = `<button class="tdc-btn" type="button" data-close style="float:right;margin:0 0 8px 12px">Close</button>
@@ -156,7 +190,8 @@ ${p.items.map((x) => `<div class="tdc-row" data-status="${x.priority ? 'info' : 
 
   const flags = p.due.flags.map((f) => chip(f.state === 'add' ? `Add ${f.name}` : `${f.name} on appt`, f.state === 'add' ? 'warn' : 'ok')).join('');
   const fmxEvery = settings.fmxMonths % 12 === 0 ? `${settings.fmxMonths / 12} years` : `${settings.fmxMonths} months`;
-  const xrays = `<div class="tdc-row-chips" style="margin-bottom:8px">${flags || chip('No x-rays due', 'ok')}${chip('Last FMX ' + (p.due.fmxLast ? shortDate(p.due.fmxLast, today) : 'Never'))}${chip('Last BWX ' + (p.due.bwxLast ? shortDate(p.due.bwxLast, today) : 'Never'))}</div>
+  const planBtns = p.due.flags.filter((f) => f.state === 'add').map((f) => planXrayForm(p.appt, f.name, plan)).join('');
+  const xrays = `${planBtns ? `<div style="margin:0 0 8px">${planBtns}</div>` : ''}<div class="tdc-row-chips" style="margin-bottom:8px">${flags || chip('No x-rays due', 'ok')}${chip('Last FMX ' + (p.due.fmxLast ? shortDate(p.due.fmxLast, today) : 'Never'))}${chip('Last BWX ' + (p.due.bwxLast ? shortDate(p.due.bwxLast, today) : 'Never'))}</div>
 ${p.xrays.length ? `<section class="tdc-list" aria-label="X-ray insurance limits">
 ${p.xrays.map((x) => `<div class="tdc-row" data-status="${x.status}">
   <div class="tdc-row-main">
@@ -344,7 +379,7 @@ function statTile(key, status, icon, label, short, count, selected, badge) {
   return `<button class="tdc-stat" type="button" role="tab" data-filter="${key}" data-status="${status}" aria-selected="${selected ? 'true' : 'false'}"><span class="tdc-stat-count">${count}</span><span data-icon="${icon}"></span><span class="tdc-stat-label"${short ? ` data-short="${short}"` : ''}>${label}</span>${badge ? `<span class="tdc-stat-badge">${esc(badge)}</span>` : ''}</button>`;
 }
 
-function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '', prov = {}, summary = null }) {
+function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '', prov = {}, summary = null, canPlan = false, notice = '' }) {
   const isToday = d.date === today;
   const colours = coloursFor(d, prov);
   const c = d.counts;
@@ -358,13 +393,13 @@ function dayPage(d, { base, today, current, showBroken, settings, isHome, closed
     const tot = rs.reduce((s, r) => s + Number(feeOf(r.appt) || 0), 0);
     return `<h3 class="tdc-gh" data-gk="time:${g}"><span>${g}</span><span class="tdc-gcount">${rs.length}</span>${d.production !== null ? `<span class="tdc-mono" style="margin-left:auto;text-transform:none">${esc(money(tot))}</span>` : ''}</h3>\n${rs.map((r) => dayRow(r, { base: b, date: d.date, today, colours })).join('\n')}`;
   }).join('\n');
-  const panels = rows.map((r) => `<template id="ds-p-${esc(r.appt.AptNum)}">${renderPanel(r.panel, { today, settings })}</template>`).join('\n');
+  const panels = rows.map((r) => `<template id="ds-p-${esc(r.appt.AptNum)}">${renderPanel(r.panel, { today, settings, plan: { can: canPlan, base, today, back: isHome ? '/' : `/day?date=${d.date}` } })}</template>`).join('\n');
   const title = isHome && !isToday ? `Next clinic day · ${shortDate(d.date, today)}` : `${isToday ? 'Today' : 'Schedule'} · ${shortDate(d.date, today)}`;
   const count = `${plural(c.all, 'patient')}${d.production !== null ? ' · ' + money(d.production) : ''}`;
   const dayWord = isToday ? 'today' : daysBetween(today, d.date) === 1 ? 'tomorrow' : 'on this day';
 
   return page({
-    base, title: isToday ? 'Today' : shortDate(d.date, today), current, date: d.date,
+    base, title: isToday ? 'Today' : shortDate(d.date, today), current, date: d.date, notice,
     body: `<div class="tdc-stats" role="tablist" aria-label="Show">
 ${statTile('all', 'accent', 'calendar', 'Patients', '', c.all, true)}
 ${statTile('xray', 'warn', 'tooth', 'X-rays to add', 'X-rays', c.xray, false)}
@@ -487,11 +522,29 @@ ${panelShell}`,
 }
 
 /** The panel as its own page (no-JavaScript fallback and direct links). */
-function patientPage(panel, { base, today, back, settings }) {
+function patientPage(panel, { base, today, back, settings, canPlan = false, self = '', notice = '' }) {
   return page({
-    base, title: shortName(panel.name), current: '',
+    base, title: shortName(panel.name), current: '', notice,
     body: `<p style="margin:0 0 12px"><a class="tdc-btn" href="${esc(back)}">‹ Back</a></p>
-<div class="tdc-card">${renderPanel(panel, { today, settings, showFinder: true }).replace(/<button class="tdc-btn[^"]*" type="button" data-close[^>]*>Close<\/button>/g, '')}</div>`,
+<div class="tdc-card">${renderPanel(panel, { today, settings, showFinder: true, plan: { can: canPlan, base, today, back: self } }).replace(/<button class="tdc-btn[^"]*" type="button" data-close[^>]*>Close<\/button>/g, '')}</div>`,
+  });
+}
+
+/** The no-JavaScript confirm step for Plan BWX/FMX (daysheet.js confirms in place instead). */
+function confirmPlanPage({ base, today, appt, code, date, back }) {
+  const b = esc(base);
+  const t = appt ? clock(appt.Time || appt.AptDateTime) : null;
+  const hidden = (n, v) => `<input type="hidden" name="${n}" value="${esc(v)}">`;
+  return page({
+    base, title: 'Plan x-rays', current: '',
+    body: `<div class="tdc-card" style="max-width:560px">
+<h2 style="margin:0 0 8px">Plan ${esc(code)}?</h2>
+<p>For <strong>${esc(appt ? shortName(appt) : 'this patient')}</strong>${t ? ` on the <strong>${esc(t.text + ' ' + t.ap)}</strong> appointment` : ''}, ${esc(shortDate(date, today))}. It goes on the chart as treatment planned, attached to that appointment.</p>
+<form method="post" action="${b}/plan-xray" class="tdc-btn-row">
+${hidden('patient', appt ? appt.PatNum : '')}${hidden('apt', appt ? appt.AptNum : '')}${hidden('date', date)}${hidden('code', code)}${hidden('back', back)}${hidden('confirm', 'yes')}
+<button class="tdc-btn tdc-btn-primary" type="submit">Yes, plan it</button>
+<a class="tdc-btn" href="${b}${esc(back)}">Cancel</a>
+</form></div>`,
   });
 }
 
@@ -502,7 +555,7 @@ function patientPage(panel, { base, today, back, settings }) {
  * left out), x-rays due, lab cases. Broken appointments are left out. Prints black on white
  * (shared print rules, DESIGN.md §11): no header buttons, group headings kept with their rows.
  */
-function huddlePage(d, { base, today, closed = '', summary = null }) {
+function huddlePage(d, { base, today, closed = '', summary = null, canPlan = false, notice = '' }) {
   const b = esc(base);
   const s = summary;
   const live = d.rows.filter((r) => !r.broken);
@@ -558,9 +611,9 @@ ${summaryCards(s, { base, today, where: 'huddle' })}
 ${tight}
 ${room}
 ${tx}
-${section('hd-xray', 'warn', 'X-rays due', xr, (r) => line(r, `<div class="tdc-row-chips">${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => chip('Add ' + f.name, 'warn')).join('')}</div>`), 'No x-rays due.', '<p class="tdc-muted" style="margin:6px 2px 0;font-size:13px">Due by insurance and not already on the appointment.</p>')}
+${section('hd-xray', 'warn', 'X-rays due', xr, (r) => line(r, `<div class="tdc-row-chips">${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => chip('Add ' + f.name, 'warn')).join('')}</div>${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => planXrayForm(r.appt, f.name, { can: canPlan, base, today, back: `/huddle?date=${d.date}` })).join('')}`), 'No x-rays due.', '<p class="tdc-muted" style="margin:6px 2px 0;font-size:13px">Due by insurance and not already on the appointment.</p>')}
 ${section('hd-lab', 'alert', 'Lab cases not back', labs, (r) => line(r, `<div class="tdc-row-chips">${r.panel.labsHere.filter((l) => l.status !== 'ok').map((l) => chip(`${l.lab}: ${l.label}${l.due ? ' · due ' + shortDate(l.due, today) : ''}`, l.status)).join('')}</div>`), 'Every lab case for this day is back.')}`;
-  return page({ base, title: 'Morning huddle', current: 'huddle', date: d.date, body });
+  return page({ base, title: 'Morning huddle', current: 'huddle', date: d.date, notice, body });
 }
 
-module.exports = { esc, money, page, summaryCards, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };
+module.exports = { esc, money, page, summaryCards, planXrayForm, planNotice, confirmPlanPage, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };
