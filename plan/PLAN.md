@@ -205,11 +205,11 @@ Why: one place for issues, docs and releases; a suite-wide change becomes one pu
 All three must be true. The planning agent checks them on each sync and tells Ryan when they are.
 
 1. **The open fixes are done:**
-   - [ ] Settings and Connections redesign, with the AI and Web page services groups (Dashboard #52, #54; contract #273)
-   - [ ] **Update all** on Settings → Updates (Dashboard #55)
-   - [ ] Claude drafts and reading in about 5–8 s (Voice Charting #18, Insurance #12)
-   - [ ] Treatment Finder per-patient searches, under 5 s on TDC's data (Treatment Finder #13; opendental-claude #73)
-   - [ ] Insurance: basic/major compared, no duplicate commlog on retry (Insurance #10)
+   - [x] Settings and Connections redesign, with the AI and Web page services groups (Dashboard #52, #54; contract #273) — Dashboard 0.20–0.21
+   - [x] **Update all** on Settings → Updates (Dashboard #55) — Dashboard 0.23.0
+   - [ ] Claude drafts and reading in about 5–8 s (Voice Charting #18 done in 0.4.0; Insurance #12 open)
+   - [x] Treatment Finder per-patient searches, under 5 s on TDC's data (Treatment Finder #13; opendental-claude #73) — timed live on 0.4.2
+   - [x] Insurance: basic/major compared, no duplicate commlog on retry (Insurance #10) — Insurance 0.4.0/0.4.1
    - [ ] No open bug issues in any suite repo
 2. **About two weeks in the office with no urgent bugs:** staff use it every clinic day, and Voice Charting and Insurance are trusted beyond PatNum 8133 (Ryan widens `WRITE_PATNUMS`).
 3. **The contract has stopped changing:** no new contract change for one to two weeks.
