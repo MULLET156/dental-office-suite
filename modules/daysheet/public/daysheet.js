@@ -233,19 +233,20 @@ document.querySelectorAll('[data-show]').forEach(function (b) {
 
 // Plan BWX / FMX (#285): confirm in place, then post with confirm=yes. Without JavaScript the
 // server shows its own confirm step.
-document.querySelectorAll('form[data-confirm]').forEach(function (f) {
-  f.addEventListener('submit', function (e) {
-    var code = f.querySelector('[name="code"]');
-    var msg = f.getAttribute('data-confirm') + (code && code.tagName === 'SELECT' ? ' (' + code.options[code.selectedIndex].text + ')' : '');
-    if (!window.confirm(msg)) { e.preventDefault(); return; }
-    if (!f.querySelector('input[name="confirm"]')) {
-      var c = document.createElement('input');
-      c.type = 'hidden'; c.name = 'confirm'; c.value = 'yes';
-      f.appendChild(c);
-    }
-    var b = f.querySelector('button[type="submit"]');
-    if (b) { b.disabled = true; b.textContent = 'Planning…'; }
-  });
+// Listened for on the whole page: the forms sit in patient panels that are added after load
+// (seen in the live test, 2026-12-04: the server's confirm page showed instead).
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if (!f || !f.matches || !f.matches('form[data-confirm]')) return;
+  if (f.querySelector('input[name="confirm"]')) return;
+  var code = f.querySelector('[name="code"]');
+  var msg = f.getAttribute('data-confirm') + (code && code.tagName === 'SELECT' ? ' (' + code.options[code.selectedIndex].text + ')' : '');
+  if (!window.confirm(msg)) { e.preventDefault(); return; }
+  var c = document.createElement('input');
+  c.type = 'hidden'; c.name = 'confirm'; c.value = 'yes';
+  f.appendChild(c);
+  var b = f.querySelector('button[type="submit"]');
+  if (b) { setTimeout(function () { b.disabled = true; b.textContent = 'Planning…'; }, 0); }
 });
 
 // The summary cards fold on phones (Ryan, 2026-12-03): the patient list comes first; tap
