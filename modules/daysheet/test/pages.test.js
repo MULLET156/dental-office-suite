@@ -185,3 +185,10 @@ test('tight spots: double-booked chair, lab not back, unconfirmed; a doctor in t
   assert.ok(titles.includes('1 not confirmed'));
   assert.ok(!titles.some((x) => /Hyg 1/.test(x)), 'the doctor popping into hygiene is not a tight spot');
 });
+
+test('benefits left use the shared .tdc-benefits design (DESIGN §5, #250)', async () => {
+  const r = await call(mod.port, 'GET', '/patient?patient=9001&apt=501&date=2026-11-16&fragment=1');
+  assert.match(r.text, /<div class="tdc-benefits" data-status="(ok|warn)">/);
+  assert.match(r.text, /<span class="tdc-benefits-left">\$[\d,]+<\/span> of \$[\d,]+ left <span class="tdc-benefits-carrier">· /);
+  assert.match(r.text, /<div class="tdc-benefits-bar" style="--tdc-pct:[\d.]+%"><\/div>/);
+});

@@ -113,13 +113,19 @@ function insVerified(ins, today) {
   return !!(ins && !ins.none && ins.verified && today && daysBetween(ins.verified, today) >= 0 && daysBetween(ins.verified, today) <= 30);
 }
 /** "$932 of $2,000 left" with a bar (amber when low); or why there's no number. */
+/**
+ * Benefits left: the shared design (DESIGN.md §5 Benefits left, `.tdc-benefits` in
+ * tdc-shared.css, #250). "$932 of $2,000 left · Delta Dental" with a bar; compact drops the carrier.
+ */
 function insuranceBlock(ins, { low = 500, compact = false } = {}) {
   if (ins.none) return compact ? '<div class="tdc-muted" style="font-size:13px">No insurance</div>' : '<p class="tdc-muted" style="margin:4px 0">No insurance on file.</p>';
   if (ins.left === null) return compact ? chip('No ins max on file', 'alert') : `<div>${chip('No ins max on file', 'alert')} <span class="tdc-muted">${esc(ins.carrier || '')} · verify coverage</span></div>`;
   const status = ins.left < low ? 'warn' : 'ok';
   const of = ins.max ? ` of ${money(ins.max)}` : '';
-  const pct = ins.max ? (ins.left / ins.max) * 100 : 100;
-  return `<div><div style="font-size:13px"><span class="tdc-mono" style="font-weight:700;color:var(--tdc-${status})">${esc(money(ins.left))}</span>${esc(of)} left${compact ? '' : ` · <span class="tdc-muted">${esc(ins.carrier || '')}</span>`}</div>${bar(pct, status, { width: compact ? '150px' : '100%' })}</div>`;
+  const pct = ins.max ? Math.max(0, Math.min(100, (ins.left / ins.max) * 100)) : 100;
+  return `<div class="tdc-benefits${compact ? ' tdc-benefits-compact' : ''}" data-status="${status}">
+<div class="tdc-benefits-text"><span class="tdc-benefits-left">${esc(money(ins.left))}</span>${esc(of)} left${ins.carrier ? ` <span class="tdc-benefits-carrier">· ${esc(ins.carrier)}</span>` : ''}</div>
+<div class="tdc-benefits-bar" style="--tdc-pct:${Math.round(pct * 10) / 10}%"></div></div>`;
 }
 
 // ---------- The patient panel (opened from a row) ----------
