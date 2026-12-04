@@ -192,3 +192,12 @@ test('benefits left use the shared .tdc-benefits design (DESIGN §5, #250)', asy
   assert.match(r.text, /<span class="tdc-benefits-left">\$[\d,]+<\/span> of \$[\d,]+ left <span class="tdc-benefits-carrier">· /);
   assert.match(r.text, /<div class="tdc-benefits-bar" style="--tdc-pct:[\d.]+%"><\/div>/);
 });
+
+test('summary cards fold under "At a glance" on Today (phones close it), not on the huddle', async () => {
+  const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(r.text, /<details data-glance open[^>]*>\s*<summary[^>]*><span>At a glance<\/span>/);
+  assert.match(r.text, /\$1,820 planned/);
+  assert.match(r.text, /tight spot/);
+  const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.doesNotMatch(h.text, /data-glance/, 'the huddle prints with the cards open');
+});

@@ -13,6 +13,7 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
   - **Wins** from the last clinic day: produced, treatment scheduled from plans, same-day treatment, new patients.
   - **Tight spots:** a chair double-booked, a lab case not back for its seat, patients not confirmed.
   Each card shows only when the gateway has its report, so an older gateway shows fewer cards.
+  On Today and any day the cards (and the provider goal cards) sit under one **At a glance** line with the day's % of goal, the month's %, $ planned and tight spots. Tap it to **Show** or **Hide** them. They start open on desktop and tablet and folded on phones, so the patient list comes first. The Morning huddle always shows them open.
 - **Today:** goal cards for each provider on the schedule (scheduled production against the provider's hourly goal × scheduled hours), then every appointment grouped Morning / Afternoon. Each row shows:
   - the time and length, and the name as first initial + last name, patient number and age;
   - what's being done, plus chips for provider, chair, **Add FMX / Add BWX** (or "on appt"), **Unsched Tx $…**, **No ins max on file**, confirmation and lab case;

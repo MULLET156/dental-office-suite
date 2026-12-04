@@ -239,14 +239,16 @@ const card = (icon, title, inner, extra = '') => `<div class="tdc-card" style="p
 <h3 style="display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px"><span data-icon="${icon}"></span>${esc(title)}</h3>
 ${inner}</div>`;
 const kv = (label, value, sub = '') => `<div style="display:flex;gap:8px;align-items:baseline;justify-content:space-between;padding:3px 0"><span>${label}</span><span class="tdc-mono" style="text-align:right">${value}${sub ? `<span class="tdc-muted" style="font-weight:400"> ${sub}</span>` : ''}</span></div>`;
-const when = (o, today) => `${o.date === today ? 'Today' : esc(shortDate(o.date, today))} · ${esc(clockText(o.start))}–${esc(clockText(o.end))}`;
+/** "8:00–8:30 am" (one am/pm when both ends share it). */
+const span = (a, b) => { const x = clockText(a); const y = clockText(b); return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)}–${y}` : `${x}–${y}`; };
+const when = (o, today) => `<strong>${o.date === today ? 'Today' : esc(shortDate(o.date, today))}</strong><br><span class="tdc-mono" style="font-size:13px">${esc(span(o.start, o.end))}</span>`;
 
 /**
  * The summary cards. where: 'day' (Today / any day; "Show them" filters the list) or 'huddle'.
  * Each card shows only when its report answered, so an older gateway just shows fewer cards.
  */
-function summaryCards(s, { base, today, where = 'day' }) {
-  if (!s) return '';
+function summaryCards(s, { base, today, where = 'day', extra = '' }) {
+  if (!s) return extra;
   const b = esc(base);
   const cards = [];
   const lines = s.goalLines.filter((l) => l.goal || l.amount !== null);
@@ -286,10 +288,30 @@ ${w.newPatients !== null ? kv('New patients', esc(w.newPatients)) : ''}`));
   if (where === 'day' && s.tight.length) {
     cards.push(card('alert', 'Tight spots', `${s.tight.slice(0, 4).map((t) => `<p style="margin:3px 0;font-size:14px">${chip(t.status === 'alert' ? 'Check' : 'Heads-up', t.status)} ${esc(t.title)}</p>`).join('')}${s.tight.length > 4 ? `<p class="tdc-muted" style="margin:4px 0 0;font-size:13px">+${s.tight.length - 4} more on the Morning huddle</p>` : ''}`));
   }
-  if (!cards.length) return '';
-  return `<section aria-label="Day summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 16px">
+  if (!cards.length) return extra;
+  const grid = `<section aria-label="Day summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 16px">
 ${cards.join('\n')}
 </section>`;
+  if (where !== 'day') return grid;
+  // On Today and any day the cards fold under one line (Ryan, 2026-12-03): open on desktop and
+  // tablet, folded on phones (daysheet.js closes it under 640 px) so the patient list comes first.
+  return `<details data-glance open style="margin:0 0 12px">
+<summary style="cursor:pointer;min-height:var(--tdc-touch,44px);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:650;margin:0 0 8px">${glanceLine(s)}<span class="tdc-muted" data-glance-cue style="margin-left:auto;font-weight:400;font-size:13px">Hide</span></summary>
+${grid}
+${extra}
+</details>`;
+}
+
+/** The one line the folded cards show: "At a glance · Today 93% of goal · Dec 93% · $14,250 planned · 2 tight spots". */
+function glanceLine(s) {
+  const bits = [];
+  const day = s.goalLines.find((l) => l.date === s.date);
+  if (day && day.pct !== null) bits.push(chip(`${day.label} ${day.pct}% of goal`, day.pct >= 100 ? 'ok' : day.pct < 80 ? 'warn' : 'info'));
+  else if (day && day.amount !== null) bits.push(chip(`${day.label} ${money(day.amount)}`, 'info'));
+  if (s.month && s.month.pct !== null) bits.push(chip(`${s.month.label.slice(0, 3)} ${s.month.pct}%`, s.month.pct >= 100 ? 'ok' : s.month.pct < 80 ? 'warn' : 'info'));
+  if (s.planned && s.planned.total) bits.push(chip(`${money(s.planned.total)} planned`, 'info'));
+  if (s.tight.length) bits.push(chip(plural(s.tight.length, 'tight spot'), s.tight.some((t) => t.status === 'alert') ? 'alert' : 'warn'));
+  return `<span>At a glance</span>${bits.join('')}`;
 }
 
 // ---------- Today / any day ----------
@@ -343,8 +365,7 @@ function dayPage(d, { base, today, current, showBroken, settings, isHome, closed
 
   return page({
     base, title: isToday ? 'Today' : shortDate(d.date, today), current, date: d.date,
-    body: `${summaryCards(summary, { base, today, where: 'day' })}
-<div class="tdc-stats" role="tablist" aria-label="Show">
+    body: `<div class="tdc-stats" role="tablist" aria-label="Show">
 ${statTile('all', 'accent', 'calendar', 'Patients', '', c.all, true)}
 ${statTile('xray', 'warn', 'tooth', 'X-rays to add', 'X-rays', c.xray, false)}
 ${statTile('planned', 'info', 'dollar', 'Unsched Tx', 'Tx', c.planned, false, c.plannedIns ? `${c.plannedIns} ins` : '')}
@@ -353,7 +374,7 @@ ${statTile('done', 'ok', 'check', 'Done', '', c.done, false)}
 </div>
 ${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for planned treatment that isn't scheduled (hygiene left out), insurance left this year, x-rays due and lab cases for the visit.`)}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
-${goalCards(d.goals, colours, { skipOffice: !!(summary && summary.goalLines.some((l) => l.date === d.date && l.goal)) })}
+${summaryCards(summary, { base, today, where: 'day', extra: goalCards(d.goals, colours, { skipOffice: !!(summary && summary.goalLines.some((l) => l.date === d.date && l.goal)) }) })}
 ${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/' })}
 <div class="tdc-find">
   <input type="search" id="ds-search" placeholder="Search name, patient #, procedure, carrier…" aria-label="Search">
