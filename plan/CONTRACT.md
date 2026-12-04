@@ -29,7 +29,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Maintenance Tracker (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
-| Speech engine (`tdc-speech`, local Whisper) | `127.0.0.1:3110` | Voice Charting only |
+| Office mic speech engine (whisper.cpp **inside the Voice Charting container**) | `127.0.0.1:3110` | Voice Charting only |
 | Next modules | `3109` | Assigned in this file |
 
 Modules **must** listen on `127.0.0.1` only (inside their container network on TrueNAS). The port comes from `PORT`, defaulting to the value above.
@@ -250,7 +250,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
-- 2026-12-04: **Local speech engine** `tdc-speech` (Whisper on the office server, `127.0.0.1:3110`, image built in TDC-Voice-Charting) for a 🎤 button in Voice Charting (Ryan, 2026-12-04, trial). Only Voice Charting calls it; audio is held in memory for one request and never stored or logged, and neither is the text. The Dashboard allows the microphone on its own pages and audio uploads to `/m/voice/`. Still contract version 1: additive.
+- 2026-12-04: **Office mic speech engine** (whisper.cpp on the office server, `127.0.0.1:3110`, built into the Voice Charting image in 0.5.0, so no separate service) for a 🎤 button in Voice Charting (Ryan, 2026-12-04, trial). Only Voice Charting calls it; audio is held in memory for one request and never stored or logged, and neither is the text. The Dashboard allows the microphone on its own pages and audio uploads to `/m/voice/`. Still contract version 1: additive.
 - 2026-12-03: **Dental Daysheet** (`daysheet`) manifest `"opendental": "write"` for one action: plan BWX/FMX as treatment planned and attach it to that day's appointment, after a confirm. The gateway's `daysheet` key allows only that (office x-ray codes, that patient's appointment; opendental-claude #78); tested on PatNum 8133 first (issue #285, approved by Ryan 2026-12-02). Still contract version 1: additive.
 - 2026-12-02: **AI and web page service connections** (#273, approved by Ryan): Settings → Connections gets **AI** (Claude, OpenAI, Gemini) and **Web page services** (Apify, ScrapingBee, Bright Data) groups. Each service has a card with Test, a status, Replace/Remove, and a **Use first** order per group. Keys go only to switched-on modules whose manifest `uses` the group (§4, §8). Modules with Open Dental get only the AI keys ticked *OK for patient information (BAA signed)*; scrapers need no BAA. The Supply Room keeps its own setup when running alone. Still contract version 1: additive (replaces the fixed Anthropic row).
 - 2026-12-01: **Treatment Finder adds call notes** to Open Dental as commlogs (§4 `"opendental": "write"`; issue #248, approved by Ryan): only commlogs, through Confirm and a read-back, never edits or deletes. Still contract version 1: additive.
