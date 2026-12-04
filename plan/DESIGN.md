@@ -200,7 +200,7 @@ Staff should know which module they're in **without reading**, and reach any oth
 - **Bottom line:** the 4px page-colour line stays as it is, below everything else.
 - The accent band is identity only. Status still comes only from status colours, so a red tile in a magenta module still means "today".
 
-**Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) right under the header, on every suite page:
+**Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) at the **very top of every suite page, above the header** (Ryan, 2026-12-03). It's the first thing on the page and scrolls away; the header stays pinned as before:
 - **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Voice, Numbers, Lab, Supply, Maint. Each pill is the module icon in its accent and a short name.
 - **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
 - **Current module:** filled in its accent with white text, `aria-current="page"`.
@@ -486,6 +486,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-03: the module bar sits at the very top of the page, above the header, and scrolls away (Ryan; Dashboard v0.24.1).
 - 2026-12-02: module order is set in Settings → Modules, office-wide; Home stays Alt + 1; the bar, Go to and phone sheet follow it (Ryan).
 - 2026-12-02: Alt + 1–9 are fixed per module (Lab is always Alt + 7); the Dashboard's build decisions for the module bar and Go to are recorded (#289).
 - 2026-12-02: either/or choices are numbered "Option 1 / Option 2", show only what the picked option needs, and say it can be changed later (#287); `.tdc-choice-step` and the `.tdc-form .tdc-choice` layout fix in `tdc-shared.css`.
