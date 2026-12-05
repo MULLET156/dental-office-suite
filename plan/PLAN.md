@@ -210,7 +210,7 @@ All three must be true. The planning agent checks them on each sync and tells Ry
    - [x] Claude drafts and reading in about 5–8 s (Voice Charting #18 in 0.4.0; Insurance #12 in 0.5.0)
    - [x] Treatment Finder per-patient searches, under 5 s on TDC's data (Treatment Finder #13; opendental-claude #73) — timed live on 0.4.2
    - [x] Insurance: basic/major compared, no duplicate commlog on retry (Insurance #10) — Insurance 0.4.0/0.4.1
-   - [ ] No open bug issues in any suite repo
+   - [x] No open bug issues in any suite repo (2026-12-05 night sweep: 5 bugs found and fixed; only feature issues open)
 2. **About two weeks in the office with no urgent bugs:** staff use it every clinic day, and Voice Charting and Insurance are trusted beyond PatNum 8133 (Ryan widens `WRITE_PATNUMS`).
 3. **The contract has stopped changing:** no new contract change for one to two weeks.
 
