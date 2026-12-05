@@ -142,6 +142,9 @@ services:
       PORT: "3101"
       GATEWAY_URL: "http://127.0.0.1:8787"
       UPDATE_HOUR: "3"
+      # Plan BWX/FMX may write to any patient (Ryan, 2026-12-04). Set here on purpose, so an older
+      # image's test-patient default can't come back. To test first, put a test patient's number.
+      WRITE_PATNUMS: "all"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: daysheet } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/daysheet } }

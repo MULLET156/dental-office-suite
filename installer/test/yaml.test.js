@@ -133,6 +133,6 @@ test('demo Open Dental: this machine only, its own folder, nothing else', { skip
   assert.equal(mount(d, '/config').volume.subpath, 'opendental-demo');
 });
 
-test("Voice Charting and Insurance may write to any patient, set in the file so an image default can't take it back", { skip }, () => {
-  for (const n of ['tdc-voice', 'tdc-insurance']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, 'all', n);
+test("Voice Charting, Insurance and the Daysheet may write to any patient, set in the file so an image default can't take it back", { skip }, () => {
+  for (const n of ['tdc-voice', 'tdc-insurance', 'tdc-daysheet']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, 'all', n);
 });

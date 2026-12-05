@@ -26,7 +26,7 @@ The one-file install for **Dental Office Suite** (called TDC Office at Toledo De
 
 The Lab Tracker, Supply Room and Maintenance Tracker stay standalone apps for now and join this file as modules later.
 
-Voice Charting and Insurance may save to any patient after Confirm (`WRITE_PATNUMS: "all"` in the file; a practice that wants to test first can put a test patient's number there).
+Voice Charting, Insurance and the Daysheet's Plan BWX/FMX may save to any patient after Confirm (`WRITE_PATNUMS: "all"` in the file; a practice that wants to test first can put a test patient's number there).
 
 ## Status
 

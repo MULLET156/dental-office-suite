@@ -93,6 +93,8 @@ Agreed in TDC-Office-Plan#77, from CONTRACT §8 and §10 (issue #70, approved by
 
 **The demo Open Dental's folder** (`${TDC_DATA}/opendental-demo`) isn't in the settings file and isn't worth backing up: it's invented data, and **Reset demo data** puts it back to the start. (Data-folder snapshots include it anyway; that's harmless.)
 
+**Voice Charting's speech model** (`${TDC_DATA}/voice/data/models`, for the office mic) can be left out of off-site copies: Voice Charting downloads it again when the office mic is switched on in its settings.
+
 **Module data** (`${TDC_DATA}/<id>/data`) is not in the settings file: Voice Charting drafts are patient dictation, and saved lists are PatNums. They come back only from the data-folder copy.
 
 **Module keys and secrets are made fresh** on restore, the way the one-file install already makes them (§10): the Dashboard writes new `MODULE_SECRET`s, the gateway issues new keys for every module switched on and writes them to `module.env`. Nothing to copy, nothing stale.
