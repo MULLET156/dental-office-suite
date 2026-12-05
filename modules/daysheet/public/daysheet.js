@@ -249,12 +249,4 @@ document.addEventListener('submit', function (e) {
   if (b) { setTimeout(function () { b.disabled = true; b.textContent = 'Planning…'; }, 0); }
 });
 
-// The summary cards fold on phones (Ryan, 2026-12-03): the patient list comes first; tap
-// "At a glance" to open them. Desktop and tablet keep them open.
-document.querySelectorAll('details[data-glance]').forEach(function (d) {
-  var cue = d.querySelector('[data-glance-cue]');
-  var label = function () { if (cue) cue.textContent = d.open ? 'Hide' : 'Show'; };
-  if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) d.removeAttribute('open');
-  label();
-  d.addEventListener('toggle', label);
-});
+// "At a glance" folds with the shared group heading (data-fold-phone, /shared/tdc-shared.js, #334).

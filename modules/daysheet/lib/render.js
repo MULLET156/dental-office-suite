@@ -328,13 +328,14 @@ ${w.newPatients !== null ? kv('New patients', esc(w.newPatients)) : ''}`));
 ${cards.join('\n')}
 </section>`;
   if (where !== 'day') return grid;
-  // On Today and any day the cards fold under one line (Ryan, 2026-12-03): open on desktop and
-  // tablet, folded on phones (daysheet.js closes it under 640 px) so the patient list comes first.
-  return `<details data-glance open style="margin:0 0 12px">
-<summary style="cursor:pointer;min-height:var(--tdc-touch,44px);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:650;margin:0 0 8px">${glanceLine(s)}<span class="tdc-muted" data-glance-cue style="margin-left:auto;font-weight:400;font-size:13px">Hide</span></summary>
+  // On Today and any day the cards fold under one shared group heading (Ryan, 2026-12-03; DESIGN.md §5,
+  // TDC-Office-Plan #334): open on desktop and tablet, folded on phones (data-fold-phone, tdc-shared.js)
+  // so the patient list comes first. The wrapper stops the fold at the cards.
+  return `<div data-glance>
+<h2 class="tdc-gh" data-fold-phone data-gk="glance">${glanceLine(s)}</h2>
 ${grid}
 ${extra}
-</details>`;
+</div>`;
 }
 
 /** The one line the folded cards show: "At a glance · Today 93% of goal · Dec 93% · $14,250 planned · 2 tight spots". */

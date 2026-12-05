@@ -1,6 +1,6 @@
 {
   "name": "tdc-dental-daysheet",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "description": "TDC Office module: today's patients with unscheduled treatment, x-ray status and lab cases (read only).",
   "private": true,
   "main": "server.js",
