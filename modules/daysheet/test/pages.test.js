@@ -202,3 +202,17 @@ test('summary cards fold under "At a glance" on Today (phones close it), not on 
   const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
   assert.doesNotMatch(h.text, /data-glance/, 'the huddle prints with the cards open');
 });
+
+test('assistants see no links to the Treatment Finder (they can\'t open it)', async () => {
+  const front = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(front.text, /href="\/m\/daysheet\/unscheduled"[^>]*>Unscheduled</, 'front desk: Unscheduled button');
+  const asst = await call(mod.port, 'GET', `/day?date=${TODAY}`, { roles: 'assistant' });
+  assert.equal(asst.status, 200);
+  assert.doesNotMatch(asst.text, />Unscheduled<\/a>/);
+  assert.doesNotMatch(asst.text, /Open the Treatment Finder/);
+  const un = await call(mod.port, 'GET', '/unscheduled', { roles: 'assistant' });
+  assert.equal(un.status, 200, 'a page, not a redirect to a module they can\'t open');
+  assert.match(un.text, /Ask the front desk/);
+  const both = await call(mod.port, 'GET', '/unscheduled', { roles: 'assistant,hygienist' });
+  assert.equal(both.status, 302, 'assistant who is also a hygienist: the Finder');
+});

@@ -50,6 +50,13 @@ ${btn('money', 'dollar', 'Unscheduled', '/unscheduled', 'unscheduled')}
 </nav>`;
 }
 
+/** Takes out the links to the Treatment Finder for people who can't open it (assistants). */
+function withoutFinder(html) {
+  return html
+    .replace(/\n?<a class="tdc-hbtn" data-kind="money" data-icon="dollar" href="[^"]*\/unscheduled"[^>]*>Unscheduled<\/a>/g, '')
+    .replace(/<a class="tdc-btn" href="\/m\/finder\/">Open the Treatment Finder<\/a>/g, '');
+}
+
 function page({ base, title, current, body, date, notice = '' }) {
   const b = esc(base);
   return `<!doctype html>
@@ -617,4 +624,4 @@ ${section('hd-lab', 'alert', 'Lab cases not back', labs, (r) => line(r, `<div cl
   return page({ base, title: 'Morning huddle', current: 'huddle', date: d.date, notice, body });
 }
 
-module.exports = { esc, money, page, summaryCards, planXrayForm, planNotice, confirmPlanPage, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };
+module.exports = { withoutFinder, esc, money, page, summaryCards, planXrayForm, planNotice, confirmPlanPage, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };

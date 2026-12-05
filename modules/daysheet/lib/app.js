@@ -48,6 +48,8 @@ function send(res, status, body, type = 'text/html; charset=utf-8') {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
 }
+/** Who may open the Treatment Finder: everyone but assistants (SITE-OUTLINE.md). */
+const canOpenFinder = (roles) => (roles || []).some((r) => r && r !== 'assistant');
 /** Treatment Finder sits next to us under the Dashboard: /m/daysheet → /m/finder. */
 const finderBase = (base) => (base && /\/[^/]+$/.test(base) ? base.replace(/\/[^/]+$/, '/finder') : '/m/finder');
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
@@ -273,6 +275,9 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
 
     if (isPlan) return planXrayRoute(req, res, who, today);
 
+    if (p === '/unscheduled' && !canOpenFinder(who.roles)) {
+      return send(res, 200, R.page({ base: who.base, title: 'Unscheduled treatment', current: 'unscheduled', body: '<div class="tdc-empty"><p>Ask the front desk</p>The full unscheduled-treatment list is in the Treatment Finder, which is for the front desk, hygienists, doctors and the owner.</div>' }));
+    }
     if (p === '/unscheduled') {
       // PLAN.md Decisions (Ryan, 2026-12-01; #30): the full unscheduled list lives in Treatment Finder.
       res.writeHead(302, { Location: `${finderBase(who.base)}/?p=planned`, 'Cache-Control': 'no-store' });
@@ -322,6 +327,12 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     if (!who) { req.resume(); return send(res, 401, 'Unauthorized', 'text/plain; charset=utf-8'); }
     user = who.user;
     req.resume(); // read only: ignore any body
+    if (!canOpenFinder(who.roles)) {
+      // The Treatment Finder is for everyone but assistants (SITE-OUTLINE.md): don't show
+      // links they can't open (Unscheduled, Open the Treatment Finder).
+      const end = res.end.bind(res);
+      res.end = (body, ...rest) => end(typeof body === 'string' ? R.withoutFinder(body) : body, ...rest);
+    }
     handle(req, res, who).catch((err) => {
       if (!res.headersSent) send(res, 500, 'Error', 'text/plain; charset=utf-8'); else res.destroy();
       log({ time: new Date().toISOString(), event: 'error', code: (err && err.code) || 'error' });
