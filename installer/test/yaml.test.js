@@ -19,7 +19,7 @@ const cfg = compose();
 const withTunnel = cfg && compose('--profile', 'outside');
 const skip = cfg ? false : 'Docker Compose not available';
 
-const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'] };
+const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'], 'lab': ['lab', '3105'] };
 const mount = (s, target) => (s.volumes || []).find((v) => v.target === target);
 
 test('the three settings are at the top, before any service', () => {
@@ -44,6 +44,7 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'opendental-demo': 'ghcr.io/mullet156/opendental-demo:latest',
     'finder': 'ghcr.io/mullet156/tdc-treatment-finder:latest',
     'insurance': 'ghcr.io/mullet156/tdc-insurance:latest',
+    'lab': 'ghcr.io/mullet156/tdc-lab-tracker:latest',
   };
   for (const [n, img] of Object.entries(want)) assert.equal(cfg.services[n].image, img, n);
 });

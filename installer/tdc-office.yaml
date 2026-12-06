@@ -163,6 +163,20 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: numbers } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/numbers } }
 
+  # Lab Tracker (MULLET156/TDC-Lab-Tracker, module/), 127.0.0.1:3105. Lab cases from Open Dental
+  # through the gateway (the "lab" preset). Added off: turn it on in Dashboard -> Settings -> Modules.
+  lab:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-lab-tracker:latest
+    environment:
+      TZ: *tz
+      PORT: "3105"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: lab } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/lab } }
+
   # Voice Charting (MULLET156/TDC-Voice-Charting), 127.0.0.1:3103. Its Anthropic key comes
   # from Dashboard -> Settings -> Connections (module.env).
   voice:

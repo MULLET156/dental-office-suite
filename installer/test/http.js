@@ -109,7 +109,7 @@ const CI = {
   passphrase: 'ci only backup passphrase words',
   // The right shape for an OpenAI key, but not a real one: nothing calls OpenAI in the test.
   fakeAiKey: 'sk-ci-fake-not-a-real-key-0000000000000000',
-  modules: ['daysheet', 'finder', 'numbers', 'voice', 'insurance'],
+  modules: ['daysheet', 'finder', 'numbers', 'voice', 'insurance', 'lab'],
 };
 
 module.exports = { DASH, req, json, sleep, ok, fail, anyFailed, until, post, checkSuiteWorks, CI };

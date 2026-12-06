@@ -40,6 +40,10 @@ services:
     environment:
       <<: *ci-module
 
+  lab:
+    environment:
+      <<: *ci-module
+
   # No Anthropic key: drafting isn't tested here, only that it starts and opens.
   voice:
     environment:

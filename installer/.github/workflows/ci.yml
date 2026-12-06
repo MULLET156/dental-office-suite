@@ -54,7 +54,7 @@ jobs:
           S="$CI_DATA/module-settings"
           for i in $(seq 1 20); do sudo grep -q '^OPENAI_API_KEY=' "$S/voice/module.env" 2>/dev/null && break; sleep 3; done
           for m in voice insurance; do sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" || { echo "FAIL  $m didn't get the AI key"; exit 1; }; echo "ok    $m got the AI key"; done
-          for m in daysheet finder numbers; do if sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" 2>/dev/null; then echo "FAIL  $m got an AI key it doesn't use"; exit 1; fi; echo "ok    $m has no AI key"; done
+          for m in daysheet finder numbers lab; do if sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" 2>/dev/null; then echo "FAIL  $m got an AI key it doesn't use"; exit 1; fi; echo "ok    $m has no AI key"; done
       - name: Start again on a new, empty data folder (a new machine)
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
@@ -72,17 +72,17 @@ jobs:
           S="$CI_DATA/module-settings"
           for i in $(seq 1 20); do sudo grep -q '^OPENAI_API_KEY=' "$S/voice/module.env" 2>/dev/null && break; sleep 3; done
           for m in voice insurance; do sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" || { echo "FAIL  $m didn't get the AI key"; exit 1; }; echo "ok    $m got the AI key"; done
-          for m in daysheet finder numbers; do if sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" 2>/dev/null; then echo "FAIL  $m got an AI key it doesn't use"; exit 1; fi; echo "ok    $m has no AI key"; done
+          for m in daysheet finder numbers lab; do if sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" 2>/dev/null; then echo "FAIL  $m got an AI key it doesn't use"; exit 1; fi; echo "ok    $m has no AI key"; done
       - name: Check the data folder was laid out (CONTRACT §10)
         env:
           CI_DATA: ${{ runner.temp }}/tdc-data
         run: |
-          for d in gateway dashboard module-settings module-settings/gateway/inbox module-settings/daysheet module-settings/numbers module-settings/voice module-settings/finder module-settings/insurance daysheet numbers voice lab supply maintenance insurance opendental-demo; do
+          for d in gateway dashboard module-settings module-settings/gateway/inbox module-settings/daysheet module-settings/numbers module-settings/voice module-settings/finder module-settings/insurance module-settings/lab daysheet numbers voice lab supply maintenance insurance opendental-demo; do
             sudo test -d "$CI_DATA/$d" || { echo "missing $d"; exit 1; }
             test "$(sudo stat -c %u "$CI_DATA/$d")" = 568 || { echo "$d is not owned by 568"; exit 1; }
           done
           # The modules' runners report their version for the Dashboard's Updates page (CONTRACT §10).
-          for m in daysheet finder numbers voice insurance; do
+          for m in daysheet finder numbers voice insurance lab; do
             sudo test -f "$CI_DATA/module-settings/$m/version.json" || { echo "no version.json from $m"; exit 1; }
           done
           echo "data folder ok"
