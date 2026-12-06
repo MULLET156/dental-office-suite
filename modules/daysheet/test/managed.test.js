@@ -11,7 +11,10 @@ const { createData } = require('../lib/data');
 const { createApp } = require('../lib/app');
 const { SECRET, KEY, TODAY, startFakeGateway, call, close } = require('./helpers');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'daysheet-managed-'));
+// Every temporary folder a test makes is removed when the file's tests finish.
+const made = [];
+const tmp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'daysheet-managed-')); made.push(d); return d; };
+test.after(() => { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); });
 
 test('module.env wins over .env, and changes are picked up', () => {
   const dir = tmp();

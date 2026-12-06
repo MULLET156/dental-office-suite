@@ -18,7 +18,10 @@ const ROOT = path.resolve(__dirname, '..');
 const OWN = require('../package.json').version;
 const bump = (v) => v.split('.').map(Number).map((n, i) => (i === 2 ? n + 1 : n)).join('.');
 
-const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'daysheet-runner-'));
+// Every temporary folder a test makes is removed when the file's tests finish.
+const made = [];
+const tmpDir = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'daysheet-runner-')); made.push(d); return d; };
+test.after(() => { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); });
 const freePort = () => new Promise((r) => { const s = http.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 
 /** A release download of this repo with another version; `server` replaces server.js if given. */
