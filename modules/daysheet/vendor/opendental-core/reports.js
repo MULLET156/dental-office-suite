@@ -366,6 +366,33 @@ const clockTime = (p) => `SELECT DATE(ce.TimeDisplayed1) AS D, ce.EmployeeNum AS
   FROM timeadjust ta
   WHERE ta.TimeEntry >= ${p.from} AND ta.TimeEntry < DATE_ADD(${p.to}, INTERVAL 1 DAY)`;
 
+/*
+ * New patients' referral source (#82, #95): the first "referred from" (RefType 1). Never a
+ * patient's or a private person's name: "Patient referral", "Other person"; only sources (blank
+ * first name, e.g. WORD OF MOUTH) and referring doctors are named; none recorded is "Unknown".
+ */
+const NP_SOURCE_JOIN = `LEFT JOIN refattach ra ON ra.RefAttachNum = (SELECT ra2.RefAttachNum FROM refattach ra2
+    WHERE ra2.PatNum = p.PatNum AND ra2.RefType = 1 ORDER BY ra2.ItemOrder, ra2.RefAttachNum LIMIT 1)
+  LEFT JOIN referral r ON r.ReferralNum = ra.ReferralNum`;
+const NP_SOURCE = `CASE WHEN r.ReferralNum IS NULL THEN 'Unknown'
+      WHEN r.PatNum > 0 THEN 'Patient referral'
+      WHEN r.IsDoctor = 1 THEN TRIM(CONCAT(r.FName, ' ', r.LName))
+      WHEN TRIM(r.FName) = '' AND TRIM(r.LName) <> '' THEN TRIM(r.LName)
+      ELSE 'Other person' END`;
+const unq = (d) => String(d).replace(/^'|'$/g, ""); // a checked date param without its quotes
+/** First days of each month from `from` to `to` (YYYY-MM-01), at most 36. */
+function monthsBetween(from, to) {
+  const out = [];
+  let [y, m] = unq(from).split("-").map(Number);
+  const [ty, tm] = unq(to).split("-").map(Number);
+  while ((y < ty || (y === ty && m <= tm)) && out.length < 36) {
+    out.push(`${y}-${String(m).padStart(2, "0")}-01`);
+    m++;
+    if (m > 12) (m = 1), y++;
+  }
+  return out;
+}
+
 /** One provider's goal row (daysheet_goals, goals_by_day): hourly goal x scheduled hours. */
 function goalRow(r) {
   const hourly = round2(Number(r.HourlyGoal || 0));
@@ -753,6 +780,17 @@ LEFT JOIN appointment a ON a.AptNum = lc.AptNum
 WHERE lc.DateTimeCreated >= ${p.since}
   AND (lc.DateTimeChecked < '1880-01-01' OR lc.DateTimeChecked >= DATE_SUB(CURDATE(), INTERVAL ${Math.min(Math.max(Number(p.keep_days), 0), 365)} DAY))
 ORDER BY lc.DateTimeCreated, lc.LabCaseNum LIMIT ${Math.min(Math.max(Number(p.limit), 1), 5000)}`,
+  },
+
+  // #100: the gateway's lab_sync_keys action pages through these to match the old lab sync's
+  // case keys. Numbers only.
+  lab_case_numbers: {
+    category: "lab",
+    description: "Every lab case's LabCaseNum, in order, after 'after' (for paging). Numbers only; used by the gateway to match the lab tracker sync's case keys.",
+    params: { after: { type: "int", default: 0 }, limit: { type: "int", default: 5000 } },
+    columns: ["LabCaseNum"],
+    sql: (p) => `SELECT lc.LabCaseNum FROM labcase lc WHERE lc.LabCaseNum > ${Math.max(Number(p.after) || 0, 0)} ORDER BY lc.LabCaseNum LIMIT ${Math.min(Math.max(Number(p.limit) || 5000, 1), 5000)}`,
+    post: (rows) => rows.map((r) => ({ LabCaseNum: Number(r.LabCaseNum) })),
   },
 
   // ---------------------------------------------------------------- TDC Office reports
@@ -1148,6 +1186,25 @@ ORDER BY t.LName, t.FName, t.PatNum LIMIT ${cap(p.limit)}`,
     },
   },
 
+  // #102: the Daysheet's "leaving without the next visit booked". One row per patient asked for.
+  recall_for_patients: {
+    category: "schedule",
+    description:
+      "For a list of patients (up to 500, e.g. one day's): the hygiene recall due soonest (Prophy, Child Prophy or Perio) and the first scheduled appointment after date. RecallDue set and NextVisit empty = leaving without the next visit booked.",
+    params: { patients: { type: "ids", required: true }, date: { type: "date", required: true } },
+    columns: ["PatNum", "RecallType", "RecallDue", "NextVisit"],
+    sql: (p) => {
+      const hyg = `FROM recall r JOIN recalltype rt ON rt.RecallTypeNum = r.RecallTypeNum
+    WHERE r.PatNum = p.PatNum AND rt.Description IN (${HYGIENE_RECALL_TYPES}) AND r.IsDisabled = 0 AND r.DateDue > '0001-01-01'`;
+      return `SELECT p.PatNum,
+  (SELECT rt.Description ${hyg} ORDER BY r.DateDue, r.RecallNum LIMIT 1) AS RecallType,
+  (SELECT MIN(r.DateDue) ${hyg}) AS RecallDue,
+  (SELECT MIN(a.AptDateTime) FROM appointment a WHERE a.PatNum = p.PatNum AND a.AptStatus = 1 AND a.AptDateTime >= DATE_ADD(${p.date}, INTERVAL 1 DAY)) AS NextVisit
+FROM patient p WHERE p.PatNum IN (${p.patients}) ORDER BY p.PatNum`;
+    },
+    post: (rows) => rows.map((r) => ({ PatNum: Number(r.PatNum), RecallType: r.RecallType || null, RecallDue: dateOnly(r.RecallDue), NextVisit: dateOnly(r.NextVisit) ? String(r.NextVisit).replace("T", " ").slice(0, 19) : null })),
+  },
+
   daysheet: {
     category: "schedule",
     description:
@@ -1359,21 +1416,165 @@ ORDER BY PlannedAmount DESC`,
     params: { from: { type: "date", required: true }, to: { type: "date", required: true } },
     columns: ["Source", "Patients", "Production"],
     sql: (p) => `SELECT s.Source, COUNT(*) AS Patients, ROUND(SUM(s.Prod), 2) AS Production
-FROM (SELECT p.PatNum,
-    CASE WHEN r.ReferralNum IS NULL THEN 'Unknown'
-      WHEN r.PatNum > 0 THEN 'Patient referral'
-      WHEN r.IsDoctor = 1 THEN TRIM(CONCAT(r.FName, ' ', r.LName))
-      WHEN TRIM(r.FName) = '' AND TRIM(r.LName) <> '' THEN TRIM(r.LName)
-      ELSE 'Other person' END AS Source,
+FROM (SELECT p.PatNum, ${NP_SOURCE} AS Source,
     (SELECT IFNULL(SUM(${PROD}), 0) FROM procedurelog pl WHERE pl.PatNum = p.PatNum AND pl.ProcStatus = 2 AND pl.ProcDate >= p.DateFirstVisit) AS Prod
   FROM patient p
-  LEFT JOIN refattach ra ON ra.RefAttachNum = (SELECT ra2.RefAttachNum FROM refattach ra2
-    WHERE ra2.PatNum = p.PatNum AND ra2.RefType = 1 ORDER BY ra2.ItemOrder, ra2.RefAttachNum LIMIT 1)
-  LEFT JOIN referral r ON r.ReferralNum = ra.ReferralNum
+  ${NP_SOURCE_JOIN}
   WHERE p.DateFirstVisit BETWEEN ${p.from} AND ${p.to} AND p.PatStatus <> 4) s
 GROUP BY s.Source
 ORDER BY Patients DESC, s.Source`,
     post: (rows) => rows.map((r) => ({ Source: r.Source, Patients: Number(r.Patients || 0), Production: round2(Number(r.Production || 0)) })),
+  },
+
+  // ---- Practice Numbers, Patients tab (#95). Counts and totals only, never names. ----
+  // A new patient: DateFirstVisit in the range, PatStatus <> 4 (deleted), as new_patients_by_source.
+  new_patients_by_month: {
+    category: "patients",
+    description:
+      "New patients (first visit from 'from' to 'to') per month and referral source: Month (YYYY-MM), Source (as new_patients_by_source: sources and referring doctors by name, 'Patient referral', 'Other person', 'Unknown'), Patients. Counts only.",
+    params: { from: { type: "date", required: true }, to: { type: "date", required: true } },
+    columns: ["Month", "Source", "Patients"],
+    sql: (p) => `SELECT DATE_FORMAT(p.DateFirstVisit, '%Y-%m') AS Month, ${NP_SOURCE} AS Source, COUNT(*) AS Patients
+FROM patient p
+${NP_SOURCE_JOIN}
+WHERE p.DateFirstVisit BETWEEN ${p.from} AND ${p.to} AND p.PatStatus <> 4
+GROUP BY Month, Source
+ORDER BY Month, Patients DESC, Source`,
+    post: (rows) => rows.map((r) => ({ Month: r.Month, Source: r.Source, Patients: Number(r.Patients || 0) })),
+  },
+
+  new_patient_retention: {
+    category: "patients",
+    description:
+      "Did new patients (first visit from 'from' to 'to') come back within 'months' (default 6) after their first visit day? NewPatients; ReturnedHygiene (a completed D1110, D1120, D4346 or D4910 after the first visit day, within months); ReturnedAny (any completed appointment after it, within months); BookedNow (a scheduled appointment from today on); NotEligibleYet (first visit less than months ago, so their window hasn't ended); Eligible, and ReturnedHygieneEligible / ReturnedAnyEligible among those, for a fair rate. Counts only.",
+    params: { from: { type: "date", required: true }, to: { type: "date", required: true }, months: { type: "int", default: 6 } },
+    columns: ["NewPatients", "ReturnedHygiene", "ReturnedAny", "BookedNow", "NotEligibleYet", "Eligible", "ReturnedHygieneEligible", "ReturnedAnyEligible", "Months"],
+    sql: (p) => {
+      const m = Math.min(Math.max(Number(p.months) || 6, 1), 36);
+      return `SELECT COUNT(*) AS NewPatients, SUM(x.Hyg) AS ReturnedHygiene, SUM(x.Any_) AS ReturnedAny, SUM(x.Booked) AS BookedNow,
+  SUM(NOT x.Elig) AS NotEligibleYet, SUM(x.Elig) AS Eligible, SUM(x.Elig AND x.Hyg) AS ReturnedHygieneEligible, SUM(x.Elig AND x.Any_) AS ReturnedAnyEligible, ${m} AS Months
+FROM (SELECT p.PatNum, (DATE_ADD(p.DateFirstVisit, INTERVAL ${m} MONTH) <= CURDATE()) AS Elig,
+    EXISTS (SELECT 1 FROM procedurelog pl JOIN procedurecode pc ON pc.CodeNum = pl.CodeNum
+      WHERE pl.PatNum = p.PatNum AND pl.ProcStatus = 2 AND pc.ProcCode IN (${REAPPOINT_CODES})
+        AND pl.ProcDate > p.DateFirstVisit AND pl.ProcDate <= DATE_ADD(p.DateFirstVisit, INTERVAL ${m} MONTH)) AS Hyg,
+    EXISTS (SELECT 1 FROM appointment a WHERE a.PatNum = p.PatNum AND a.AptStatus = 2
+      AND a.AptDateTime >= DATE_ADD(p.DateFirstVisit, INTERVAL 1 DAY) AND a.AptDateTime < DATE_ADD(DATE_ADD(p.DateFirstVisit, INTERVAL ${m} MONTH), INTERVAL 1 DAY)) AS Any_,
+    EXISTS (SELECT 1 FROM appointment a WHERE a.PatNum = p.PatNum AND a.AptStatus = 1 AND a.AptDateTime >= CURDATE()) AS Booked
+  FROM patient p
+  WHERE p.DateFirstVisit BETWEEN ${p.from} AND ${p.to} AND p.PatStatus <> 4) x`;
+    },
+    post: (rows) => rows.map((r) => Object.fromEntries(["NewPatients", "ReturnedHygiene", "ReturnedAny", "BookedNow", "NotEligibleYet", "Eligible", "ReturnedHygieneEligible", "ReturnedAnyEligible", "Months"].map((k) => [k, Number(r[k] || 0)]))),
+  },
+
+  new_patients_by_provider: {
+    category: "patients",
+    description:
+      "New patients (first visit from 'from' to 'to') by the provider of the first visit (the one with the most completed production that day; ties to the lowest ProvNum; ProvNum 0 'None' if nothing was completed): ProvNum, Provider, IsHygienist, Patients, FirstVisitProduction (completed that day), Production (completed since the first visit). Totals only.",
+    params: { from: { type: "date", required: true }, to: { type: "date", required: true } },
+    columns: ["ProvNum", "Provider", "IsHygienist", "Patients", "FirstVisitProduction", "Production"],
+    sql: (p) => `SELECT IFNULL(x.ProvNum, 0) AS ProvNum, IFNULL(pr.Abbr, 'None') AS Provider, IFNULL(pr.IsSecondary, 0) AS IsHygienist,
+  COUNT(*) AS Patients, ROUND(SUM(x.FirstProd), 2) AS FirstVisitProduction, ROUND(SUM(x.Prod), 2) AS Production
+FROM (SELECT p.PatNum,
+    (SELECT pl.ProvNum FROM procedurelog pl WHERE pl.PatNum = p.PatNum AND pl.ProcStatus = 2 AND pl.ProcDate = p.DateFirstVisit
+      GROUP BY pl.ProvNum ORDER BY SUM(${PROD}) DESC, pl.ProvNum LIMIT 1) AS ProvNum,
+    (SELECT IFNULL(SUM(${PROD}), 0) FROM procedurelog pl WHERE pl.PatNum = p.PatNum AND pl.ProcStatus = 2 AND pl.ProcDate = p.DateFirstVisit) AS FirstProd,
+    (SELECT IFNULL(SUM(${PROD}), 0) FROM procedurelog pl WHERE pl.PatNum = p.PatNum AND pl.ProcStatus = 2 AND pl.ProcDate >= p.DateFirstVisit) AS Prod
+  FROM patient p
+  WHERE p.DateFirstVisit BETWEEN ${p.from} AND ${p.to} AND p.PatStatus <> 4) x
+LEFT JOIN provider pr ON pr.ProvNum = x.ProvNum
+GROUP BY IFNULL(x.ProvNum, 0), pr.Abbr, pr.IsSecondary
+ORDER BY Patients DESC, ProvNum`,
+    post: (rows) =>
+      rows.map((r) => ({ ProvNum: Number(r.ProvNum), Provider: r.Provider, IsHygienist: truthy(r.IsHygienist), Patients: Number(r.Patients || 0), FirstVisitProduction: round2(Number(r.FirstVisitProduction || 0)), Production: round2(Number(r.Production || 0)) })),
+  },
+
+  new_patient_acceptance: {
+    category: "production",
+    description:
+      "Case acceptance for new patients (first visit from 'from' to 'to'): treatment planned from their first visit to 30 days after it, office totals, with case_acceptance's definitions: Patients (new patients with any plan), Planned, Completed (SameDay), Scheduled, Unscheduled split into UnscheduledSchedule (presented) / UnscheduledDiscuss; counts and $. Hygiene codes left out (hygiene_codes).",
+    params: { from: { type: "date", required: true }, to: { type: "date", required: true }, hygiene_codes: { type: "codes", default: DEFAULT_HYGIENE_CODES } },
+    columns: ["Patients", "Planned", "PlannedAmount", "Completed", "CompletedAmount", "SameDay", "SameDayAmount", "Scheduled", "ScheduledAmount", "Unscheduled", "UnscheduledAmount", "UnscheduledSchedule", "UnscheduledDiscuss"],
+    sql: (p) => `SELECT COUNT(DISTINCT x.PatNum) AS Patients, COUNT(*) AS Planned, ROUND(SUM(x.Fee), 2) AS PlannedAmount,
+  SUM(x.St = 'C') AS Completed, ROUND(SUM(IF(x.St = 'C', x.Fee, 0)), 2) AS CompletedAmount,
+  SUM(x.St = 'C' AND x.SameDay) AS SameDay, ROUND(SUM(IF(x.St = 'C' AND x.SameDay, x.Fee, 0)), 2) AS SameDayAmount,
+  SUM(x.St = 'S') AS Scheduled, ROUND(SUM(IF(x.St = 'S', x.Fee, 0)), 2) AS ScheduledAmount,
+  SUM(x.St = 'U') AS Unscheduled, ROUND(SUM(IF(x.St = 'U', x.Fee, 0)), 2) AS UnscheduledAmount,
+  SUM(x.St = 'U' AND x.Presented) AS UnscheduledSchedule, SUM(x.St = 'U' AND NOT x.Presented) AS UnscheduledDiscuss
+FROM (SELECT pl.PatNum, ${PROD} AS Fee, (pl.ProcStatus = 2 AND pl.ProcDate = pl.DateTP) AS SameDay,
+    CASE WHEN pl.ProcStatus = 2 THEN 'C' WHEN a.AptNum IS NOT NULL THEN 'S' ELSE 'U' END AS St,
+    (lv.LastVisit IS NOT NULL AND pl.DateTP < lv.LastVisit) AS Presented
+  FROM patient p
+  JOIN procedurelog pl ON pl.PatNum = p.PatNum AND pl.ProcStatus IN (1, 2)
+    AND pl.DateTP BETWEEN p.DateFirstVisit AND DATE_ADD(p.DateFirstVisit, INTERVAL 30 DAY)
+  JOIN procedurecode pc ON pc.CodeNum = pl.CodeNum
+  LEFT JOIN appointment a ON pl.AptNum > 0 AND a.AptNum = pl.AptNum AND a.AptStatus = 1
+  LEFT JOIN (SELECT v.PatNum, MAX(v.ProcDate) AS LastVisit FROM procedurelog v
+    WHERE v.ProcStatus = 2 AND v.ProcDate < CURDATE()
+      AND v.PatNum IN (SELECT w.PatNum FROM patient w WHERE w.DateFirstVisit BETWEEN ${p.from} AND ${p.to})
+    GROUP BY v.PatNum) lv ON lv.PatNum = pl.PatNum
+  WHERE p.DateFirstVisit BETWEEN ${p.from} AND ${p.to} AND p.PatStatus <> 4
+    AND pc.ProcCode NOT IN (${p.hygiene_codes})) x`,
+    post: (rows) =>
+      rows.map((r) => {
+        const o = {};
+        for (const k of ["Patients", "Planned", "Completed", "SameDay", "Scheduled", "Unscheduled", "UnscheduledSchedule", "UnscheduledDiscuss"]) o[k] = Number(r[k] || 0);
+        for (const k of ["PlannedAmount", "CompletedAmount", "SameDayAmount", "ScheduledAmount", "UnscheduledAmount"]) o[k] = round2(Number(r[k] || 0));
+        return Object.fromEntries(["Patients", "Planned", "PlannedAmount", "Completed", "CompletedAmount", "SameDay", "SameDayAmount", "Scheduled", "ScheduledAmount", "Unscheduled", "UnscheduledAmount", "UnscheduledSchedule", "UnscheduledDiscuss"].map((k) => [k, o[k]]));
+      }),
+  },
+
+  patients_seen: {
+    category: "patients",
+    description:
+      "Distinct patients with a completed appointment from 'from' to 'to' (Patients) and completed appointments (Visits): visits per patient = Visits / Patients. Unlike adding up visit_counts' daily Patients, a patient counts once for the whole range. Counts only.",
+    params: { from: { type: "date", required: true }, to: { type: "date", required: true } },
+    columns: ["Patients", "Visits"],
+    sql: (p) => `SELECT COUNT(DISTINCT a.PatNum) AS Patients, COUNT(*) AS Visits
+FROM appointment a
+JOIN patient p ON p.PatNum = a.PatNum AND p.PatStatus <> 4
+WHERE a.AptStatus = 2 AND a.AptDateTime >= ${p.from} AND a.AptDateTime < DATE_ADD(${p.to}, INTERVAL 1 DAY)`,
+    post: (rows) => rows.map((r) => ({ Patients: Number(r.Patients || 0), Visits: Number(r.Visits || 0) })),
+  },
+
+  // #95, Ryan's focus for 2027: patients coming and leaving. A visit is a completed appointment.
+  patient_flow: {
+    category: "patients",
+    description:
+      "Patients coming and going, one row per month from 'from' to 'to' (at most 36 months), with an active patient = a completed visit in the last lapse_months (default 18; 12 or 24 also common). Active (at the month's end), New (first visit that month), Returned (a visit that month after a gap longer than lapse_months, so they had counted as lost), Lost (their last visit turned lapse_months old that month, with no scheduled appointment after it), Net = New + Returned - Lost. Deleted patients left out. Open Dental keeps no history of status changes, so inactivations aren't counted. Counts only.",
+    params: { from: { type: "date", required: true }, to: { type: "date", required: true }, lapse_months: { type: "int", default: 18 } },
+    columns: ["Month", "Active", "New", "Returned", "Lost", "Net", "LapseMonths"],
+    sql: (p) => {
+      const L = Math.min(Math.max(Number(p.lapse_months) || 18, 1), 60);
+      // One short query for any range (#99): the months are a small table, and each count is a
+      // subquery on that month's row, so the SQL no longer grows with every month.
+      const months = monthsBetween(p.from, p.to)
+        .map((ms, i) => {
+          const [y, m] = ms.split("-").map(Number);
+          const nx = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+          return i ? `SELECT '${ms}', '${nx}'` : `SELECT '${ms}' AS ms, '${nx}' AS nx`;
+        })
+        .join(" UNION ALL ");
+      const done = (a) => `${a}.AptStatus = 2 AND ${a}.PatNum IN (SELECT PatNum FROM patient WHERE PatStatus <> 4)`;
+      return `SELECT LEFT(m.ms, 7) AS Month,
+  (SELECT COUNT(DISTINCT a.PatNum) FROM appointment a WHERE ${done("a")} AND a.AptDateTime < m.nx AND a.AptDateTime >= DATE_SUB(m.nx, INTERVAL ${L} MONTH)) AS Active,
+  (SELECT COUNT(*) FROM patient p WHERE p.DateFirstVisit >= m.ms AND p.DateFirstVisit < m.nx AND p.PatStatus <> 4) AS New_,
+  (SELECT COUNT(DISTINCT a.PatNum) FROM appointment a WHERE ${done("a")} AND a.AptDateTime >= m.ms AND a.AptDateTime < m.nx
+    AND NOT EXISTS (SELECT 1 FROM appointment b WHERE b.PatNum = a.PatNum AND b.AptStatus = 2 AND b.AptDateTime >= m.ms AND b.AptDateTime < a.AptDateTime)
+    AND (SELECT MAX(c.AptDateTime) FROM appointment c WHERE c.PatNum = a.PatNum AND c.AptStatus = 2 AND c.AptDateTime < m.ms) < DATE_SUB(a.AptDateTime, INTERVAL ${L} MONTH)) AS Returned,
+  (SELECT COUNT(DISTINCT a.PatNum) FROM appointment a WHERE ${done("a")}
+    AND a.AptDateTime >= DATE_SUB(m.ms, INTERVAL ${L} MONTH) AND a.AptDateTime < DATE_SUB(m.nx, INTERVAL ${L} MONTH)
+    AND NOT EXISTS (SELECT 1 FROM appointment b WHERE b.PatNum = a.PatNum AND b.AptStatus = 2 AND b.AptDateTime > a.AptDateTime AND b.AptDateTime < m.nx)
+    AND NOT EXISTS (SELECT 1 FROM appointment c WHERE c.PatNum = a.PatNum AND c.AptStatus = 1 AND c.AptDateTime > a.AptDateTime)) AS Lost,
+  ${L} AS LapseMonths
+FROM (${months}) m`;
+    },
+    post: (rows) =>
+      rows
+        .map((r) => {
+          const n = (k) => Number(r[k] || 0);
+          return { Month: r.Month, Active: n("Active"), New: n("New_"), Returned: n("Returned"), Lost: n("Lost"), Net: n("New_") + n("Returned") - n("Lost"), LapseMonths: n("LapseMonths") };
+        })
+        .sort((a, b) => a.Month.localeCompare(b.Month)),
   },
 
   // Issue #82: production per patient visit and per doctor visit.
