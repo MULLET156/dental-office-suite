@@ -30,13 +30,13 @@ test('manifest follows §4', async () => {
   assert.strictEqual(m.contract, 1);
   assert.strictEqual(m.id, 'daysheet');
   assert.strictEqual(m.icon, 'calendar');
-  assert.deepStrictEqual(m.tiles.map((t) => t.id), ['today', 'lab-due']);
+  assert.deepStrictEqual(m.tiles.map((t) => t.id), ['today', 'lab-due', 'huddle', 'month']);
   assert.strictEqual(m.opendental, 'write', 'its one write: Plan BWX/FMX on the appointment (§4, #285)');
   for (const n of m.nav) assert.match(n.path, /^\/(?!\/)/);
 });
 
 test('tiles are JSON, at most 8 items, module-relative links, no HTML or dates that look like birthdates', async () => {
-  for (const id of ['today', 'lab-due']) {
+  for (const id of ['today', 'lab-due', 'huddle', 'month']) {
     const r = await call(mod.port, 'GET', `/tiles/${id}`, { roles: 'hygienist' });
     assert.strictEqual(r.status, 200, id);
     const t = r.json;

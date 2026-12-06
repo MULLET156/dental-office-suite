@@ -87,6 +87,9 @@ function fakeRows(name, params) {
         { Kind: 'filling', Date: '2026-11-18', Start: '10:00:00', End: '10:30:00', Minutes: 30, OpNum: 2, ProvNum: 2 },
         { Kind: 'hygiene', Date: '2026-11-17', Start: '09:00:00', End: '10:00:00', Minutes: 60, OpNum: 3, ProvNum: 3 },
       ];
+    case 'recall_for_patients':
+      // 9003 leaves without the next visit booked; the others are booked.
+      return params.patients.map(Number).map((n) => ({ PatNum: n, RecallType: 'Prophy', RecallDue: '2027-05-16', NextVisit: n === 9003 ? null : '2027-05-20' }));
     case 'plan_status':
       return [
         { PatNum: 9002, Status: 'schedule', Procedures: 1, Total: 320, Codes: 'D2950', OldestDateTP: '2025-09-01', LastVisit: '2026-01-10' },
@@ -142,7 +145,7 @@ async function startModule({ gateway, gatewayUrl, demoOnly = true, today = TODAY
   const url = gatewayUrl || `http://127.0.0.1:${gateway.address().port}`;
   const client = wrapClient ? wrapClient(createClient({ gatewayUrl: url, gatewayKey: KEY, timeoutMs: 20000 })) : undefined;
   const data = createData({ gatewayUrl: url, gatewayKey: KEY, demoOnly, client, ...(env ? { settings: settingsFrom(env) } : {}) });
-  const app = createApp({ secret: SECRET, data, log: (o) => logs.push(JSON.stringify(o)), today: () => today, ...(tileMs ? { tileMs } : {}) });
+  const app = createApp({ secret: SECRET, data, log: (o) => logs.push(JSON.stringify(o)), today: () => today, hour: () => 8, ...(tileMs ? { tileMs } : {}) });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   return { app, data, logs, port: app.address().port };
 }

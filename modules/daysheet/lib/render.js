@@ -328,7 +328,7 @@ ${w.sameDayAmount !== null ? kv('Same-day treatment', esc(money(w.sameDayAmount)
 ${w.newPatients !== null ? kv('New patients', esc(w.newPatients)) : ''}`));
   }
   if (where === 'day' && s.tight.length) {
-    cards.push(card('alert', 'Tight spots', `${s.tight.slice(0, 4).map((t) => `<p style="margin:3px 0;font-size:14px">${chip(t.status === 'alert' ? 'Check' : 'Heads-up', t.status)} ${esc(t.title)}</p>`).join('')}${s.tight.length > 4 ? `<p class="tdc-muted" style="margin:4px 0 0;font-size:13px">+${s.tight.length - 4} more on the Morning huddle</p>` : ''}`));
+    cards.push(card('alert', 'Tight spots', `${s.tight.slice(0, 4).map((t) => `<p style="margin:3px 0;font-size:14px">${chip(t.status === 'alert' ? 'Check' : t.status === 'info' ? 'Note' : 'Heads-up', t.status)} ${esc(t.title)}</p>`).join('')}${s.tight.length > 4 ? `<p class="tdc-muted" style="margin:4px 0 0;font-size:13px">+${s.tight.length - 4} more on the Morning huddle</p>` : ''}`));
   }
   if (!cards.length) return extra;
   const grid = `<section aria-label="Day summary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 16px">
@@ -591,7 +591,8 @@ ${items.length ? `<div class="tdc-list">${items.map(render).join('\n')}</div>` :
     const kind = { production: 'Production block', filling: 'Filling block' };
     room = `<section id="hd-room" style="margin:0 0 18px">
 <h3 class="tdc-gh" data-status="ok"><span>Room to add treatment</span><span class="tdc-gcount">${s.openToday.length}</span></h3>
-${s.openToday.length ? `<div class="tdc-list">${s.openToday.map((o) => `<div class="tdc-row" data-status="ok" style="padding:8px 12px"><div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px"><span class="tdc-mono" style="font-weight:700">${esc(clockText(o.start))}–${esc(clockText(o.end))}</span> ${esc(kind[o.kind] || 'Open')} <span class="tdc-muted" style="font-weight:400">· ${esc(o.minutes)} min open</span></p></div></div>`).join('\n')}</div>` : `<p class="tdc-muted" style="margin:4px 2px 0">No open production or filling time ${s.date === today ? 'today' : 'this day'}.</p>`}
+${s.openToday.length ? `<div class="tdc-list">${s.openToday.map((o) => `<div class="tdc-row" data-status="ok" style="padding:8px 12px"><div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px"><span class="tdc-mono" style="font-weight:700">${esc(clockText(o.start))}–${esc(clockText(o.end))}</span> ${esc(kind[o.kind] || 'Open')} <span class="tdc-muted" style="font-weight:400">· ${esc(o.minutes)} min open</span></p>
+  ${(o.fits || []).length ? `<div class="tdc-row-sub" style="margin-top:4px">Could fit: ${o.fits.map((f) => `<strong>${esc(shortName(f.r.appt))}</strong> <span class="tdc-muted">(here ${esc(tm(f.r.appt))})</span> ${f.codes.slice(0, 3).map((c) => chip(c, 'info')).join('')}${f.status === 'discuss' ? ' <span class="tdc-muted">to discuss</span>' : ''}`).join(' · ')}</div>` : `<div class="tdc-row-sub tdc-muted" style="margin-top:4px">Nobody here today has ${o.kind === 'filling' ? 'fillings' : 'crown, endo, implant or surgery treatment'} planned.</div>`}</div></div>`).join('\n')}</div>` : `<p class="tdc-muted" style="margin:4px 2px 0">No open production or filling time ${s.date === today ? 'today' : 'this day'}.</p>`}
 ${s.room.length ? `<p style="margin:8px 2px 0">${esc(plural(s.room.length, 'patient'))} here ${s.date === today ? 'today' : 'this day'} ${s.room.length === 1 ? 'has' : 'have'} treatment that could go in: see <a href="#hd-tx">Treatment to schedule</a>${s.planned && s.planned.split ? ' and <a href="#hd-discuss">to discuss</a>' : ''}.</p>` : ''}
 </section>`;
   }

@@ -10,7 +10,8 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { verifyTdcRequest, hasRole } = require('./tdc-verify');
-const { officeToday, parseDate, compact, shortDate, clock, daysBetween } = require('./dates');
+const { officeToday, parseDate, compact, shortDate, clock, daysBetween, addDays } = require('./dates');
+const { clockText } = require('./huddle');
 const { labState, shortName } = require('./data');
 const { officeFromHeaders, isClinicDay } = require('./office');
 const R = require('./render');
@@ -38,6 +39,10 @@ const MANIFEST = {
   tiles: [
     { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120 },
     { id: 'lab-due', title: 'Lab cases due before seat', path: '/tiles/lab-due', roles: ALL_ROLES, refreshSeconds: 300 },
+    // Morning huddle at a glance (Ryan, 2026-12-05): today's clinic day until 2 pm, then the next one.
+    { id: 'huddle', title: 'Morning huddle', path: '/tiles/huddle', roles: ALL_ROLES, refreshSeconds: 300 },
+    // The month's goal and projection: production numbers, so not for every role.
+    { id: 'month', title: 'Month goal', path: '/tiles/month', roles: ['owner', 'admin', 'doctor', 'front'], refreshSeconds: 600 },
   ],
   opendental: 'write', // CONTRACT §4 (#285): reads Open Dental; its one write is Plan BWX/FMX on the day's appointment
 };
@@ -54,7 +59,7 @@ const canOpenFinder = (roles) => (roles || []).some((r) => r && r !== 'assistant
 const finderBase = (base) => (base && /\/[^/]+$/.test(base) ? base.replace(/\/[^/]+$/, '/finder') : '/m/finder');
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
 
-function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz), tileMs = TILE_MS }) {
+function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz), tileMs = TILE_MS, hour: hourIn = null }) {
   const today = todayIn;
   // secret: a string (laptops, tests), or a function when the Dashboard manages it
   // (/config/shared/module.env, CONTRACT §8). Until a function returns a good one, signed
@@ -107,6 +112,57 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
         // (could be a birthdate). Pages accept both forms (#21).
         href: `/day?date=${compact(l.seat)}&apt=${l.aptNum}`,
       })),
+      link: '/',
+      updated: new Date().toISOString(),
+    };
+  }
+
+  /** Hour of the day (0-23) at the office. */
+  const officeHour = (tz) => (hourIn ? hourIn(tz) : Number(new Intl.DateTimeFormat('en-US', { timeZone: tz || 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date())));
+
+  /** Morning huddle tile: today's clinic day until 2 pm, then the next clinic day's. */
+  async function tileHuddle(office) {
+    const t = today();
+    let date = data.clinicDay(t, office);
+    if (date === t && officeHour(office.tz) >= 14) date = data.clinicDay(addDays(t, 1), office);
+    const d = await data.day(date);
+    const s = await data.summary(d, { today: t, office });
+    const live = d.rows.filter((r) => !r.broken);
+    const xr = live.filter((r) => r.xrayAdd).length;
+    const labs = live.filter((r) => r.labNotBack).length;
+    const items = [];
+    for (const x of s.tight.slice(0, 3)) items.push({ text: x.title, href: `/huddle?date=${compact(date)}` });
+    if (s.planned && s.planned.total) items.push({ text: `${R.money(s.planned.total)} planned, not scheduled, on ${s.planned.patients} ${s.planned.patients === 1 ? 'patient' : 'patients'}`, href: `/huddle?date=${compact(date)}` });
+    if (xr) items.push({ text: `${xr} ${xr === 1 ? 'patient needs' : 'patients need'} x-rays`, href: `/huddle?date=${compact(date)}` });
+    if (labs) items.push({ text: `${labs} lab ${labs === 1 ? 'case' : 'cases'} not back`, href: `/huddle?date=${compact(date)}` });
+    for (const o of s.openToday.slice(0, 2)) items.push({ text: `Open ${o.kind} block ${clockText(o.start)} (${o.minutes} min)${o.fits && o.fits.length ? ' · could fit ' + shortName(o.fits[0].r.appt) : ''}`, href: `/huddle?date=${compact(date)}` });
+    const alert = s.tight.some((x) => x.status === 'alert');
+    return {
+      title: `Morning huddle · ${date === t ? 'today' : shortDate(date, t)}`,
+      value: s.tight.length ? `${s.tight.length} tight ${s.tight.length === 1 ? 'spot' : 'spots'}` : 'All clear',
+      status: alert || labs ? 'alert' : s.tight.length || xr ? 'warn' : 'ok',
+      items: items.slice(0, 8),
+      link: `/huddle?date=${compact(date)}`,
+      updated: new Date().toISOString(),
+    };
+  }
+
+  /** Month goal tile: the daily provider goals added up, and produced so far + scheduled. */
+  async function tileMonth(office) {
+    const t = today();
+    const d = await data.day(t);
+    const s = await data.summary(d, { today: t, office });
+    const m = s.month;
+    if (!m || !m.goal) return { title: 'Month goal', value: 'No goals on file', status: 'warn', items: [{ text: 'Set provider goals in Open Dental', href: '/' }], link: '/', updated: new Date().toISOString() };
+    return {
+      title: `${m.label} goal`,
+      value: `${m.pct}% projected`,
+      status: m.pct >= 100 ? 'ok' : m.pct < 80 ? 'alert' : 'warn',
+      items: [
+        { text: `Projected ${R.money(m.projected)} of ${R.money(m.goal)}`, href: '/' },
+        ...(m.produced !== null ? [{ text: `Produced so far ${R.money(m.produced)}`, href: '/' }] : []),
+        { text: `Scheduled from today ${R.money(m.scheduled)}`, href: '/' },
+      ],
       link: '/',
       updated: new Date().toISOString(),
     };
@@ -227,6 +283,8 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
 
     if (p === '/tiles/today') return tile(res, 'today', () => tileToday(office));
     if (p === '/tiles/lab-due') return tile(res, 'lab-due', () => tileLabDue(office));
+    if (p === '/tiles/huddle') return tile(res, 'huddle', () => tileHuddle(office));
+    if (p === '/tiles/month') return tile(res, 'month', () => tileMonth(office));
 
     const settings = data.settings;
     // The summary cards never take the page down: if a report fails, the cards are left out.

@@ -57,7 +57,7 @@ test('panel: grouped treatment, insurance left bar, x-ray flags and plan limits,
 test('only the reports this module needs are asked for, and hygiene is left to the gateway', async () => {
   for (const c of gw.calls.filter((x) => x.report === 'unscheduled_treatment')) assert.ok(!('include_hygiene' in c.params));
   for (const r of new Set(gw.calls.map((c) => c.report))) {
-    assert.ok(['daysheet', 'xray_history', 'unscheduled_treatment', 'insurance_remaining', 'lab_cases_open', 'operatories', 'daysheet_goals', 'goals_by_day', 'production_by_day', 'daily_wins', 'next_openings', 'plan_status'].includes(r), r);
+    assert.ok(['daysheet', 'xray_history', 'unscheduled_treatment', 'insurance_remaining', 'lab_cases_open', 'operatories', 'daysheet_goals', 'goals_by_day', 'production_by_day', 'daily_wins', 'next_openings', 'plan_status', 'recall_for_patients'].includes(r), r);
   }
 });
 
@@ -215,4 +215,61 @@ test('assistants see no links to the Treatment Finder (they can\'t open it)', as
   assert.match(un.text, /Ask the front desk/);
   const both = await call(mod.port, 'GET', '/unscheduled', { roles: 'assistant,hygienist' });
   assert.equal(both.status, 302, 'assistant who is also a hygienist: the Finder');
+});
+
+test('more tight spots: new patient with no insurance, long visit before lunch or the end of the day, next visit not booked', () => {
+  const { tightSpots, lunchStart } = require('../lib/huddle');
+  const row = (n, op, t, min, extra = {}, panel = { ins: { none: false } }) => ({ appt: { AptNum: n, PatNum: n, LName: 'Fake' + n, FName: 'A', OpName: op, Provider: 'DOC1', Time: t, Minutes: min, Confirmed: 'Confirmed', IsHygiene: false, ...extra }, broken: false, complete: false, labNotBack: false, panel });
+  const rows = [
+    row(1, 'Op 1', '08:00', 60, { IsNewPatient: true }, { ins: { none: true } }),
+    row(2, 'Op 1', '10:15', 105), // ends 12:00, lunch 12:00-13:00
+    row(3, 'Op 1', '13:00', 60),
+    row(4, 'Op 2', '14:00', 120), // ends the day at 16:00
+  ];
+  const next = new Map([[3, { due: true, booked: false }], [1, { due: true, booked: true }]]);
+  const t = tightSpots(rows, { next }).map((x) => x.title);
+  assert.ok(t.includes('New patient at 8:00 am, no insurance on file'), t.join(' | '));
+  assert.ok(t.includes('105-minute visit at 10:15 am runs up to lunch'), t.join(' | '));
+  assert.ok(t.includes('120-minute visit at 2:00 pm runs up to the end of the day'), t.join(' | '));
+  assert.ok(t.includes('1 leaving without the next visit booked'), t.join(' | '));
+  assert.equal(lunchStart([{ s: 480, e: 720 }, { s: 780, e: 960 }]), 720);
+  assert.equal(lunchStart([{ s: 480, e: 960 }]), null, 'no midday gap, no lunch rule');
+});
+
+test('room to add treatment: a block lists who is here with treatment that fits it, closest in time first', async () => {
+  const { buildSummary } = require('../lib/huddle');
+  const r = (n, t, codes) => ({ appt: { AptNum: n, PatNum: n, LName: 'Fake' + n, FName: 'B', OpName: 'Op 1', Time: t, Minutes: 30, Confirmed: 'Confirmed' }, broken: false, complete: false, labNotBack: false, panel: { items: [], total: 0, ins: { none: false } }, codes });
+  const d = { date: '2026-11-16', rows: [r(1, '09:00'), r(2, '13:30'), r(3, '14:00')], goals: { office: { goal: null, scheduled: null }, providers: [] } };
+  const s = buildSummary(d, {
+    today: '2026-11-16', prev: '2026-11-13', next: '2026-11-17',
+    openings: [{ Kind: 'production', Date: '2026-11-16', Start: '14:00:00', End: '15:00:00', Minutes: 60 }, { Kind: 'filling', Date: '2026-11-16', Start: '10:00:00', End: '10:30:00', Minutes: 30 }],
+    plan: [
+      { PatNum: 1, Status: 'schedule', Total: 300, Procedures: 1, Codes: 'D2391' },
+      { PatNum: 2, Status: 'schedule', Total: 1500, Procedures: 1, Codes: 'D2740' },
+      { PatNum: 3, Status: 'discuss', Total: 1200, Procedures: 1, Codes: 'D2740,D2391' },
+    ],
+  });
+  const prod = s.openToday.find((o) => o.kind === 'production');
+  const fill = s.openToday.find((o) => o.kind === 'filling');
+  assert.deepEqual(prod.fits.map((f) => f.r.appt.PatNum), [3, 2], 'here at 2:00 pm first, then 1:30');
+  assert.deepEqual(fill.fits.map((f) => f.r.appt.PatNum), [1, 3]);
+  assert.deepEqual(fill.fits[1].codes, ['D2391'], 'only the codes that fit the block');
+});
+
+test('huddle and month tiles', async () => {
+  const h = (await call(mod.port, 'GET', '/tiles/huddle')).json;
+  assert.match(h.title, /^Morning huddle · /);
+  assert.match(h.value, /tight spot|All clear/);
+  assert.ok(h.items.length <= 8);
+  assert.match(h.link, /^\/huddle\?date=\d{8}$/);
+  assert.ok(h.items.some((i) => /tight|not back|not confirmed|runs up to/.test(i.text)), JSON.stringify(h.items));
+  const hp = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.match(hp.text, /1 leaving without the next visit booked/);
+  assert.match(hp.text, /Could fit: <strong>/);
+  const m = (await call(mod.port, 'GET', '/tiles/month')).json;
+  assert.equal(m.title, 'November goal');
+  assert.match(m.value, /^\d+% projected$/);
+  assert.match(m.items[0].text, /^Projected \$[\d,]+ of \$[\d,]+$/);
+  const man = (await call(mod.port, 'GET', '/manifest.json')).json;
+  assert.deepEqual(man.tiles.find((t) => t.id === 'month').roles, ['owner', 'admin', 'doctor', 'front'], 'production numbers: not every role');
 });

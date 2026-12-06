@@ -214,14 +214,22 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
       const got = await Promise.all(out);
       return got.some((g) => g === null) ? null : got.flat();
     };
-    const [goals, prod, wins, openings, plan] = await Promise.all([
+    // Patients leaving without their next visit booked: report requested from the Connector
+    // (opendental-claude, "recall_for_patients"); optional, the tight spot waits for it.
+    const recalls = async () => {
+      const live = d.rows.filter((r) => !r.broken && !r.complete).map((r) => r.appt.PatNum);
+      if (!live.length) return [];
+      return cached('recall_for_patients', { patients: [...new Set(live)].slice(0, 500), date }, { optional: true });
+    };
+    const [goals, prod, wins, openings, plan, recall] = await Promise.all([
       cached('goals_by_day', { from, to }, { optional: true }),
       prodTo >= from ? cached('production_by_day', { from, to: prodTo }, { optional: true }) : Promise.resolve([]),
       prev < today ? cached('daily_wins', { date: prev }, { optional: true }) : Promise.resolve(null),
       cached('next_openings', { from: date > today ? date : today, count: 3 }, { optional: true }),
       plans(),
+      recalls(),
     ]);
-    return buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan });
+    return buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan, recall });
   }
 
   /** One patient (panel opened from Unscheduled or This week). */

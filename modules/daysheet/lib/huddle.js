@@ -26,11 +26,29 @@ const clockText = (mins) => {
 const unconfirmed = (a) => /^\s*$|unconf|not\s*(yet\s*)?conf|not\s*called|no\s*answer/i.test(String(a.Confirmed || ''));
 
 /**
+ * When lunch starts: the first gap of 45 minutes or more with nobody booked in any chair that
+ * starts between 11:00 and 13:30, with appointments again after it. Null when there isn't one.
+ */
+function lunchStart(iv) {
+  const busy = new Array(24 * 60).fill(false);
+  for (const x of iv) for (let m = x.s; m < x.e && m < busy.length; m++) busy[m] = true;
+  for (let m = 11 * 60; m <= 13 * 60 + 30; m++) {
+    if (busy[m] || (m > 0 && !busy[m - 1])) continue;
+    let n = 0;
+    while (m + n < busy.length && !busy[m + n]) n++;
+    if (n >= 45 && m + n < busy.length && busy.slice(m + n).some(Boolean)) return m;
+  }
+  return null;
+}
+
+/**
  * Tight spots: things in the day's schedule that may cause trouble: two patients in one chair
- * at once, a lab case not back for its seat, and patients not confirmed.
+ * at once, a lab case not back for its seat, patients not confirmed, a new patient with no
+ * insurance on file, a long visit right before lunch or the end of the day (Ryan, 2026-12-05),
+ * and patients leaving without their next visit booked (needs the recall report: next).
  * rows: the day's rows (data.assembleDay). Broken and finished visits are left out.
  */
-function tightSpots(rows) {
+function tightSpots(rows, { next = null } = {}) {
   const live = rows.filter((r) => !r.broken && !r.complete);
   const iv = live
     .map((r) => ({ r, a: r.appt, s: startOf(r.appt), m: Number(r.appt.Minutes) || 0 }))
@@ -53,9 +71,33 @@ function tightSpots(rows) {
   // Unconfirmed patients, one line for all of them.
   const unc = live.filter((r) => unconfirmed(r.appt));
   if (unc.length) out.push({ status: 'warn', kind: 'unconfirmed', at: 9999, title: `${unc.length} not confirmed`, rows: unc });
-  const order = { alert: 0, warn: 1 };
+
+  // A new patient with no insurance on file: ask about coverage before they sit down.
+  for (const r of live.filter((x) => (x.appt.IsNewPatient === true || x.appt.IsNewPatient === 1 || x.appt.IsNewPatient === 'true') && x.panel && x.panel.ins && x.panel.ins.none)) {
+    out.push({ status: 'warn', kind: 'newpt', at: startOf(r.appt) || 0, title: `New patient at ${clockText(startOf(r.appt) || 0)}, no insurance on file`, rows: [r] });
+  }
+
+  // A long visit (90 min or more) that ends right before lunch or the end of the day: little room to run over.
+  const dayEnd = iv.reduce((m, x) => Math.max(m, x.e), 0);
+  const lunch = lunchStart(iv);
+  for (const x of iv.filter((y) => y.m >= 90)) {
+    const beforeLunch = lunch !== null && x.e <= lunch && lunch - x.e <= 15;
+    const endsDay = x.e >= dayEnd - 15;
+    if (beforeLunch || endsDay) out.push({ status: 'warn', kind: 'long', at: x.s, title: `${x.m}-minute visit at ${clockText(x.s)} runs up to ${endsDay ? 'the end of the day' : 'lunch'}`, rows: [x.r] });
+  }
+
+  // Leaving without the next visit booked (recall report, when the gateway has it).
+  if (next) {
+    const unbooked = live.filter((r) => { const n = next.get(Number(r.appt.PatNum)); return n && n.due && !n.booked; });
+    if (unbooked.length) out.push({ status: 'info', kind: 'recall', at: 9998, title: `${unbooked.length} leaving without the next visit booked`, rows: unbooked });
+  }
+  const order = { alert: 0, warn: 1, info: 2 };
   return out.sort((p, q) => order[p.status] - order[q.status] || p.at - q.at);
 }
+
+/** Which planned codes suit which block (block scheduling, Ryan 2026-12-02). */
+const FILLING = /^D2(1|3)\d\d$/; // amalgam and composite fillings
+const PRODUCTION = /^D(2[5-9]\d\d|3\d{3}|6\d{3}|7\d{3})$/; // inlays, onlays, crowns, endo, implants, surgery
 
 /** Huddle lists run in appointment order. */
 const byTime = (a, b) => (startOf(a.r.appt) || 0) - (startOf(b.r.appt) || 0);
@@ -76,7 +118,7 @@ function planByPatient(plan) {
  * Everything the cards and the huddle lists need.
  * d: the day (data.day); s: raw report answers (null when the gateway doesn't have that report).
  */
-function buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan, nextOfficeDay }) {
+function buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan, nextOfficeDay, recall = null }) {
   const date = d.date;
   const byDay = new Map();
   for (const g of goals || []) {
@@ -143,7 +185,23 @@ function buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan,
     ? { total: sum([...discuss, ...schedule].map((x) => x.p.total)), patients: new Set([...discuss, ...schedule].map((x) => x.r.appt.PatNum)).size, discuss: sum(discuss.map((x) => x.p.total)), schedule: sum(schedule.map((x) => x.p.total)), declined: sum(declined.map((x) => x.p.total)), declinedPatients: declined.length, split: true }
     : { total: sum(fallback.map((r) => r.panel.total)), patients: fallback.length, split: false };
 
-  // Room to add treatment: open production / filling time today, and who's here with treatment to schedule.
+  // Room to add treatment (Ryan, 2026-12-05): each open production or filling block today, with
+  // the patients here that day whose planned treatment fits that kind of block, closest in time first.
+  const kindOf = (code) => (FILLING.test(code) ? 'filling' : PRODUCTION.test(code) ? 'production' : null);
+  const fitsFor = (kind) => {
+    const pool = byPat
+      ? [...schedule.map((x) => ({ ...x, status: 'schedule' })), ...discuss.map((x) => ({ ...x, status: 'discuss' }))].map((x) => ({ r: x.r, status: x.status, codes: x.p.codes.filter((c) => kindOf(c) === kind), total: x.p.total }))
+      : fallback.map((r) => ({ r, status: 'planned', codes: r.panel.items.flatMap((i) => i.codes || []).filter((c) => kindOf(c) === kind), total: r.panel.total }));
+    return pool.filter((x) => x.codes.length && !x.r.complete);
+  };
+  for (const o of openToday) {
+    o.fits = fitsFor(o.kind)
+      .map((x) => ({ ...x, gap: Math.abs((startOf(x.r.appt) || 0) - o.start) }))
+      .sort((a, b) => a.gap - b.gap || b.total - a.total)
+      .slice(0, 3);
+  }
+
+  // Who's here with treatment to schedule (any kind).
   const here = (byPat ? schedule.concat(discuss).map((x) => ({ r: x.r, total: x.p.total, status: schedule.includes(x) ? 'schedule' : 'discuss' })) : fallback.map((r) => ({ r, total: r.panel.total, status: 'planned' })))
     .filter((x) => !x.r.complete)
     .sort((a, b) => b.total - a.total);
@@ -157,8 +215,15 @@ function buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan,
     date, today, prev, next, nextOfficeDay,
     goalLines, month, openings: next3, openToday, room: here,
     planned, discuss: discuss.sort(byTime), schedule: schedule.sort(byTime),
-    wins: w, tight: tightSpots(d.rows),
+    wins: w, tight: tightSpots(d.rows, { next: recall ? recallByPatient(recall) : null }),
   };
 }
 
-module.exports = { buildSummary, tightSpots, planByPatient, unconfirmed, minutesOf, clockText };
+/** recall rows -> Map(PatNum -> { due, booked }): due = a recall is due by the date; booked = a future visit exists. */
+function recallByPatient(rows) {
+  const m = new Map();
+  for (const r of rows || []) m.set(Number(r.PatNum), { due: !!(r.RecallDue || r.DateDue), booked: !!(r.NextVisit || r.DateScheduled) && String(r.NextVisit || r.DateScheduled).slice(0, 4) !== '0001' });
+  return m;
+}
+
+module.exports = { recallByPatient, lunchStart, buildSummary, tightSpots, planByPatient, unconfirmed, minutesOf, clockText };
