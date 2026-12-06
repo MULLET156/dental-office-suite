@@ -14,33 +14,33 @@ x-ci-module: &ci-module
   AUTO_UPDATE: "off"
 
 services:
-  tdc-gateway:
+  gateway:
     environment:
       AUTO_UPDATE: "off"
 
-  tdc-dashboard:
+  dashboard:
     environment:
       AUTO_UPDATE: "off"
       # Throwaway code for the test's setup wizard only.
       SETUP_CODE: "ci-setup-code-0001"
 
-  tdc-daysheet:
+  daysheet:
     environment:
       <<: *ci-module
 
-  tdc-numbers:
+  numbers:
     environment:
       <<: *ci-module
 
-  tdc-finder:
+  finder:
     environment:
       <<: *ci-module
 
-  tdc-insurance:
+  insurance:
     environment:
       <<: *ci-module
 
   # No Anthropic key: drafting isn't tested here, only that it starts and opens.
-  tdc-voice:
+  voice:
     environment:
       <<: *ci-module

@@ -52,13 +52,13 @@ x-tdc-app: &app
   network_mode: host
   user: "568:568" # TrueNAS's "apps" user
   depends_on:
-    tdc-setup:
+    setup:
       condition: service_completed_successfully
 
 services:
   # Runs once at each start: makes the folders above (if missing) and gives them to user 568.
   # Uses the Dashboard image so nothing extra is downloaded.
-  tdc-setup:
+  setup:
     image: ghcr.io/mullet156/tdc-dental-dashboard:latest
     restart: "no"
     network_mode: none
@@ -92,7 +92,7 @@ services:
 
   # Open Dental gateway (MULLET156/opendental-claude). Holds the Open Dental keys; only the
   # modules on this machine reach it.
-  tdc-gateway:
+  gateway:
     <<: *app
     image: ghcr.io/mullet156/opendental-claude:latest
     environment:
@@ -106,7 +106,7 @@ services:
   # Demo Open Dental (MULLET156/opendental-claude): one invented practice, no real patients.
   # Used only when the setup wizard or Settings -> Connections chooses "Try it with the demo
   # database"; your real Open Dental is never touched by it. 127.0.0.1:30223, this machine only.
-  tdc-opendental-demo:
+  opendental-demo:
     <<: *app
     image: ghcr.io/mullet156/opendental-demo:latest
     environment:
@@ -118,7 +118,7 @@ services:
 
   # Dental Dashboard (MULLET156/TDC-Dental-Dashboard): logins, setup wizard, settings, home
   # tiles. The only part staff browsers talk to.
-  tdc-dashboard:
+  dashboard:
     <<: *app
     image: ghcr.io/mullet156/tdc-dental-dashboard:latest
     environment:
@@ -134,7 +134,7 @@ services:
       - { type: volume, source: tdc-data, target: /module-settings, volume: { nocopy: true, subpath: module-settings } }
 
   # Dental Daysheet (MULLET156/TDC-Dental-Daysheet), 127.0.0.1:3101.
-  tdc-daysheet:
+  daysheet:
     <<: *app
     image: ghcr.io/mullet156/tdc-dental-daysheet:latest
     environment:
@@ -150,7 +150,7 @@ services:
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/daysheet } }
 
   # Practice Numbers (MULLET156/TDC-Practice-Numbers), 127.0.0.1:3104.
-  tdc-numbers:
+  numbers:
     <<: *app
     image: ghcr.io/mullet156/tdc-practice-numbers:latest
     environment:
@@ -165,7 +165,7 @@ services:
 
   # Voice Charting (MULLET156/TDC-Voice-Charting), 127.0.0.1:3103. Its Anthropic key comes
   # from Dashboard -> Settings -> Connections (module.env).
-  tdc-voice:
+  voice:
     <<: *app
     image: ghcr.io/mullet156/tdc-voice-charting:latest
     environment:
@@ -181,7 +181,7 @@ services:
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/voice } }
 
   # Treatment Finder (MULLET156/TDC-Treatment-Finder), 127.0.0.1:3102.
-  tdc-finder:
+  finder:
     <<: *app
     image: ghcr.io/mullet156/tdc-treatment-finder:latest
     environment:
@@ -195,7 +195,7 @@ services:
 
   # Insurance (MULLET156/TDC-Insurance), 127.0.0.1:3108. Its Anthropic key comes from
   # Dashboard -> Settings -> Connections (module.env).
-  tdc-insurance:
+  insurance:
     <<: *app
     image: ghcr.io/mullet156/tdc-insurance:latest
     environment:
@@ -213,7 +213,7 @@ services:
   # Outside use (later): Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access.
   # Off by default. The tunnel's address (https://127.0.0.1:3443) is set in Cloudflare,
   # and its token in Dashboard -> Settings -> Connections (saved as module-settings/tunnel/token). See INSTALL.md "Outside use".
-  tdc-tunnel:
+  tunnel:
     <<: *app
     image: cloudflare/cloudflared:latest
     profiles: ["outside"]
