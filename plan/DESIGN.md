@@ -447,7 +447,16 @@ The pieces every app shares live in two files in [`brand/`](brand/): [`tdc-share
 
 They cover: the self-hosted fonts, group headings with the fold arrow, touch sizes and the iPhone fixes (§10), toasts, dialogs, form fields and printing (§11). They use the app's own colour variables, so light and dark follow the app.
 
-- **Modules** (Lab Tracker, Supply Room, Maintenance Tracker running in the office next to the Dashboard) keep their own copies and `fonts/` too, so they look the same with or without the Dashboard. The Design check still applies.
+- **Suite modules don't keep copies.** Their pages load the Dashboard's `/shared/tdc.css` (which `@import`s `tdc-shared.css` and the fonts) and `/shared/shell.js` (which loads `tdc-shared.js`), like the Daysheet. The only copies are in the three Hostinger apps and the Dashboard's `public/shared/`.
+
+### When a standalone app becomes a module (phase 6; Lab Tracker first, Ryan 2026-12-05)
+
+The look stays the same; only what's around it changes.
+- **Same:** accent (the Lab is olive `#4E5833` / dark `#A8B680`, already in `/shared/tdc.css` as `[data-module="lab"]`; Supply navy, Maintenance teal), tiles, rows with the status stripe and progress bars, chips, search, Group by, group headings and the phone tab bar with More. Staff should see no difference in the page itself.
+- **CSS:** `<body data-module="lab">` and the Dashboard's `/shared/tdc.css` + `/shared/shell.js`. The module's own CSS (`lab.css`) is layout only: no colours, fonts, tile or row styles. If a piece the PHP app had is missing from `tdc.css`, open a `Design:` issue instead of restyling it in the module.
+- **From the shell, not the module:** the module bar, the colour band header with the module chip, Go to (Ctrl/⌘ + K), the phone Switch to… sheet, the user's name, Lock and Log out. So the module drops its own login page, the "Logging as" box, the Apps button and Setup's logo upload (the Dashboard's logo is used, §4).
+- **Names** follow §5 ("J. Smith" in lists).
+- **Until the Hostinger app is retired,** both copies look the same. The Hostinger app keeps its shared-file copies and its Design check. After the switch, the reference pictures (`brand/reference/`) are redone from the module.
 - **Never edit an app's copy.** Change the file here (Shared Design agent or Ryan), then copy it into every app the same evening.
 - Each app runs a **design check** on every pull request and push (`.github/workflows/design-check.yml`): it fails when the app's copy differs from this repo's, or when the app loads fonts from an outside site. To fix it, copy `brand/tdc-shared.css` and `brand/tdc-shared.js` from here into the app.
 - After the file changes here, wait about 5 minutes before opening the app pull requests: GitHub serves the new copy to the Design check a few minutes late. If a check fails only for that reason, re-run it.
@@ -486,6 +495,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-05: §9 — suite modules use the Dashboard's `/shared/` files instead of their own copies; new "When a standalone app becomes a module" (phase 6, Lab Tracker first).
 - 2026-12-04: group headings with `data-fold-phone` start folded on phones (`tdc-shared.js`; for the Daysheet's "At a glance" cards).
 - 2026-12-03: the module bar sits at the very top of the page, above the header, and scrolls away (Ryan; Dashboard v0.24.1).
 - 2026-12-02: module order is set in Settings → Modules, office-wide; Home stays Alt + 1; the bar, Go to and phone sheet follow it (Ryan).
