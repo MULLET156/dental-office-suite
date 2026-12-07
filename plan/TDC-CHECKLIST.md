@@ -10,7 +10,7 @@ Updated 2026-12-01.
 - [x] **Install with the one file:** follow INSTALL.md in TDC-Office-Installer, using `tdc-office.yaml`. Name the TrueNAS app `dental-office-suite`.
 - [x] In the setup wizard, choose **Try it with the demo database** first and look around. Then switch to your real Open Dental (Settings → Connections).
 - [ ] **Old gateway folder:** the install made a fresh gateway (2026-12-01). Once everything has run for a week, delete the old `opendental-gateway` folder on the TrueNAS (it holds the old `module-keys.txt`).
-- [ ] **Trust the office certificate** on each PC, tablet and phone, once. Scan the QR code in Settings → Status.
+- [x] ~~Trust the office certificate on each device~~ Not needed: since 2026-12-07 the Dashboard is at **https://office.toledodentalcare.app:3443** with a Let's Encrypt certificate (Settings → Office address, Cloudflare DNS). Bookmark that address on each PC, tablet and phone instead.
 - [ ] **Voice Charting:** draft notes from an Auto Note and a default note on the demo, then Confirm one on **PatNum 8133** on the real Open Dental.
 - [ ] **Insurance:** on the demo, read an invented card and explain a booklet; then on the real Open Dental, Confirm one change on **PatNum 8133** and print the patient sheet.
 - [ ] **Add the Anthropic key as a GitHub secret** so Voice Charting tests the real Claude on every change: TDC-Voice-Charting → Settings → Secrets and variables → Actions → New repository secret, name `ANTHROPIC_API_KEY`. (Same for TDC-Insurance if its agent asks.)
@@ -22,7 +22,7 @@ Updated 2026-12-01.
 
 - [x] Start the **Treatment Finder** agent. Running (v0.2.0, 2026-12-01).
 - [ ] As the one-file install settles: start the **Supply Room**, **Maintenance Tracker** and **Lab Tracker** agents (`prompts/9`, `11`, `10`). Lab Tracker goes live after the Daysheet runs in the office. *(Reminder set for Dec 6.)*
-- [ ] For use outside the office: move toledodentalcare.com's DNS to Cloudflare, then switch on the Cloudflare Tunnel in `tdc-office.yaml` (Dashboard only, behind Cloudflare Access).
+- [ ] For use outside the office: switch on the Cloudflare Tunnel (the domain toledodentalcare.app is already at Cloudflare; check Cloudflare's BAA first) in `tdc-office.yaml` (Dashboard only, behind Cloudflare Access).
 - [x] Create the public repo `TDC-Insurance` (done 2026-12-01).
 - [x] Start the **Insurance** agent. Running (v0.1.0, 2026-12-01).
 - [x] New images `tdc-insurance` and `tdc-treatment-finder` made public (2026-12-01).

@@ -119,7 +119,9 @@ There's **one shared demo database** for the whole suite: a Docker image, **`ghc
 - **It replaces** the old demo gateway and the modules' own pretend gateways, so there's one set of invented data, and the demo runs the same code as the office.
 - **The hard part** (Connector): reports reach Open Dental as SQL queries. The demo answers them by a report label carried in each query, which real Open Dental ignores.
 
-**Outside use (later):** a Cloudflare Tunnel to the **Dental Dashboard only**, never to the gateway or a module port. It sits behind a **Cloudflare Access** sign-in (an emailed code to approved addresses), then the Dashboard's own login. This needs toledodentalcare.com's DNS moved to Cloudflare.
+**Outside use (later):** a Cloudflare Tunnel to the **Dental Dashboard only**, never to the gateway or a module port. It sits behind a **Cloudflare Access** sign-in (an emailed code to approved addresses), then the Dashboard's own login. It uses **toledodentalcare.app**, bought at Cloudflare for the suite (Ryan, 2026-12-05), whose DNS is already there; toledodentalcare.com (GoDaddy) is untouched.
+
+**Office address (live 2026-12-07):** `https://office.toledodentalcare.app:3443`, a Let's Encrypt certificate through Cloudflare DNS (Dashboard → Settings → Office address, renews by itself). The name points to the NAS's office address, so it works inside the office only. No device has to trust the office certificate any more.
 
 **Hostinger** keeps only the Lab Tracker, Supply Room and Maintenance Tracker until they become modules (below). No Open Dental module runs there. (The Hostinger Dashboard preview and the Hostinger demo gateway are retired.)
 
