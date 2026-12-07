@@ -273,3 +273,15 @@ test('huddle and month tiles', async () => {
   const man = (await call(mod.port, 'GET', '/manifest.json')).json;
   assert.deepEqual(man.tiles.find((t) => t.id === 'month').roles, ['owner', 'admin', 'doctor', 'front'], 'production numbers: not every role');
 });
+
+test('insurance not verified in 30 days: a Verify ins tile, chip and filter, and a link to Insurance', async () => {
+  const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(r.text, /data-filter="verify"[^>]*><span class="tdc-stat-count">1<\/span>/, 'one patient to verify');
+  assert.match(r.text, /data-apt="502"[^>]*data-f-verify="1"/, 'Bea: last verified 2025, so verify');
+  assert.match(r.text, /data-apt="501"[^>]*data-f-verify="0"/, 'Alex: verified today');
+  assert.match(r.text, />Verify ins</);
+  assert.match(r.text, /href="\/m\/insurance\/patient\/9002">Verify in Insurance</);
+  assert.match(r.text, /href="\/m\/insurance\/patient\/9001">Open in Insurance</);
+  const asst = await call(mod.port, 'GET', `/day?date=${TODAY}`, { roles: 'assistant' });
+  assert.doesNotMatch(asst.text, /m\/insurance\/patient/, 'assistants can\'t open Insurance, so no link');
+});

@@ -42,7 +42,7 @@ function fakeRows(name, params) {
     case 'insurance_remaining': {
       const all = [
         { PatNum: 9001, LName: 'Testerson', FName: 'Alex', Carrier: 'Pretend Mutual', AnnualMax: 1500, Used: 300, Remaining: 1200, BenefitYearStart: '2026-01-01', IsEstimate: true, LastVerified: TODAY, AsOf: TODAY },
-        { PatNum: 9002, LName: 'Sampleton', FName: 'Bea', Carrier: 'Imaginary Dental', AnnualMax: 2000, Used: 1068, Remaining: 932, BenefitYearStart: '2026-01-01', IsEstimate: true, AsOf: TODAY },
+        { PatNum: 9002, LName: 'Sampleton', FName: 'Bea', Carrier: 'Imaginary Dental', AnnualMax: 2000, Used: 1068, Remaining: 932, BenefitYearStart: '2026-01-01', IsEstimate: true, LastVerified: '2025-01-15', AsOf: TODAY },
         { PatNum: 9003, LName: 'Mockford', FName: 'Cy', Carrier: 'Nowhere Benefits', AnnualMax: null, Used: 0, Remaining: null, BenefitYearStart: '2026-01-01', IsEstimate: true, AsOf: TODAY },
       ];
       return all.filter((r) => !params.patients || params.patients.map(Number).includes(r.PatNum));

@@ -50,11 +50,12 @@ ${btn('money', 'dollar', 'Unscheduled', '/unscheduled', 'unscheduled')}
 </nav>`;
 }
 
-/** Takes out the links to the Treatment Finder for people who can't open it (assistants). */
+/** Takes out the links to the Treatment Finder and Insurance for people who can't open them (assistants). */
 function withoutFinder(html) {
   return html
     .replace(/\n?<a class="tdc-hbtn" data-kind="money" data-icon="dollar" href="[^"]*\/unscheduled"[^>]*>Unscheduled<\/a>/g, '')
-    .replace(/<a class="tdc-btn" href="\/m\/finder\/">Open the Treatment Finder<\/a>/g, '');
+    .replace(/<a class="tdc-btn" href="\/m\/finder\/">Open the Treatment Finder<\/a>/g, '')
+    .replace(/<p style="margin:8px 0 0"><a class="tdc-btn" href="\/m\/insurance\/patient\/\d+">(?:Open|Verify) in Insurance<\/a><\/p>/g, '');
 }
 
 function page({ base, title, current, body, date, notice = '' }) {
@@ -124,6 +125,12 @@ function insVerified(ins, today) {
  * Benefits left: the shared design (DESIGN.md §5 Benefits left, `.tdc-benefits` in
  * tdc-shared.css, #250). "$932 of $2,000 left · Delta Dental" with a bar; compact drops the carrier.
  */
+/** Has insurance, and it wasn't verified in the last 30 days (the Insurance module lists the same people). */
+function needsVerify(r, today) {
+  const ins = r.panel && r.panel.ins;
+  return !r.broken && !r.complete && !!ins && !ins.none && ins.verified !== undefined && !insVerified(ins, today);
+}
+
 function insuranceBlock(ins, { low = 500, compact = false } = {}) {
   if (ins.none) return compact ? '<div class="tdc-muted" style="font-size:13px">No insurance</div>' : '<p class="tdc-muted" style="margin:4px 0">No insurance on file.</p>';
   if (ins.left === null) return compact ? chip('No ins max on file', 'alert') : `<div>${chip('No ins max on file', 'alert')} <span class="tdc-muted">${esc(ins.carrier || '')} · verify coverage</span></div>`;
@@ -193,7 +200,7 @@ ${p.items.map((x) => `<div class="tdc-row" data-status="${x.priority ? 'info' : 
     : `<div class="tdc-empty"><p>Nothing waiting</p>No planned treatment that isn't already scheduled (hygiene isn't counted).</div>`;
 
   const ins = `${h3(`<span data-icon="${insVerified(p.ins, today) ? 'shield-check' : 'shield'}"></span>Insurance this year`)}${!p.ins.none && p.ins.verified !== undefined ? `<p style="margin:0 0 6px;font-size:13px">${insVerified(p.ins, today) ? `Benefits verified ${esc(shortDate(p.ins.verified, today))}` : p.ins.verified ? `<span class="tdc-muted">Last verified ${esc(shortDate(p.ins.verified, today))}</span>` : '<span class="tdc-muted">Not verified in Open Dental</span>'}</p>` : ''}${insuranceBlock(p.ins, { low: settings.lowInsurance })}
-<p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer.</p>`;
+<p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer.</p>${p.ins.none ? '' : `<p style="margin:8px 0 0"><a class="tdc-btn" href="/m/insurance/patient/${esc(p.patNum)}">${insVerified(p.ins, today) ? 'Open in Insurance' : 'Verify in Insurance'}</a></p>`}`;
 
   const flags = p.due.flags.map((f) => chip(f.state === 'add' ? `Add ${f.name}` : `${f.name} on appt`, f.state === 'add' ? 'warn' : 'ok')).join('');
   const fmxEvery = settings.fmxMonths % 12 === 0 ? `${settings.fmxMonths / 12} years` : `${settings.fmxMonths} months`;
@@ -372,11 +379,11 @@ function dayRow(r, { base, date, today, colours = {} }) {
   const href = `${base}/patient?patient=${a.PatNum}&apt=${a.AptNum}&date=${date}`;
   const search = [a.LName, a.FName, shortName(a), a.PatNum, a.Procedures, a.ProcDescript, a.OpName, a.Provider, a.Hygienist, p.ins.carrier].join(' ').toLowerCase();
   const fee = feeOf(a);
-  return `<div class="tdc-row" data-status="${r.status}" data-apt="${esc(a.AptNum)}" data-search="${esc(search)}" data-prov="${esc(a.Provider || '')}" data-hyg="${esc(a.Hygienist || '')}" data-op="${esc(a.OpName || '')}" data-time="${esc(timeGroup(t.hour))}" data-total="${fee || 0}" data-f-lab="${r.labNotBack ? 1 : 0}" data-f-planned="${p.items.length ? 1 : 0}" data-f-xray="${r.xrayAdd ? 1 : 0}" data-f-done="${r.complete ? 1 : 0}" style="cursor:pointer">
+  return `<div class="tdc-row" data-status="${r.status}" data-apt="${esc(a.AptNum)}" data-search="${esc(search)}" data-prov="${esc(a.Provider || '')}" data-hyg="${esc(a.Hygienist || '')}" data-op="${esc(a.OpName || '')}" data-time="${esc(timeGroup(t.hour))}" data-total="${fee || 0}" data-f-lab="${r.labNotBack ? 1 : 0}" data-f-planned="${p.items.length ? 1 : 0}" data-f-xray="${r.xrayAdd ? 1 : 0}" data-f-done="${r.complete ? 1 : 0}" data-f-verify="${needsVerify(r, today) ? 1 : 0}" style="cursor:pointer">
   <div class="tdc-row-main">
     <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}${a.Minutes ? ' · ' + esc(a.Minutes) + 'm' : ''}</span> · <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a> <span class="tdc-id">#${esc(a.PatNum)}</span>${a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-weight:400">· age ${esc(a.Age)}</span>` : ''}</p>
     ${a.ProcDescript ? `<div class="tdc-row-sub" style="color:var(--tdc-ink)">${esc(a.ProcDescript)}</div>` : ''}
-    <div class="tdc-row-chips">${a.ProcDescript ? '' : procs.slice(0, 4).map((x) => chip(x)).join('') + (procs.length > 4 ? chip(`+${procs.length - 4}`) : '')}${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${xrayChips}${p.items.length ? chip(`Unsched Tx ${money(p.total)}`, 'info') : ''}${!p.ins.none && p.ins.left === null ? chip('No ins max on file', 'alert') : ''}${a.IsNewPatient ? chip('New patient', 'info') : ''}${r.broken ? chip('Broken', 'new') : ''}${r.complete ? chip('Done', 'ok') : a.Confirmed ? chip(a.Confirmed) : ''}${labChip}</div>
+    <div class="tdc-row-chips">${a.ProcDescript ? '' : procs.slice(0, 4).map((x) => chip(x)).join('') + (procs.length > 4 ? chip(`+${procs.length - 4}`) : '')}${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${xrayChips}${p.items.length ? chip(`Unsched Tx ${money(p.total)}`, 'info') : ''}${!p.ins.none && p.ins.left === null ? chip('No ins max on file', 'alert') : ''}${needsVerify(r, today) ? chip('Verify ins', 'warn') : ''}${a.IsNewPatient ? chip('New patient', 'info') : ''}${r.broken ? chip('Broken', 'new') : ''}${r.complete ? chip('Done', 'ok') : a.Confirmed ? chip(a.Confirmed) : ''}${labChip}</div>
   </div>
   <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}<div>${esc(p.ins.carrier || (p.ins.none ? 'No insurance' : ''))}${insVerified(p.ins, today) ? ' · verified' : ''}</div></div>
 </div>`;
@@ -413,6 +420,7 @@ ${statTile('all', 'accent', 'calendar', 'Patients', '', c.all, true)}
 ${statTile('xray', 'warn', 'tooth', 'X-rays to add', 'X-rays', c.xray, false)}
 ${statTile('planned', 'info', 'dollar', 'Unsched Tx', 'Tx', c.planned, false, c.plannedIns ? `${c.plannedIns} ins` : '')}
 ${statTile('lab', 'alert', 'flask', 'Lab not back', 'Lab', c.lab, false)}
+${statTile('verify', 'warn', 'shield', 'Verify ins', 'Ins', rows.filter((r) => needsVerify(r, today)).length, false)}
 ${statTile('done', 'ok', 'check', 'Done', '', c.done, false)}
 </div>
 ${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for planned treatment that isn't scheduled (hygiene left out), insurance left this year, x-rays due and lab cases for the visit.`)}
