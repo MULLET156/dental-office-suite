@@ -163,11 +163,11 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: numbers } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/numbers } }
 
-  # Lab Tracker (MULLET156/TDC-Lab-Tracker, module/), 127.0.0.1:3105. Lab cases from Open Dental
+  # Lab Tracker (MULLET156/lab-tracker, module/), 127.0.0.1:3105. Lab cases from Open Dental
   # through the gateway (the "lab" preset). Added off: turn it on in Dashboard -> Settings -> Modules.
   lab:
     <<: *app
-    image: ghcr.io/mullet156/tdc-lab-tracker:latest
+    image: ghcr.io/mullet156/lab-tracker:latest
     environment:
       TZ: *tz
       PORT: "3105"

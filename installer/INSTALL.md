@@ -62,7 +62,7 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
 
 ## Trust the office certificate on each device
 
-Do this once per PC, tablet and phone. Until you do, the browser shows a "Your connection is not private" warning. (Later, **Settings → HTTPS** can switch to a Let's Encrypt certificate that every device trusts on its own; then this step isn't needed.)
+Do this once per PC, tablet and phone. Until you do, the browser shows a "Your connection is not private" warning. (Skip this if you set up **Settings → Office address**: the Dashboard then has its own web address, such as `https://office.yourpractice.com:3443`, with a Let's Encrypt certificate every device trusts on its own. TDC uses this since 2026-12-07.)
 
 On the device, open `https://<server address>:3443/office-ca.crt`. The first time, the browser warns: click **Advanced → Continue** (Chrome and Edge) or **Show Details → visit this website** (Safari). A file called **Office-CA.crt** downloads. It's a public certificate, with no password or key in it.
 

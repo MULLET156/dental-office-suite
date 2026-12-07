@@ -44,7 +44,7 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'opendental-demo': 'ghcr.io/mullet156/opendental-demo:latest',
     'finder': 'ghcr.io/mullet156/tdc-treatment-finder:latest',
     'insurance': 'ghcr.io/mullet156/tdc-insurance:latest',
-    'lab': 'ghcr.io/mullet156/tdc-lab-tracker:latest',
+    'lab': 'ghcr.io/mullet156/lab-tracker:latest',
   };
   for (const [n, img] of Object.entries(want)) assert.equal(cfg.services[n].image, img, n);
 });

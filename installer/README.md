@@ -19,7 +19,7 @@ The one-file install for **Dental Office Suite** (called TDC Office at Toledo De
 | Dental Daysheet | Today, appointment book, week, morning huddle | `ghcr.io/mullet156/tdc-dental-daysheet` | `127.0.0.1:3101` |
 | Treatment Finder | Patients with unscheduled treatment, call lists and notes | `ghcr.io/mullet156/tdc-treatment-finder` | `127.0.0.1:3102` |
 | Voice Charting | Dictate, Claude drafts, Confirm saves the note or plan | `ghcr.io/mullet156/tdc-voice-charting` | `127.0.0.1:3103` |
-| Lab Tracker | Lab cases: sent, due back, late, received, seated (added off until the switch from the Hostinger app) | `ghcr.io/mullet156/tdc-lab-tracker` | `127.0.0.1:3105` |
+| Lab Tracker | Lab cases: sent, due back, late, received, seated (added off until the switch from the Hostinger app) | `ghcr.io/mullet156/lab-tracker` | `127.0.0.1:3105` |
 | Practice Numbers | Production, collections, A/R (owner and admin) | `ghcr.io/mullet156/tdc-practice-numbers` | `127.0.0.1:3104` |
 | Insurance | Read cards, booklets and EOBs, compare with Open Dental, save after Confirm | `ghcr.io/mullet156/tdc-insurance` | `127.0.0.1:3108` |
 | Demo Open Dental | An invented practice, used only if you choose it | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
