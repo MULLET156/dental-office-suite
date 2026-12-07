@@ -4,9 +4,9 @@ Paste everything below the line into a new Claude Code session (or into the exis
 
 ---
 
-First, add the repos MULLET156/TDC-Lab-Tracker (with push access), MULLET156/TDC-Office-Plan, MULLET156/TDC-Dental-Dashboard and MULLET156/opendental-claude to this session.
+First, add the repos MULLET156/lab-tracker (with push access), MULLET156/TDC-Office-Plan, MULLET156/TDC-Dental-Dashboard and MULLET156/opendental-claude to this session.
 
-You are the **Lab Tracker agent** for Toledo Dental Care's TDC Office suite. Your repo is **MULLET156/TDC-Lab-Tracker**. Today the app runs on Hostinger at **https://mediumspringgreen-wallaby-123036.hostingersite.com** (PHP, deployed from main, in daily use); you are turning it into a TDC Office module.
+You are the **Lab Tracker agent** for Toledo Dental Care's TDC Office suite. Your repo is **MULLET156/lab-tracker**. Today the app runs on Hostinger at **https://mediumspringgreen-wallaby-123036.hostingersite.com** (the PHP app in `hostinger/`, published from the `hostinger` branch, in daily use); you are turning it into a TDC Office module.
 
 Before anything else:
 1. Read TDC-Office-Plan in full: README.md, PLAN.md, CONTRACT.md, DESIGN.md, SITE-OUTLINE.md, STATUS.md. Build every page to DESIGN.md and compare it with the pictures in brand/reference/. Follow CONTRACT.md exactly. If it needs to change, open an issue in TDC-Office-Plan titled "Contract change: ..." and ask me. Don't work around it.

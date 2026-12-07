@@ -17,7 +17,7 @@ This repo is the **plan**, not code. Every agent working on any part reads it fi
 | Voice Charting | [TDC-Voice-Charting](https://github.com/MULLET156/TDC-Voice-Charting) | 3103 | Dictate → Claude draft → Confirm → note or plan in Open Dental |
 | Practice Numbers | [TDC-Practice-Numbers](https://github.com/MULLET156/TDC-Practice-Numbers) | 3104 | Production, collections, A/R, per doctor day (owner and admin) |
 | Insurance | [TDC-Insurance](https://github.com/MULLET156/TDC-Insurance) | 3108 | Read cards, booklets and EOBs; compare with Open Dental; save after Confirm; patient sheet |
-| Lab Tracker, Supply Room, Maintenance Tracker | TDC-Lab-Tracker, TDC-Supply-Room, TDC-Maintenance-Tracker | — | Standalone apps on Hostinger with Dashboard tiles; become modules at the switch-over (phase 6) |
+| Lab Tracker, Supply Room, Maintenance Tracker | lab-tracker, TDC-Supply-Room, TDC-Maintenance-Tracker | — | Standalone apps on Hostinger with Dashboard tiles; become modules at the switch-over (phase 6) |
 
 ## The files
 

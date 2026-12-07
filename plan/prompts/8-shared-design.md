@@ -1,6 +1,6 @@
 # Kickoff: Shared Design
 
-Paste everything below the line into a new Claude Code session with these repos attached: TDC-Office-Plan (can change, by PR), TDC-Lab-Tracker, TDC-Supply-Room and TDC-Maintenance-Tracker (can change), TDC-Dental-Dashboard and the module repos (read)
+Paste everything below the line into a new Claude Code session with these repos attached: TDC-Office-Plan (can change, by PR), lab-tracker (its `hostinger/` folder), TDC-Supply-Room and TDC-Maintenance-Tracker (can change), TDC-Dental-Dashboard and the module repos (read)
 
 ---
 
@@ -14,7 +14,7 @@ Before anything else:
 ## Your job
 
 - **Own DESIGN.md, brand/ and brand/reference/.** When Ryan approves a design change, update DESIGN.md (and its Changes list), regenerate the reference pictures, and note the change in CONTRACT.md §6 if module code must change.
-- **Keep the three standalone apps in line with DESIGN.md**: TDC-Lab-Tracker, TDC-Supply-Room, TDC-Maintenance-Tracker (single-file PHP apps on Hostinger; merging to main deploys them live). Staff use them during clinic hours (Mon–Wed 8–5, Thu 8–2), so publish visible changes outside those hours unless Ryan says otherwise. Test locally first: each repo runs with `php -S` and SQLite (`DB_DRIVER` sqlite in config.php), at 1400, 1100, 1000, 768 and 390px wide, light and dark.
+- **Keep the three standalone apps in line with DESIGN.md**: lab-tracker `hostinger/`, TDC-Supply-Room, TDC-Maintenance-Tracker (single-file PHP apps on Hostinger; merging to main deploys them live). Staff use them during clinic hours (Mon–Wed 8–5, Thu 8–2), so publish visible changes outside those hours unless Ryan says otherwise. Test locally first: each repo runs with `php -S` and SQLite (`DB_DRIVER` sqlite in config.php), at 1400, 1100, 1000, 768 and 390px wide, light and dark.
 - **Review the Dashboard's tdc.css and shell.js** against DESIGN.md, and review module PRs for design. Don't edit those repos: open an issue in the repo titled `Design: ...` with what to change and a picture.
 - Assign an accent colour (DESIGN.md §2) to any new module before it ships.
 - Show Ryan options as pictures before big changes, and let him pick.
