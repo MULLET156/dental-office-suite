@@ -29,6 +29,10 @@ const { buildSummary } = require('./huddle');
 
 const CACHE_MS = 60 * 1000;
 const CHECK_EVERY_MS = 5 * 60 * 1000;
+// After a failed check (the suite restarting: every part starts at once, before the gateway
+// listens): try again every 5 seconds for 2 minutes, and only log it if it lasts longer (#47).
+const QUICK_EVERY_MS = 5 * 1000;
+const QUICK_FOR_MS = 2 * 60 * 1000;
 const CACHE_MAX = 400;
 
 /** Settings that differ between practices (README "Settings"). */
@@ -54,7 +58,7 @@ function writePatNumsFrom(v) {
   return nums.length ? new Set(nums) : 'all';
 }
 
-function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () => Date.now(), log = () => {}, settings = settingsFrom() }) {
+function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () => Date.now(), log = () => {}, settings = settingsFrom(), quickEveryMs = QUICK_EVERY_MS, quickForMs = QUICK_FOR_MS }) {
   // The gateway key can change while running (Dashboard → /config/shared/module.env, CONTRACT §8).
   // No key = the module is switched off in the Dashboard: no client, no Open Dental calls.
   const makeClient = (key) => (key ? createClient({ gatewayUrl: gatewayUrl || 'http://127.0.0.1:8787', gatewayKey: key, timeoutMs: 20000 }) : null);
@@ -89,13 +93,25 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
       try {
         const { health: h, kind } = await checkOpenDental(od, onlyDemo);
         if (guard.gateway && guard.gateway.opendental !== kind) cache.clear(); // demo ↔ real: nothing from the other one
+        const wasOk = guard.ok;
         guard.ok = true; guard.reason = ''; guard.gateway = { version: h.version, opendental: kind };
+        if (!wasOk) log({ time: new Date(now()).toISOString(), event: 'opendental_ok', opendental: kind, gateway_version: h.version, ...(guard.failingSince ? { after_seconds: Math.round((now() - guard.failingSince) / 1000) } : {}) });
+        guard.failingSince = null;
+        guard.reported = false;
       } catch (e) {
         guard.ok = false;
         guard.reason = e && e.code === 'unreachable' ? 'The Open Dental gateway is not responding.' : String((e && e.message) || 'Open Dental check failed');
         guard.gateway = null;
         cache.clear(); // never keep data from a gateway we no longer trust
-        log({ event: 'opendental_check_failed', code: (e && e.code) || 'error' });
+        if (!guard.failingSince) guard.failingSince = now();
+        const failingFor = now() - guard.failingSince;
+        if (failingFor < quickForMs) {
+          // Still in the quick window: check again shortly, quietly.
+          setTimeout(() => { checkNow(); }, quickEveryMs).unref();
+        } else if (!guard.reported) {
+          guard.reported = true;
+          log({ time: new Date(now()).toISOString(), event: 'opendental_check_failed', code: (e && e.code) || 'error', reason: guard.reason, for_seconds: Math.round(failingFor / 1000) });
+        }
       } finally {
         guard.checkedAt = now();
         checking = null;
@@ -140,7 +156,7 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, stage, client, now = () 
   }
 
   async function ready() {
-    if (!guard.checkedAt || now() - guard.checkedAt > CHECK_EVERY_MS || (!guard.ok && now() - guard.checkedAt > 30 * 1000)) await checkNow();
+    if (!guard.checkedAt || now() - guard.checkedAt > CHECK_EVERY_MS || (!guard.ok && now() - guard.checkedAt > quickEveryMs)) await checkNow();
     return guard;
   }
 

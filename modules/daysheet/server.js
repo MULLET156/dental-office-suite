@@ -45,7 +45,7 @@ const settings = createModuleSettings({
     // Never log the values: only what changed.
     if (data.setGatewayKey(v.gatewayKey)) {
       log({ time: new Date().toISOString(), event: 'settings_changed', gateway_key: v.gatewayKey ? 'set' : 'none' });
-      if (v.gatewayKey) data.checkNow().then((g) => g.ok && log({ time: new Date().toISOString(), event: 'opendental_ok', opendental: g.gateway.opendental, gateway_version: g.gateway.version }));
+      if (v.gatewayKey) data.checkNow(); // logs opendental_ok when it passes
     } else log({ time: new Date().toISOString(), event: 'settings_changed' });
   },
 });
@@ -77,11 +77,10 @@ if (parent) {
 // CONTRACT §1: ask the gateway at startup and every 5 minutes whether it's connected to the
 // demo or a real Open Dental. Real while TDC_DEMO_ONLY=on (or none, or unreachable): patient pages stop and show
 // "Paused"; /health keeps answering so the host doesn't restart-loop.
-data.checkNow().then((g) => {
-  if (data.isOff()) return;
-  if (g.ok) log({ time: new Date().toISOString(), event: 'opendental_ok', opendental: g.gateway.opendental, gateway_version: g.gateway.version });
-  else console.error(`Gateway check failed: ${g.reason} Patient pages are paused until it passes (checked again every 5 minutes).`);
-});
+// The first check often runs before the gateway listens (the suite starts every part at once):
+// data.js then retries every 5 seconds for 2 minutes and logs opendental_ok when it passes, or
+// opendental_check_failed only if it still fails after that (#47).
+data.checkNow();
 setInterval(() => data.checkNow(), 5 * 60 * 1000).unref();
 
 app.listen(port, host, () => {

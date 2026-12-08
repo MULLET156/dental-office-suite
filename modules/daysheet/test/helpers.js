@@ -105,7 +105,7 @@ function fakeRows(name, params) {
  * A pretend gateway with invented people. opendental: "demo" | "real" | "not-set" (what new
  * gateways report, CONTRACT §1), or null to act like an older gateway that only says stage/fake.
  */
-function startFakeGateway({ opendental = 'demo', stage = 'design', fake = true } = {}) {
+function startFakeGateway({ opendental = 'demo', stage = 'design', fake = true, port = 0 } = {}) {
   const calls = [];
   const server = http.createServer((req, res) => {
     let body = '';
@@ -137,7 +137,7 @@ function startFakeGateway({ opendental = 'demo', stage = 'design', fake = true }
   server.stage = stage;
   server.fake = fake;
   server.calls = calls;
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
 }
 
 async function startModule({ gateway, gatewayUrl, demoOnly = true, today = TODAY, wrapClient = null, tileMs, env = null } = {}) {
