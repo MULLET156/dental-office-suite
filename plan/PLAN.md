@@ -84,7 +84,7 @@ In the office, the suite uses the practice's **real Open Dental, with full patie
 |---|---|---|
 | `${TDC_DATA}/gateway` | Gateway settings and Open Dental keys | gateway (`/config`) |
 | `${TDC_DATA}/dashboard` | Staff logins, settings, certificates | Dental Dashboard (`/config`) |
-| `${TDC_DATA}/module-settings` | Shared settings folder (the Dashboard hands settings to everything else here): `enabled.json`, `inbox/`, the tunnel token, and one subfolder per module id | Dashboard and gateway (`/module-settings`) |
+| `${TDC_DATA}/module-settings` | Shared settings folder (the Dashboard hands settings to everything else here): `enabled.json`, `inbox/`, and one subfolder per module id | Dashboard and gateway (`/module-settings`) |
 | `${TDC_DATA}/module-settings/<id>` | That module's `module.env` (keys), `update.json`, `version.json` | that module (`/config/shared`) |
 | `${TDC_DATA}/<id>` | That module's own data | that module (`/config`) |
 
@@ -119,7 +119,7 @@ There's **one shared demo database** for the whole suite: a Docker image, **`ghc
 - **It replaces** the old demo gateway and the modules' own pretend gateways, so there's one set of invented data, and the demo runs the same code as the office.
 - **The hard part** (Connector): reports reach Open Dental as SQL queries. The demo answers them by a report label carried in each query, which real Open Dental ignores.
 
-**Outside use (later):** a Cloudflare Tunnel to the **Dental Dashboard only**, never to the gateway or a module port. It sits behind a **Cloudflare Access** sign-in (an emailed code to approved addresses), then the Dashboard's own login. It uses **toledodentalcare.app**, bought at Cloudflare for the suite (Ryan, 2026-12-05), whose DNS is already there; toledodentalcare.com (GoDaddy) is untouched.
+**Outside use:** **Tailscale** to the **Dental Dashboard only** (Ryan, 2026-12-08; replaces the planned Cloudflare Tunnel, since Cloudflare signs a BAA only on Enterprise plans and a Tunnel decrypts traffic on its servers). Tailscale is end-to-end encrypted and can't read the traffic. It runs as its own TrueNAS app that advertises only the office server's address (192.168.1.200), and Tailscale's access rules allow only port 3443, the Dashboard: never the gateway, a module port, Open Dental or other office machines. Each home device signs in to the practice's Tailscale account; then the same https://office.toledodentalcare.app:3443 works from home, followed by the Dashboard's own login. Cloudflare keeps only the DNS for **toledodentalcare.app** (the office address and its certificate); toledodentalcare.com (GoDaddy) is untouched.
 
 **Office address (live 2026-12-07):** `https://office.toledodentalcare.app:3443`, a Let's Encrypt certificate through Cloudflare DNS (Dashboard → Settings → Office address, renews by itself). The name points to the NAS's office address, so it works inside the office only. No device has to trust the office certificate any more.
 

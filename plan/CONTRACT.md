@@ -14,7 +14,7 @@ Every module reads these settings: `TDC_DEMO_ONLY` (`on` or unset), `PORT`, `MOD
 - **In the office**, `TDC_DEMO_ONLY` is unset: a module works with demo or real. The Dashboard shows a **Demo data** badge in the shared header on every page whenever the gateway says `"demo"` (§6), so staff always know.
 - `TDC_STAGE` is retired. During the switch-over, modules accept `TDC_STAGE=design` as `TDC_DEMO_ONLY=on`, and `TDC_STAGE=live` as unset.
 
-Nothing that serves Open Dental data runs on Hostinger. Outside the office, only the Dashboard is reachable, through a Cloudflare Tunnel behind Cloudflare Access.
+Nothing that serves Open Dental data runs on Hostinger. Outside the office, only the Dashboard is reachable, through **Tailscale** (end-to-end encrypted; Tailscale can't read the traffic): the office server advertises only its own address, and Tailscale's access rules allow only the Dashboard's port (3443). No part is published on the internet.
 
 | Service | Listens on | Reached by |
 |---|---|---|
@@ -197,7 +197,6 @@ The Dashboard serves the shared pieces, and every module page includes them:
   | **Web page services** (scrapers, #273): `APIFY_TOKEN`, `SCRAPINGBEE_KEY`, `BRIGHTDATA_KEY` + `BRIGHTDATA_ZONE`, and `SCRAPER_ORDER=…` | modules with `"uses": ["scrapers"]`, switched on | their `module.env`. Product details only, never patient data, so **no BAA box** (Ryan, 2026-12-02). |
 | Eligibility service key (Insurance phase 2, later) | Insurance | `/module-settings/insurance/module.env` |
   | Cloudflare DNS token (Let's Encrypt) | Dashboard | Dashboard `data/` |
-  | Cloudflare Tunnel token (later) | tunnel container | `/module-settings/tunnel/token`: the token alone, nothing else (mode 600, owner 568); the tunnel container reads it with `--token-file` |
   | Tile tokens (§5b) | Dashboard | Dashboard `data/` |
   | Gateway keys, only when the gateway runs elsewhere | modules | `module.env` (above) |
 
@@ -250,6 +249,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-08: **Outside access through Tailscale, not a Cloudflare Tunnel** (Ryan, 2026-12-08). Cloudflare signs a BAA only with Enterprise customers, and a Tunnel decrypts traffic on Cloudflare's servers. Tailscale is end-to-end encrypted (Tailscale can't decrypt it) and its terms say it isn't a business associate. Tailscale runs as its own TrueNAS app (`tailscale`, host network) that advertises only the office server's address (`192.168.1.200/32`); Tailscale's access rules allow only `192.168.1.200:3443`, the Dashboard. People open the same `https://office.toledodentalcare.app:3443` from home. The Cloudflare Tunnel token row is removed from §8. Still contract version 1.
 - 2026-12-04: **Office mic speech engine** (whisper.cpp on the office server, `127.0.0.1:3110`, built into the Voice Charting image in 0.5.0, so no separate service) for a 🎤 button in Voice Charting (Ryan, 2026-12-04, trial). Only Voice Charting calls it; audio is held in memory for one request and never stored or logged, and neither is the text. The Dashboard allows the microphone on its own pages and audio uploads to `/m/voice/`. Still contract version 1: additive.
 - 2026-12-03: **Dental Daysheet** (`daysheet`) manifest `"opendental": "write"` for one action: plan BWX/FMX as treatment planned and attach it to that day's appointment, after a confirm. The gateway's `daysheet` key allows only that (office x-ray codes, that patient's appointment; opendental-claude #78); tested on PatNum 8133 first (issue #285, approved by Ryan 2026-12-02). Still contract version 1: additive.
 - 2026-12-02: **AI and web page service connections** (#273, approved by Ryan): Settings → Connections gets **AI** (Claude, OpenAI, Gemini) and **Web page services** (Apify, ScrapingBee, Bright Data) groups. Each service has a card with Test, a status, Replace/Remove, and a **Use first** order per group. Keys go only to switched-on modules whose manifest `uses` the group (§4, §8). Modules with Open Dental get only the AI keys ticked *OK for patient information (BAA signed)*; scrapers need no BAA. The Supply Room keeps its own setup when running alone. Still contract version 1: additive (replaces the fixed Anthropic row).
