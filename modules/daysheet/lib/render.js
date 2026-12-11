@@ -5,7 +5,7 @@
 // No inline scripts (CONTRACT §6): the page script is /static/daysheet.js.
 
 const { shortDate, longDate, clock, addDays, daysBetween } = require('./dates');
-const { clockText } = require('./huddle');
+const { clockText, unconfirmed } = require('./huddle');
 const { shortName } = require('./data');
 const { dayColours, PROV_COLOURS } = require('./office');
 
@@ -293,6 +293,31 @@ const span = (a, b) => { const x = clockText(a); const y = clockText(b); return 
 const when = (o, today) => `<strong>${o.date === today ? 'Today' : esc(shortDate(o.date, today))}</strong><br><span class="tdc-mono" style="font-size:13px">${esc(span(o.start, o.end))}</span>`;
 
 /**
+ * The headline (Ryan, 2026-12-11, idea B): one number that says what winning the day means
+ * ("$1,240 to goal"), one bar, the month in a line, and the best open block with who could fit.
+ * Replaces the Goal and Month cards' sentences. Empty when the goal reports are missing.
+ */
+function headline(s, { base, today }) {
+  if (!s) return '';
+  const l = s.goalLines.find((x) => x.date === s.date && x.goal && x.amount !== null);
+  if (!l) return '';
+  const gap = l.goal - l.amount;
+  const done = l.kind === 'produced';
+  const status = gap <= 0 ? 'ok' : l.pct < 80 ? 'warn' : 'accent';
+  const big = gap > 0 ? money(gap) : `+${money(-gap)}`;
+  const word = gap > 0 ? (done ? 'short of goal' : 'to goal') : (done ? 'over goal' : 'over goal scheduled');
+  const m = s.month && s.month.goal ? s.month : null;
+  const o = !done && s.date >= today ? (s.openToday || [])[0] : null;
+  const fit = o && (o.fits || [])[0];
+  const kind = { production: 'production', filling: 'filling' };
+  return `<section class="tdc-card" aria-label="Goal" data-status="${status}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:14px 18px;margin:0 0 14px">
+<div style="min-width:150px"><div class="tdc-muted" style="font-size:13px">${esc(l.label)} · ${esc(word)}</div><div class="tdc-mono" style="font-size:clamp(26px,6vw,34px);font-weight:700;line-height:1.1;color:var(--tdc-${status === 'accent' ? 'ink' : status})">${esc(big)}</div></div>
+<div style="flex:1 1 220px;min-width:0"><div class="tdc-muted" style="font-size:13px;margin:0 0 4px"><span class="tdc-mono" style="color:var(--tdc-ink);font-weight:700">${esc(money(l.amount))}</span> of ${esc(money(l.goal))} ${done ? 'produced' : 'scheduled'}</div>${bar(Math.min(100, (l.amount / l.goal) * 100), status === 'accent' ? 'accent' : status, { height: 10 })}${m ? `<div class="tdc-muted" style="font-size:13px;margin:6px 0 0">${esc(m.label)}: <span class="tdc-mono" style="color:var(--tdc-ink)">${m.pct}%</span> of ${esc(money(m.goal))}${m.projected < m.goal ? ` · <span class="tdc-mono" style="color:var(--tdc-ink)">${esc(money(m.goal - m.projected))}</span> to schedule` : ''}</div>` : ''}</div>
+${o ? `<div style="flex:1 1 200px;min-width:0;font-size:14px"><div class="tdc-muted" style="font-size:13px">Fill it</div><a href="${esc(base)}/huddle?date=${esc(s.date)}#hd-room" style="color:inherit"><span class="tdc-mono" style="font-weight:700">${esc(clockText(o.start))}</span> ${esc(kind[o.kind] || 'open')} · ${esc(o.minutes)} min</a>${fit ? `<div>${esc(shortName(fit.r.appt))} could fit <span class="tdc-muted">(${esc(fit.codes.slice(0, 2).join(', '))})</span></div>` : ''}</div>` : ''}
+</section>`;
+}
+
+/**
  * The summary cards. where: 'day' (Today / any day; "Show them" filters the list) or 'huddle'.
  * Each card shows only when its report answered, so an older gateway just shows fewer cards.
  */
@@ -300,28 +325,26 @@ function summaryCards(s, { base, today, where = 'day', extra = '' }) {
   if (!s) return extra;
   const b = esc(base);
   const cards = [];
-  const lines = s.goalLines.filter((l) => l.goal || l.amount !== null);
+  // With the headline (idea B) the day itself and the month live up there; the card keeps the days around it, one line each.
+  const head = s.goalLines.some((x) => x.date === s.date && x.goal && x.amount !== null);
+  const lines = s.goalLines.filter((l) => (l.goal || l.amount !== null) && !(head && l.date === s.date));
   if (lines.length) {
-    cards.push(card('chart', 'Goal', lines.map((l) => `<div style="padding:4px 0">
-<div style="display:flex;gap:8px;align-items:baseline;justify-content:space-between"><strong>${esc(l.label)}</strong><span class="tdc-muted" style="font-size:13px">${esc(shortDate(l.date, today))}</span></div>
-<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><span class="tdc-mono" style="font-weight:700">${l.amount !== null ? esc(money(l.amount)) : '–'}</span>${l.goal ? ` <span class="tdc-muted" style="font-size:13px">of ${esc(money(l.goal))} ${l.kind === 'produced' ? 'produced' : 'scheduled'}</span>` : ''}</span><span>${meter(l.pct)}</span></div></div>`).join('')));
+    cards.push(card('chart', 'Goal', lines.map((l) => kv(`<strong>${esc(l.label)}</strong>`, l.amount !== null ? esc(money(l.amount)) : '–', l.pct !== null ? `${l.pct}%` : '')).join('')));
   }
-  if (s.month && s.month.goal) {
+  if (!head && s.month && s.month.goal) {
     const m = s.month;
     cards.push(card('calendar', `${m.label} goal`, `${kv('<strong>Projected</strong>', `<strong>${esc(money(m.projected))}</strong>`, `of ${esc(money(m.goal))}`)}
 <div style="text-align:right;padding:2px 0 6px">${meter(m.pct)}</div>
 ${m.produced !== null ? kv('Produced so far', esc(money(m.produced))) : ''}
-${kv('Scheduled from today', esc(money(m.scheduled)))}
-<p class="tdc-muted" style="margin:6px 0 0;font-size:12px">Goal = the providers' daily goals added up. Projected = produced so far + scheduled.</p>`));
+${kv('Scheduled from today', esc(money(m.scheduled)))}`));
   }
   const pl = s.planned;
   if (pl && pl.patients) {
     const show = where === 'day'
       ? `<button class="tdc-btn tdc-noprint" type="button" data-show="planned" style="margin-top:8px">Show them</button>`
       : '';
-    cards.push(card('dollar', 'Planned, not scheduled', `<p style="margin:0 0 4px"><span class="tdc-mono" style="font-size:22px;font-weight:700">${esc(money(pl.total))}</span> <span class="tdc-muted">on ${esc(plural(pl.patients, 'patient'))} here ${s.date === today ? 'today' : 'this day'}</span></p>
-${pl.split ? `${kv('To schedule', esc(money(pl.schedule)))}${kv('To discuss', esc(money(pl.discuss)))}${pl.declinedPatients ? kv('<span class="tdc-muted">Declined</span>', `<span class="tdc-muted">${esc(money(pl.declined))}</span>`) : ''}` : ''}
-<p class="tdc-muted" style="margin:6px 0 0;font-size:12px">Doctor treatment only: cleanings, exams, x-rays and fluoride are left out.</p>${show}`));
+    cards.push(card('dollar', 'Planned, not scheduled', `<p style="margin:0 0 4px"><span class="tdc-mono" style="font-size:22px;font-weight:700">${esc(money(pl.total))}</span> <span class="tdc-muted">· ${esc(plural(pl.patients, 'patient'))}</span></p>
+${pl.split ? `${kv('To schedule', esc(money(pl.schedule)))}${kv('To discuss', esc(money(pl.discuss)))}${pl.declinedPatients ? kv('<span class="tdc-muted">Declined</span>', `<span class="tdc-muted">${esc(money(pl.declined))}</span>`) : ''}` : ''}${show}`));
   }
   if (s.openings) {
     const name = { production: 'Production', filling: 'Filling', hygiene: 'Hygiene' };
@@ -356,9 +379,10 @@ ${extra}
 function glanceLine(s) {
   const bits = [];
   const day = s.goalLines.find((l) => l.date === s.date);
-  if (day && day.pct !== null) bits.push(chip(`${day.label} ${day.pct}% of goal`, day.pct >= 100 ? 'ok' : day.pct < 80 ? 'warn' : 'info'));
+  const head = !!(day && day.goal && day.amount !== null); // the headline above already says it
+  if (head) { /* nothing */ } else if (day && day.pct !== null) bits.push(chip(`${day.label} ${day.pct}% of goal`, day.pct >= 100 ? 'ok' : day.pct < 80 ? 'warn' : 'info'));
   else if (day && day.amount !== null) bits.push(chip(`${day.label} ${money(day.amount)}`, 'info'));
-  if (s.month && s.month.pct !== null) bits.push(chip(`${s.month.label.slice(0, 3)} ${s.month.pct}%`, s.month.pct >= 100 ? 'ok' : s.month.pct < 80 ? 'warn' : 'info'));
+  if (!head && s.month && s.month.pct !== null) bits.push(chip(`${s.month.label.slice(0, 3)} ${s.month.pct}%`, s.month.pct >= 100 ? 'ok' : s.month.pct < 80 ? 'warn' : 'info'));
   if (s.planned && s.planned.total) bits.push(chip(`${money(s.planned.total)} planned`, 'info'));
   if (s.tight.length) bits.push(chip(plural(s.tight.length, 'tight spot'), s.tight.some((t) => t.status === 'alert') ? 'alert' : 'warn'));
   return `<span>At a glance</span>${bits.join('')}`;
@@ -369,23 +393,41 @@ function glanceLine(s) {
 function timeGroup(hour) { return hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening'; }
 const feeOf = (a) => (a.ScheduledFee !== undefined && a.ScheduledFee !== null ? Number(a.ScheduledFee) : null);
 
+/**
+ * One patient row (Ryan, 2026-12-11, idea A): time, name and the visit on one line; under it only
+ * the provider and chair and what needs doing, each a one-word chip (Design issue
+ * TDC-Office-Plan #390 asks whether these may become icons). Patient #, age, carrier and the
+ * x-rays already on the appointment are in the panel. The fee stays on the right.
+ */
 function dayRow(r, { base, date, today, colours = {} }) {
   const a = r.appt;
   const t = clock(a.Time || a.AptDateTime) || { text: '', ap: '', hour: 0 };
   const p = r.panel;
   const procs = String(a.Procedures || '').split(/,\s*/).filter(Boolean);
-  const labChip = p.labsHere.length ? (p.labsHere.every((l) => l.status === 'ok') ? chip('Lab back', 'ok') : p.labsHere.some((l) => l.status === 'alert') ? chip('Lab late', 'alert') : chip('Lab not back', 'warn')) : '';
-  const xrayChips = r.complete || r.broken ? '' : p.due.flags.map((f) => chip(f.state === 'add' ? `Add ${f.name}` : `${f.name} on appt`, f.state === 'add' ? 'warn' : 'ok')).join('');
+  const visit = a.ProcDescript || procs.slice(0, 3).join(', ') + (procs.length > 3 ? ` +${procs.length - 3}` : '');
+  const open = !r.complete && !r.broken;
+  const labChip = p.labsHere.length ? (p.labsHere.every((l) => l.status === 'ok') ? chip('Lab back', 'ok') : p.labsHere.some((l) => l.status === 'alert') ? chip('Lab late', 'alert') : chip('Lab out', 'warn')) : '';
+  const xrayChips = open ? p.due.flags.filter((f) => f.state === 'add').map((f) => chip(`+${f.name}`, 'warn')).join('') : '';
   const href = `${base}/patient?patient=${a.PatNum}&apt=${a.AptNum}&date=${date}`;
   const search = [a.LName, a.FName, shortName(a), a.PatNum, a.Procedures, a.ProcDescript, a.OpName, a.Provider, a.Hygienist, p.ins.carrier].join(' ').toLowerCase();
   const fee = feeOf(a);
+  const status = [
+    xrayChips,
+    p.items.length ? chip(`Tx ${money(p.total)}`, 'info') : '',
+    !p.ins.none && p.ins.left === null ? chip('No ins max', 'alert') : '',
+    needsVerify(r, today) ? chip('Verify ins', 'warn') : '',
+    a.IsNewPatient ? chip('New', 'info') : '',
+    open && unconfirmed(a) ? chip('Unconfirmed', 'warn') : '',
+    labChip,
+    r.broken ? chip('Broken', 'new') : '',
+    r.complete ? chip('Done', 'ok') : '',
+  ].join('');
   return `<div class="tdc-row" data-status="${r.status}" data-apt="${esc(a.AptNum)}" data-search="${esc(search)}" data-prov="${esc(a.Provider || '')}" data-hyg="${esc(a.Hygienist || '')}" data-op="${esc(a.OpName || '')}" data-time="${esc(timeGroup(t.hour))}" data-total="${fee || 0}" data-f-lab="${r.labNotBack ? 1 : 0}" data-f-planned="${p.items.length ? 1 : 0}" data-f-xray="${r.xrayAdd ? 1 : 0}" data-f-done="${r.complete ? 1 : 0}" data-f-verify="${needsVerify(r, today) ? 1 : 0}" style="cursor:pointer">
   <div class="tdc-row-main">
-    <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}${a.Minutes ? ' · ' + esc(a.Minutes) + 'm' : ''}</span> · <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a> <span class="tdc-id">#${esc(a.PatNum)}</span>${a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-weight:400">· age ${esc(a.Age)}</span>` : ''}</p>
-    ${a.ProcDescript ? `<div class="tdc-row-sub" style="color:var(--tdc-ink)">${esc(a.ProcDescript)}</div>` : ''}
-    <div class="tdc-row-chips">${a.ProcDescript ? '' : procs.slice(0, 4).map((x) => chip(x)).join('') + (procs.length > 4 ? chip(`+${procs.length - 4}`) : '')}${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${xrayChips}${p.items.length ? chip(`Unsched Tx ${money(p.total)}`, 'info') : ''}${!p.ins.none && p.ins.left === null ? chip('No ins max on file', 'alert') : ''}${needsVerify(r, today) ? chip('Verify ins', 'warn') : ''}${a.IsNewPatient ? chip('New patient', 'info') : ''}${r.broken ? chip('Broken', 'new') : ''}${r.complete ? chip('Done', 'ok') : a.Confirmed ? chip(a.Confirmed) : ''}${labChip}</div>
+    <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}</span> <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a>${visit ? ` <span class="tdc-muted" style="font-weight:400">· ${esc(visit)}</span>` : ''}</p>
+    <div class="tdc-row-chips">${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${status}</div>
   </div>
-  <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}<div>${esc(p.ins.carrier || (p.ins.none ? 'No insurance' : ''))}${insVerified(p.ins, today) ? ' · verified' : ''}</div></div>
+  <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}${a.Minutes ? `<div class="tdc-mono">${esc(a.Minutes)}m</div>` : ''}</div>
 </div>`;
 }
 
@@ -423,8 +465,9 @@ ${statTile('lab', 'alert', 'flask', 'Lab not back', 'Lab', c.lab, false)}
 ${statTile('verify', 'warn', 'shield', 'Verify ins', 'Ins', rows.filter((r) => needsVerify(r, today)).length, false)}
 ${statTile('done', 'ok', 'check', 'Done', '', c.done, false)}
 </div>
-${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for planned treatment that isn't scheduled (hygiene left out), insurance left this year, x-rays due and lab cases for the visit.`)}
+${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for the details.`)}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
+${headline(summary, { base, today })}
 ${summaryCards(summary, { base, today, where: 'day', extra: goalCards(d.goals, colours, { skipOffice: !!(summary && summary.goalLines.some((l) => l.date === d.date && l.goal)) }) })}
 ${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/' })}
 <div class="tdc-find">
@@ -624,6 +667,7 @@ ${s.room.length ? `<p style="margin:8px 2px 0">${esc(plural(s.room.length, 'pati
 </header>
 <div class="tdc-noprint">${dayBar(b, '/huddle', d.date, today, { backHref: '/day?date=' + d.date, backLabel: 'Back to the day', extra: '\n  <button class="tdc-btn" type="button" data-print data-icon="list">Print</button>' })}</div>
 ${closed ? `<div class="tdc-callout" data-status="info" role="status" style="margin:0 0 14px"><span data-icon="calendar"></span><div><strong>${closed === 'closed' ? 'The office is closed this day.' : 'Not a clinic day.'}</strong></div></div>` : ''}
+${headline(s, { base, today })}
 ${summaryCards(s, { base, today, where: 'huddle' })}
 ${tight}
 ${room}

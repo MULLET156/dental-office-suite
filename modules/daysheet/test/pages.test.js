@@ -33,9 +33,10 @@ test('Today: tiles, banner with production, goal cards, short names, row chips a
   assert.match(r.text, /Production and goals/);
   assert.match(r.text, /DOC1/);
   assert.match(r.text, /of \$3,600 goal/);
-  assert.match(r.text, /Unsched Tx \$1,820/);
-  assert.match(r.text, /No ins max on file/);
-  assert.match(r.text, /Add FMX/, 'never had an FMX');
+  assert.match(r.text, />Tx \$1,820</, 'compact rows (idea A): one-word chips');
+  assert.match(r.text, />No ins max</);
+  assert.match(r.text, />\+FMX</, 'never had an FMX');
+  assert.doesNotMatch(r.text, /<span class="tdc-id">#9002/, 'patient # lives in the panel now');
   assert.match(r.text, /Seat crown #30/);
   assert.match(r.text, /<template id="ds-p-502">/);
   assert.ok(!r.text.includes('Fakely'), 'broken appointments hidden by default');
@@ -153,7 +154,7 @@ test('insurance shield: shield-check with words when verified in the last 30 day
   assert.match(n.text, /data-icon="shield"><\/span>Insurance this year/);
   assert.doesNotMatch(n.text, /shield-check/);
   const d = await call(mod.port, 'GET', '/day?date=2026-11-16');
-  assert.match(d.text, /Pretend Mutual · verified</);
+  assert.doesNotMatch(d.text, /Pretend Mutual · verified</, 'carrier and verified live in the panel now (compact rows, idea A)');
   assert.doesNotMatch(d.text, /data-icon="shield[^"]*"><\/span>(Pretend|Imaginary)/, 'icons on headings, not in each row (DESIGN §5 Benefits left)');
 });
 
@@ -161,9 +162,14 @@ test('day summary cards on Today and the huddle (Ryan, 2026-12-02)', async () =>
   const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
   assert.equal(r.status, 200);
   assert.match(r.text, /aria-label="Day summary"/);
-  for (const t of ['Goal', 'November goal', 'Planned, not scheduled', 'Next openings', 'Tight spots']) assert.match(r.text, new RegExp(`</span>${t}</h3>`), t);
-  assert.match(r.text, /<strong>Today<\/strong>/);
-  assert.match(r.text, /\$1,820<\/span> <span class="tdc-muted">on 1 patient/, 'planned on this day\'s patients: to schedule + to discuss, declined apart');
+  for (const t of ['Goal', 'Planned, not scheduled', 'Next openings', 'Tight spots']) assert.match(r.text, new RegExp(`</span>${t}</h3>`), t);
+  // Headline (idea B, 2026-12-11): today's gap to goal, the month in a line, the best open block.
+  assert.match(r.text, /<section class="tdc-card" aria-label="Goal" data-status="\w+"/);
+  assert.match(r.text, /Today · (to goal|over goal scheduled)/);
+  assert.match(r.text, /November: <span class="tdc-mono"/);
+  assert.match(r.text, /Fill it<\/div><a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room"/);
+  assert.doesNotMatch(r.text, /November goal<\/h3>/, 'the month card gives way to the headline');
+  assert.match(r.text, /\$1,820<\/span> <span class="tdc-muted">· 1 patient/, 'planned on this day\'s patients: to schedule + to discuss, declined apart');
   assert.match(r.text, /data-show="planned"/);
   assert.match(r.text, /Production<\/strong><\/span><span class="tdc-mono" style="text-align:right"><a href="\/m\/daysheet\/book\?date=2026-11-16"/);
   const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
