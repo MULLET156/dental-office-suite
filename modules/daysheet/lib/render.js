@@ -5,7 +5,7 @@
 // No inline scripts (CONTRACT §6): the page script is /static/daysheet.js.
 
 const { shortDate, longDate, clock, addDays, daysBetween } = require('./dates');
-const { clockText, unconfirmed } = require('./huddle');
+const { clockText, unconfirmed, lunchStart } = require('./huddle');
 const { shortName } = require('./data');
 const { dayColours, PROV_COLOURS } = require('./office');
 
@@ -469,7 +469,7 @@ ${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
 ${headline(summary, { base, today })}
 ${summaryCards(summary, { base, today, where: 'day', extra: goalCards(d.goals, colours, { skipOffice: !!(summary && summary.goalLines.some((l) => l.date === d.date && l.goal)) }) })}
-${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/' })}
+${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/', extra: `\n  <a class="tdc-btn" href="${b}/book?date=${d.date}" data-icon="grid">Chairs</a>` })}
 <div class="tdc-find">
   <input type="search" id="ds-search" placeholder="Search name, patient #, procedure, carrier…" aria-label="Search">
   <select id="ds-prov" aria-label="Provider"><option value="">All providers</option>${provs.map((p) => `<option>${esc(p)}</option>`).join('')}</select>
@@ -524,21 +524,48 @@ function bookPage(d, ops, { base, today, prov = {} }) {
     const a = r.appt;
     const top = Math.round((starts[i] - first) * PX);
     const h = Math.max(22, Math.round((ends[i] - starts[i]) * PX) - 3);
-    const add = r.complete ? [] : r.panel.due.flags.filter((f) => f.state === 'add').map((f) => '+' + f.name);
+    const open = !r.complete;
+    const add = [
+      ...(open ? r.panel.due.flags.filter((f) => f.state === 'add').map((f) => ['+' + f.name, 'warn']) : []),
+      ...(r.labNotBack ? [['Lab', 'alert']] : []),
+      ...(open && unconfirmed(a) ? [['Unconf', 'warn']] : []),
+    ];
     return `<a href="${b}/day?date=${d.date}&amp;apt=${esc(a.AptNum)}" title="${esc(shortName(a))} · ${esc(a.Procedures || '')}" style="position:absolute;left:4px;right:4px;top:${top}px;height:${h}px;overflow:hidden;border-radius:8px;border:1px solid var(--tdc-line);border-left:6px solid var(--tdc-${r.status === 'new' ? 'accent' : r.status});background:${C(colours[blockProv(a)]) ? `var(--tdc-prov-${colours[blockProv(a)]}-tint)` : 'var(--tdc-surface)'};color:var(--tdc-ink);text-decoration:none;padding:3px 6px;font-size:12px;line-height:1.25">
-  ${add.length ? `<span class="tdc-chip" data-status="warn" style="float:right;font-size:10px;padding:0 4px;margin-left:4px">${esc(add.join(' '))}</span>` : ''}<strong style="display:flex;align-items:center;gap:5px;font-size:13px">${swatch(colours[blockProv(a)])}${esc(shortName(a))}</strong>${h >= 56 ? `<span style="display:block;color:${C(colours[blockProv(a)]) ? 'var(--tdc-ink)' : 'var(--tdc-muted)'}">${esc(a.ProcDescript || a.Procedures || '')}</span>` : ''}${feeOf(a) && h >= 40 ? `<span class="tdc-mono" style="font-weight:700;font-size:11.5px">${esc(money(feeOf(a)))}</span>` : ''}
+  ${add.map(([w, st]) => `<span class="tdc-chip" data-status="${st}" style="float:right;font-size:10px;padding:0 4px;margin-left:4px">${esc(w)}</span>`).join('')}<strong style="display:flex;align-items:center;gap:5px;font-size:13px">${swatch(colours[blockProv(a)])}${esc(shortName(a))}</strong>${h >= 56 ? `<span style="display:block;color:${C(colours[blockProv(a)]) ? 'var(--tdc-ink)' : 'var(--tdc-muted)'}">${esc(a.ProcDescript || a.Procedures || '')}</span>` : ''}${feeOf(a) && h >= 40 ? `<span class="tdc-mono" style="font-weight:700;font-size:11.5px">${esc(money(feeOf(a)))}</span>` : ''}
 </a>`;
   };
-  const colHtml = cols.map((op) => `<div style="position:relative;height:${height}px;border-left:1px solid var(--tdc-line);background:${lines}">${rows.map((r, i) => (r.appt.OpName === op ? block(r, i) : '')).join('')}</div>`).join('');
+  // Open time (Ryan, 2026-12-11, idea C): gaps of 30+ minutes in a chair between the day's first
+  // and last appointment, lunch left out, drawn as dashed holes that open Room to add treatment.
+  const iv = rows.map((r, i) => ({ s: starts[i], e: ends[i] }));
+  const dayFrom = rows.length ? Math.min(...starts) : first;
+  const dayTo = rows.length ? Math.max(...ends) : last;
+  const lunch = lunchStart(iv);
+  let lunchEnd = null;
+  if (lunch !== null) { lunchEnd = lunch; while (lunchEnd < dayTo && !iv.some((x) => x.s <= lunchEnd && lunchEnd < x.e)) lunchEnd++; }
+  const gapsIn = (op) => {
+    const xs = iv.filter((x, i) => rows[i].appt.OpName === op).sort((a, z) => a.s - z.s);
+    const out = []; let at = dayFrom;
+    for (const x of [...xs, { s: dayTo, e: dayTo }]) {
+      if (x.s - at >= 30) {
+        const parts = lunch !== null && at < lunchEnd && x.s > lunch ? [[at, lunch], [lunchEnd, x.s]] : [[at, x.s]];
+        for (const [a2, z] of parts) if (z - a2 >= 30) out.push([a2, z]);
+      }
+      at = Math.max(at, x.e);
+    }
+    return out;
+  };
+  const hole = ([a2, z]) => `<a href="${b}/huddle?date=${d.date}#hd-room" class="ds-open" style="position:absolute;left:4px;right:4px;top:${Math.round((a2 - first) * PX) + 2}px;height:${Math.round((z - a2) * PX) - 5}px;border:1.5px dashed var(--tdc-muted);border-radius:8px;color:var(--tdc-muted);text-decoration:none;padding:3px 6px;font-size:12px">Open · ${z - a2} min</a>`;
+  const colHtml = cols.map((op) => `<div style="position:relative;height:${height}px;border-left:1px solid var(--tdc-line);background:${lines}">${gapsIn(op).map(hole).join('')}${rows.map((r, i) => (r.appt.OpName === op ? block(r, i) : '')).join('')}</div>`).join('');
   const heads = cols.map((op) => `<div style="padding:8px 4px;text-align:center;border-left:1px solid var(--tdc-line);border-bottom:1px solid var(--tdc-line);background:var(--tdc-sunk)"><div style="font-family:var(--tdc-font-head);font-weight:800;font-size:15px;text-transform:uppercase">${esc(op)}</div><div class="tdc-muted" style="font-size:11px;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap">${provOf(op)}</div></div>`).join('');
   const legend = [['accent', 'Scheduled'], ['info', 'Unscheduled treatment'], ['warn', 'X-rays to add'], ['alert', 'Lab not back'], ['ok', 'Done']]
     .map(([s, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;white-space:nowrap"><span style="width:12px;height:12px;border-radius:3px;background:var(--tdc-${s})"></span>${t}</span>`).join('')
+    + '<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;white-space:nowrap"><span style="width:12px;height:12px;border-radius:3px;border:1.5px dashed var(--tdc-muted)"></span>Open time</span>'
     + Object.entries(colours).map(([n, c]) => `<span style="margin-right:12px">${provChip(n, c)}</span>`).join('');
 
   return page({
     base, title: 'Appointment book', current: 'book', date: d.date,
-    body: `${banner('grid', `Appointment book · ${shortDate(d.date, today)}`, `${plural(rows.length, 'appointment')}${d.production !== null ? ' · ' + money(d.production) : ''}`, 'The day by chair, like Open Dental\'s appointment book. Tap an appointment to open that patient. +FMX / +BWX marks x-rays to add.')}
-${dayBar(b, '/book', d.date, today, { backHref: d.date === today ? null : '/book', backLabel: 'Today' })}
+    body: `${banner('grid', `Appointment book · ${shortDate(d.date, today)}`, `${plural(rows.length, 'appointment')}${d.production !== null ? ' · ' + money(d.production) : ''}`, 'The day by chair. Dashed boxes are open time. Tap an appointment to open that patient.')}
+${dayBar(b, '/book', d.date, today, { backHref: d.date === today ? null : '/book', backLabel: 'Today', extra: `\n  <a class="tdc-btn" href="${b}/day?date=${d.date}" data-icon="list">List</a>` })}
 ${cols.length ? `<div style="overflow-x:auto;border:1px solid var(--tdc-line);border-radius:var(--tdc-radius);background:var(--tdc-surface)">
 <div style="display:grid;grid-template-columns:56px repeat(${cols.length},minmax(140px,1fr));min-width:${56 + cols.length * 140}px">
   <div style="background:var(--tdc-sunk);border-bottom:1px solid var(--tdc-line)"></div>${heads}

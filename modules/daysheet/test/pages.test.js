@@ -291,3 +291,13 @@ test('insurance not verified in 30 days: a Verify ins tile, chip and filter, and
   const asst = await call(mod.port, 'GET', `/day?date=${TODAY}`, { roles: 'assistant' });
   assert.doesNotMatch(asst.text, /m\/insurance\/patient/, 'assistants can\'t open Insurance, so no link');
 });
+
+test('chairs view (idea C): List/Chairs switch, open time as dashed holes, marks on blocks', async () => {
+  const d = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(d.text, /href="\/m\/daysheet\/book\?date=2026-11-16" data-icon="grid">Chairs</);
+  const b = await call(mod.port, 'GET', `/book?date=${TODAY}`);
+  assert.equal(b.status, 200);
+  assert.match(b.text, /href="\/m\/daysheet\/day\?date=2026-11-16" data-icon="list">List</);
+  assert.match(b.text, />Open time</, 'legend');
+  assert.match(b.text, /class="ds-open"[^>]*>Open · \d+ min</, 'a gap of 30+ minutes in a chair');
+});
