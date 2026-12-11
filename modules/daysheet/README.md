@@ -5,19 +5,20 @@
 The day at a glance for a dental office, built for Toledo Dental Care but meant to suit most practices that use Open Dental.
 
 - **Provider colours:** each provider's colour from **Dashboard → Settings → Providers** shows as a dot or name chip on rows, goal cards and the appointment book (blocks get a light tint). The stripe on the left still shows the status. Two providers on the same day never share a colour if it can be avoided. No colours set: plain chips.
-- **Summary cards** (top of Today and of the Morning huddle):
-  - **Goal:** yesterday (produced), today and tomorrow (scheduled), each against the goal, with a bar.
-  - **Month goal:** the providers' daily goals added up, and the projection (produced so far + scheduled from today) with % of goal.
+- **To goal** (top of Today, any day and the Morning huddle): one number for what winning the day means, "$1,240 to goal" (or "over goal"), one bar, the month in a line ("December: 43% of $117,945 · $67,500 to schedule"; the month goal is the providers' daily goals added up, projected = produced so far + scheduled), and **Fill it**: the day's first open production or filling block and who here could fit it.
+- **Summary cards** (under it):
+  - **Goal:** yesterday and the next clinic day, one line each. Without the goal reports, today too, plus a **Month goal** card.
   - **Planned, not scheduled:** doctor treatment on that day's patients, split *to schedule* (planned before their last visit) and *to discuss* (planned since), declined apart. **Show them** filters the list.
   - **Next openings:** the next open PRODUCTION block, FILLS/EXT block and hygiene hour; tap one for the appointment book that day.
   - **Wins** from the last clinic day: produced, treatment scheduled from plans, same-day treatment, new patients.
   - **Tight spots:** a chair double-booked, a lab case not back for its seat, patients not confirmed, a new patient with no insurance on file, a visit of 90 minutes or more that runs right up to lunch or the end of the day, and patients leaving without their next visit booked (needs gateway 0.38.3 or later). Lunch is the first break of 45 minutes or more between 11:00 and 1:30 with appointments after it.
   Each card shows only when the gateway has its report, so an older gateway shows fewer cards.
-  On Today and any day the cards (and the provider goal cards) sit under one **At a glance** line with the day's % of goal, the month's %, $ planned and tight spots. Tap it to **Show** or **Hide** them. They start open on desktop and tablet and folded on phones, so the patient list comes first. The Morning huddle always shows them open.
-- **Today:** goal cards for each provider on the schedule (scheduled production against the provider's hourly goal × scheduled hours), then every appointment grouped Morning / Afternoon. Each row shows:
-  - the time and length, and the name as first initial + last name, patient number and age;
-  - what's being done, plus chips for provider, chair, **Add FMX / Add BWX** (or "on appt"), **Unsched Tx $…**, **No ins max on file**, confirmation and lab case;
-  - the production and the insurance carrier on the right, with a shield; a shield with a check and "verified" when the benefits were verified in Open Dental in the last 30 days.
+  On Today and any day the cards (and the provider goal cards) sit under one **At a glance** line with $ planned and tight spots. Tap it to **Show** or **Hide** them. They start open on desktop and tablet and folded on phones, so the patient list comes first. The Morning huddle always shows them open.
+- **Today:** goal cards for each provider on the schedule (scheduled production against the provider's hourly goal × scheduled hours), then every appointment grouped Morning / Afternoon. Each row is short (Ryan, 2026-12-11):
+  - the time, the name as first initial + last name, and what's being done, on one line;
+  - provider, chair, and one-word chips only for what needs doing: **+FMX / +BWX**, **Tx $…** (planned, not scheduled), **No ins max**, **Verify ins**, **New**, **Unconfirmed**, **Lab out / Lab late / Lab back**, **Done**;
+  - the production and length on the right. Patient number, age, carrier and "verified" are in the panel; search still finds them.
+  - **Chairs** (next to the date) switches to the appointment book.
 
   Coloured tiles filter the list: *Patients*, *X-rays to add*, *Unsched Tx* (the red corner badge counts those with insurance left), *Lab not back*, *Done*. On a day the office is closed, Today shows the next clinic day.
 - **Tap a patient** for the panel:
@@ -25,7 +26,8 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
   - insurance left this year ("$932 of $2,000 left");
   - x-rays due with the last FMX and BWX dates, plus the plan's frequency limits and next covered dates;
   - lab cases for the visit.
-- **Appointment book:** the day by chair, like Open Dental's. Each block shows the name, procedure and production, with a small **+FMX / +BWX** tag. Tapping a block opens that patient. On phones the chairs scroll sideways.
+- **Appointment book:** the day by chair, like Open Dental's. Each block shows the name, procedure and production, with small **+FMX / +BWX**, **Lab** and **Unconf** tags. Gaps of 30 minutes or more in a chair (lunch left out) show as dashed **Open · 60 min** boxes that open the huddle's *Room to add treatment*. Tapping a block opens that patient; **List** goes back. On phones the chairs scroll sideways.
+- **To do:** one action list per role for the day. **Front desk:** confirm, verify insurance, ask a new patient about insurance, book the next visit, schedule treatment. **Hygiene:** x-rays to take. **Doctor:** treatment to discuss, lab cases not back, open blocks to fill. Each person sees their role's list first (owner: all); the buttons on top switch lists. Things fixed in Open Dental drop off by themselves; **Done** ticks the rest. Ticks are shared by the office and last the day; they live in the Daysheet's memory only and never change Open Dental.
 - **This week:** patients coming in this week who have insurance left *and* unscheduled treatment, grouped by day with totals.
 - **Unscheduled:** opens Treatment Finder's *Unscheduled treatment* search, which has the full list for the whole practice (Ryan, 2026-12-01). The Daysheet keeps the *Unsched Tx* chips on each patient and the morning huddle.
 - **Morning huddle:** one printable page for the team meeting: the date, the summary cards, then *Tight spots*, *Room to add treatment* (each open PRODUCTION or FILLS/EXT block that day, with **Could fit**: patients here that day whose planned treatment suits it (fillings for a filling block; crowns, inlays, endo, implants or surgery for a production block), closest in time first), *Treatment to schedule* and *Treatment to discuss* (doctor treatment only), *X-rays due* and *Lab cases not back*, in appointment order. Open it with **Morning huddle** in the top row of buttons (next to Today, on every Daysheet page), or the app menu. **Print** gives a plain black-on-white page.

@@ -250,3 +250,29 @@ document.addEventListener('submit', function (e) {
 });
 
 // "At a glance" folds with the shared group heading (data-fold-phone, /shared/tdc-shared.js, #334).
+
+// To do (idea D): tick an item in place. The form still works without this (303 back to the page).
+// On failure it posts the form the normal way.
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if (!f || !f.matches || !f.matches('form[data-tick]') || !window.fetch) return;
+  e.preventDefault();
+  var done = f.querySelector('[name="done"]');
+  var btn = f.querySelector('button');
+  btn.disabled = true;
+  fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), credentials: 'same-origin' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('tick failed');
+      var row = f.closest('[data-todo]');
+      var ticked = done.value === '1';
+      row.setAttribute('data-status', ticked ? 'ok' : 'info');
+      var title = row.querySelector('.tdc-row-title');
+      var chip = title.querySelector('.tdc-chip[data-status="ok"]');
+      if (ticked && !chip) { chip = document.createElement('span'); chip.className = 'tdc-chip'; chip.setAttribute('data-status', 'ok'); chip.textContent = 'Done'; title.insertBefore(document.createTextNode(' '), title.firstChild); title.insertBefore(chip, title.firstChild); }
+      if (!ticked && chip) chip.remove();
+      done.value = ticked ? '0' : '1';
+      btn.textContent = ticked ? 'Undo' : 'Done';
+      btn.disabled = false;
+    })
+    .catch(function () { f.submit(); });
+}, true); // capture: handled before the shell's "Working…" (it skips forms already handled)

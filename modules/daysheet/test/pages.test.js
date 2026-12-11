@@ -301,3 +301,29 @@ test('chairs view (idea C): List/Chairs switch, open time as dashed holes, marks
   assert.match(b.text, />Open time</, 'legend');
   assert.match(b.text, /class="ds-open"[^>]*>Open · \d+ min</, 'a gap of 30+ minutes in a chair');
 });
+
+test('To do (idea D): a list per role, the person\'s own first; ticks are memory only, never Open Dental', async () => {
+  const before = gw.calls.length;
+  const f = await call(mod.port, 'GET', `/todo?date=${TODAY}`, { roles: 'front' });
+  assert.equal(f.status, 200);
+  assert.match(f.text, /<button type="submit" name="role" value="front" aria-pressed="true">Front desk/);
+  assert.match(f.text, /<strong>Confirm<\/strong>/);
+  assert.match(f.text, /<strong>Verify insurance<\/strong> · <span class="tdc-mono">[^<]+<\/span> <a [^>]*>B\. Sampleton</);
+  assert.doesNotMatch(f.text, /<span>Doctor<\/span>/, 'front desk sees only its list');
+  const h = await call(mod.port, 'GET', `/todo?date=${TODAY}`, { roles: 'hygienist' });
+  assert.match(h.text, /value="hygiene" aria-pressed="true"/);
+  assert.match(h.text, /<strong>Take FMX<\/strong>/);
+  const o = await call(mod.port, 'GET', `/todo?date=${TODAY}`, { roles: 'owner' });
+  for (const t of ['Front desk', 'Hygiene', 'Doctor']) assert.match(o.text, new RegExp(`<span>${t}</span><span class="tdc-gcount">`), t);
+  const id = f.text.match(/data-todo="(verify:\d+)"/)[1];
+  const t = await call(mod.port, 'POST', '/todo/tick', { form: { date: TODAY, id, role: 'front', done: '1' } });
+  assert.equal(t.status, 303);
+  assert.equal(t.headers.location, `/m/daysheet/todo?date=${TODAY}&role=front`);
+  const after = await call(mod.port, 'GET', `/todo?date=${TODAY}&role=front`);
+  assert.match(after.text, new RegExp(`data-status="ok" data-todo="${id}"[\\s\\S]*?ticked by Jo Tester`));
+  await call(mod.port, 'POST', '/todo/tick', { form: { date: TODAY, id, role: 'front', done: '0' } });
+  assert.match((await call(mod.port, 'GET', `/todo?date=${TODAY}&role=front`)).text, new RegExp(`data-status="info" data-todo="${id}"`));
+  assert.equal((await call(mod.port, 'POST', '/todo/tick', { form: { date: TODAY, id: '<script>', done: '1' } })).status, 400);
+  assert.ok(!gw.calls.slice(before).some((c) => c.action), 'no gateway action for a tick');
+  assert.ok((await call(mod.port, 'GET', '/manifest.json')).json.nav.some((n) => n.path === '/todo'));
+});

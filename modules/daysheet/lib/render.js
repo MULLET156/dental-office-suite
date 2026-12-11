@@ -44,6 +44,7 @@ function actions(base, current, date) {
   return `<nav class="tdc-actions" aria-label="Page actions">
 ${btn('list', 'calendar', 'Today', '/', 'today')}
 ${btn('list', 'clock', 'Morning huddle', date ? `/huddle?date=${esc(date)}` : '/huddle', 'huddle')}
+${btn('list', 'check', 'To do', date ? `/todo?date=${esc(date)}` : '/todo', 'todo')}
 ${btn('list', 'list', 'This week', '/week', 'week')}
 ${btn('list', 'grid', 'Appointment book', '/book', 'book')}
 ${btn('money', 'dollar', 'Unscheduled', '/unscheduled', 'unscheduled')}
@@ -704,4 +705,46 @@ ${section('hd-lab', 'alert', 'Lab cases not back', labs, (r) => line(r, `<div cl
   return page({ base, title: 'Morning huddle', current: 'huddle', date: d.date, notice, body });
 }
 
-module.exports = { withoutFinder, esc, money, page, summaryCards, planXrayForm, planNotice, confirmPlanPage, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };
+/**
+ * To do (Ryan, 2026-12-11, idea D): one action list per role. role = 'front' | 'hygiene' | 'doctor' | 'all'.
+ * items from lib/todo.js; ticks = Map(id -> { by, at }) for the day. A tick is a small POST that
+ * only changes the Daysheet's memory, never Open Dental; things fixed in Open Dental drop off by themselves.
+ */
+function todoPage(d, items, ticks, { base, today, role, roles, closed = '' }) {
+  const b = esc(base);
+  const tm = (r) => { const c = r && clock(r.appt.Time || r.appt.AptDateTime); return c ? c.text + ' ' + c.ap : ''; };
+  const tabs = [...Object.entries(roles), ['all', 'All']].map(([k, label]) => {
+    const n = items.filter((i) => (k === 'all' || i.role === k) && !ticks.has(i.id)).length;
+    return `<button type="submit" name="role" value="${k}" aria-pressed="${k === role ? 'true' : 'false'}">${esc(label)} <span class="tdc-mono">${n}</span></button>`;
+  }).join('');
+  const row = (i) => {
+    const t = ticks.get(i.id);
+    const r = i.row;
+    const href = r ? `${b}/patient?patient=${esc(r.appt.PatNum)}&amp;apt=${esc(r.appt.AptNum)}&amp;date=${esc(d.date)}` : `${b}/huddle?date=${esc(d.date)}#hd-room`;
+    return `<div class="tdc-row" data-status="${t ? 'ok' : 'info'}" data-todo="${esc(i.id)}" style="padding:8px 12px">
+  <div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px">${t ? '<span class="tdc-chip" data-status="ok">Done</span> ' : ''}<strong>${esc(i.what)}</strong>${r ? ` · <span class="tdc-mono">${esc(tm(r))}</span> <a href="${href}" style="color:inherit">${esc(shortName(r.appt))}</a>` : ` · <a href="${href}" style="color:inherit">Room to add treatment</a>`}</p>
+  ${i.detail || t ? `<div class="tdc-row-sub">${esc(i.detail)}${t ? `${i.detail ? ' · ' : ''}ticked by ${esc(t.by)}` : ''}</div>` : ''}</div>
+  <div class="tdc-row-side"><form method="post" action="${b}/todo/tick" data-tick style="margin:0">
+<input type="hidden" name="date" value="${esc(d.date)}"><input type="hidden" name="id" value="${esc(i.id)}"><input type="hidden" name="role" value="${esc(role)}"><input type="hidden" name="done" value="${t ? 0 : 1}">
+<button class="tdc-btn" type="submit">${t ? 'Undo' : 'Done'}</button></form></div>
+</div>`;
+  };
+  const shown = Object.keys(roles).filter((k) => role === 'all' || k === role);
+  const lists = shown.map((k) => {
+    const its = items.filter((i) => i.role === k);
+    const open = its.filter((i) => !ticks.has(i.id));
+    const sorted = [...open, ...its.filter((i) => ticks.has(i.id))];
+    return `<section style="margin:0 0 18px"><h3 class="tdc-gh" data-gk="todo:${k}"><span>${esc(roles[k])}</span><span class="tdc-gcount">${open.length}</span></h3>
+${its.length ? `<div class="tdc-list">${sorted.map(row).join('\n')}</div>` : '<p class="tdc-muted" style="margin:4px 2px 0">Nothing to do.</p>'}</section>`;
+  }).join('\n');
+  return page({
+    base, title: 'To do', current: 'todo', date: d.date,
+    body: `${banner('check', `To do · ${shortDate(d.date, today)}`, plural(items.filter((i) => !ticks.has(i.id)).length, 'item') + ' left', 'Fixed in Open Dental, it drops off. Done ticks are shared and last the day.')}
+${dayBar(b, '/todo', d.date, today, { backHref: d.date === today ? null : '/todo' })}
+${closed ? `<div class="tdc-callout" data-status="info" role="status" style="margin:0 0 14px"><span data-icon="calendar"></span><div><strong>${closed === 'closed' ? 'The office is closed this day.' : 'Not a clinic day.'}</strong></div></div>` : ''}
+<form method="get" action="${b}/todo" class="tdc-groupby" style="margin:0 0 14px"><input type="hidden" name="date" value="${esc(d.date)}"><div class="tdc-seg" role="group" aria-label="Whose list">${tabs}</div></form>
+${lists}`,
+  });
+}
+
+module.exports = { todoPage, needsVerify, withoutFinder, esc, money, page, summaryCards, planXrayForm, planNotice, confirmPlanPage, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };

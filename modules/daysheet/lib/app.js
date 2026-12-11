@@ -12,6 +12,7 @@ const path = require('node:path');
 const { verifyTdcRequest, hasRole } = require('./tdc-verify');
 const { officeToday, parseDate, compact, shortDate, clock, daysBetween, addDays } = require('./dates');
 const { clockText } = require('./huddle');
+const { ROLES: TODO_ROLES, defaultRole, buildTodo, createTicks } = require('./todo');
 const { labState, shortName } = require('./data');
 const { officeFromHeaders, isClinicDay } = require('./office');
 const R = require('./render');
@@ -35,6 +36,7 @@ const MANIFEST = {
     { label: 'Appointment book', path: '/book' },
     { label: 'Unscheduled treatment', path: '/unscheduled' },
     { label: 'Morning huddle', path: '/huddle' },
+    { label: 'To do', path: '/todo' },
   ],
   tiles: [
     { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120 },
@@ -60,6 +62,7 @@ const finderBase = (base) => (base && /\/[^/]+$/.test(base) ? base.replace(/\/[^
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
 
 function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz), tileMs = TILE_MS, hour: hourIn = null }) {
+  const ticks = createTicks(); // To do ticks: memory only, for the day (lib/todo.js)
   const today = todayIn;
   // secret: a string (laptops, tests), or a function when the Dashboard manages it
   // (/config/shared/module.env, CONTRACT §8). Until a function returns a good one, signed
@@ -264,9 +267,11 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     const q = url.searchParams;
     const office = officeFromHeaders(req, data.fallbackOffice());
     const today = () => todayIn(office.tz);
-    // One write (CONTRACT §4, #285): POST /plan-xray. Everything else is read only.
+    // One write (CONTRACT §4, #285): POST /plan-xray. Everything else is read only for Open Dental.
+    // POST /todo/tick only changes the Daysheet's own memory (To do ticks, lib/todo.js).
     const isPlan = req.method === 'POST' && p === '/plan-xray';
-    if (req.method !== 'GET' && req.method !== 'HEAD' && !isPlan) return send(res, 405, 'Only Plan x-rays writes to Open Dental here.', 'text/plain; charset=utf-8');
+    const isTick = req.method === 'POST' && p === '/todo/tick';
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !isPlan && !isTick) return send(res, 405, 'Only Plan x-rays writes to Open Dental here.', 'text/plain; charset=utf-8');
 
     if (p === '/manifest.json') return json(res, 200, MANIFEST);
 
@@ -332,6 +337,31 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     }
 
     if (isPlan) return planXrayRoute(req, res, who, today);
+
+    if (p === '/todo') {
+      // To do (Ryan, 2026-12-11, idea D): the list for this person's role first.
+      const t = today();
+      const date = parseDate(q.get('date')) || data.clinicDay(t, office);
+      const role = ['front', 'hygiene', 'doctor', 'all'].includes(q.get('role')) ? q.get('role') : defaultRole(who.roles);
+      return guarded(res, who, 'todo', async () => {
+        const d = await data.day(date);
+        const summary = await summaryOf(d, t);
+        const items = buildTodo(d, summary, { needsVerify: (r) => R.needsVerify(r, t) });
+        return send(res, 200, R.todoPage(d, items, ticks.get(date), { base: who.base, today: t, role, roles: TODO_ROLES, closed: closedNote(date) }));
+      });
+    }
+
+    if (isTick) {
+      let f;
+      try { f = await readForm(req); } catch { return send(res, 400, 'Bad request', 'text/plain; charset=utf-8'); }
+      const date = parseDate(f.get('date'));
+      const id = String(f.get('id') || '');
+      const role = ['front', 'hygiene', 'doctor', 'all'].includes(f.get('role')) ? f.get('role') : '';
+      if (!date || !/^[a-z]+:\d{1,10}(:[A-Z]{2,4})?$/.test(id)) return send(res, 400, 'Bad request', 'text/plain; charset=utf-8');
+      ticks.set(date, id, f.get('done') === '1', who.name || who.user, today());
+      res.writeHead(303, { Location: `${who.base}/todo?date=${date}${role ? '&role=' + role : ''}`, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
 
     if (p === '/unscheduled' && !canOpenFinder(who.roles)) {
       return send(res, 200, R.page({ base: who.base, title: 'Unscheduled treatment', current: 'unscheduled', body: '<div class="tdc-empty"><p>Ask the front desk</p>The full unscheduled-treatment list is in the Treatment Finder, which is for the front desk, hygienists, doctors and the owner.</div>' }));
