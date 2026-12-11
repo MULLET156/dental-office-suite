@@ -22,7 +22,7 @@ Updated 2026-12-01.
 
 - [x] Start the **Treatment Finder** agent. Running (v0.2.0, 2026-12-01).
 - [ ] As the one-file install settles: start the **Supply Room**, **Maintenance Tracker** and **Lab Tracker** agents (`prompts/9`, `11`, `10`). Lab Tracker goes live after the Daysheet runs in the office. *(Reminder set for Dec 6.)*
-- [ ] For use outside the office: **Tailscale** (decided 2026-12-08, instead of the Cloudflare Tunnel): make the practice's Tailscale account, approve the office server, paste the Dashboard-only access rules, then install Tailscale on each home device and sign in. Ask your HIPAA adviser to confirm Tailscale's "not a business associate" position.
+- [ ] For use outside the office: **Tailscale** (decided 2026-12-08, instead of the Cloudflare Tunnel): make the practice's Tailscale account, approve the office server, paste the Dashboard-only access rules, then install Tailscale on each home device and sign in. From home, use **https://remote.toledodentalcare.app:3443** (not the office address; 2026-12-11). Ask your HIPAA adviser to confirm Tailscale's "not a business associate" position.
 - [x] Create the public repo `TDC-Insurance` (done 2026-12-01).
 - [x] Start the **Insurance** agent. Running (v0.1.0, 2026-12-01).
 - [x] New images `tdc-insurance` and `tdc-treatment-finder` made public (2026-12-01).

@@ -14,7 +14,7 @@ Every module reads these settings: `TDC_DEMO_ONLY` (`on` or unset), `PORT`, `MOD
 - **In the office**, `TDC_DEMO_ONLY` is unset: a module works with demo or real. The Dashboard shows a **Demo data** badge in the shared header on every page whenever the gateway says `"demo"` (§6), so staff always know.
 - `TDC_STAGE` is retired. During the switch-over, modules accept `TDC_STAGE=design` as `TDC_DEMO_ONLY=on`, and `TDC_STAGE=live` as unset.
 
-Nothing that serves Open Dental data runs on Hostinger. Outside the office, only the Dashboard is reachable, through **Tailscale** (end-to-end encrypted; Tailscale can't read the traffic): the office server advertises only its own address, and Tailscale's access rules allow only the Dashboard's port (3443). No part is published on the internet.
+Nothing that serves Open Dental data runs on Hostinger. Outside the office, only the Dashboard is reachable, through **Tailscale** (end-to-end encrypted; Tailscale can't read the traffic): the office server is reached on its own Tailscale address (no subnet route), at its own name remote.toledodentalcare.app, and Tailscale's access rules allow only that address and the Dashboard's port (3443). No part is published on the internet.
 
 | Service | Listens on | Reached by |
 |---|---|---|
@@ -249,6 +249,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-11: **Away address for Tailscale** (Ryan, 2026-12-11). Outside access uses remote.toledodentalcare.app → the server's Tailscale address (100.x), on the same certificate as the office name; no subnet route to 192.168.1.200, which clashes with home networks on the same range. Nothing changes for modules.
 - 2026-12-08: **Outside access through Tailscale, not a Cloudflare Tunnel** (Ryan, 2026-12-08). Cloudflare signs a BAA only with Enterprise customers, and a Tunnel decrypts traffic on Cloudflare's servers. Tailscale is end-to-end encrypted (Tailscale can't decrypt it) and its terms say it isn't a business associate. Tailscale runs as its own TrueNAS app (`tailscale`, host network) that advertises only the office server's address (`192.168.1.200/32`); Tailscale's access rules allow only `192.168.1.200:3443`, the Dashboard. People open the same `https://office.toledodentalcare.app:3443` from home. The Cloudflare Tunnel token row is removed from §8. Still contract version 1.
 - 2026-12-04: **Office mic speech engine** (whisper.cpp on the office server, `127.0.0.1:3110`, built into the Voice Charting image in 0.5.0, so no separate service) for a 🎤 button in Voice Charting (Ryan, 2026-12-04, trial). Only Voice Charting calls it; audio is held in memory for one request and never stored or logged, and neither is the text. The Dashboard allows the microphone on its own pages and audio uploads to `/m/voice/`. Still contract version 1: additive.
 - 2026-12-03: **Dental Daysheet** (`daysheet`) manifest `"opendental": "write"` for one action: plan BWX/FMX as treatment planned and attach it to that day's appointment, after a confirm. The gateway's `daysheet` key allows only that (office x-ray codes, that patient's appointment; opendental-claude #78); tested on PatNum 8133 first (issue #285, approved by Ryan 2026-12-02). Still contract version 1: additive.
