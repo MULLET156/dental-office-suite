@@ -1,5 +1,5 @@
 # Practice Numbers for the office server (TrueNAS SCALE / Docker).
-# Published as ghcr.io/mullet156/tdc-practice-numbers (:<version> and :latest).
+# Published as ghcr.io/mullet156/dental-office-suite/numbers (:<version> and :latest; also still as ghcr.io/mullet156/tdc-practice-numbers).
 #
 # It runs scripts/runner.js, which starts Practice Numbers and, once a day, installs
 # newer regular releases from GitHub (checked, with automatic rollback).
@@ -9,8 +9,8 @@
 # UPDATE_PIN=x.y.z in the YAML win over the Dashboard.
 #
 #   docker run -d --name numbers --network host --restart unless-stopped \\
-#     -v /srv/numbers:/config -v /srv/modules/numbers:/config/shared:ro \\
-#     ghcr.io/mullet156/tdc-practice-numbers
+#     -v /srv/dental-office-suite/numbers:/config -v /srv/dental-office-suite/module-settings/numbers:/config/shared \\
+#     ghcr.io/mullet156/dental-office-suite/numbers
 #
 # See docs/truenas.md. Same pattern as the gateway and the Daysheet.
 FROM node:22-alpine

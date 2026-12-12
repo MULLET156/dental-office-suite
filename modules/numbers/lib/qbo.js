@@ -5,7 +5,7 @@
  *
  *  - The app keys (QBO_CLIENT_ID, QBO_CLIENT_SECRET) come from module.env, written by the
  *    Dashboard's Settings → Connections → QuickBooks Online card.
- *  - The owner connects once from Targets and staff costs (OAuth 2, Accounting scope). The
+ *  - The owner connects once from Settings › Practice Numbers (OAuth 2, Accounting scope). The
  *    company id and refresh token are kept in $TDC_CONFIG/quickbooks.json (mode 600); the
  *    one-hour access token stays in memory. QuickBooks hands out a new refresh token now and
  *    then; it is saved straight away.
