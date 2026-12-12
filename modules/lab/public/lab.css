@@ -1,0 +1,70 @@
+/* Lab Tracker module: layout only. Colours, fonts and components come from /shared/tdc.css (DESIGN.md). */
+.tdc-list a.tdc-row { color: inherit; text-decoration: none; }
+.lab-step { margin-top: 16px; }
+.lab-instructions { white-space: pre-wrap; }
+.lab-confirm { max-width: 520px; margin: 24px auto; }
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 16px; }
+.lab-checks { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 20px; margin: 4px 0 12px; }
+.lab-checklist, .lab-comms, .lab-history { list-style: none; margin: 0; padding: 0; }
+.lab-checklist li { border-top: 1px solid var(--tdc-line); }
+.lab-checklist li:first-child { border-top: 0; }
+.lab-checklist form { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 0; }
+.lab-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.lab-comms li, .lab-history li { padding: 6px 0; border-top: 1px solid var(--tdc-line); }
+.lab-comms p { margin: 2px 0 0; white-space: pre-wrap; }
+.tdc-groupby { justify-content: space-between; }
+.lab-groupby { display: flex; align-items: center; gap: 10px; }
+.lab-new-phone { display: none; }
+@media (max-width: 640px) {
+  .lab-new-phone { display: inline-flex; }
+  .lab-find > .tdc-btn { flex: 1 1 100%; }
+}
+.lab-groupby .tdc-seg button { white-space: nowrap; }
+@media (max-width: 640px) {
+  .lab-results .tdc-row { flex-wrap: nowrap; align-items: flex-start; }
+  .lab-results .tdc-row-main { flex: 1 1 auto; }
+  .lab-groupby .tdc-seg button { padding: 0 10px; }
+}
+.lab-type { border-top: 1px solid var(--tdc-line); padding: 6px 0; }
+.lab-type > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 10px; }
+.lab-type > form { margin: 8px 0; }
+.lab-fields { display: flex; flex-wrap: wrap; gap: 4px 16px; border: 0; padding: 0; margin: 0 0 12px; }
+.lab-inline-form { display: inline-block; margin-top: 8px; }
+.lab-photos { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.lab-photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.lab-photos form { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.lab-photo-big { max-width: 100%; max-height: 50vh; border-radius: 8px; }
+.lab-label-preview { display: flex; justify-content: center; padding: 14px; overflow: auto; }
+.lab-label { flex: none; display: flex; align-items: center; gap: .06in; box-sizing: border-box; padding: .06in .08in .06in .12in; background: #fff; color: #000; overflow: hidden; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); border-radius: 6px; font-family: system-ui, sans-serif; line-height: 1.15; }
+.lab-label-text { flex: 1 1 auto; min-width: 0; }
+.lab-label-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lab-label-name { font-weight: 700; }
+.lab-label-flag { font-weight: 800; margin-right: .5em; }
+.lab-qr { flex: none; }
+.lab-qr svg { display: block; width: 100%; height: 100%; }
+/* Case page in the Hostinger app's order: delivery bar and actions, then one checklist. */
+.lab-headchips { flex: 1 1 100%; margin: 4px 0; }
+.lab-seatbar { margin: 0 0 10px; }
+.lab-actions { margin-top: 10px; }
+.lab-actions form, .lab-tools form { display: inline; margin: 0; }
+.lab-tools { margin: 0 0 16px; }
+.lab-checklist li.lab-nextup { background: var(--tdc-accent-soft); border-radius: 8px; padding-left: 8px; font-weight: 600; }
+.lab-checklist li > .lab-check { padding: 4px 0; }
+.lab-checklist li.lab-od:not(.lab-nextup) > .lab-check, .lab-checklist li.lab-od > form > .tdc-help { opacity: 1; }
+.lab-checklist li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.lab-checklist li > form { flex: 1 1 auto; }
+.lab-addstep { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 10px; }
+.lab-addstep .tdc-field { flex: 1 1 240px; margin: 0; }
+.lab-js .lab-tick-save, .lab-js .lab-details-save { display: none; }
+.lab-tick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 2px 0; }
+.lab-checklist .tdc-check { margin-right: 0; }
+.lab-checklist li.lab-done .tdc-check span { text-decoration: line-through; }
+.lab-bigprog { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+.lab-bigprog .tdc-meter { flex: 1 1 auto; }
+.lab-historybox > summary { cursor: pointer; list-style-position: inside; }
+.lab-historybox > summary h3 { display: inline; }
+/* Case types: an on/off switch beside each (Settings), as the Dashboard's modules. */
+.lab-typegroup { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.lab-typerow { display: flex; align-items: flex-start; gap: 12px; }
+.lab-typerow > .lab-type { flex: 1 1 auto; min-width: 0; }
+.lab-typerow.lab-off summary strong { text-decoration: line-through; }
