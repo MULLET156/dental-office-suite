@@ -9,7 +9,7 @@ The mark is a molar whose crown is four tiles, one per module, each in that modu
 | Top left | Growth bars | Practice Numbers | `#7A4E1C` | `#C17B2C` |
 | Top right | Dollar sign | Money (production) | `#1E7A3C` | `#2EBB5C` |
 | Bottom left | Calendar | Dental Daysheet | `#2B5FAE` | `#5A8BD6` |
-| Bottom right | Microphone | Voice Charting | `#A02A72` | `#D664AA` |
+| Bottom right | Microphone | Treatment Planner (was Voice Charting, same magenta; the mic now stands for dictation in Planner and Smart Notes) | `#A02A72` | `#D664AA` |
 | Roots | | | navy `#23333D` | `#E5EBE7` |
 
 "Dental Office" is navy, and "Suite" is logo green (`#51573D`; dark `#A8B680`). The name is Archivo 800 at 80% width, converted to outlines, so no font is needed.
