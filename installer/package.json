@@ -1,6 +1,6 @@
 {
   "name": "tdc-office-installer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "One-file Docker install for Dental Office Suite",
   "scripts": {

@@ -40,7 +40,8 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'dashboard': 'ghcr.io/mullet156/dental-office-suite/dashboard:latest',
     'daysheet': 'ghcr.io/mullet156/dental-office-suite/daysheet:latest',
     'numbers': 'ghcr.io/mullet156/dental-office-suite/numbers:latest',
-    'voice': 'ghcr.io/mullet156/dental-office-suite/voice:latest',
+    'planner': 'ghcr.io/mullet156/dental-office-suite/planner:latest',
+    'speech': 'ghcr.io/mullet156/dental-office-suite/speech:latest',
     'opendental-demo': 'ghcr.io/mullet156/opendental-demo:latest',
     'finder': 'ghcr.io/mullet156/dental-office-suite/finder:latest',
     'insurance': 'ghcr.io/mullet156/dental-office-suite/insurance:latest',
@@ -109,17 +110,52 @@ test('AUTO_UPDATE is not set, so the Dashboard\'s Updates page decides (CONTRACT
   }
 });
 
-test('Voice Charting: laid out like the other modules', { skip }, () => {
-  const v = cfg.services['voice'];
-  assert.equal(v.image, 'ghcr.io/mullet156/dental-office-suite/voice:latest');
+test('Treatment Planner (was Voice Charting): laid out like the other modules', { skip }, () => {
+  assert.ok(!cfg.services['voice'], 'voice is planner now');
+  const v = cfg.services['planner'];
+  assert.equal(v.image, 'ghcr.io/mullet156/dental-office-suite/planner:latest');
   assert.equal(v.network_mode, 'host');
   assert.equal(v.user, '568:568');
   assert.equal(v.environment.PORT, '3103');
   assert.equal(v.volumes.length, 2);
-  assert.equal(mount(v, '/config').volume.subpath, 'voice');
+  assert.equal(mount(v, '/config').volume.subpath, 'planner');
   const shared = mount(v, '/config/shared');
-  assert.equal(shared.volume.subpath, 'module-settings/voice');
+  assert.equal(shared.volume.subpath, 'module-settings/planner');
   assert.ok(!shared.read_only);
+});
+
+test('speech service: 127.0.0.1:3110, its own folders; setup moves voice folders and the mic models once', { skip }, () => {
+  const v = cfg.services['speech'];
+  assert.equal(v.network_mode, 'host');
+  assert.equal(v.user, '568:568');
+  assert.equal(v.environment.PORT, '3110');
+  assert.equal(mount(v, '/config').volume.subpath, 'speech');
+  assert.equal(mount(v, '/config/shared').volume.subpath, 'module-settings/speech');
+  const setup = cfg.services['setup'].command.join('\n');
+  assert.match(setup, /"voice planner" "module-settings\/voice module-settings\/planner"/);
+  assert.match(setup, /mv planner\/data\/models speech\/data\/models/);
+});
+
+test('setup on an office that ran Voice Charting: its folders become planner, the mic models go to speech, nothing lost', { skip: skip || process.platform === 'win32' || process.getuid?.() !== 0 ? 'needs docker compose and root (Linux CI)' : false }, () => {
+  const { execFileSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tdc-setup-'));
+  fs.mkdirSync(path.join(dir, 'voice', 'data', 'models'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'voice', 'data', 'history.json'), '[]');
+  fs.writeFileSync(path.join(dir, 'voice', 'data', 'models', 'ggml-base.en-q5_1.bin'), 'model');
+  fs.mkdirSync(path.join(dir, 'module-settings', 'voice'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'module-settings', 'voice', 'module.env'), 'MODULE_SECRET=made-up\n');
+  // compose writes $ as $$; the shell gets one $.
+  const script = cfg.services['setup'].command.join('\n').replace(/\$\$/g, '$').replace('cd /data', `cd ${dir}`);
+  execFileSync('/bin/sh', ['-c', script]);
+  execFileSync('/bin/sh', ['-c', script]); // twice: the second run changes nothing
+  assert.ok(!fs.existsSync(path.join(dir, 'voice')));
+  assert.equal(fs.readFileSync(path.join(dir, 'planner', 'data', 'history.json'), 'utf8'), '[]');
+  assert.equal(fs.readFileSync(path.join(dir, 'module-settings', 'planner', 'module.env'), 'utf8'), 'MODULE_SECRET=made-up\n');
+  assert.equal(fs.readFileSync(path.join(dir, 'speech', 'data', 'models', 'ggml-base.en-q5_1.bin'), 'utf8'), 'model');
+  assert.ok(fs.existsSync(path.join(dir, 'module-settings', 'speech')));
 });
 
 test('demo or real is detected, never set: no TDC_STAGE or TDC_DEMO_ONLY in the office file (CONTRACT §1)', { skip }, () => {
@@ -139,5 +175,5 @@ test('demo Open Dental: this machine only, its own folder, nothing else', { skip
 });
 
 test("Voice Charting, Insurance and the Daysheet may write to any patient, set in the file so an image default can't take it back", { skip }, () => {
-  for (const n of ['voice', 'insurance', 'daysheet']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, 'all', n);
+  for (const n of ['planner', 'insurance', 'daysheet']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, 'all', n);
 });
