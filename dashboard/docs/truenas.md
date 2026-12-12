@@ -110,11 +110,11 @@ On an office PC, open `https://<NAS address>:3443`, enter that setup code, and c
 |---|---|---|
 | Daysheet (`daysheet`) | `http://127.0.0.1:3101` | the `MODULE_SECRET` from the Daysheet app's settings |
 | Practice Numbers (`numbers`) | `http://127.0.0.1:3104` | the `MODULE_SECRET` from the Practice Numbers app's settings |
-| Treatment Finder (`finder`), Treatment Planner (`planner`, was Voice Charting), Smart Notes (`notes`) | `http://127.0.0.1:3102`, `http://127.0.0.1:3103`, `http://127.0.0.1:3109` | added by the office install (`installer/`) |
+| Treatment Finder (`finder`), Treatment Planner (`planner`, was Voice Charting), Smart Notes (`notes`), Lab Tracker (`lab`) | `http://127.0.0.1:3102`, `http://127.0.0.1:3103`, `http://127.0.0.1:3109`, `http://127.0.0.1:3105` | added by the office install (`installer/`) |
 
 Paste each secret straight from that app's settings into this page. Never put it in chat, email or GitHub.
 
-**Settings → Other apps:** the Lab Tracker, Supply Room and Maintenance Tracker stay on Hostinger. Enter their addresses, then for each one click **Make a new token**, copy it once into that app's `TILE_TOKEN` setting, and choose who sees its tiles. The NAS needs internet access to reach them; the Dashboard asks them for tile counts from the server, never from a browser.
+**Settings → Other apps:** the Supply Room and Maintenance Tracker stay on Hostinger (the Lab Tracker too, until its module `lab` is on: then the module replaces its link and tiles). Enter their addresses, then for each one click **Make a new token**, copy it once into that app's `TILE_TOKEN` setting, and choose who sees its tiles. The NAS needs internet access to reach them; the Dashboard asks them for tile counts from the server, never from a browser.
 
 Each app keeps one `TILE_TOKEN`: pasting a new one replaces the old one.
 
