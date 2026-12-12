@@ -10,7 +10,7 @@
 # /config holds .env (optional), data/ (staff, settings, logins) and certs/.
 # See docs/truenas.md.
 FROM node:22-alpine
-LABEL org.opencontainers.image.source="https://github.com/MULLET156/TDC-Dental-Dashboard" \
+LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="TDC Office Dental Dashboard (built-ins only, self-updating)"
 WORKDIR /app
 COPY package.json server.js runner.js ./

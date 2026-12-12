@@ -13,7 +13,7 @@
 # Keys never go in the image or the YAML: MODULE_SECRET, GATEWAY_KEY and
 # ANTHROPIC_API_KEY arrive in /config/shared/module.env.
 FROM node:22-alpine
-LABEL org.opencontainers.image.source="https://github.com/MULLET156/smart-notes" \
+LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="Dental Office Suite Smart Notes module (built-ins only, self-updating)"
 WORKDIR /app
 COPY package.json server.js runner.js ./
