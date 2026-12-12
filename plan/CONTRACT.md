@@ -102,7 +102,7 @@ Each module serves `GET /manifest.json`:
 
 `opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only, Dental Daysheet: plan BWX/FMX on that day's appointment only) or `"none"` (§1).
 
-`uses` (optional, #273): `["ai"]`, `["scrapers"]` or both. It says which shared **Connections** groups the module needs keys for (§8). Missing = none. Voice Charting and Insurance declare `"ai"`; the Supply Room declares `"ai"` and `"scrapers"` once it is a module.
+`uses` (optional, #273): `["ai"]`, `["scrapers"]`, `["quickbooks"]` or any of them together. It says which shared **Connections** groups the module needs keys for (§8). Missing = none. Voice Charting and Insurance declare `"ai"`; the Supply Room declares `"ai"` and `"scrapers"` once it is a module; Practice Numbers declares `"quickbooks"` (#391).
 
 `icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`).
 
@@ -195,6 +195,7 @@ The Dashboard serves the shared pieces, and every module page includes them:
   | Open Dental developer + customer key | gateway | `${TDC_DATA}/module-settings/gateway/inbox/opendental.env` (drop box, below) |
   | **AI** keys (#273): `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, and `AI_ORDER=claude,openai,gemini` | modules whose manifest has `"uses": ["ai"]`, switched on | their `/module-settings/<id>/module.env`. A module that uses Open Dental (`"opendental"` is not `"none"`) gets **only** the AI keys ticked **OK for patient information (BAA signed)** (off by default). Modules with `"opendental": "none"` get every AI key. |
   | **Web page services** (scrapers, #273): `APIFY_TOKEN`, `SCRAPINGBEE_KEY`, `BRIGHTDATA_KEY` + `BRIGHTDATA_ZONE`, and `SCRAPER_ORDER=…` | modules with `"uses": ["scrapers"]`, switched on | their `module.env`. Product details only, never patient data, so **no BAA box** (Ryan, 2026-12-02). |
+  | **QuickBooks Online app** (#391): `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET` (an app the owner creates once at developer.intuit.com) | modules with `"uses": ["quickbooks"]`, switched on (Practice Numbers) | their `module.env`. Read-only books (monthly Profit & Loss), never patient data, so **no BAA box**. The QuickBooks sign-in itself (OAuth, picking the company) happens in the module's owner-only page and its tokens stay in the module's own `/config` (mode 600); the module never writes `module.env`. |
 | Eligibility service key (Insurance phase 2, later) | Insurance | `/module-settings/insurance/module.env` |
   | Cloudflare DNS token (Let's Encrypt) | Dashboard | Dashboard `data/` |
   | Tile tokens (§5b) | Dashboard | Dashboard `data/` |
@@ -249,6 +250,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-11: **QuickBooks Online keys** (#391, approved by Ryan): Settings → Connections gets a **QuickBooks Online** row (`QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`), written to the `module.env` of switched-on modules whose manifest `uses` `"quickbooks"` (§4, §8): Practice Numbers, for overhead and profit from the monthly Profit & Loss. Read-only, no patient data. The OAuth sign-in runs in the module (callback `/m/numbers/qbo/callback` through the Dashboard on the office address); the module makes outbound HTTPS calls to Intuit only. Still contract version 1: additive.
 - 2026-12-11: **Away address for Tailscale** (Ryan, 2026-12-11). Outside access uses remote.toledodentalcare.app → the server's Tailscale address (100.x), on the same certificate as the office name; no subnet route to 192.168.1.200, which clashes with home networks on the same range. Nothing changes for modules.
 - 2026-12-08: **Outside access through Tailscale, not a Cloudflare Tunnel** (Ryan, 2026-12-08). Cloudflare signs a BAA only with Enterprise customers, and a Tunnel decrypts traffic on Cloudflare's servers. Tailscale is end-to-end encrypted (Tailscale can't decrypt it) and its terms say it isn't a business associate. Tailscale runs as its own TrueNAS app (`tailscale`, host network) that advertises only the office server's address (`192.168.1.200/32`); Tailscale's access rules allow only `192.168.1.200:3443`, the Dashboard. People open the same `https://office.toledodentalcare.app:3443` from home. The Cloudflare Tunnel token row is removed from §8. Still contract version 1.
 - 2026-12-04: **Office mic speech engine** (whisper.cpp on the office server, `127.0.0.1:3110`, built into the Voice Charting image in 0.5.0, so no separate service) for a 🎤 button in Voice Charting (Ryan, 2026-12-04, trial). Only Voice Charting calls it; audio is held in memory for one request and never stored or logged, and neither is the text. The Dashboard allows the microphone on its own pages and audio uploads to `/m/voice/`. Still contract version 1: additive.
