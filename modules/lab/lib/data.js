@@ -77,6 +77,7 @@ function caseFromRow(r) {
     seat: odDateTime(r.SeatAppt),
     seatDone: aptStatusName(aptStatus) === 'Complete',
     cancelled: Number(r.Cancelled) === 1,
+    instructions: r.Instructions === undefined ? null : String(r.Instructions || ''), // null: not in this report
   };
 }
 
@@ -187,6 +188,13 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, client, now = () => Date
     value.catch(() => cache.delete(k));
     cache.set(k, { at: now(), value });
     return value;
+  }
+
+  /** Only the instructions text of one lab case ('' if none or gone); for sorting cases nobody has opened. */
+  async function instructionsOf(num) {
+    const o = await live();
+    const c = await o.request('GET', `/labcases/${Number(num)}`).catch(() => null);
+    return c && typeof c === 'object' ? String(c.Instructions || '') : '';
   }
 
   /** One lab case with what the case page shows. null when Open Dental has no such case. */
@@ -378,7 +386,7 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, client, now = () => Date
     return { added: Boolean(r.note.added) };
   }
 
-  return { checkNow, recheck, ready, setGatewayKey, isOff, openCases, caseDetail, setStep, cancelCase, readyNote, labsOverview, labCasesFor, labs, syncKeys, searchPatients, patientName, upcomingAppointments, doctors, createCase, guard: () => ({ ...guard }) };
+  return { checkNow, recheck, ready, setGatewayKey, isOff, openCases, caseDetail, instructionsOf, setStep, cancelCase, readyNote, labsOverview, labCasesFor, labs, syncKeys, searchPatients, patientName, upcomingAppointments, doctors, createCase, guard: () => ({ ...guard }) };
 }
 
 module.exports = { createData, caseFromRow, shortName, odDay, odDateTime, doctorName };

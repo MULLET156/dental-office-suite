@@ -41,7 +41,9 @@ test('bad teeth and unknown case types are refused with a message', async () => 
   assert.match(r.text, /Teeth: use tooth numbers/);
   r = await call(mod.port, 'POST', '/case/703/details', { form: { type: 'rocket' } });
   assert.strictEqual(r.status, 400);
-  assert.strictEqual(mod.store.getCase(703), null);
+  const kept = mod.store.getCase(703) || {};
+  assert.strictEqual(kept.type, undefined); // nothing from the refused form (the case was only marked as read)
+  assert.strictEqual(kept.teeth, undefined);
 });
 
 test('checklist: tick and untick, with who and when; a stale page is refused', async () => {
@@ -129,7 +131,7 @@ test('board: search, lab filter and Group by', async () => {
   assert.match(r.text, /C\. Mockford/);
   assert.doesNotMatch(r.text, /D\. Dummer/);
   r = await call(mod.port, 'GET', '/?group=type');
-  assert.match(r.text, /<span>Crown \(CEREC\)<\/span><span class="tdc-gcount">1<\/span>/);
+  assert.match(r.text, /<span>Crown \(CEREC\)<\/span><span class="tdc-gcount">2<\/span>/); // 701 sorted from its instructions
   assert.match(r.text, /<span>No case type<\/span>/);
   assert.match(r.text, /value="type" aria-pressed="true"/);
   r = await call(mod.port, 'GET', '/?group=lab');
@@ -161,4 +163,23 @@ test('linked cases: two-way, only this patient\'s cases, chip on the board', asy
   r = await call(mod.port, 'POST', '/case/703/link', { form: { other: '707', on: '0' } });
   assert.strictEqual(mod.store.getCase(703).links, undefined);
   assert.strictEqual(mod.store.getCase(707).links, undefined);
+});
+
+test('cases are sorted from what was typed in Open Dental, once; staff edits win', async () => {
+  // 701's instructions (invented): "Zirconia crown #3, shade A2". Nobody has opened it here.
+  assert.strictEqual(mod.store.getCase(701), null);
+  await call(mod.port, 'GET', '/'); // the board reads unread cases in the background
+  for (let i = 0; i < 50 && !(mod.store.getCase(701) || {}).readOd; i++) await new Promise((r) => setTimeout(r, 10));
+  const e = mod.store.getCase(701);
+  assert.strictEqual(e.type, 'crown');
+  assert.deepStrictEqual(e.teeth, [3]);
+  assert.deepStrictEqual(e.fields, { shade: 'A2', material: 'Zirconia' });
+  let page = await call(mod.port, 'GET', '/case/701');
+  assert.match(page.text, /Sorted from the Open Dental instructions:<\/strong>case type, teeth, shade, material/);
+  // a change in Case details is the staff's: the note goes, and it's never read again
+  await call(mod.port, 'POST', '/case/701/details', { form: { type: 'bridge', teeth: '3-5' } });
+  page = await call(mod.port, 'GET', '/case/701');
+  assert.doesNotMatch(page.text, /Sorted from the Open Dental instructions/);
+  assert.strictEqual(mod.store.getCase(701).type, 'bridge');
+  assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT' || (c.method === 'POST' && /labcases|appointments/.test(c.path || c.url || ''))).length, 0); // reading writes nothing to Open Dental
 });
