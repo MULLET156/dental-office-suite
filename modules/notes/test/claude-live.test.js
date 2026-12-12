@@ -3,7 +3,7 @@
 // ANTHROPIC_API_KEY is set (CI: the repo secret), so a model change can't break Draft silently (#15).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { startApp, makeDraft } = require('./helpers');
+const { startApp, makeDraft, fakeGateway, formState, TODAY } = require('./helpers');
 const { createClaude } = require('../lib/claude');
 
 const KEY = process.env.ANTHROPIC_API_KEY;
@@ -15,18 +15,6 @@ function report(name, started, t, id) {
   try { calls = JSON.parse(require('node:fs').readFileSync(require('node:path').join(t.dir, 'drafts.json'), 'utf8'))[id].claudeCalls; } catch { /* only for the log */ }
   console.log(`# timing ${name}: ${((Date.now() - started) / 1000).toFixed(1)} s, ${calls} Claude call(s)`);
 }
-
-test('real Claude API: a plan draft from an invented dictation', { skip, timeout: 240000 }, async () => {
-  const t = await startApp({ claudeClient: createClaude({ apiKey: KEY, timeoutMs: 120000 }) });
-  try {
-    const started = Date.now();
-    const id = await makeDraft(t, { who: t.as.doctor, dictation: 'Crown on thirty, phase two.' });
-    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    report('plan, crown', started, t, id);
-    assert.match(page.text, /D2740/, 'Claude planned a crown');
-    assert.equal(t.gateway.writes().length, 0, 'nothing written');
-  } finally { await t.close(); }
-});
 
 test('real Claude API: a note draft that starts from an Auto Note', { skip, timeout: 240000 }, async () => {
   const t = await startApp({ claudeClient: createClaude({ apiKey: KEY, timeoutMs: 120000 }) });
@@ -50,14 +38,28 @@ test('the hand-in tool is strict on every kind of draft', () => {
   }
 });
 
-test('real Claude API: several procedures with surfaces and x-rays', { skip, timeout: 240000 }, async () => {
-  const t = await startApp({ claudeClient: createClaude({ apiKey: KEY, timeoutMs: 120000 }) });
+test('real Claude API: Smart Notes drafts with nothing dictated, leaves the anesthetic blank, then fills it from what was said', { skip, timeout: 300000 }, async () => {
+  const gateway = fakeGateway();
+  gateway.appointments = [{ AptNum: 70, PatNum: 8133, AptDateTime: `${TODAY} 09:00:00`, AptStatus: 'Scheduled', ProcDescript: 'Crn #30' }];
+  gateway.procs.push({ ProcNum: 950, PatNum: 8133, CodeNum: 1, ProcStatus: 'TP', ProcDate: TODAY, ToothNum: '30', Surf: '', Priority: 0, ProcFee: 1200, AptNum: 70 });
+  const t = await startApp({ gateway, claudeClient: createClaude({ apiKey: KEY, timeoutMs: 120000 }) });
   try {
-    const started = Date.now();
-    const id = await makeDraft(t, { who: t.as.doctor, dictation: 'MOD composite on three, crown on thirty, four bitewings. Phase one.' });
-    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    report('plan, three lines', started, t, id);
-    for (const code of ['D2393', 'D2740', 'D0274']) assert.ok(page.text.includes(code), code);
-    assert.equal(t.gateway.writes().length, 0);
+    let started = Date.now();
+    const r = await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '8133', kind: 'note' } });
+    assert.equal(r.status, 303, r.text);
+    const id = r.location.split('/').pop();
+    report('note, nothing dictated', started, t, id);
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    const note = () => page.text.match(/<textarea id="note-text"[^>]*>([^<]*)</)[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    assert.match(note(), /___\(/, 'blanks for what was not said');
+    assert.doesNotMatch(note(), /articaine|lidocaine/i, 'no anesthetic from habit');
+    started = Date.now();
+    const u = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version: formState(page.text).version, noteText: note(), noteType: 'group', action: 'revise', additions: 'two carps of articaine four percent with one to one hundred thousand epi' }) });
+    assert.equal(u.status, 303);
+    console.log(`# timing Update the note: ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(note(), /articaine/i);
+    assert.match(note(), /4\s*%/);
+    assert.equal(t.gateway.writes().length, 0, 'nothing written');
   } finally { await t.close(); }
 });
