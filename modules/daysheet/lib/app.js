@@ -39,7 +39,8 @@ const MANIFEST = {
     { label: 'To do', path: '/todo' },
   ],
   tiles: [
-    { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120 },
+    // headline (CONTRACT §4/§5): the home's one-line start, "Monday: 4 patients · $3,110".
+    { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120, headline: true },
     { id: 'lab-due', title: 'Lab cases due before seat', path: '/tiles/lab-due', roles: ALL_ROLES, refreshSeconds: 300 },
     // Morning huddle at a glance (Ryan, 2026-12-05): today's clinic day until 2 pm, then the next one.
     { id: 'huddle', title: 'Morning huddle', path: '/tiles/huddle', roles: ALL_ROLES, refreshSeconds: 300 },
@@ -74,6 +75,13 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
 
   // ---------- Tiles ----------
 
+  // Calm home (Ryan, 2026-12-12; CONTRACT §5, issue #13): a short value (a number) and a label,
+  // items most important first (Home shows 3), one fact per tile, no patient names unless the
+  // office turned names on (names=1), items under 60 characters.
+  const cut = (t, n = 60) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+  const plural = (n, one, many) => `${n === 1 ? one : many}`;
+  const who = (office, a) => (office.names ? shortName(a) : '');
+
   async function tileToday(office) {
     const now = today(office.tz);
     const t = data.clinicDay(now, office);
@@ -81,19 +89,22 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     const live = d.rows.filter((r) => !r.broken);
     const upcoming = live.filter((r) => !r.complete);
     const items = (upcoming.length ? upcoming : live).slice(0, 8).map((r) => {
-      const c = clock(r.appt.Time || r.appt.AptDateTime) || { text: '' };
+      const c = clock(r.appt.Time || r.appt.AptDateTime) || { text: '', ap: '' };
       const procs = String(r.appt.Procedures || '').split(/,\s*/).filter(Boolean);
       const what = procs.slice(0, 3).join(', ') + (procs.length > 3 ? '…' : '');
-      const flags = [r.labNotBack ? 'lab not back' : '', r.xrayAdd ? 'x-rays to add' : ''].filter(Boolean).join(', ');
-      return { text: `${c.text} ${shortName(r.appt)}${what ? ' — ' + what : ''}${flags ? ' · ' + flags : ''}`, href: `/?apt=${r.appt.AptNum}` };
+      const name = who(office, r.appt);
+      return { text: cut(`${c.text} ${c.ap}${name ? ' ' + name : ''}${what ? ' · ' + what : ''}`), href: `/?apt=${r.appt.AptNum}` };
     });
     const isToday = t === now;
+    const label = `${plural(d.counts.all, 'patient', 'patients')}${d.production !== null ? ' · ' + R.money(d.production) : ''}`;
+    const day = isToday ? 'Today' : new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(t + 'T12:00:00Z'));
     return {
       title: isToday ? "Today's schedule" : `Next clinic day · ${shortDate(t, now)}`,
-      value: `${d.counts.all} ${d.counts.all === 1 ? 'patient' : 'patients'}${d.production !== null ? ' · ' + R.money(d.production) : ''}`,
-      // DESIGN.md (plan item 5): a full schedule is never red. A late lab is the lab tile's
-      // alert; here lab not back or x-rays to add are worth a look (#21).
-      status: d.counts.lab || d.counts.xray ? 'warn' : 'ok',
+      value: String(d.counts.all),
+      label,
+      headline: cut(`${day}: ${d.counts.all} ${label}`),
+      // Information, never a call to act: lab cases are the lab tile's, x-rays the huddle's.
+      status: 'ok',
       items,
       link: '/',
       updated: new Date().toISOString(),
@@ -103,18 +114,22 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
   async function tileLabDue(office) {
     const t = today(office.tz);
     const cases = await data.labsBeforeSeat(t, 7);
-    const shaped = cases.map((l) => ({ l, s: labState(l, t) }));
-    const urgent = shaped.some(({ l, s }) => s.status === 'alert' || daysBetween(t, l.seat) <= 2);
+    // Red only when a case is late for a seat today or tomorrow; the rest is a heads-up.
+    const shaped = cases.map((l) => ({ l, s: labState(l, t) })).map((x) => ({ ...x, late: x.s.status === 'alert' && daysBetween(t, x.l.seat) <= 1 }));
+    shaped.sort((x, y) => (y.late - x.late) || String(x.l.seat).localeCompare(String(y.l.seat)));
     return {
       title: 'Lab cases due before seat',
-      value: `${cases.length} ${cases.length === 1 ? 'case' : 'cases'}`,
-      status: !cases.length ? 'ok' : urgent ? 'alert' : 'warn',
-      items: shaped.slice(0, 8).map(({ l, s }) => ({
-        text: `Seat ${shortDate(l.seat, t)} · ${shortName(l)} — ${s.label.toLowerCase()}${l.due ? ', due ' + shortDate(l.due, t) : ''}`,
-        // Compact date in tile links: the Dashboard's checker warns on ISO dates in tiles
-        // (could be a birthdate). Pages accept both forms (#21).
-        href: `/day?date=${compact(l.seat)}&apt=${l.aptNum}`,
-      })),
+      value: String(cases.length),
+      label: `${plural(cases.length, 'case', 'cases')} due before seat`,
+      status: !cases.length ? 'ok' : shaped.some((x) => x.late) ? 'alert' : 'warn',
+      items: shaped.slice(0, 8).map(({ l, s }) => {
+        const name = who(office, l);
+        return {
+          text: cut(`Seat ${shortDate(l.seat, t)}${name ? ' · ' + name : ''} · ${s.label.toLowerCase()}${l.due ? ', due ' + shortDate(l.due, t) : ''}`),
+          // Compact date in tile links: the Dashboard's checker warns on ISO dates in tiles (#21).
+          href: `/day?date=${compact(l.seat)}&apt=${l.aptNum}`,
+        };
+      }),
       link: '/',
       updated: new Date().toISOString(),
     };
@@ -123,7 +138,7 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
   /** Hour of the day (0-23) at the office. */
   const officeHour = (tz) => (hourIn ? hourIn(tz) : Number(new Intl.DateTimeFormat('en-US', { timeZone: tz || 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date())));
 
-  /** Morning huddle tile: today's clinic day until 2 pm, then the next clinic day's. */
+  /** Morning huddle tile: today's clinic day until 2 pm, then the next clinic day's. Lab cases are the lab tile's. */
   async function tileHuddle(office) {
     const t = today();
     let date = data.clinicDay(t, office);
@@ -132,37 +147,44 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     const s = await data.summary(d, { today: t, office });
     const live = d.rows.filter((r) => !r.broken);
     const xr = live.filter((r) => r.xrayAdd).length;
-    const labs = live.filter((r) => r.labNotBack).length;
-    const items = [];
-    for (const x of s.tight.slice(0, 3)) items.push({ text: x.title, href: `/huddle?date=${compact(date)}` });
-    if (s.planned && s.planned.total) items.push({ text: `${R.money(s.planned.total)} planned, not scheduled, on ${s.planned.patients} ${s.planned.patients === 1 ? 'patient' : 'patients'}`, href: `/huddle?date=${compact(date)}` });
-    if (xr) items.push({ text: `${xr} ${xr === 1 ? 'patient needs' : 'patients need'} x-rays`, href: `/huddle?date=${compact(date)}` });
-    if (labs) items.push({ text: `${labs} lab ${labs === 1 ? 'case' : 'cases'} not back`, href: `/huddle?date=${compact(date)}` });
-    for (const o of s.openToday.slice(0, 2)) items.push({ text: `Open ${o.kind} block ${clockText(o.start)} (${o.minutes} min)${o.fits && o.fits.length ? ' · could fit ' + shortName(o.fits[0].r.appt) : ''}`, href: `/huddle?date=${compact(date)}` });
-    const alert = s.tight.some((x) => x.status === 'alert');
+    const tight = s.tight.filter((x) => x.kind !== 'lab');
+    const href = `/huddle?date=${compact(date)}`;
+    const order = { alert: 0, warn: 1, info: 2 };
+    const items = [...tight].sort((x, y) => order[x.status] - order[y.status]).map((x) => ({ text: cut(x.title), href }));
+    if (xr) items.push({ text: `${xr} ${xr === 1 ? 'patient needs' : 'patients need'} x-rays`, href });
+    for (const o of s.openToday.slice(0, 2)) {
+      const fit = o.fits && o.fits[0];
+      const name = fit ? who(office, fit.r.appt) || fit.codes[0] : '';
+      items.push({ text: cut(`Open ${o.kind} block ${clockText(o.start)} (${o.minutes} min)${name ? ' · could fit ' + name : ''}`), href });
+    }
+    if (s.planned && s.planned.total) items.push({ text: cut(`${R.money(s.planned.total)} planned, not scheduled`), href });
+    const n = tight.filter((x) => x.status !== 'info').length;
     return {
       title: `Morning huddle · ${date === t ? 'today' : shortDate(date, t)}`,
-      value: s.tight.length ? `${s.tight.length} tight ${s.tight.length === 1 ? 'spot' : 'spots'}` : 'All clear',
-      status: alert || labs ? 'alert' : s.tight.length || xr ? 'warn' : 'ok',
+      value: String(n),
+      label: plural(n, 'tight spot', 'tight spots'),
+      // Red only for something wrong today (a double-booked chair); otherwise worth a look.
+      status: tight.some((x) => x.status === 'alert') && date === t ? 'alert' : n || xr ? 'warn' : 'ok',
       items: items.slice(0, 8),
-      link: `/huddle?date=${compact(date)}`,
+      link: href,
       updated: new Date().toISOString(),
     };
   }
 
-  /** Month goal tile: the daily provider goals added up, and produced so far + scheduled. */
+  /** Month goal tile: the daily provider goals added up, and produced so far + scheduled. Never red. */
   async function tileMonth(office) {
     const t = today();
     const d = await data.day(t);
     const s = await data.summary(d, { today: t, office });
     const m = s.month;
-    if (!m || !m.goal) return { title: 'Month goal', value: 'No goals on file', status: 'warn', items: [{ text: 'Set provider goals in Open Dental', href: '/' }], link: '/', updated: new Date().toISOString() };
+    if (!m || !m.goal) return { title: 'Month goal', value: '–', label: 'no goals on file', status: 'warn', items: [{ text: 'Set provider goals in Open Dental', href: '/' }], link: '/', updated: new Date().toISOString() };
     return {
       title: `${m.label} goal`,
-      value: `${m.pct}% projected`,
-      status: m.pct >= 100 ? 'ok' : m.pct < 80 ? 'alert' : 'warn',
+      value: `${m.pct}%`,
+      label: `of ${R.money(m.goal)} projected`,
+      status: m.pct >= 100 ? 'ok' : 'warn',
       items: [
-        { text: `Projected ${R.money(m.projected)} of ${R.money(m.goal)}`, href: '/' },
+        ...(m.projected < m.goal ? [{ text: `${R.money(m.goal - m.projected)} still to schedule`, href: '/' }] : []),
         ...(m.produced !== null ? [{ text: `Produced so far ${R.money(m.produced)}`, href: '/' }] : []),
         { text: `Scheduled from today ${R.money(m.scheduled)}`, href: '/' },
       ],

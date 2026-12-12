@@ -265,17 +265,21 @@ test('room to add treatment: a block lists who is here with treatment that fits 
 test('huddle and month tiles', async () => {
   const h = (await call(mod.port, 'GET', '/tiles/huddle')).json;
   assert.match(h.title, /^Morning huddle · /);
-  assert.match(h.value, /tight spot|All clear/);
+  assert.match(h.value, /^\d+$/);
+  assert.match(h.label, /^tight spots?$/);
+  assert.notEqual(h.status, 'alert', 'nothing wrong today in the fixture once lab cases go to the lab tile');
   assert.ok(h.items.length <= 8);
   assert.match(h.link, /^\/huddle\?date=\d{8}$/);
-  assert.ok(h.items.some((i) => /tight|not back|not confirmed|runs up to/.test(i.text)), JSON.stringify(h.items));
+  assert.ok(h.items.some((i) => /not confirmed|runs up to|leaving without/.test(i.text)), JSON.stringify(h.items));
+  assert.ok(!h.items.some((i) => /lab/i.test(i.text)), 'lab cases are the lab tile\'s (#13)');
   const hp = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
   assert.match(hp.text, /1 leaving without the next visit booked/);
   assert.match(hp.text, /Could fit: <strong>/);
   const m = (await call(mod.port, 'GET', '/tiles/month')).json;
   assert.equal(m.title, 'November goal');
-  assert.match(m.value, /^\d+% projected$/);
-  assert.match(m.items[0].text, /^Projected \$[\d,]+ of \$[\d,]+$/);
+  assert.match(m.value, /^\d+%$/);
+  assert.match(m.label, /^of \$[\d,]+ projected$/);
+  assert.notEqual(m.status, 'alert', 'a goal is never red (#13)');
   const man = (await call(mod.port, 'GET', '/manifest.json')).json;
   assert.deepEqual(man.tiles.find((t) => t.id === 'month').roles, ['owner', 'admin', 'doctor', 'front'], 'production numbers: not every role');
 });

@@ -48,18 +48,28 @@ test('tiles are JSON, at most 8 items, module-relative links, no HTML or dates t
   }
 });
 
-test('today tile counts patients and flags the lab case that is not back', async () => {
+test('today tile (calm home, #13): a number, a label, a headline; information only; no names unless names=1', async () => {
   const t = (await call(mod.port, 'GET', '/tiles/today')).json;
-  assert.strictEqual(t.value, '3 patients · $1,820');
-  assert.strictEqual(t.status, 'warn', 'worth a look; a full schedule is never red (#21)');
-  assert.ok(t.items.some((i) => /B\. Sampleton .*lab not back/.test(i.text)));
+  assert.strictEqual(t.value, '3');
+  assert.strictEqual(t.label, 'patients · $1,820');
+  assert.strictEqual(t.headline, 'Today: 3 patients · $1,820');
+  assert.strictEqual(t.status, 'ok', 'information; lab cases are the lab tile\'s');
+  assert.ok(t.items.every((i) => i.text.length <= 60));
+  assert.ok(!t.items.some((i) => /Sampleton|Testerson|lab not back/.test(i.text)), 'no names by default, one fact per tile');
+  assert.match(t.items[0].text, /^\d{1,2}:\d{2} (am|pm) · D\d{4}/);
+  const named = (await call(mod.port, 'GET', '/tiles/today', { headers: { 'x-tdc-office': 'names=1' } })).json;
+  assert.ok(named.items.some((i) => /B\. Sampleton/.test(i.text)), 'names=1: "B. Sampleton"');
+  const man = (await call(mod.port, 'GET', '/manifest.json')).json;
+  assert.strictEqual(man.tiles.find((x) => x.id === 'today').headline, true);
+  assert.ok(!man.tiles.some((x) => x.id !== 'today' && x.headline));
 });
 
 test('lab-due tile lists cases not back before their seat date, not the ones already back', async () => {
   const t = (await call(mod.port, 'GET', '/tiles/lab-due')).json;
-  assert.strictEqual(t.value, '2 cases');
-  assert.strictEqual(t.status, 'alert');
-  assert.ok(!t.items.some((i) => /Dummer/.test(i.text)));
+  assert.strictEqual(t.value, '2');
+  assert.strictEqual(t.label, 'cases due before seat');
+  assert.ok(['alert', 'warn'].includes(t.status));
+  assert.ok(!t.items.some((i) => /Dummer|Sampleton/.test(i.text)), 'not the case already back; no names by default');
   assert.ok(t.items.every((i) => /^\/day\?date=\d{8}&apt=\d+$/.test(i.href)), 'compact in tiles, so the contract checker sees no birthdate-like date (#21)');
 });
 
