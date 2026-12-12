@@ -107,9 +107,10 @@ test('the Anthropic key is read on each Draft', async () => {
 
 test('X-TDC-Office: time zone, clinic days and closed dates; bad parts ignored', () => {
   const o = officeFromHeaders({ headers: { 'x-tdc-office': 'tz=America/Denver;days=1,2,3,4,9;closed=2026-12-24,2026-12-25,nope' } });
-  assert.deepEqual(o, { tz: 'America/Denver', days: [1, 2, 3, 4], closed: ['2026-12-24', '2026-12-25'] });
-  assert.deepEqual(officeFromHeaders({ headers: { 'x-tdc-office': 'tz=Not/AZone' } }), { tz: null, days: null, closed: null });
-  assert.deepEqual(officeFromHeaders({ headers: {} }), { tz: null, days: null, closed: null });
+  assert.deepEqual(o, { tz: 'America/Denver', days: [1, 2, 3, 4], closed: ['2026-12-24', '2026-12-25'], names: true });
+  assert.equal(officeFromHeaders({ headers: { 'x-tdc-office': 'tz=America/Denver;names=0' } }).names, false, 'names=0: no names on Home');
+  assert.deepEqual(officeFromHeaders({ headers: { 'x-tdc-office': 'tz=Not/AZone' } }), { tz: null, days: null, closed: null, names: true });
+  assert.deepEqual(officeFromHeaders({ headers: {} }), { tz: null, days: null, closed: null, names: true });
 });
 
 test('the office time zone from the Dashboard sets "today"', async () => {

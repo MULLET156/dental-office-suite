@@ -33,7 +33,7 @@ const MANIFEST = {
   id: 'planner',
   name: 'Treatment Planner',
   version: VERSION,
-  description: 'Dictate (with Wispr Flow) or type, review a draft treatment plan or note, then Confirm to write it to Open Dental',
+  description: 'Large treatment plans by voice: findings, a diagnosis on every line, the office\'s code bundles, then Confirm to write the plan to Open Dental',
   icon: 'mic',
   opendental: 'write', // CONTRACT §4
   uses: ['ai'], // CONTRACT §4/§8 (#273): gets the AI keys ticked OK for patient information
@@ -42,9 +42,11 @@ const MANIFEST = {
     { label: 'New dictation', path: '/' },
     { label: 'History', path: '/history' },
   ],
+  // One Settings door (CONTRACT §4): shown in Dashboard → Settings → Apps.
+  settings: { path: '/settings', description: 'Code bundles, finding codes, the diagnosis rule, office words, Claude model and the office mic' },
+  // Calm home (CONTRACT §5). Unsigned notes moved to Smart Notes (one fact, one tile).
   tiles: [
-    { id: 'drafts', title: 'My drafts waiting', path: '/tiles/drafts', roles: VIEW_ROLES, refreshSeconds: 60 },
-    { id: 'unsigned', title: 'Unsigned notes', path: '/tiles/unsigned', roles: CONFIRM_ROLES, refreshSeconds: 300 },
+    { id: 'drafts', title: 'Plans waiting', path: '/tiles/drafts', roles: VIEW_ROLES, refreshSeconds: 60 },
   ],
 };
 
@@ -195,7 +197,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
 
   // ------------------------------------------------------------ tiles (CONTRACT §5)
-  function draftsTile(who) {
+  function draftsTile(who, names = false) {
     const all = store.listDrafts();
     const mine = all.filter((d) => d.dictatedBy.user === who.user);
     const others = canConfirm(who) ? all.filter((d) => d.dictatedBy.user !== who.user) : [];
@@ -203,12 +205,17 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (others.length) items.push({ text: `${others.length} from others to confirm`, href: '/' });
     for (const d of mine) {
       if (items.length >= 8) break;
-      items.push({ text: `${nameOf(d.patNum)} — ${d.kind === PLAN ? `plan, ${d.plan.items.length} line${d.plan.items.length === 1 ? '' : 's'}` : 'note'}`, href: `/draft/${d.id}` });
+      const what = d.kind === PLAN ? `plan, ${d.plan.items.length} line${d.plan.items.length === 1 ? '' : 's'}` : 'note';
+      // names=0 (default): no names or initials on Home; the time it was dictated instead.
+      const who2 = names ? nameOf(d.patNum) : pages.rowDate(d.createdAt || new Date(now()).toISOString());
+      items.push({ text: `${who2} · ${what}`.slice(0, 60), href: `/draft/${d.id}` });
     }
+    const n = mine.length;
     return {
-      title: 'My drafts waiting',
-      value: `${mine.length} waiting`,
-      status: mine.length || others.length ? 'warn' : 'ok',
+      title: 'Plans waiting',
+      value: String(n),
+      label: n === 1 ? 'draft waiting for review' : 'drafts waiting for review',
+      status: n || others.length ? 'warn' : 'ok',
       items,
       link: '/',
       updated: new Date(now()).toISOString(),
@@ -428,11 +435,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     // Tiles are asked for as the logged-in staff member; check roles like a page.
     if (p === '/tiles/drafts' && M === 'GET') {
       if (!hasRole(who, VIEW_ROLES)) return json(res, 403, { error: 'Not allowed' });
-      return json(res, 200, draftsTile(who));
-    }
-    if (p === '/tiles/unsigned' && M === 'GET') {
-      if (!hasRole(who, CONFIRM_ROLES)) return json(res, 403, { error: 'Not allowed' });
-      return json(res, 200, await unsignedTile());
+      return json(res, 200, draftsTile(who, officeFromHeaders(req).names));
     }
 
     // Settings: owner and admin. No patient data on this page.
