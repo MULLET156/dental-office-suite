@@ -1,0 +1,236 @@
+# Dental Office Suite: the whole suite in one file (TDC Office at Toledo Dental Care).
+#
+#   TrueNAS:            Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it "dental-office-suite" and paste this file.
+#   Any Linux + Docker: docker compose -f tdc-office.yaml up -d
+#
+# Step-by-step guide: INSTALL.md at https://github.com/MULLET156/TDC-Office-Installer
+# After it starts, open the Dashboard in a browser and follow the setup wizard.
+# Nothing else is edited by hand: keys, modules on/off and updates are all set in the Dashboard.
+#
+# ── Change these things, nothing else ────────────────────────────────────────────────────
+volumes:
+  tdc-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      # 1. THE DATA FOLDER. Everything the suite keeps lives here (see BACKUP.md).
+      #    It must already exist. On TrueNAS: the encrypted dataset you made for it
+#    (INSTALL.md step 1), e.g. /mnt/POOL/dental-office-suite with your pool's name.
+      device: /mnt/POOL/dental-office-suite
+
+x-tdc-settings:
+  # 2. THE DASHBOARD'S PORT. Staff open https://<this machine's address>:3443
+  #    (TrueNAS keeps 80 and 443 for its own web page).
+  port: &port "3443"
+  # 3. THE OFFICE'S TIME ZONE.
+  tz: &tz America/Los_Angeles
+  # 4. A SETUP CODE YOU CHOOSE (at least 8 characters). The Dashboard's first screen asks
+  #    for it before anyone can create the owner account; it stops working once the owner
+  #    exists. Leave it "" and the Dashboard makes one up and shows it in its log
+  #    (TrueNAS: Apps -> dental-office-suite -> Logs).
+  setup_code: &setup_code ""
+# ─────────────────────────────────────────────────────────────────────────────────────────
+#
+# How it fits together (CONTRACT §10 in MULLET156/TDC-Office-Plan):
+# - Every part uses the host network. Only the Dashboard listens on the office network
+#   (the port above). The gateway (127.0.0.1:8787) and the modules (127.0.0.1:31xx) are
+#   reachable only from this machine. Never point a tunnel or port forward at them.
+# - Demo or real Open Dental is detected by the gateway, never set here. Pages show a
+#   "Demo data" badge whenever it's the demo. (TDC_DEMO_ONLY is for test copies only.)
+# - Data folder layout: gateway/ (gateway only), dashboard/ (Dashboard only),
+#   module-settings/ (Dashboard + gateway: keys, on/off switches, updates),
+#   module-settings/<id>/ (that module:
+#   its keys and update switch, plus its version.json), <id>/ (that module's own records). Open Dental data is never stored.
+# - Each part updates itself nightly at 3 am. Turn that off, pin a version or roll back
+#   in Dashboard -> Settings -> Updates (UPDATE.md). AUTO_UPDATE is deliberately not set
+#   here: when it is, it overrides the Dashboard's switch. ":latest" below is only the version
+#   a new install starts from; leave it.
+
+x-tdc-app: &app
+  restart: unless-stopped
+  network_mode: host
+  user: "568:568" # TrueNAS's "apps" user
+  depends_on:
+    setup:
+      condition: service_completed_successfully
+
+services:
+  # Runs once at each start: makes the folders above (if missing) and gives them to user 568.
+  # Uses the Dashboard image so nothing extra is downloaded.
+  setup:
+    image: ghcr.io/mullet156/tdc-dental-dashboard:latest
+    restart: "no"
+    network_mode: none
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        cd /data
+        for d in gateway dashboard module-settings \
+                 module-settings/gateway module-settings/gateway/inbox module-settings/gateway/outbox \
+                 module-settings/tunnel opendental-demo; do
+          [ -d "$$d" ] || mkdir -p "$$d"
+          chown 568:568 "$$d"
+          chmod 700 "$$d"
+        done
+        # One settings folder and one data folder per module id (CONTRACT §1).
+        for id in daysheet finder voice numbers lab supply maintenance insurance; do
+          for d in "module-settings/$$id" "$$id"; do
+            [ -d "$$d" ] || mkdir -p "$$d"
+            chown 568:568 "$$d"
+            chmod 700 "$$d"
+          done
+        done
+        echo "Dental Office Suite data folder ready"
+    volumes:
+      - type: volume
+        source: tdc-data
+        target: /data
+        volume: { nocopy: true }
+
+  # Open Dental gateway (MULLET156/opendental-claude). Holds the Open Dental keys; only the
+  # modules on this machine reach it.
+  gateway:
+    <<: *app
+    image: ghcr.io/mullet156/opendental-claude:latest
+    environment:
+      TZ: *tz
+      TDC_MODULE_SETTINGS_DIR: "/module-settings"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: gateway } }
+      - { type: volume, source: tdc-data, target: /module-settings, volume: { nocopy: true, subpath: module-settings } }
+
+  # Demo Open Dental (MULLET156/opendental-claude): one invented practice, no real patients.
+  # Used only when the setup wizard or Settings -> Connections chooses "Try it with the demo
+  # database"; your real Open Dental is never touched by it. 127.0.0.1:30223, this machine only.
+  opendental-demo:
+    <<: *app
+    image: ghcr.io/mullet156/opendental-demo:latest
+    environment:
+      TZ: *tz
+      HOST: "127.0.0.1"
+      PORT: "30223"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: opendental-demo } }
+
+  # Dental Dashboard (MULLET156/TDC-Dental-Dashboard): logins, setup wizard, settings, home
+  # tiles. The only part staff browsers talk to.
+  dashboard:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-dental-dashboard:latest
+    environment:
+      TZ: *tz
+      PORT: *port
+      HOST: "0.0.0.0"
+      MODULE_SETTINGS_DIR: "/module-settings"
+      SETUP_CODE: *setup_code
+      OFFICE_CERT: "on" # the office's own certificate until Let's Encrypt is set up in the Dashboard
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: dashboard } }
+      - { type: volume, source: tdc-data, target: /module-settings, volume: { nocopy: true, subpath: module-settings } }
+
+  # Dental Daysheet (MULLET156/TDC-Dental-Daysheet), 127.0.0.1:3101.
+  daysheet:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-dental-daysheet:latest
+    environment:
+      TZ: *tz
+      PORT: "3101"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+      # Plan BWX/FMX may write to any patient (Ryan, 2026-12-04). Set here on purpose, so an older
+      # image's test-patient default can't come back. To test first, put a test patient's number.
+      WRITE_PATNUMS: "all"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: daysheet } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/daysheet } }
+
+  # Practice Numbers (MULLET156/TDC-Practice-Numbers), 127.0.0.1:3104.
+  numbers:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-practice-numbers:latest
+    environment:
+      TZ: *tz
+      TDC_TZ: *tz
+      PORT: "3104"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: numbers } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/numbers } }
+
+  # Lab Tracker (MULLET156/lab-tracker, module/), 127.0.0.1:3105. Lab cases from Open Dental
+  # through the gateway (the "lab" preset). Added off: turn it on in Dashboard -> Settings -> Modules.
+  lab:
+    <<: *app
+    image: ghcr.io/mullet156/lab-tracker:latest
+    environment:
+      TZ: *tz
+      PORT: "3105"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: lab } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/lab } }
+
+  # Voice Charting (MULLET156/TDC-Voice-Charting), 127.0.0.1:3103. Its Anthropic key comes
+  # from Dashboard -> Settings -> Connections (module.env).
+  voice:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-voice-charting:latest
+    environment:
+      TZ: *tz
+      PORT: "3103"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+      # Confirm may write to any patient (Ryan, 2026-12-02). Set here on purpose, so an older
+      # image's test-patient default can't come back. To test first, put a test patient's number.
+      WRITE_PATNUMS: "all"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: voice } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/voice } }
+
+  # Treatment Finder (MULLET156/TDC-Treatment-Finder), 127.0.0.1:3102.
+  finder:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-treatment-finder:latest
+    environment:
+      TZ: *tz
+      PORT: "3102"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: finder } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/finder } }
+
+  # Insurance (MULLET156/TDC-Insurance), 127.0.0.1:3108. Its Anthropic key comes from
+  # Dashboard -> Settings -> Connections (module.env).
+  insurance:
+    <<: *app
+    image: ghcr.io/mullet156/tdc-insurance:latest
+    environment:
+      TZ: *tz
+      PORT: "3108"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+      # Confirm may write to any patient (Ryan, 2026-12-02). Set here on purpose, so an older
+      # image's test-patient default can't come back. To test first, put a test patient's number.
+      WRITE_PATNUMS: "all"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: insurance } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/insurance } }
+
+  # Outside use (later): Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access.
+  # Off by default. The tunnel's address (https://127.0.0.1:3443) is set in Cloudflare,
+  # and its token in Dashboard -> Settings -> Connections (saved as module-settings/tunnel/token). See INSTALL.md "Outside use".
+  tunnel:
+    <<: *app
+    image: cloudflare/cloudflared:latest
+    profiles: ["outside"]
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/tunnel/token"]
+    volumes:
+      - { type: volume, source: tdc-data, target: /tunnel, read_only: true, volume: { nocopy: true, subpath: module-settings/tunnel } }

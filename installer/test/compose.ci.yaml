@@ -1,0 +1,50 @@
+# Test only: runs tdc-office.yaml with the shared DEMO Open Dental (invented practice) and
+# the real gateway, every module set to refuse anything but demo data (TDC_DEMO_ONLY=on).
+# test/wizard.js then goes through the Dashboard's setup wizard like a person would.
+# Used by .github/workflows/ci.yml; never for an office.
+#
+#   CI_DATA=/tmp/tdc-data docker compose -f tdc-office.yaml -f test/compose.ci.yaml up -d
+volumes:
+  tdc-data:
+    driver_opts:
+      device: ${CI_DATA:?set CI_DATA to an empty folder}
+
+x-ci-module: &ci-module
+  TDC_DEMO_ONLY: "on"
+  AUTO_UPDATE: "off"
+
+services:
+  gateway:
+    environment:
+      AUTO_UPDATE: "off"
+
+  dashboard:
+    environment:
+      AUTO_UPDATE: "off"
+      # Throwaway code for the test's setup wizard only.
+      SETUP_CODE: "ci-setup-code-0001"
+
+  daysheet:
+    environment:
+      <<: *ci-module
+
+  numbers:
+    environment:
+      <<: *ci-module
+
+  finder:
+    environment:
+      <<: *ci-module
+
+  insurance:
+    environment:
+      <<: *ci-module
+
+  lab:
+    environment:
+      <<: *ci-module
+
+  # No Anthropic key: drafting isn't tested here, only that it starts and opens.
+  voice:
+    environment:
+      <<: *ci-module
