@@ -292,9 +292,9 @@ test('made here: steps are the progress, Ready by, and "mark it ready" sets sent
   assert.match(board.text, /<span>Ready to deliver<\/span><span class="tdc-gcount">2<\/span>/);
 });
 
-test('made here and received in Open Dental before the cut-off date: done (off the board)', async () => {
+test('made here before the cut-off date: done (off the board), sent, received or neither', async () => {
   const real = mod.data.openCases;
-  mod.data.openCases = async () => (await real()).map((c) => (c.labCaseNum === 703 ? { ...c, created: '2026-09-15' } : c));
+  mod.data.openCases = async () => (await real()).map((c) => (c.labCaseNum === 703 ? { ...c, created: '2026-09-15', received: '', sent: '' } : c));
   assert.doesNotMatch((await call(mod.port, 'GET', '/')).text, /C\. Mockford/);
   await call(mod.port, 'POST', '/settings/save', { roles: 'admin', form: { what: 'donebefore', date: '' } });
   assert.match((await call(mod.port, 'GET', '/')).text, /C\. Mockford/);

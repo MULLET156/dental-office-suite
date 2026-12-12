@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const X = require('./extras');
+const INS = require('./instructions');
 const { odDay } = require('./data');
 const IMP = require('./importer');
 const { readMultipart } = require('./multipart');
@@ -241,7 +242,8 @@ function boardPage(who, all, today, store, query = {}) {
   const q = String(query.q || '').trim().toLowerCase().slice(0, 80);
   const labFilter = String(query.lab || '');
   const labs = [...new Set(all.map((c) => c.lab || 'Lab'))].sort();
-  const extrasOf = new Map(all.map((c) => [c.labCaseNum, X.view(store.getCase(c.labCaseNum), settings, X.isInHouse(c.lab, settings))]));
+  // Cases nobody has opened here yet are sorted from what was typed in Open Dental's instructions.
+  const extrasOf = new Map(all.map((c) => [c.labCaseNum, X.view(INS.fill(store.getCase(c.labCaseNum), c.instructions, settings), settings, X.isInHouse(c.lab, settings))]));
   const ex = (c) => extrasOf.get(c.labCaseNum);
   const typeName = (c) => { const t = X.typeOf(settings, ex(c).type); return t ? t.name : ''; };
   const stOf = new Map(all.map((c) => [c.labCaseNum, X.caseState(c, ex(c), settings, today)]));
@@ -338,7 +340,7 @@ function detailsCard(who, c, e, settings, inHouse) {
     if (items && items.length) { list = ` list="${id}-list"`; lists.push(`<datalist id="${id}-list">${items.map((o) => `<option value="${esc(o)}">`).join('')}</datalist>`); }
     return `<div class="tdc-field"><label for="${id}">${esc(f.label)}</label><input id="${id}" name="f_${k}" value="${esc(v)}"${list}${f.num ? ' inputmode="decimal"' : ''}${f.ph ? ` placeholder="${esc(f.ph)}"` : ''} maxlength="120" autocomplete="off"></div>`;
   }).join('');
-  return `<section class="tdc-card"><h3>Case details</h3>
+  return `<section class="tdc-card" id="lab-details"><h3>Case details</h3>
 <form class="tdc-form lab-details" method="post" action="${b}/case/${c.labCaseNum}/details">
 <div class="lab-grid">
 <div class="tdc-field"><label for="lab-type">Case type</label><select id="lab-type" name="type"><option value="">Not set</option>${groups}</select></div>
@@ -480,6 +482,7 @@ ${c.instructions ? `<h4>Instructions (Open Dental)</h4><p class="lab-instruction
 <header class="tdc-pagehead"><h2><span data-icon="flask"></span>${esc(c.patient)}</h2><span class="tdc-count">Pt #${esc(c.patNum)}</span>
 <div class="tdc-row-chips lab-headchips">${chips}</div>
 <p class="tdc-help">Lab case ${n}${c.created ? ` · made ${esc(dayLabel(c.created, today))}` : ''}${c.doctor ? ' · ' + esc(c.doctor) : ''}</p></header>
+${e.fromOd && e.fromOd.length && !cancelled ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>Sorted from the Open Dental instructions:</strong>${esc(e.fromOd.join(', '))}. Check them under <a href="#lab-details">Case details</a>; a change there replaces them.</div></div>` : ''}
 <section class="tdc-card lab-top">${seatBar(c, st, today)}${top}</section>
 ${extra.e ? stepsCard(who, c, cancelled && !e.cancelled ? { ...e, cancelled: 1 } : e, st, extra.tz, today) : ''}
 <div class="tdc-btn-row lab-tools"><a class="tdc-btn" href="${b}/case/${n}/label"><span data-icon="grid"></span>Print label</a><a class="tdc-btn" href="${b}/case/${n}/slip" target="_blank" rel="noopener"><span data-icon="list"></span>Lab slip (PDF)</a><a class="tdc-btn" href="${b}/new?pat=${esc(c.patNum)}"><span data-icon="plus"></span>New case for this patient</a></div>
@@ -665,7 +668,7 @@ function listsCards(who, st, doctors, odLabs) {
 <div class="tdc-field"><label for="lab-months">Made more than</label><select id="lab-months" name="months"><option value="3">3 months ago</option><option value="6" selected>6 months ago</option><option value="12">12 months ago</option></select></div>
 <div class="tdc-btn-row"><button class="tdc-btn" type="submit">Find old cases</button></div></form>
 <form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="donebefore">
-<div class="tdc-field"><label for="lab-doneb">Cases made here and received in Open Dental count as delivered when made before</label><input id="lab-doneb" type="date" name="date" value="${esc(cur.inHouseDoneBefore || '')}"></div>
+<div class="tdc-field"><label for="lab-doneb">Cases made here count as delivered when made before</label><input id="lab-doneb" type="date" name="date" value="${esc(cur.inHouseDoneBefore || '')}"></div>
 <div class="tdc-btn-row"><button class="tdc-btn" type="submit">Save</button></div></form></section>
 <h3 class="tdc-gh"><span>Case types</span><span class="tdc-gcount">${cur.types.filter((t) => !t.off).length} on${cur.types.some((t) => t.off) ? ` · ${cur.types.filter((t) => t.off).length} off` : ''}</span></h3>
 <section class="tdc-card"><p class="tdc-help">Turn off the case types the office doesn't make: they're not offered for new cases, and cases that already have one keep it. The case types staff pick from, their steps (the checklist for in-house cases) and the details each one asks for. Changing a type's steps changes the checklist on cases that pick it from now on; cases already made keep theirs.</p>
@@ -770,7 +773,7 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
   if (!store) throw new Error('createApp needs a store (lib/store.js).');
   if (!photos) throw new Error('createApp needs photos (lib/photos.js).');
   // Marked delivered in the tracker (a checked case with no seat appointment to complete): off the board.
-  // Also done: cases made here, received in Open Dental and made before the cut-off date
+  // Also done: cases made here before the cut-off date (sent or received or not)
   // (Ryan, 2026-12-07: older in-house cases marked received were finished long ago).
   const notDelivered = (cases) => {
     const st = store.settings();
@@ -778,8 +781,32 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
     return cases.filter((c) => {
       const e = store.getCase(c.labCaseNum) || {};
       if (e.cancelled || e.delivered) return false;
-      return !(before && c.received && c.created && c.created < before && X.isInHouse(c.lab, st));
+      // Ryan, 2026-12-12: every case made here before the cut-off is done, whether Open Dental shows it sent or received.
+      return !(before && c.created && c.created < before && X.isInHouse(c.lab, st));
     });
+  };
+  // Cases nobody has opened here yet: read their Open Dental instructions in the background,
+  // up to 10 per board load, and save what they say (case type, teeth, shade…) as their tracker
+  // fields, so the board is sorted without anyone opening each case. When the board report
+  // carries the instructions (opendental-claude, Lab request), it's done from that at once.
+  let reading = false;
+  const sortUnread = (cases) => {
+    const st = store.settings();
+    const unread = cases.filter((c) => !(store.getCase(c.labCaseNum) || {}).readOd);
+    for (const c of unread.filter((x) => x.instructions !== null && x.instructions !== undefined)) {
+      store.updateCase(c.labCaseNum, (x) => ({ ...INS.fill(x, c.instructions, st), readOd: true }));
+    }
+    const todo = unread.filter((x) => x.instructions === null || x.instructions === undefined).slice(0, 10);
+    if (!todo.length || reading || !data.instructionsOf) return;
+    reading = true;
+    (async () => {
+      for (const c of todo) {
+        if ((store.getCase(c.labCaseNum) || {}).readOd) continue;
+        const text = await data.instructionsOf(c.labCaseNum).catch(() => null);
+        if (text === null) break; // Open Dental not answering: try again on the next board load
+        store.updateCase(c.labCaseNum, (x) => ({ ...INS.fill(x, text, store.settings()), readOd: true }));
+      }
+    })().catch(() => {}).finally(() => { reading = false; });
   };
   let job = null; // the import being checked (Settings → Import), in memory only
   const lastSaved = new Map(); // user → the last Settings message, shown once after the redirect
@@ -806,9 +833,9 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
     if (t && req.method === 'GET') {
       try {
         const st0 = store.settings();
-        return json(res, 200, tileFor(t[1], notDelivered(await data.openCases()), today, (c) => X.caseState(c, X.view(store.getCase(c.labCaseNum), st0, X.isInHouse(c.lab, st0)), st0, today), {
+        return json(res, 200, tileFor(t[1], notDelivered(await data.openCases()), today, (c) => X.caseState(c, X.view(INS.fill(store.getCase(c.labCaseNum), c.instructions, st0), st0, X.isInHouse(c.lab, st0)), st0, today), {
           names: officeFromHeaders(req).names,
-          typeName: (c) => { const ty = X.typeOf(st0, (store.getCase(c.labCaseNum) || {}).type); return ty ? ty.name.replace(/\s*\(.*\)$/, '') : ''; },
+          typeName: (c) => { const ty = X.typeOf(st0, INS.fill(store.getCase(c.labCaseNum), c.instructions, st0).type); return ty ? ty.name.replace(/\s*\(.*\)$/, '') : ''; },
         }));
       } catch (e) {
         const off = e && e.code === 'off';
@@ -817,7 +844,11 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
     }
 
     if (p === '/' && req.method === 'GET') {
-      try { return send(res, 200, boardPage(who, notDelivered(await data.openCases()), today, store, Object.fromEntries(url.searchParams))); }
+      try {
+        const open = notDelivered(await data.openCases());
+        sortUnread(open);
+        return send(res, 200, boardPage(who, open, today, store, Object.fromEntries(url.searchParams)));
+      }
       catch (e) { if (e && (e.code === 'off' || e.code === 'paused')) return send(res, 200, pausedPage(who, e)); throw e; }
     }
 
@@ -1033,6 +1064,13 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
       const tz = officeFromHeaders(req).tz || process.env.OFFICE_TZ || 'America/Los_Angeles';
       const notFound = () => send(res, 404, page(who, 'Not found', `<div class="tdc-card"><h1>Case not found</h1><p>Open Dental has no lab case with that number.</p><p><a href="${esc(who.base)}/">All cases</a></p></div>`));
       const settings = store.settings();
+      // The first time a case is opened or changed here, what Open Dental's instructions say
+      // (case type, teeth, shade, Ti-base…) is saved as its tracker fields; staff own them after that.
+      const seed = (c) => {
+        const cur = store.getCase(c.labCaseNum);
+        if (cur && cur.readOd) return;
+        store.updateCase(c.labCaseNum, (x) => ({ ...INS.fill(x, c.instructions, settings), readOd: true }));
+      };
       const extraFor = (c) => {
         const inHouse = X.isInHouse(c.lab, settings);
         return { e: X.view(store.getCase(c.labCaseNum), settings, inHouse), settings, inHouse, tz, photos: photos.list(c.labCaseNum) };
@@ -1100,6 +1138,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
         if (!action && req.method === 'GET') {
           const c = await data.caseDetail(num);
           if (!c) return notFound();
+          seed(c);
           const done = STEPS.find((x) => x.step === url.searchParams.get('done'));
           const saved = { details: 'Details saved.', comm: 'Note added.', new: 'Case made in Open Dental.', photo: 'Photo added.', photodel: 'Photo deleted.', link: 'Cases linked.', unlink: 'Cases unlinked.', delivered: 'Marked delivered. It\'s off the board.', undelivered: 'Back on the board.', cancel: 'Cancelled in Open Dental. It\'s off the board.', hold: 'Put on hold.', unhold: 'Taken off hold.', addstep: 'Check added.' }[url.searchParams.get('saved')];
           const nr = url.searchParams.get('note');
@@ -1139,6 +1178,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
           const form = await readForm(req, action === 'details' || action === 'comm' ? 16384 : 4096);
           const c = await data.caseDetail(num);
           if (!c) return notFound();
+          seed(c);
 
           if (action === 'cancel') {
             const cancelled = (store.getCase(num) || {}).cancelled || /^CANCELLED/i.test(c.instructions);
@@ -1222,7 +1262,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
             try {
               store.updateCase(num, (cur) => {
                 const x = ctx(c);
-                if (action === 'details') return X.applyDetails(cur, form, x).extras;
+                if (action === 'details') { const { fromOd, ...rest } = X.applyDetails(cur, form, x).extras; return rest; } // checked by staff now
                 if (action === 'comm') return X.addComm(cur, form.get('text'), x);
                 const v = X.view(cur, settings, x.inHouse);
                 const i = Number(form.get('i'));
