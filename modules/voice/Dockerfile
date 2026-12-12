@@ -25,7 +25,7 @@ RUN apk add --no-cache build-base cmake git \
  && cp /build/bin/whisper-server /whisper-server
 
 FROM node:22-alpine
-LABEL org.opencontainers.image.source="https://github.com/MULLET156/TDC-Voice-Charting" \
+LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="TDC Office Voice Charting module (built-ins only, self-updating)"
 RUN apk add --no-cache libstdc++
 COPY --from=whisper /whisper-server /usr/local/bin/whisper-server

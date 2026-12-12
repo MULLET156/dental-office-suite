@@ -14,7 +14,7 @@
 #
 # See docs/truenas.md. Same pattern as the gateway and the Daysheet.
 FROM node:22-alpine
-LABEL org.opencontainers.image.source="https://github.com/MULLET156/TDC-Practice-Numbers" \
+LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="TDC Office module: Practice Numbers (read only, built-ins only, self-updating)"
 WORKDIR /app
 COPY package.json server.js ./
