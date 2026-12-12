@@ -469,7 +469,7 @@ function casePage(who, c, today, flash, extra = {}) {
 <form method="post" action="${b}/case/${n}/delivered"><input type="hidden" name="on" value="1"><button class="tdc-btn tdc-btn-primary" type="submit">Mark delivered</button></form>
 <form method="post" action="${b}/case/${n}/hold"><input type="hidden" name="on" value="${e.hold ? '0' : '1'}"><button class="tdc-btn" type="submit">${e.hold ? 'Take off hold' : 'Put on hold'}</button></form>
 <form method="post" action="${b}/case/${n}/cancel"><button class="tdc-btn" type="submit">Cancel case</button></form></div>
-<p class="tdc-help">Delivered and hold are kept here; Open Dental isn't changed.</p>`;
+<p class="tdc-help">${SET.current(settings).odSummary ? 'Delivered and hold show in Open Dental\'s instructions.' : 'Delivered and hold are kept here; Open Dental isn\'t changed.'}</p>`;
   const labCard = `<section class="tdc-card"><h3>${esc(c.lab || 'Lab')}</h3>
 <dl class="tdc-details">
 ${c.labPhone ? `<div><dt>Phone</dt><dd><a href="tel:${esc(c.labPhone.replace(/[^0-9+]/g, ''))}">${esc(c.labPhone)}</a></dd></div>` : ''}
@@ -483,7 +483,7 @@ ${SET.current(settings).odSummary && !cancelled ? `<form class="lab-actions" met
 <header class="tdc-pagehead"><h2><span data-icon="flask"></span>${esc(c.patient)}</h2><span class="tdc-count">Pt #${esc(c.patNum)}</span>
 <div class="tdc-row-chips lab-headchips">${chips}</div>
 <p class="tdc-help">Lab case ${n}${c.created ? ` · made ${esc(dayLabel(c.created, today))}` : ''}${c.doctor ? ' · ' + esc(c.doctor) : ''}</p></header>
-${e.fromOd && e.fromOd.length && !cancelled ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>Sorted from the Open Dental instructions:</strong>${esc(e.fromOd.join(', '))}. Check them under <a href="#lab-details">Case details</a>; a change there replaces them.</div></div>` : ''}
+${e.fromOd && e.fromOd.length && !cancelled ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="note"></span><div><strong>Sorted from the Open Dental instructions:</strong>${esc(e.fromOd.join(', '))}. Check them under <a href="#lab-details">Case details</a>; a change there replaces them.</div></div>` : ''}
 <section class="tdc-card lab-top">${seatBar(c, st, today)}${top}</section>
 ${extra.e ? stepsCard(who, c, cancelled && !e.cancelled ? { ...e, cancelled: 1 } : e, st, extra.tz, today) : ''}
 <div class="tdc-btn-row lab-tools"><a class="tdc-btn" href="${b}/case/${n}/label"><span data-icon="grid"></span>Print label</a><a class="tdc-btn" href="${b}/case/${n}/slip" target="_blank" rel="noopener"><span data-icon="list"></span>Lab slip (PDF)</a><a class="tdc-btn" href="${b}/new?pat=${esc(c.patNum)}"><span data-icon="plus"></span>New case for this patient</a></div>
