@@ -192,7 +192,7 @@ test('/api/nav lists modules and links for the user; settings only for owner/adm
   assert.equal(nav.canLock, true);
   assert.equal(nav.modules[0].id, 'hello');
   assert.deepEqual(nav.modules[0].nav.map((n) => n.href), ['/m/hello/', '/m/hello/kit', '/m/hello/echo', '/m/hello/owners']);
-  assert.deepEqual(nav.links.map((l) => l.name), ['Lab Tracker', 'Maintenance Tracker']);
+  assert.deepEqual(nav.links.map((l) => l.name), ['Lab Tracker', 'Office Tasks']);
   assert.deepEqual(nav.links.map((l) => [l.id, l.icon]), [['lab', 'flask'], ['maintenance', 'wrench']], 'id picks the app accent');
 
   await addUser(ctx, owner, { username: 'fd', roles: ['front'] });
@@ -238,4 +238,18 @@ test('#66: the microphone is allowed on the suite\'s own pages (Voice Charting s
   const r = await ctx.req('GET', '/login');
   assert.match(r.headers['permissions-policy'], /(^|, )microphone=\(self\)/);
   assert.match(r.headers['content-security-policy'], /media-src 'self' blob:/);
+});
+
+test('Office Tasks: a saved "Maintenance Tracker" link is shown with its new name, id and tile code kept (#55)', () => {
+  const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
+  const { Config } = require('../lib/config');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tdc-tasks-'));
+  try {
+    const file = path.join(dir, 'config.json');
+    fs.writeFileSync(file, JSON.stringify({ version: 1, modules: [], links: [{ id: 'maintenance', name: 'Maintenance Tracker', url: 'https://tasks.example.com', icon: 'wrench', token: 'a'.repeat(64), roles: ['owner'] }] }));
+    const l = new Config(file).link('maintenance');
+    assert.equal(l.name, 'Office Tasks');
+    assert.equal(l.token, 'a'.repeat(64));
+    assert.equal(l.url, 'https://tasks.example.com');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

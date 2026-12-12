@@ -4,7 +4,7 @@
 
 > **Installing the whole suite for a practice?** Use the one install guide: [`installer/` INSTALL.md](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md) (TrueNAS first, then any Docker host). It also covers trusting the office certificate on each device. This README is for running and developing the Dashboard on its own.
 
-The **front door** of Toledo Dental Care's office website. Staff open one link, log in once, and see one site: a home page with tiles from each module, a shared header, and the modules themselves (Daysheet, Treatment Finder, Voice Charting, Practice Numbers) behind it. It also links to the Lab Tracker, Supply Room and Maintenance Tracker.
+The **front door** of Toledo Dental Care's office website. Staff open one link, log in once, and see one site: a home page with tiles from each module, a shared header, and the modules themselves (Daysheet, Treatment Finder, Voice Charting, Practice Numbers) behind it. It also links to the Lab Tracker, Supply Room and Office Tasks.
 
 The Dashboard **never talks to Open Dental**. It handles logins and passes each staff member's requests to the right module, with a tamper-proof stamp saying who they are (see the shared plan, [`plan/`](https://github.com/MULLET156/dental-office-suite/tree/main/plan)).
 
@@ -185,7 +185,7 @@ All settings are explained in `.env.example`. The important ones:
 Every page in the suite uses one stylesheet and one header script, both served by the Dashboard. They follow [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md) and the pictures in `plan/brand/reference/`.
 
 - **Header:** tinted in the module's own colour, with its icon chip and name, so you can tell where you are at a glance. On the right: **Settings**, your name, the light/dark button, **Lock** and **Log out**. A second row holds the page's own buttons.
-- **Switching modules:** a **module bar** at the very top of the page (Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Maint.), with a small count on a module that has something red or amber. Press **Ctrl + K** (⌘ + K on a Mac) or click the module name for **Go to**, a search over modules, their pages and your last 5 pages. **Alt + 1 … 9** jumps straight to a module; each module keeps its number, and the order (and so the numbers) is set for the whole office in **Settings → Modules → Order and shortcuts**. On phones, tap the module name for **Switch to…**. A module you've already used in this tab opens on the page you last had open.
+- **Switching modules:** a **module bar** at the very top of the page (Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Tasks), with a small count on a module that has something red or amber. Press **Ctrl + K** (⌘ + K on a Mac) or click the module name for **Go to**, a search over modules, their pages and your last 5 pages. **Alt + 1 … 9** jumps straight to a module; each module keeps its number, and the order (and so the numbers) is set for the whole office in **Settings → Modules → Order and shortcuts**. On phones, tap the module name for **Switch to…**. A module you've already used in this tab opens on the page you last had open.
 - **Phones:** a slim header with the logo mark, and a tab bar at the bottom. Everything else is under **More**.
 - **Colours:** each app has its own accent (Dashboard navy, Daysheet blue, Treatment Finder violet, and so on), set by `<body data-module="…">`. Status colours mean the same everywhere (red overdue/911, amber due soon, green done).
 - **Dark mode:** follows the device. The sun/moon button switches it, and the choice is remembered on that device.
@@ -196,7 +196,7 @@ The suite's shared files `public/shared/tdc-shared.css` and `tdc-shared.js` are 
 
 `public/shared/tdc.css` is generated: change `scripts/build-css.js` (colours) or `scripts/tdc-css-components.css` (everything else), then run `node scripts/build-css.js`. A test fails if you forget.
 
-## Counts from the Lab Tracker, Supply Room and Maintenance Tracker
+## Counts from the Lab Tracker, Supply Room and Office Tasks
 
 These three apps run on their own sites (the Lab Tracker is also a module now, `lab` on 3105; once it's switched on, it replaces the Lab Tracker link), but they can show their counts on the Dashboard home page ("Late: 2", "To order: 10", "Overdue: 3"). They show counts only, never patient names. Each app needs a **tile token**: a long secret that only that app and the Dashboard know.
 

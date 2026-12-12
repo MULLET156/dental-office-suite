@@ -1,6 +1,6 @@
 'use strict';
 // CONTRACT §5b: tiles from the standalone apps (Lab Tracker, Supply Room,
-// Maintenance Tracker). Fetched by the Dashboard's server only, with the app's
+// Office Tasks, was Maintenance Tracker). Fetched by the Dashboard's server only, with the app's
 // TILE_TOKEN as a Bearer token. The token never reaches a browser or a log.
 const http = require('node:http');
 const https = require('node:https');

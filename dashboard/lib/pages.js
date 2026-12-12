@@ -242,7 +242,7 @@ const SETTINGS_TILES = [
     ['ai', '/settings/connections#ai', 'AI', 'spark', 'Claude, OpenAI or Gemini: drafts notes, reads cards, booklets and product pages.'],
     ['scrapers', '/settings/connections#scrapers', 'Web page services', 'search', 'Read supplier product pages that turn servers away.'],
     ['quickbooks', '/settings/connections#quickbooks', 'QuickBooks Online', 'chart', 'The practice\'s books, read-only, for overhead and profit in Practice Numbers.'],
-    ['links', '/settings/links', 'Other apps', 'link', 'Tiles from the Lab Tracker, Supply Room and Maintenance Tracker.'],
+    ['links', '/settings/links', 'Other apps', 'link', 'Tiles from the Lab Tracker, Supply Room and Office Tasks.'],
   ]],
   ['Modules', [
     ['modules', '/settings/modules', 'Modules', 'grid', 'Turn each part of the suite on or off.'],
@@ -414,13 +414,13 @@ ${rows || '<p class="tdc-muted">None yet.</p>'}
 ${suite}
 <details class="tdc-card">
 <summary>Add another module by hand</summary>
-<p class="tdc-muted">Modules run on this server. Use http://127.0.0.1 and the module's port (Daysheet 3101, Treatment Finder 3102, Voice Charting 3103, Practice Numbers 3104, Lab Tracker 3105, Supply Room 3106, Maintenance Tracker 3107, Insurance 3108). A module on another machine on the internet needs an https:// address.</p>
+<p class="tdc-muted">Modules run on this server. Use http://127.0.0.1 and the module's port (Daysheet 3101, Treatment Finder 3102, Treatment Planner 3103, Practice Numbers 3104, Lab Tracker 3105, Supply Room 3106, Office Tasks 3107, Insurance 3108, Smart Notes 3109). A module on another machine on the internet needs an https:// address.</p>
 <form class="tdc-form" method="post" action="/settings/modules/add" autocomplete="off">
 <div class="tdc-inline">
 <label>Module id <span class="tdc-hint">short, lowercase, e.g. daysheet</span><input name="id" required maxlength="31" autocapitalize="none"></label>
 <label>Name<input name="name" maxlength="60" placeholder="Dental Daysheet"></label>
 </div>
-<label>Address <span class="tdc-hint">Leave empty for daysheet, finder, planner, numbers, lab, supply, maintenance or insurance: the Dashboard fills it in.</span><input type="url" name="baseUrl" placeholder="${esc(example)}"></label>
+<label>Address <span class="tdc-hint">Leave empty for daysheet, finder, planner, notes, numbers, lab, supply, maintenance or insurance: the Dashboard fills it in.</span><input type="url" name="baseUrl" placeholder="${esc(example)}"></label>
 ${shared ? '<p class="tdc-muted">The Dashboard makes the module\'s secret and writes it to the module\'s settings file. Nothing to copy.</p>' : '<label>Secret <span class="tdc-hint">Leave empty and the Dashboard makes one for you to copy into the module\'s .env</span><input type="password" name="secret" autocomplete="off"></label>'}
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Add module</button></div>
 </form>
@@ -458,7 +458,7 @@ ${a.hasToken ? `<form method="post" action="/settings/links/${esc(a.id)}/token-c
 </details>`;
   const replacedNote = replaced.length ? `<p class="tdc-msg tdc-msg-info">${replaced.map(esc).join(', ')} now ${replaced.length > 1 ? 'run' : 'runs'} as ${replaced.length > 1 ? 'modules' : 'a module'} in the suite (Settings → Modules), so ${replaced.length > 1 ? 'their' : 'its'} card and tiles below are no longer shown. Switch the module off to go back to the site.</p>` : '';
   return settingsLayout('links', `${tokenBox}${replacedNote}
-<p class="tdc-muted">The Lab Tracker, Supply Room and Maintenance Tracker run on their own sites. Their cards on the home page open them in a new tab. With a tile token, the cards also show the app's counts (no patient names).</p>
+<p class="tdc-muted">The Lab Tracker, Supply Room and Office Tasks run on their own sites. Their cards on the home page open them in a new tab. With a tile token, the cards also show the app's counts (no patient names).</p>
 <form class="tdc-form" method="post" action="/settings/links">
 ${apps.map(appCard).join('\n')}
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save addresses and roles</button></div>
@@ -718,7 +718,7 @@ ${list.map(svcCard).join('\n')}
   const others = `<section class="tdc-card" id="other">
 <h2>Other connections</h2>
 <dl class="tdc-details">
-${row('Lab Tracker, Supply Room, Maintenance Tracker', `Tile codes for the home page. ${links.total ? sbadge([`${links.set} of ${links.total} connected`, links.set === links.total ? 'ok' : 'warn']) : sbadge(['Not set', 'new'])} <a href="/settings/links">Other apps</a>`)}
+${row('Lab Tracker, Supply Room, Office Tasks', `Tile codes for the home page. ${links.total ? sbadge([`${links.set} of ${links.total} connected`, links.set === links.total ? 'ok' : 'warn']) : sbadge(['Not set', 'new'])} <a href="/settings/links">Other apps</a>`)}
 ${row('Cloudflare', 'Your own address and a certificate every device trusts, at home too through Tailscale. <a href="/settings/address">Office address</a>')}
 ${row('Module keys', 'Made automatically when a module is switched on. <a href="/settings/modules">Modules</a>')}
 </dl>

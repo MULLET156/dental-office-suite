@@ -114,7 +114,7 @@ On an office PC, open `https://<NAS address>:3443`, enter that setup code, and c
 
 Paste each secret straight from that app's settings into this page. Never put it in chat, email or GitHub.
 
-**Settings → Other apps:** the Supply Room and Maintenance Tracker stay on Hostinger (the Lab Tracker too, until its module `lab` is on: then the module replaces its link and tiles). Enter their addresses, then for each one click **Make a new token**, copy it once into that app's `TILE_TOKEN` setting, and choose who sees its tiles. The NAS needs internet access to reach them; the Dashboard asks them for tile counts from the server, never from a browser.
+**Settings → Other apps:** the Supply Room and Office Tasks stay on Hostinger (the Lab Tracker too, until its module `lab` is on: then the module replaces its link and tiles). Enter their addresses, then for each one click **Make a new token**, copy it once into that app's `TILE_TOKEN` setting, and choose who sees its tiles. The NAS needs internet access to reach them; the Dashboard asks them for tile counts from the server, never from a browser.
 
 Each app keeps one `TILE_TOKEN`: pasting a new one replaces the old one.
 
