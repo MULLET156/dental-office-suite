@@ -31,12 +31,12 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
 - **This week:** patients coming in this week who have insurance left *and* unscheduled treatment, grouped by day with totals.
 - **Unscheduled:** opens Treatment Finder's *Unscheduled treatment* search, which has the full list for the whole practice (Ryan, 2026-12-01). The Daysheet keeps the *Unsched Tx* chips on each patient and the morning huddle.
 - **Morning huddle:** one printable page for the team meeting: the date, the summary cards, then *Tight spots*, *Room to add treatment* (each open PRODUCTION or FILLS/EXT block that day, with **Could fit**: patients here that day whose planned treatment suits it (fillings for a filling block; crowns, inlays, endo, implants or surgery for a production block), closest in time first), *Treatment to schedule* and *Treatment to discuss* (doctor treatment only), *X-rays due* and *Lab cases not back*, in appointment order. Open it with **Morning huddle** in the top row of buttons (next to Today, on every Daysheet page), or the app menu. **Print** gives a plain black-on-white page.
-- **Dashboard tiles:**
-  - **Today's schedule** and **Lab cases due before seat**, as before.
-  - **Morning huddle:** the day's tight spots, planned treatment, x-rays, lab cases and open blocks with who could fit. Today's clinic day until 2 pm, then the next one. Tap it for the huddle page.
-  - **Month goal:** projected production against the month's goal (the providers' daily goals added up), with produced so far and scheduled from today. Owner, admin, doctor and front desk only, since it shows production.
+- **Dashboard tiles** (the "calm home", Ryan 2026-12-12): each shows one number and a few words, most important lines first, one fact per tile, and **no patient names** unless an owner turned *Show patient names on Home* on in Dashboard → Settings → Office (then "J. Smith").
+  - **Today's schedule:** "3 · patients · $1,820" and the next appointments by time and procedure. Always green: it's information. It also gives the Home page its first line ("Monday: 4 patients · $3,110").
+  - **Lab cases due before seat:** cases not back with a seat in the next 7 days. Red only when one is late for a seat today or tomorrow; otherwise amber.
+  - **Morning huddle:** the day's tight spots, x-rays to take, open blocks with what could fit, and planned treatment. Lab cases are left to the lab tile. Today's clinic day until 2 pm, then the next one. Red only for something wrong today, such as a double-booked chair.
+  - **Month goal:** "75% · of $100,800 projected" (the providers' daily goals added up), with what's still to schedule. Never red; amber until the goal is reached. Owner, admin, doctor and front desk only, since it shows production.
 - **Plan BWX / FMX** (the Daysheet's only change to Open Dental, approved by Ryan, TDC-Office-Plan #285): where an x-ray is due, the patient panel and the huddle show **Plan BWX** (pick 4 or 2 films) or **Plan FMX**. After you confirm, it goes on the chart as treatment planned and attached to that appointment. The gateway checks the code is on the office's x-ray list, the appointment is that patient's and not in the past, and it isn't already planned. It needs a gateway with the `plan_xray` action (0.37 or later). It works for **any patient** (Ryan, 2026-12-04), like Voice Charting and Insurance. To limit it while testing, set `WRITE_PATNUMS` to a list of patient numbers (e.g. `"8133"`) for the `daysheet` part in `tdc-office.yaml`.
-- Two **Dashboard tiles**: *Today's schedule* and *Lab cases due before seat*.
 
 It is part of **TDC Office** ([the plan](https://github.com/MULLET156/dental-office-suite/tree/main/plan)). Staff open it through the Dental Dashboard; it never shows up on its own. It **only reads** from Open Dental, and only through the office gateway.
 
@@ -73,7 +73,7 @@ To stop it, close the `start.cmd` and demo windows (or press Ctrl+C in them). Th
 
 With the steps above running:
 
-1. **Home page tiles.** On the Dashboard home, *Today's schedule* shows the number of patients and production and the next appointments; *Lab cases due before seat* lists cases not back with a seat appointment in the next 7 days. Tap a line: it opens that patient.
+1. **Home page tiles.** On the Dashboard home, the first line reads like "Today: 3 patients · $1,820". *Today's schedule* shows the number of patients and the next appointments, without names; *Lab cases due before seat* lists cases not back with a seat in the next 7 days. Tap a line: it opens that patient. Turn on *Show patient names on Home* in Settings → Office and the lines show "J. Smith".
 2. **Today.** Open **Apps → Dental Daysheet**. Check the five coloured tiles, the blue banner (patients · production), the goal cards (office, then each provider, with a dark tick at the goal), and the rows under MORNING and AFTERNOON with a total on the right of each heading.
    - Tap **X-rays to add**: only rows with an amber *Add FMX* / *Add BWX* chip stay. Tap **Patients** to see everyone again.
    - Search for a name or a code like `D2740`. Try **Group by → Provider** and **Chair** (remembered on this device).
@@ -90,7 +90,7 @@ With the steps above running:
 9. **Phone and dark mode.** Open the pages on a phone (tiles become the bottom tab bar; goal cards sit two to a row), and try the moon button.
 10. **Safety check.** Close the gateway window and reload: a red message replaces the patient data. Start it again and reload after a minute.
 
-For developers: `npm test` runs the automated tests (invented data only; GitHub also runs the Daysheet against the demo Open Dental on every pull request), and from the Dashboard folder `node scripts\check-module.js http://127.0.0.1:3101 --env C:\path\to\`modules/daysheet/`\.env` checks the module against the contract.
+For developers: `npm test` runs the automated tests (invented data only; GitHub also runs the Daysheet against the demo Open Dental on every pull request), and from the Dashboard folder `node scripts\check-module.js http://127.0.0.1:3101 --env C:\path\to\dental-office-suite\modules\daysheet\.env` checks the module against the contract.
 
 ## Run it with Docker
 

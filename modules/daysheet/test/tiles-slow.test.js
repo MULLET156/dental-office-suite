@@ -16,7 +16,7 @@ test('late tile answers are kept for the next poll', async () => {
     await new Promise((r) => setTimeout(r, 2500));
     const second = await call(mod.port, 'GET', '/tiles/today');
     assert.notEqual(second.json.value, 'Loading…', 'the late answer is shown on the next poll');
-    assert.match(second.json.value, /patient/);
+    assert.match(second.json.label, /patient/);
   } finally {
     await close(mod.app); await close(gw);
   }
