@@ -198,7 +198,7 @@ The suite's shared files `public/shared/tdc-shared.css` and `tdc-shared.js` are 
 
 ## Counts from the Lab Tracker, Supply Room and Maintenance Tracker
 
-These three apps run on their own sites, but they can show their counts on the Dashboard home page ("Late: 2", "To order: 10", "Overdue: 3"). They show counts only, never patient names. Each app needs a **tile token**: a long secret that only that app and the Dashboard know.
+These three apps run on their own sites (the Lab Tracker is also a module now, `lab` on 3105; once it's switched on, it replaces the Lab Tracker link), but they can show their counts on the Dashboard home page ("Late: 2", "To order: 10", "Overdue: 3"). They show counts only, never patient names. Each app needs a **tile token**: a long secret that only that app and the Dashboard know.
 
 1. In the Dashboard: **Settings → Other apps**. Check each app's address, and tick who should see its counts.
 2. Under **Tile tokens**, open the app and click **Make a new token**. Copy the token it shows (it is shown only once).
