@@ -11,7 +11,7 @@ const REPOS = {
   ...Object.fromEntries(SUITE_PARTS.map((id) => [id, SUITE])),
   gateway: 'MULLET156/opendental-claude',
   supply: 'MULLET156/TDC-Supply-Room',
-  maintenance: 'MULLET156/TDC-Maintenance-Tracker',
+  maintenance: 'MULLET156/TDC-Office-Tasks', // was TDC-Maintenance-Tracker (#55)
 };
 const CACHE_MS = 30 * 60 * 1000;
 

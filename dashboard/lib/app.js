@@ -51,7 +51,7 @@ const KNOWN_MODULES = {
   numbers: { name: 'Practice Numbers', port: 3104 },
   lab: { name: 'Lab Tracker', port: 3105 },
   supply: { name: 'Supply Room', port: 3106, opendental: 'none' },
-  maintenance: { name: 'Maintenance Tracker', port: 3107, opendental: 'none' },
+  maintenance: { name: 'Office Tasks', port: 3107, opendental: 'none' }, // was Maintenance Tracker (#55)
   insurance: { name: 'Insurance', port: 3108, opendental: 'write' }, // TDC-Office-Plan #193
 };
 const { newSecret } = require('./sign');
@@ -479,7 +479,7 @@ function createApp(opts) {
         id: e.mod.id, name: e.manifest.name, icon: e.manifest.icon,
         href: e.manifest.nav[0]?.href || `/m/${e.mod.id}/`, nav: e.manifest.nav, up: !e.error,
       })),
-      // Standalone apps (DESIGN.md: Lab Tracker, Supply Room, Maintenance Tracker).
+      // Standalone apps (DESIGN.md: Lab Tracker, Supply Room, Office Tasks).
       // id doubles as the accent name, so cards and menus get each app's colour.
       links: config.activeLinks().filter((l) => l.url).map((l) => ({ id: l.id, name: l.name, url: l.url, icon: LINK_ICONS[l.id] || l.icon })),
       settings: isSettingsUser(user),

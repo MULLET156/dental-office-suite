@@ -15,7 +15,7 @@ const APP_TILES = {
   maintenance: [{ id: 'overdue', title: 'Overdue' }, { id: 'due-week', title: 'Due this week' }],
 };
 const TOKEN_RE = /^[0-9a-f]{64,256}$/;
-// lab/supply/maintenance may be modules (CONTRACT §1, issue #72): a module with
+// lab/supply/maintenance (Office Tasks) may be modules (CONTRACT §1, issue #72): a module with
 // that id, switched on, takes over the standalone app's card and tiles.
 const RESERVED_IDS = new Set(['api', 'shared', 'settings', 'login', 'logout', 'setup', 'lock', 'account', 'dashboard']);
 
@@ -26,7 +26,7 @@ function defaults() {
     links: [
       { id: 'lab', name: 'Lab Tracker', url: '', icon: 'tooth' },
       { id: 'supply', name: 'Supply Room', url: '', icon: 'box' },
-      { id: 'maintenance', name: 'Maintenance Tracker', url: '', icon: 'wrench' },
+      { id: 'maintenance', name: 'Office Tasks', url: '', icon: 'wrench' }, // was Maintenance Tracker (Ryan, 2026-12-12, #55); id kept for saved tile codes
     ],
     hiddenTiles: [],
     // Calm home (Ryan, 2026-12-12): which roles see each tile by default ("<module>/<tile>" →
@@ -110,6 +110,7 @@ class Config {
     for (const l of d.links) {
       if (!Array.isArray(l.roles)) l.roles = [...ROLES];
       if (typeof l.token !== 'string') l.token = '';
+      if (l.id === 'maintenance' && l.name === 'Maintenance Tracker') l.name = 'Office Tasks'; // #55
     }
     return d;
   }
