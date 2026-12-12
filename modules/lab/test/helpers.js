@@ -151,7 +151,7 @@ async function startModule({ gateway, gatewayUrl, demoOnly = true, gatewayKey = 
 }
 
 function call(port, method, pathAndQuery, { user = 'jtester', name = 'Jo Tester', roles = 'front', base = '/m/lab', sign = true, time = Date.now(), headers: extra = {}, form = null, file = null, secret = SECRET } = {}) {
-  const headers = { 'x-tdc-office': 'tz=America/Los_Angeles', ...extra };
+  const headers = { 'x-tdc-office': 'tz=America/Los_Angeles;names=0', ...extra };
   let body = form ? new URLSearchParams(form).toString() : null;
   if (body) { headers['content-type'] = 'application/x-www-form-urlencoded'; headers['content-length'] = Buffer.byteLength(body); }
   if (file) {

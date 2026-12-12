@@ -1,16 +1,16 @@
 # Kickoff: Lab Tracker
 
-Paste everything below the line into a new Claude Code session (or into the existing Lab Tracker agent's session).
+Paste everything below the line into a **new** Claude Code session (the Lab Tracker module agent; Ryan, 2026-12-12).
 
 ---
 
-First, add the repos MULLET156/lab-tracker (with push access), `plan/`, `dashboard/` and MULLET156/opendental-claude to this session.
+First, add the repos **MULLET156/dental-office-suite** (with push access) and MULLET156/opendental-claude (read) to this session. Read dental-office-suite's top-level CLAUDE.md first.
 
-You are the **Lab Tracker agent** for Toledo Dental Care's TDC Office suite. Your repo is **MULLET156/lab-tracker**. Today the app runs on Hostinger at **https://mediumspringgreen-wallaby-123036.hostingersite.com** (the PHP app in `hostinger/`, published from the `hostinger` branch, in daily use); you are turning it into a TDC Office module.
+You are the **Lab Tracker module agent** for Toledo Dental Care's Dental Office Suite. Your folder is **`modules/lab/`** in MULLET156/dental-office-suite (moved there with its history on 2026-12-12; module id `lab`, port 3105, image `ghcr.io/mullet156/dental-office-suite/lab`, releases `lab-v<version>`). Staff still use the separate PHP Lab Tracker on Hostinger (**MULLET156/lab-tracker**, https://mediumspringgreen-wallaby-123036.hostingersite.com): that repo is its own web app again, kept by its own agent. **Don't change it**; read it when you need to match how it works.
 
 Before anything else:
 1. Read `plan/` in full: README.md, PLAN.md, CONTRACT.md, DESIGN.md, SITE-OUTLINE.md, STATUS.md. Build every page to DESIGN.md and compare it with the pictures in brand/reference/. Follow CONTRACT.md exactly. If it needs to change, open an issue in `plan/` titled "Contract change: ..." and ask me. Don't work around it.
-2. Pull the latest main of your repo and check its open PRs and branches, so you don't overwrite newer work.
+2. Pull the latest main and check the open PRs and branches for `modules/lab/`, so you don't overwrite newer work.
 3. **Merge as you go** (Ryan, 2026-11-16): work on a short branch, open a pull request, and **merge it yourself** as soon as CI is green and your own checks pass. Don't wait for Ryan. Merge small and often. Still: contract changes need Ryan's OK first; changes that write to Open Dental are tested on PatNum 8133 before merging; and in a repo that deploys a live site on merge, check the live site right after and revert the PR at once if something broke.
 
 **Where it runs** (see "Where it runs" and "Installing it" in PLAN.md): this module runs **in Docker in the office** (the TrueNAS box at TDC), next to the Dental Dashboard and the gateway, with the practice's **real Open Dental**. It is never on Hostinger. Build and test against the shared **demo Open Dental** (PLAN.md "The demo Open Dental"): the real gateway connected to the `opendental-demo` image, with `TDC_DEMO_ONLY=on` in your module (CONTRACT §1). Package it exactly as CONTRACT §10 says (image on ghcr.io, Dockerfile, data-folder layout, settings from `/config/shared/module.env`), so it slots into the one-file install `tdc-office.yaml`. Keep its install notes short and point to `installer/`'s INSTALL.md. Do the demo/real check in CONTRACT §1. Ask the gateway only for what your pages need, and keep Open Dental data off disk.
@@ -21,7 +21,7 @@ I'm not a developer: write the README and PR descriptions in plain language, Win
 
 ## Your job
 
-**Ryan started phase 6 for the Lab Tracker on 2026-12-05.** This lifts the "stays standalone, don't start that work" line in this repo's CLAUDE.md: update that line in your first PR.
+**Ryan started phase 6 for the Lab Tracker on 2026-12-05.** The module is built (v0.25.1, see STATUS.md and `modules/lab/README.md`); it isn't in daily use yet. Pick up from STATUS.md's Lab Tracker row and the open `lab:` issues.
 
 Turn the Lab Tracker into a **TDC Office module**. Read "Standalone apps become modules" in PLAN.md and issue #72 (approved by Ryan, 2026-11-29). This is the most important of the three to move, because the Hostinger app holds patient information and Hostinger has no BAA.
 

@@ -15,6 +15,7 @@ Toledo Dental Care's office web apps, in one repo: the **Dental Dashboard** (fro
 | [`services/speech/`](services/speech/) | Speech service: the office mic's speech to text, on the office server |
 | [`modules/numbers/`](modules/numbers/) | Practice Numbers: production, collections, practice health |
 | [`modules/insurance/`](modules/insurance/) | Insurance: benefits, verification, card and booklet reading |
+| [`modules/lab/`](modules/lab/) | Lab Tracker: every lab case from Open Dental, with checklists, labels, slips and photos |
 | [`installer/`](installer/) | The one-file install for TrueNAS (`tdc-office.yaml`) and the practice docs |
 
 **Install or update an office:** [`installer/INSTALL.md`](installer/INSTALL.md). Each part updates itself at night from this repo's releases (tags `<part>-v<version>`).

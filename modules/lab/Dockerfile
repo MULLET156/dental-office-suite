@@ -11,7 +11,7 @@
 #
 # See docs/truenas.md.
 FROM node:22-alpine
-LABEL org.opencontainers.image.source="https://github.com/MULLET156/lab-tracker" \
+LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="TDC Office module: Lab Tracker (built-ins only, self-updating)"
 WORKDIR /app
 COPY package.json server.js ./

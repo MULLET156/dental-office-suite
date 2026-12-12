@@ -4,9 +4,9 @@
 
 > **Installing the whole suite for a practice?** Use the one install guide: [installer/INSTALL.md](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md) in dental-office-suite. This README is for running and developing the Lab Tracker on its own.
 
-Lab cases for the office, inside the Dental Dashboard with one login: every lab case comes straight from Open Dental (through the gateway), with the tracker's own checklist, notes, photos, labels and lab slips on top. It replaces the old Lab Tracker website on Hostinger (kept in [`hostinger/`](hostinger/README.md) until the switch; staff use it until then).
+Lab cases for the office, inside the Dental Dashboard with one login: every lab case comes straight from Open Dental (through the gateway), with the tracker's own checklist, notes, photos, labels and lab slips on top. It will replace the Lab Tracker website on Hostinger ([MULLET156/lab-tracker](https://github.com/MULLET156/lab-tracker), its own app; staff use it until the switch).
 
-- Module id `lab`, port `3105`, image `ghcr.io/mullet156/lab-tracker`.
+- Module id `lab`, port `3105`, image `ghcr.io/mullet156/dental-office-suite/lab`. Folder `modules/lab/` in dental-office-suite.
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
@@ -60,9 +60,9 @@ The module asks the gateway whether it reaches the demo or a real Open Dental (C
 
 Nothing from Open Dental is written to disk: lab cases are asked for when a page needs them and kept in memory for a minute. The tracker's own fields are in one file, `data/lab.json` (`/config/data/lab.json` on TrueNAS), keyed by Open Dental's LabCaseNum: case type, teeth, details, checklist with staff names, notes, lab messages and history. No patient names or other patient details are copied there. Photos are in `data/photos/<case number>/`. Each save keeps the previous copy as `lab.json.bak`; the office's TrueNAS snapshots back up the folder.
 
-## The old Hostinger app
+## The Hostinger app
 
-The PHP app in [`hostinger/`](hostinger/README.md) is the Lab Tracker staff use today. Hostinger publishes only the `hostinger` branch, which a workflow (`.github/workflows/hostinger-deploy.yml`) keeps in step with that folder on every merge, so the module never reaches the website. After the switch it gets two exports for the module's Import and is then retired.
+The PHP Lab Tracker staff use today is its own app in [MULLET156/lab-tracker](https://github.com/MULLET156/lab-tracker). After the switch it gives two exports for this module's Import (Settings → Import from the Hostinger app) and is then retired.
 
 ## License
 

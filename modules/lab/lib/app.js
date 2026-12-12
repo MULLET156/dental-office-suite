@@ -82,7 +82,7 @@ function dayLabel(day, today) {
 /** The three tiles (CONTRACT §5), from the open cases. */
 function tileFor(id, cases, today, stateOf = () => null, { names = false, typeName = () => '' } = {}) {
   // Calm home (CONTRACT §5, Ryan 2026-12-12): a short number and label, most important first,
-  // and no patient names unless Settings → Office shows them (names=1 in X-TDC-Office).
+  // and no patient names unless Settings → Office shows them (X-TDC-Office without names=0).
   const week = addDays(today, 6);
   const by = (k) => (a, b) => String(a[k] || '9999').localeCompare(String(b[k] || '9999'));
   const st = (c) => stateOf(c) || { inHouse: false, ready: Boolean(c.checked), late: !c.received && Boolean(c.due) && c.due < today };

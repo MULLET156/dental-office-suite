@@ -46,7 +46,7 @@ test('tiles: JSON, at most 8 items, module-relative links, no HTML or birthdate-
   }
 });
 
-test('tiles count the right cases (calm home: a number, a label, no names unless names=1)', async () => {
+test('tiles count the right cases (calm home: a number, a label, names unless the Dashboard sends names=0)', async () => {
   const late = (await call(mod.port, 'GET', '/tiles/late')).json;
   assert.strictEqual(late.value, '2'); // the in-house case isn't ready by its date either
   assert.strictEqual(late.label, 'late cases');
@@ -54,8 +54,10 @@ test('tiles count the right cases (calm home: a number, a label, no names unless
   assert.match(late.items[0].text, /^Smile Lab · was due Nov 13$/);
   assert.strictEqual(late.items[0].href, '/case/701');
   assert.doesNotMatch(JSON.stringify(late), /Sampleton/);
-  const named = (await call(mod.port, 'GET', '/tiles/late', { headers: { 'x-tdc-office': 'tz=America/Los_Angeles;names=1' } })).json;
+  const named = (await call(mod.port, 'GET', '/tiles/late', { headers: { 'x-tdc-office': 'tz=America/Los_Angeles' } })).json;
   assert.match(named.items[0].text, /^B\. Sampleton · Smile Lab · was due Nov 13$/);
+  const hidden = (await call(mod.port, 'GET', '/tiles/late', { headers: { 'x-tdc-office': 'tz=America/Los_Angeles;names=0' } })).json;
+  assert.doesNotMatch(JSON.stringify(hidden), /Sampleton/);
   const week = (await call(mod.port, 'GET', '/tiles/due-week')).json;
   assert.strictEqual(week.value, '1');
   assert.strictEqual(week.label, 'case due back this week');

@@ -12,10 +12,11 @@ One repo for the whole suite (Ryan, 2026-12-12). Each part is a folder; each age
 | `modules/notes/` | Smart Notes | `notes`, 3109 |
 | `modules/numbers/` | Practice Numbers | `numbers`, 3104 |
 | `modules/insurance/` | Insurance | `insurance`, 3108 |
+| `modules/lab/` | Lab Tracker (module) | `lab`, 3105 |
 | `services/speech/` | Treatment Planner (speech service; Smart Notes may ask) | `speech`, 127.0.0.1:3110 |
 | `installer/` | Installer | `tdc-office.yaml` and the practice docs |
 
-Not here: `opendental-claude` (gateway and Claude connector, Connector agent), `truenas-claude`, and the Lab Tracker, Supply Room and Maintenance Tracker web apps (until each becomes a module).
+Not here: `opendental-claude` (gateway and Claude connector, Connector agent), `truenas-claude`, the Lab Tracker web app on Hostinger (MULLET156/lab-tracker, its own app), and the Supply Room and Maintenance Tracker web apps (until each becomes a module).
 
 ## Rules for every folder
 - **Read `plan/` first**, then your folder's own `CLAUDE.md` and your kickoff in `plan/prompts/`. Where a folder's CLAUDE.md says "this repo", read "this folder". `sync` = `plan/prompts/0-sync.md`.
