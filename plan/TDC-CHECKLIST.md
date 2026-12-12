@@ -13,7 +13,7 @@ Updated 2026-12-01.
 - [x] ~~Trust the office certificate on each device~~ Not needed: since 2026-12-07 the Dashboard is at **https://office.toledodentalcare.app:3443** with a Let's Encrypt certificate (Settings → Office address, Cloudflare DNS). Bookmark that address on each PC, tablet and phone instead.
 - [ ] **Voice Charting:** draft notes from an Auto Note and a default note on the demo, then Confirm one on **PatNum 8133** on the real Open Dental.
 - [ ] **Insurance:** on the demo, read an invented card and explain a booklet; then on the real Open Dental, Confirm one change on **PatNum 8133** and print the patient sheet.
-- [ ] **Add the Anthropic key as a GitHub secret** so Voice Charting tests the real Claude on every change: `modules/voice/` → Settings → Secrets and variables → Actions → New repository secret, name `ANTHROPIC_API_KEY`. (Same for `modules/insurance/` if its agent asks.)
+- [ ] **Add the Anthropic key as a GitHub secret** so Voice Charting tests the real Claude on every change: `modules/planner/` → Settings → Secrets and variables → Actions → New repository secret, name `ANTHROPIC_API_KEY`. (Same for `modules/insurance/` if its agent asks.)
 - [ ] **Staff accounts:** add each staff member in Settings → Staff with their roles, and make a **settings backup** (Settings → Backup).
 - [ ] **Wispr Flow:** sign its HIPAA BAA before dictating about real patients (desktop app → Settings → Data & Privacy, or the iOS app). Android tablets need a Wispr Flow team account with the BAA signed by the admin. Turn off any screenshot or "context" feature you don't need, and add your dental words to Flow's dictionary.
 - [ ] **Tiles from the other apps:** make the tile codes in the Lab Tracker and Supply Room and paste them into Dashboard → Settings → Other apps.
@@ -50,7 +50,7 @@ Updated 2026-12-01.
 | Dental Dashboard | `dashboard/` ✎ | `prompts/2-dashboard.md` | Running |
 | Dental Daysheet | `modules/daysheet/` ✎ | `prompts/3-daysheet.md` | Running |
 | Treatment Finder | `modules/finder/` ✎ | `prompts/4-treatment-finder.md` | Running |
-| Voice Charting | `modules/voice/` ✎ | `prompts/5-voice-charting.md` | Running |
+| Voice Charting | `modules/planner/` ✎ | `prompts/5-treatment-planner.md` | Running |
 | Practice Numbers | `modules/numbers/` ✎ | `prompts/6-practice-numbers.md` | Running |
 | Installer | `installer/` ✎ | `prompts/7-installer.md` | Running |
 | Shared Design | `plan/` ✎ (design files) and the three standalone apps | `prompts/8-shared-design.md` | Running |

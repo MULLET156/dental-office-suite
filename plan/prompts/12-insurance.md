@@ -1,6 +1,6 @@
 # Kickoff: Insurance
 
-Paste everything below the line into a new Claude Code session with these repos attached: `modules/insurance/` (can change), `plan/`, `dashboard/` (read), `modules/voice/` (read), opendental-claude (read)
+Paste everything below the line into a new Claude Code session with these repos attached: `modules/insurance/` (can change), `plan/`, `dashboard/` (read), `modules/planner/` (read), opendental-claude (read)
 
 ---
 

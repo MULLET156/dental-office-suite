@@ -42,10 +42,11 @@ function checkOdAddress(raw) {
 // The setup wizard's steps after the owner account (Ryan 2026-11-29: each can be skipped).
 const WIZARD_STEPS = ['practice', 'opendental', 'modules', 'staff', 'https'];
 
+const { renameModules } = require('./rename');
 const KNOWN_MODULES = {
   daysheet: { name: 'Dental Daysheet', port: 3101 },
   finder: { name: 'Treatment Finder', port: 3102 },
-  voice: { name: 'Voice Charting', port: 3103 },
+  planner: { name: 'Treatment Planner', port: 3103 }, // was voice, Voice Charting (Ryan, 2026-12-12)
   numbers: { name: 'Practice Numbers', port: 3104 },
   lab: { name: 'Lab Tracker', port: 3105 },
   supply: { name: 'Supply Room', port: 3106, opendental: 'none' },
@@ -93,6 +94,8 @@ function createApp(opts) {
   // file itself (secrets never shown). Without one (laptops, Hostinger), the old
   // copy-into-.env flow stays.
   const shared = modulesDir ? new ModuleFiles(modulesDir) : null;
+  // Voice Charting is now Treatment Planner (`voice` → `planner`, Ryan 2026-12-12): move what was saved.
+  renameModules({ config, users, modulesDir, log: (l) => console.log(l) });
   // #273: AI and web page service keys, kept where only the Dashboard sees them.
   const conns = shared ? new Connections(path.join(dataDir, 'connections.env'), { sharedDir: shared.dir }) : null;
   const startedAt = new Date().toISOString();
@@ -207,6 +210,8 @@ function createApp(opts) {
     if (selfUpdateDir) list.push({ id: 'dashboard', name: 'Dental Dashboard', dir: selfUpdateDir, mod: null });
     if (shared) {
       list.push({ id: 'gateway', name: 'Gateway', dir: path.join(shared.dir, 'gateway'), mod: null });
+      // The speech service (services/speech, 2026-12-12): shown once the install has made its folder.
+      if (fs.existsSync(path.join(shared.dir, 'speech'))) list.push({ id: 'speech', name: 'Speech service (office mic)', dir: path.join(shared.dir, 'speech'), mod: null });
       for (const m of config.data.modules) list.push({ id: m.id, name: m.name, dir: path.join(shared.dir, m.id), mod: m });
     }
     return list;
@@ -649,6 +654,10 @@ function createApp(opts) {
     if (!background) sessions.touch(a.session);
 
     // Pass-through to modules (CONTRACT §2).
+    // Old bookmarks: Voice Charting is Treatment Planner now (2026-12-12). Pages only (GET).
+    if (req.method === 'GET' && /^\/m\/voice(\/|$)/.test(pathname) && !config.data.modules.some((m) => m.id === 'voice')) {
+      H.redirect(res, req.url.replace(/^\/m\/voice/, '/m/planner'), 301); return;
+    }
     const pm = req.url.match(/^\/m\/([a-z][a-z0-9-]{1,30})(\/[^?#]*)?(\?[^#]*)?$/);
     if (pm) { await moduleRoute(req, res, a, pm); return; }
     if (pathname.startsWith('/m/')) { errorOut(req, res, a, 404, 'Not found', 'There is no such page.'); return; }
@@ -1016,7 +1025,7 @@ function createApp(opts) {
           return { ...m, health: h, manifestError: e.error, opendental: e.manifest?.opendental || KNOWN_MODULES[m.id]?.opendental || 'read' };
         }));
         const withFiles = mods.map((m) => ({ ...m, files: shared && !m.builtIn ? shared.state(m.id) : null }));
-        H.send(res, 200, P.modulesPage({ modules: withFiles, flash, newSecret: newSecretShown, shared: !!shared, known: KNOWN_MODULES, ready: await readyMap(), order: orderIds().map((id) => ({ id, name: orderName(id), icon: directory.cache.get(id)?.manifest?.icon || LINK_ICONS[id] || ({ daysheet: 'calendar', finder: 'search', voice: 'mic', numbers: 'chart', insurance: 'shield' })[id] || 'grid', state: config.data.modules.find((m) => m.id === id) ? (config.data.modules.find((m) => m.id === id).enabled === false ? 'Off' : '') : config.link(id)?.url ? 'Separate app' : 'Not added' })) })); return;
+        H.send(res, 200, P.modulesPage({ modules: withFiles, flash, newSecret: newSecretShown, shared: !!shared, known: KNOWN_MODULES, ready: await readyMap(), order: orderIds().map((id) => ({ id, name: orderName(id), icon: directory.cache.get(id)?.manifest?.icon || LINK_ICONS[id] || ({ daysheet: 'calendar', finder: 'search', planner: 'mic', numbers: 'chart', insurance: 'shield' })[id] || 'grid', state: config.data.modules.find((m) => m.id === id) ? (config.data.modules.find((m) => m.id === id).enabled === false ? 'Off' : '') : config.link(id)?.url ? 'Separate app' : 'Not added' })) })); return;
       }
       if (tab === 'links') {
         const newToken = session.newToken; session.newToken = null;

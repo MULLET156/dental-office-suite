@@ -55,25 +55,25 @@ test('gateway status and the Test button', async (t) => {
   assert.ok(fs.existsSync(inbox(ctx, 'test-now')));
 });
 
-test('Anthropic key goes to Voice Charting\'s settings file, write-only', async (t) => {
+test('Anthropic key goes to Treatment Planner\'s settings file, write-only', async (t) => {
   const ctx = await startAll({ hello: false, shared: true, stage: 'live' });
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
-  await ctx.post('/settings/modules/add', { id: 'voice' }, { cookie });
+  await ctx.post('/settings/modules/add', { id: 'planner' }, { cookie });
   await ctx.post('/settings/connections/anthropic', { anthropicKey: FAKE_AI, password: OWNER.password }, { cookie });
-  // #273: Voice Charting has patient data, so the key reaches it only once ticked BAA-covered.
-  assert.equal(parse(fs.readFileSync(path.join(ctx.modulesDir, 'voice', 'module.env'), 'utf8')).has('ANTHROPIC_API_KEY'), false);
+  // #273: Treatment Planner has patient data, so the key reaches it only once ticked BAA-covered.
+  assert.equal(parse(fs.readFileSync(path.join(ctx.modulesDir, 'planner', 'module.env'), 'utf8')).has('ANTHROPIC_API_KEY'), false);
   await ctx.post('/settings/connections/baa-claude', { baa: 'yes', password: OWNER.password }, { cookie });
-  const env = parse(fs.readFileSync(path.join(ctx.modulesDir, 'voice', 'module.env'), 'utf8'));
+  const env = parse(fs.readFileSync(path.join(ctx.modulesDir, 'planner', 'module.env'), 'utf8'));
   assert.equal(env.get('ANTHROPIC_API_KEY'), FAKE_AI);
   assert.ok(env.get('MODULE_SECRET'), 'the module secret is kept');
   const page = await ctx.req('GET', '/settings/connections', { cookie });
   assert.ok(!page.text.includes(FAKE_AI));
   assert.match(page.text, /Key set · not tested/);
-  await ctx.post('/settings/modules/voice/secret', {}, { cookie });
-  assert.equal(parse(fs.readFileSync(path.join(ctx.modulesDir, 'voice', 'module.env'), 'utf8')).get('ANTHROPIC_API_KEY'), FAKE_AI, 'a new module secret keeps the key');
+  await ctx.post('/settings/modules/planner/secret', {}, { cookie });
+  assert.equal(parse(fs.readFileSync(path.join(ctx.modulesDir, 'planner', 'module.env'), 'utf8')).get('ANTHROPIC_API_KEY'), FAKE_AI, 'a new module secret keeps the key');
   await ctx.post('/settings/connections/anthropic-clear', { password: OWNER.password }, { cookie });
-  assert.equal(parse(fs.readFileSync(path.join(ctx.modulesDir, 'voice', 'module.env'), 'utf8')).has('ANTHROPIC_API_KEY'), false);
+  assert.equal(parse(fs.readFileSync(path.join(ctx.modulesDir, 'planner', 'module.env'), 'utf8')).has('ANTHROPIC_API_KEY'), false);
 });
 
 test('only an owner changes connections; wrong passwords lock it after five tries', async (t) => {

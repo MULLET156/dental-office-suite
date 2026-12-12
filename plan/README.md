@@ -14,7 +14,7 @@ This repo is the **plan**, not code. Every agent working on any part reads it fi
 | Gateway + demo Open Dental | [opendental-claude](https://github.com/MULLET156/opendental-claude) | 8787 / 30223 | The only way into Open Dental, one key per module; also the Claude connector for Open Dental |
 | Dental Daysheet | [`modules/daysheet/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/daysheet) | 3101 | Today, appointment book, week, Morning huddle |
 | Treatment Finder | [`modules/finder/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/finder) | 3102 | Find patients (unscheduled treatment and more), call lists, call notes |
-| Voice Charting | [`modules/voice/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/voice) | 3103 | Dictate → Claude draft → Confirm → note or plan in Open Dental |
+| Voice Charting | [`modules/planner/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/planner) | 3103 | Dictate → Claude draft → Confirm → note or plan in Open Dental |
 | Practice Numbers | [`modules/numbers/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/numbers) | 3104 | Production, collections, A/R, per doctor day (owner and admin) |
 | Insurance | [`modules/insurance/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/insurance) | 3108 | Read cards, booklets and EOBs; compare with Open Dental; save after Confirm; patient sheet |
 | Lab Tracker, Supply Room, Maintenance Tracker | lab-tracker, TDC-Supply-Room, TDC-Maintenance-Tracker | — | Standalone apps on Hostinger with Dashboard tiles; become modules at the switch-over (phase 6) |

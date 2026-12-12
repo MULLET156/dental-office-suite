@@ -1,6 +1,6 @@
 # Kickoff: Smart Notes
 
-Paste everything below the line into a new Claude Code session with these repos attached: **dental-office-suite** (you change only `modules/notes/`; read `plan/`, `modules/voice/` (Treatment Planner) and `dashboard/`), opendental-claude (read)
+Paste everything below the line into a new Claude Code session with these repos attached: **dental-office-suite** (you change only `modules/notes/`; read `plan/`, `modules/planner/` (Treatment Planner) and `dashboard/`), opendental-claude (read)
 
 ---
 

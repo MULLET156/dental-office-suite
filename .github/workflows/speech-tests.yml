@@ -1,0 +1,42 @@
+name: "Speech service: tests"
+on:
+  push:
+    branches: [main]
+    paths: ["services/speech/**", ".github/workflows/speech-tests.yml"]
+  pull_request:
+    paths: ["services/speech/**", ".github/workflows/speech-tests.yml"]
+defaults:
+  run:
+    working-directory: services/speech
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+  image:
+    # The image builds (whisper.cpp for AVX-only CPUs) and the real whisper-server answers.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t speech-ci .
+      - name: Starts and answers /health
+        run: |
+          docker run -d --name speech --network host -v "$RUNNER_TEMP/speech:/config" -u 0 speech-ci node server.js
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3110/health && break; sleep 1; done
+          curl -s http://127.0.0.1:3110/health | grep -q '"status":"off"'
+          docker exec speech test -x /usr/local/bin/whisper-server
+      - name: Real speech to text inside the image (whisper.cpp's public sample, no patient audio)
+        run: |
+          curl -fsSL -o /tmp/jfk.wav https://github.com/ggml-org/whisper.cpp/raw/v1.9.6/samples/jfk.wav
+          docker run --rm -v "$PWD/test:/app/test:ro" -v /tmp/jfk.wav:/tmp/jfk.wav:ro \
+            -e WHISPER_LIVE=1 -e WHISPER_SAMPLE=/tmp/jfk.wav -e WHISPER_MODELS=/tmp/models \
+            speech-ci node --test test/whisper-live.test.js

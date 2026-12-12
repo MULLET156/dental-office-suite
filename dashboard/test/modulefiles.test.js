@@ -75,11 +75,11 @@ test('a restart rewrites a missing settings file from the Dashboard settings', a
   const ctx = await startAll({ hello: false, shared: true, stage: 'live' });
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
-  await ctx.post('/settings/modules/add', { id: 'voice' }, { cookie });
-  const secret = envOf(ctx, 'voice').get('MODULE_SECRET');
-  fs.rmSync(path.join(ctx.modulesDir, 'voice'), { recursive: true });
+  await ctx.post('/settings/modules/add', { id: 'planner' }, { cookie });
+  const secret = envOf(ctx, 'planner').get('MODULE_SECRET');
+  fs.rmSync(path.join(ctx.modulesDir, 'planner'), { recursive: true });
   ctx.restart();
-  assert.equal(envOf(ctx, 'voice').get('MODULE_SECRET'), secret);
+  assert.equal(envOf(ctx, 'planner').get('MODULE_SECRET'), secret);
 });
 
 test('without a shared folder, the old flow stays: the secret is shown once to copy', async (t) => {

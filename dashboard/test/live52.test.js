@@ -48,7 +48,7 @@ test('Test Claude on Connections: result and reason kept and shown, Things need 
   const ctx = await startAll({ hello: false, shared: true, appOptions: { claudeFetch: anthropic.fetchImpl } });
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
-  await ctx.post('/settings/modules/add', { id: 'voice' }, { cookie });
+  await ctx.post('/settings/modules/add', { id: 'planner' }, { cookie });
   await ctx.post('/settings/connections/anthropic', { anthropicKey: FAKE_AI, password: OWNER.password, do: 'save' }, { cookie });
   assert.match((await ctx.req('GET', '/settings', { cookie })).text, /data-tile="ai"[\s\S]*?Claude · not tested/);
   // An admin can test; front desk can't.
@@ -72,7 +72,7 @@ test('one password for Replace or Remove the Claude key (#52)', async (t) => {
   const ctx = await startAll({ hello: false, shared: true });
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
-  await ctx.post('/settings/modules/add', { id: 'voice' }, { cookie });
+  await ctx.post('/settings/modules/add', { id: 'planner' }, { cookie });
   await ctx.post('/settings/connections/anthropic', { anthropicKey: FAKE_AI, password: OWNER.password, do: 'save' }, { cookie });
   await ctx.post('/settings/connections/baa-claude', { baa: 'yes', password: OWNER.password }, { cookie });
   const page = (await ctx.req('GET', '/settings/connections', { cookie })).text;
@@ -89,22 +89,22 @@ test('one password for Replace or Remove the Claude key (#52)', async (t) => {
   assert.match(page, /popovertarget="dlg-rm-claude">Remove key</);
   // Wrong password: nothing removed.
   await ctx.post('/settings/connections/anthropic', { password: 'wrong-one', do: 'remove' }, { cookie });
-  assert.match(fs.readFileSync(path.join(ctx.modulesDir, 'voice', 'module.env'), 'utf8'), /ANTHROPIC_API_KEY/);
+  assert.match(fs.readFileSync(path.join(ctx.modulesDir, 'planner', 'module.env'), 'utf8'), /ANTHROPIC_API_KEY/);
   await ctx.post('/settings/connections/anthropic', { password: OWNER.password, do: 'remove' }, { cookie });
-  assert.ok(!/ANTHROPIC_API_KEY/.test(fs.readFileSync(path.join(ctx.modulesDir, 'voice', 'module.env'), 'utf8')));
+  assert.ok(!/ANTHROPIC_API_KEY/.test(fs.readFileSync(path.join(ctx.modulesDir, 'planner', 'module.env'), 'utf8')));
 });
 
 test('recheck (CONTRACT §8): every module that\'s on gets the file after any Open Dental change; ✓ once it\'s gone', async (t) => {
   const ctx = await startAll({ hello: false, shared: true });
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
-  for (const id of ['daysheet', 'finder', 'voice']) await ctx.post('/settings/modules/add', { id }, { cookie });
-  await ctx.post('/settings/modules/voice/switch', { on: '0' }, { cookie });
+  for (const id of ['daysheet', 'finder', 'planner']) await ctx.post('/settings/modules/add', { id }, { cookie });
+  await ctx.post('/settings/modules/planner/switch', { on: '0' }, { cookie });
   const rc = (id) => path.join(ctx.modulesDir, id, 'recheck');
   // Demo switch.
   await ctx.post('/settings/connections/use-demo', { password: OWNER.password }, { cookie });
   assert.ok(fs.existsSync(rc('daysheet')) && fs.existsSync(rc('finder')));
-  assert.ok(!fs.existsSync(rc('voice')), 'a module that\'s off isn\'t asked');
+  assert.ok(!fs.existsSync(rc('planner')), 'a module that\'s off isn\'t asked');
   assert.equal(fs.readFileSync(rc('daysheet'), 'utf8'), '', 'empty');
   let page = (await ctx.req('GET', '/settings/connections', { cookie })).text;
   assert.match(page, /Switching…[\s\S]*Dental Daysheet …[\s\S]*Treatment Finder …/);

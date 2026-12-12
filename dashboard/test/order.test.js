@@ -13,7 +13,7 @@ test('standard order, Move up / Move down, history, nav order, reset', async (t)
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const nav = async () => JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).order;
-  assert.deepEqual(await nav(), ['dashboard', 'daysheet', 'finder', 'insurance', 'voice', 'numbers', 'lab', 'supply', 'maintenance']);
+  assert.deepEqual(await nav(), ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'numbers', 'lab', 'supply', 'maintenance']);
   let page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   assert.match(page, /Home<\/span><kbd>Alt \+ 1<\/kbd>/);
   assert.match(page, /data-order="lab"[\s\S]*?<kbd>Alt \+ 7<\/kbd>/);
@@ -26,7 +26,7 @@ test('standard order, Move up / Move down, history, nav order, reset', async (t)
   assert.match((await ctx.req('GET', '/settings/history', { cookie })).text, /Module order: Lab Tracker moved up, now Alt \+ 6/);
 
   // Switching a module on doesn't move anyone's number.
-  await ctx.post('/settings/modules/add', { id: 'voice' }, { cookie });
+  await ctx.post('/settings/modules/add', { id: 'planner' }, { cookie });
   assert.equal((await nav()).indexOf('lab') + 1, 6);
 
   await ctx.post('/settings/modules/order', { id: 'daysheet', move: 'up' }, { cookie });

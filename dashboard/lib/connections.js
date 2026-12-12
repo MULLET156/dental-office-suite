@@ -59,7 +59,7 @@ const MANAGED = [...Object.values(SERVICES).flatMap((s) => [s.env, s.zoneEnv].fi
 
 // What each known module uses, until its manifest says so itself (CONTRACT §4). The two are
 // combined, so a module that hasn't added `uses` yet keeps getting its keys.
-const DEFAULT_USES = { voice: ['ai'], insurance: ['ai'], supply: ['ai', 'scrapers'], numbers: ['quickbooks'] };
+const DEFAULT_USES = { planner: ['ai'], notes: ['ai'], insurance: ['ai'], supply: ['ai', 'scrapers'], numbers: ['quickbooks'] };
 
 // Where #273 first kept the file; moved to the data folder on start (#58).
 const legacyPath = (sharedDir) => path.join(sharedDir, '.dashboard', 'connections.env');
@@ -166,7 +166,7 @@ class Connections {
   // Insurance's module.env. Bring it in, ticked as BAA-covered (TDC has the BAA; Dashboard #54).
   migrate(files) {
     if (this.key('claude')) return false;
-    for (const id of ['voice', 'insurance']) {
+    for (const id of ['voice', 'planner', 'insurance']) {
       const k = files.read(id).get('ANTHROPIC_API_KEY');
       if (k) { this.setKey('claude', k); this.setBaa('claude', true); return true; }
     }

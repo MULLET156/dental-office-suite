@@ -30,7 +30,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Maintenance Tracker (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
-| Speech service (`speech`: whisper.cpp, its own part; until the split it runs inside the Voice Charting container) | `127.0.0.1:3110` | Treatment Planner and Smart Notes only |
+| Speech service (`speech`: whisper.cpp, its own part, `services/speech/`; API: `GET /health`, `POST /model`, `POST /transcribe`, `POST /test`) | `127.0.0.1:3110` | Treatment Planner and Smart Notes only |
 | Next modules | `3111` | Assigned in this file |
 
 Modules **must** listen on `127.0.0.1` only (inside their container network on TrueNAS). The port comes from `PORT`, defaulting to the value above.
@@ -262,6 +262,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-12: **Treatment Planner is live as `planner`** (Ryan, 2026-12-12): `voice` is retired (the Dashboard moves its saved settings, the install moves its folders, `/m/voice/` pages redirect, the gateway gives `planner` the `voice` preset). The **speech service** is its own part (`services/speech/`, `127.0.0.1:3110`) with a small API (`GET /health`, `POST /model` `{choice, threads}`, `POST /transcribe` WAV body + `X-Prompt`, `POST /test`); Planner and Smart Notes pass the owner's Fast/Accurate choice to it. Still contract version 1.
 - 2026-12-12: **Calm home** (Ryan): tile `label`, short `value`, items most important first (3 shown), one fact per tile, `headline` (manifest `"headline": true`), and `names=0` in `X-TDC-Office` unless Settings → Office shows names on Home (§3, §4, §5). Still contract version 1: additive.
 - 2026-12-12: **One Settings door** (Ryan, 2026-12-12): manifest `settings` (§4) lists a module's own settings page, shown as a tile in the new **Apps** group of Dashboard → Settings. Modules drop their own Settings buttons. Still contract version 1: additive.
 - 2026-12-12: **Voice Charting splits into two modules** (Ryan, 2026-12-12, #398). **Treatment Planner** (`planner`, `127.0.0.1:3103`, today's Voice Charting renamed; `voice` keeps working until the Dashboard and Installer switch) plans large treatment at comprehensive and new-patient exams. **Smart Notes** (`notes`, `127.0.0.1:3109`) writes every visit's clinical note into the visit's group note and **signs it only when the note's own provider taps Sign** after seeing the final text (a change to PLAN's never-sign rule for Smart Notes notes only; plans are never signed; needs the Connector's signing tool, #399). They share data only through Open Dental. The office mic becomes its own **`speech`** part (`127.0.0.1:3110`, reached by `planner` and `notes`; audio and text never stored or logged); the Dashboard allows audio uploads to `/m/planner/` and `/m/notes/`. Next free port 3111. Still contract version 1: additive (`voice` remains an alias during the switch).

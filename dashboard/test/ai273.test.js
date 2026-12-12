@@ -26,13 +26,13 @@ test('hand-out rules: patient-data modules get only BAA-ticked AI keys; scrapers
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const envOf = (id) => { try { return parse(fs.readFileSync(path.join(ctx.modulesDir, id, 'module.env'), 'utf8')); } catch { return new Map(); } };
-  for (const id of ['voice', 'insurance', 'supply']) await ctx.post('/settings/modules/add', { id }, { cookie });
+  for (const id of ['planner', 'insurance', 'supply']) await ctx.post('/settings/modules/add', { id }, { cookie });
   // Keys saved with no module switched on yet are kept and given out later.
   for (const id of ['claude', 'openai', 'gemini', 'apify', 'scrapingbee']) await ctx.post(`/settings/connections/key-${id}`, { key: K[id], ...pw }, { cookie });
   await ctx.post('/settings/connections/key-brightdata', { key: K.brightdata, zone: 'web_unlocker1', ...pw }, { cookie });
 
   // Nothing ticked: Voice and Insurance get no AI key; the Supply Room (no patient data) gets all.
-  assert.equal(envOf('voice').get('ANTHROPIC_API_KEY'), undefined);
+  assert.equal(envOf('planner').get('ANTHROPIC_API_KEY'), undefined);
   assert.equal(envOf('insurance').get('OPENAI_API_KEY'), undefined);
   const sup = envOf('supply');
   assert.equal(sup.get('ANTHROPIC_API_KEY'), K.claude);
@@ -43,13 +43,13 @@ test('hand-out rules: patient-data modules get only BAA-ticked AI keys; scrapers
   assert.equal(sup.get('SCRAPER_ORDER'), 'apify,scrapingbee,brightdata');
   assert.ok(sup.get('MODULE_SECRET'), 'other lines kept');
   // Scrapers never reach a module that doesn't use them.
-  assert.equal(envOf('voice').get('APIFY_TOKEN'), undefined);
+  assert.equal(envOf('planner').get('APIFY_TOKEN'), undefined);
 
   // Tick Claude and OpenAI: Voice and Insurance get those two, never Gemini.
   await ctx.post('/settings/connections/baa-claude', { baa: 'yes', ...pw }, { cookie });
   await ctx.post('/settings/connections/baa-openai', { baa: 'yes', ...pw }, { cookie });
   await ctx.post('/settings/connections/order-ai', { first: 'openai', ...pw }, { cookie });
-  for (const id of ['voice', 'insurance']) {
+  for (const id of ['planner', 'insurance']) {
     const e = envOf(id);
     assert.equal(e.get('ANTHROPIC_API_KEY'), K.claude, id);
     assert.equal(e.get('OPENAI_API_KEY'), K.openai, id);
@@ -59,8 +59,8 @@ test('hand-out rules: patient-data modules get only BAA-ticked AI keys; scrapers
   assert.equal(envOf('supply').get('AI_ORDER'), 'openai,claude,gemini');
   // Untick Claude: it leaves Voice and Insurance at once.
   await ctx.post('/settings/connections/baa-claude', { ...pw }, { cookie });
-  assert.equal(envOf('voice').get('ANTHROPIC_API_KEY'), undefined);
-  assert.equal(envOf('voice').get('AI_ORDER'), 'openai');
+  assert.equal(envOf('planner').get('ANTHROPIC_API_KEY'), undefined);
+  assert.equal(envOf('planner').get('AI_ORDER'), 'openai');
   // A module switched off loses every managed key; on again, they're back.
   await ctx.post('/settings/modules/supply/switch', { on: '0' }, { cookie });
   for (const k of MANAGED) assert.equal(envOf('supply').get(k), undefined, k);
@@ -68,8 +68,8 @@ test('hand-out rules: patient-data modules get only BAA-ticked AI keys; scrapers
   assert.equal(envOf('supply').get('SCRAPINGBEE_KEY'), K.scrapingbee);
   // Remove a key: gone everywhere.
   await ctx.post('/settings/connections/key-openai', { do: 'remove', ...pw }, { cookie });
-  for (const id of ['voice', 'insurance', 'supply']) assert.equal(envOf(id).get('OPENAI_API_KEY'), undefined, id);
-  assert.equal(envOf('voice').has('AI_ORDER'), false, 'no AI key left for Voice: no order line either');
+  for (const id of ['planner', 'insurance', 'supply']) assert.equal(envOf(id).get('OPENAI_API_KEY'), undefined, id);
+  assert.equal(envOf('planner').has('AI_ORDER'), false, 'no AI key left for Voice: no order line either');
   // Never in a page or the history.
   const pages = (await ctx.req('GET', '/settings/connections', { cookie })).text + (await ctx.req('GET', '/settings/history', { cookie })).text;
   for (const k of Object.values(K)) assert.ok(!pages.includes(k));
@@ -118,16 +118,16 @@ test('Connections page: AI and Web page services groups, BAA only on AI cards, S
 test('migration: the Anthropic key from before #273 comes in, ticked as BAA-covered (Dashboard #54)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tdc-273-'));
   const files = new ModuleFiles(dir);
-  files.update('voice', { MODULE_SECRET: 's'.repeat(43), ANTHROPIC_API_KEY: K.claude });
+  files.update('planner', { MODULE_SECRET: 's'.repeat(43), ANTHROPIC_API_KEY: K.claude });
   const c = new Connections(path.join(dir, 'data', 'connections.env'));
   assert.equal(c.migrate(files), true);
   assert.equal(c.key('claude'), K.claude);
   assert.ok(c.baa().has('claude'));
   assert.equal(c.migrate(files), false, 'only once');
   // Voice keeps its key after the first hand-out, since Claude is ticked.
-  const given = c.sync(files, [{ id: 'voice', enabled: true }], () => ({ uses: ['ai'], opendental: 'write' }));
-  assert.deepEqual(given.voice, ['claude']);
-  assert.equal(files.read('voice').get('AI_ORDER'), 'claude');
+  const given = c.sync(files, [{ id: 'planner', enabled: true }], () => ({ uses: ['ai'], opendental: 'write' }));
+  assert.deepEqual(given.planner, ['claude']);
+  assert.equal(files.read('planner').get('AI_ORDER'), 'claude');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
