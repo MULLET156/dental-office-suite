@@ -58,7 +58,7 @@ jobs:
         run: |
           S="$CI_DATA/module-settings"
           for i in $(seq 1 20); do sudo grep -q '^OPENAI_API_KEY=' "$S/planner/module.env" 2>/dev/null && break; sleep 3; done
-          for m in planner insurance; do sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" || { echo "FAIL  $m didn't get the AI key"; exit 1; }; echo "ok    $m got the AI key"; done
+          for m in planner notes insurance; do sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" || { echo "FAIL  $m didn't get the AI key"; exit 1; }; echo "ok    $m got the AI key"; done
           for m in daysheet finder numbers lab; do if sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" 2>/dev/null; then echo "FAIL  $m got an AI key it doesn't use"; exit 1; fi; echo "ok    $m has no AI key"; done
       - name: Start again on a new, empty data folder (a new machine)
         env:
@@ -76,7 +76,7 @@ jobs:
         run: |
           S="$CI_DATA/module-settings"
           for i in $(seq 1 20); do sudo grep -q '^OPENAI_API_KEY=' "$S/planner/module.env" 2>/dev/null && break; sleep 3; done
-          for m in planner insurance; do sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" || { echo "FAIL  $m didn't get the AI key"; exit 1; }; echo "ok    $m got the AI key"; done
+          for m in planner notes insurance; do sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" || { echo "FAIL  $m didn't get the AI key"; exit 1; }; echo "ok    $m got the AI key"; done
           for m in daysheet finder numbers lab; do if sudo grep -q '^OPENAI_API_KEY=' "$S/$m/module.env" 2>/dev/null; then echo "FAIL  $m got an AI key it doesn't use"; exit 1; fi; echo "ok    $m has no AI key"; done
       - name: Check the data folder was laid out (CONTRACT §10)
         env:

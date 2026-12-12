@@ -35,7 +35,7 @@ function call(method, p, { roles = 'front', body = null, accept = '' } = {}) {
   check('results have rows', Boolean(pat));
   check('no phone numbers in the page', !/\(\d{3}\) \d{3}-\d{4}/.test(found.b));
   const tile = JSON.parse((await call('GET', '/tiles/unscheduled')).b);
-  check(`tile: ${tile.value}`, /\$[\d,]+ · \d+ patients?/.test(tile.value) && tile.items.length > 0);
+  check(`tile: ${tile.value} ${tile.label}`, /^\$[\d,]+$/.test(tile.value) && /patients?/.test(tile.label) && tile.items.length > 0);
   if (pat) {
     const ph = await call('GET', `/phone?patient=${pat}`, { accept: 'application/json' });
     check('phone on tap', ph.status === 200 && Array.isArray(JSON.parse(ph.b).phones));

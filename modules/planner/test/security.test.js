@@ -40,8 +40,8 @@ test('manifest follows CONTRACT §4', async () => {
     assert.equal(m.icon, 'mic');
     assert.equal(m.opendental, 'write');
     assert.deepEqual(m.roles.sort(), ['assistant', 'doctor', 'hygienist', 'owner']);
-    assert.deepEqual(m.tiles.map((x) => x.id), ['drafts', 'unsigned']);
-    assert.deepEqual(m.tiles.find((x) => x.id === 'unsigned').roles.sort(), ['doctor', 'hygienist', 'owner']);
+    assert.deepEqual(m.tiles.map((x) => x.id), ['drafts'], 'unsigned notes moved to Smart Notes');
+    assert.equal(m.settings.path, '/settings', 'one Settings door (CONTRACT §4)');
     for (const n of m.nav) assert.ok(n.path.startsWith('/'));
   } finally { await t.close(); }
 });
@@ -51,7 +51,6 @@ test('roles: front desk is kept out; settings are owner/admin only', async () =>
   try {
     assert.equal((await t.request('GET', '/', t.as.front)).status, 403);
     assert.equal((await t.request('GET', '/tiles/drafts', t.as.front)).status, 403);
-    assert.equal((await t.request('GET', '/tiles/unsigned', t.as.assistant)).status, 403);
     assert.equal((await t.request('GET', '/settings', t.as.doctor)).status, 403);
     assert.equal((await t.request('GET', '/settings', t.as.owner)).status, 200);
     assert.equal((await t.request('GET', '/settings', t.as.admin)).status, 200);
@@ -62,7 +61,7 @@ test('roles: front desk is kept out; settings are owner/admin only', async () =>
 test('tiles are JSON with at most 8 items and module-relative links', async () => {
   const t = await startApp();
   try {
-    for (const [p, who] of [['/tiles/drafts', t.as.assistant], ['/tiles/unsigned', t.as.doctor]]) {
+    for (const [p, who] of [['/tiles/drafts', t.as.assistant]]) {
       const r = await t.request('GET', p, who);
       assert.equal(r.status, 200);
       const tile = r.json();
@@ -72,8 +71,7 @@ test('tiles are JSON with at most 8 items and module-relative links', async () =
       for (const i of tile.items) { assert.ok(!/[<>]/.test(i.text)); if (i.href) assert.ok(i.href.startsWith('/') && !i.href.startsWith('//')); }
       assert.ok(!/\d{3}-\d{3}-\d{4}|SSN|Birthdate/i.test(r.text), 'no phone numbers, birthdates or SSNs');
     }
-    const u = (await t.request('GET', '/tiles/unsigned', t.as.doctor)).json();
-    assert.equal(u.value, '1 unsigned (30 days)');
+    assert.equal((await t.request('GET', '/tiles/unsigned', t.as.doctor)).status, 404, 'unsigned notes are Smart Notes\' tile now');
   } finally { await t.close(); }
 });
 

@@ -43,6 +43,9 @@ const MANIFEST = {
     { label: 'Today', path: '/' },
     { label: 'History', path: '/history' },
   ],
+  // One Settings door (CONTRACT §4): shown in Dashboard → Settings → Apps.
+  settings: { path: '/settings', description: 'Note templates, office words, Claude model and the office mic' },
+  // Calm home (CONTRACT §5).
   tiles: [
     { id: 'drafts', title: 'Notes to finish', path: '/tiles/drafts', roles: VIEW_ROLES, refreshSeconds: 60 },
     { id: 'unsigned', title: 'Unsigned notes', path: '/tiles/unsigned', roles: CONFIRM_ROLES, refreshSeconds: 300 },
@@ -196,7 +199,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
 
   // ------------------------------------------------------------ tiles (CONTRACT §5)
-  function draftsTile(who) {
+  function draftsTile(who, names = false) {
     const all = store.listDrafts();
     const mine = all.filter((d) => d.dictatedBy.user === who.user);
     const others = canConfirm(who) ? all.filter((d) => d.dictatedBy.user !== who.user) : [];
@@ -204,12 +207,16 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (others.length) items.push({ text: `${others.length} from others to confirm`, href: '/' });
     for (const d of mine) {
       if (items.length >= 8) break;
-      items.push({ text: `${nameOf(d.patNum)} — ${d.kind === PLAN ? `plan, ${d.plan.items.length} line${d.plan.items.length === 1 ? '' : 's'}` : 'note'}`, href: `/draft/${d.id}` });
+      // names=0 (default): no names or initials on Home; when the note was started instead.
+      const label = names ? nameOf(d.patNum) : pages.rowDate(d.createdAt || new Date(now()).toISOString());
+      items.push({ text: `${label} · note`.slice(0, 60), href: `/draft/${d.id}` });
     }
+    const n = mine.length;
     return {
-      title: 'My drafts waiting',
-      value: `${mine.length} waiting`,
-      status: mine.length || others.length ? 'warn' : 'ok',
+      title: 'Notes to finish',
+      value: String(n),
+      label: n === 1 ? 'note to finish' : 'notes to finish',
+      status: n || others.length ? 'warn' : 'ok',
       items,
       link: '/',
       updated: new Date(now()).toISOString(),
@@ -217,7 +224,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
 
   let unsignedPending = null;
-  async function unsignedTile() {
+  async function unsignedTile(names = false) {
     const hit = tileCache.get('unsigned');
     if (hit && now() - hit.at < 120 * 1000) return hit.tile;
     if (!(await ensureStage())) return { title: 'Unsigned notes', value: 'Paused', status: 'alert', items: [{ text: 'Smart Notes is paused (Open Dental check).' }], link: '/', updated: new Date(now()).toISOString() };
@@ -228,7 +235,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         // Last 30 days only, so older unsigned notes don't keep the tile yellow forever (#15).
         od.report('unsigned_notes', { days: UNSIGNED_DAYS, count_only: 'true' }),
         od.report('unsigned_notes', { days: UNSIGNED_DAYS, limit: 8 }),
-      ]).then(buildUnsigned).finally(() => { unsignedPending = null; });
+      ]).then((r) => buildUnsigned(r)).finally(() => { unsignedPending = null; });
       unsignedPending.catch(() => {});
     }
     try {
@@ -247,9 +254,11 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const n = Number(count.rows[0]?.UnsignedNotes ?? list.rows.length);
       const tile = {
         title: 'Unsigned notes',
-        value: `${n} unsigned (${UNSIGNED_DAYS} days)`,
+        value: String(n),
+        label: `unsigned notes, ${UNSIGNED_DAYS} days`,
         status: n ? 'warn' : 'ok',
-        items: list.rows.slice(0, 8).map((r) => ({ text: `${shortName(r)} · ${pages.rowDate(`${String(r.ProcDate).slice(0, 10)}T20:00:00Z`)} · ${r.ProcCode === "~GRP~" ? "Group note" : r.ProcCode}${r.Provider ? ` · ${r.Provider}` : ''}` })),
+        // Without names (names=0, the default); withNames() puts "J. Smith" first when names are on.
+        items: list.rows.slice(0, 8).map((r) => ({ text: `${pages.rowDate(`${String(r.ProcDate).slice(0, 10)}T20:00:00Z`)} · ${r.ProcCode === "~GRP~" ? "Group note" : r.ProcCode}${r.Provider ? ` · ${r.Provider}` : ''}`, name: shortName(r) })),
         link: '/',
         updated: new Date(now()).toISOString(),
       };
@@ -437,11 +446,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     // Tiles are asked for as the logged-in staff member; check roles like a page.
     if (p === '/tiles/drafts' && M === 'GET') {
       if (!hasRole(who, VIEW_ROLES)) return json(res, 403, { error: 'Not allowed' });
-      return json(res, 200, draftsTile(who));
+      return json(res, 200, draftsTile(who, officeFromHeaders(req).names));
     }
     if (p === '/tiles/unsigned' && M === 'GET') {
       if (!hasRole(who, CONFIRM_ROLES)) return json(res, 403, { error: 'Not allowed' });
-      return json(res, 200, await unsignedTile());
+      const names = officeFromHeaders(req).names;
+      const tile = await unsignedTile();
+      return json(res, 200, { ...tile, items: (tile.items || []).map(({ name, text, href }) => ({ text: (names && name ? `${name} · ${text}` : text).slice(0, 60), ...(href ? { href } : {}) })) });
     }
 
     // Settings: owner and admin. No patient data on this page.

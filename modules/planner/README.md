@@ -99,7 +99,7 @@ You need **Node.js 20 or newer** (type `node -v` in a terminal; get it from node
    - Tap **Confirm and write to Open Dental**. You'll see each line with **Read back** and its fee.
 5. Try a note: **New dictation**, pick a patient, choose **Note** and **Auto Notes**, dictate *"Crown prep on thirty, temp with TempBond"*, Draft. Fill in the ___(Shade) blank, choose **Addendum** (or a group note if the patient has work completed today), then Confirm. It shows **Unsigned**.
 6. Try an assistant: in the Dashboard add a staff member with only the **assistant** role, log in as them, and make a draft. There's no Confirm button; the draft waits under **Waiting for Confirm** for a doctor.
-7. On the Dashboard home page you'll see the **My drafts waiting** and **Unsigned notes** tiles.
+7. On the Dashboard home page you'll see the **Plans waiting** tile (unsigned notes are now Smart Notes' tile). Settings are under Dashboard → Settings → Apps → Treatment Planner.
 
 The demo keeps what you write until you start it with `npm run demo -- --fresh`.
 

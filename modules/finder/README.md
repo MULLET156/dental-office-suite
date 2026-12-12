@@ -16,7 +16,8 @@ Part of the TDC Office suite (Dental Office Suite). The Treatment Finder helps t
 - **Call lists**: keep today's patients from a search, then mark each one **Called**, **Scheduled** or **Declined**. Everyone sees the same lists.
 - **Call notes** on a call list: tap **Call notes** under a patient to see their latest notes from Open Dental, type a note (or tap a quick phrase like "Left voicemail"), tap **Add to Open Dental**, check it, then **Confirm**. It's saved in the patient's commlog as "Treatment Finder call (by <your login>): …", and read back to make sure it's there.
 - **Export CSV** of a search or a call list (owner, admin and front desk only). The CSV has no phone numbers.
-- Dashboard tile **Unscheduled treatment**: the $ total and how many patients.
+- Dashboard tile **Unscheduled treatment**: the $ total, how many patients, and the 3 largest amounts (with procedure codes; patient names only if the office shows names on Home).
+- Patient names show as "J. Smith"; the full name only on the call-note page for one patient.
 
 It **reads** Open Dental through the office's Open Dental gateway. The one thing it adds is **call notes**: on a call list, a note you confirm goes into the patient's communication log (commlog) in Open Dental as a phone call. It never edits or deletes anything there.
 
@@ -39,8 +40,8 @@ You need **Node.js 20 or newer** (nodejs.org, the "LTS" button) and **Git for Wi
    Leave that window open. It prints test keys; the one for this module starts with `odg_test_finder`.
 2. **Get the Treatment Finder.** In a second Command Prompt:
    ```
-   git clone https://github.com/MULLET156/dental-office-suite/tree/main/modules/finder
-   cd `modules/finder/`
+   git clone https://github.com/MULLET156/dental-office-suite
+   cd dental-office-suite\modules\finder
    copy .env.example .env
    notepad .env
    ```

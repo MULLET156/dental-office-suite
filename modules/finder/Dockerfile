@@ -1,13 +1,13 @@
 # Treatment Finder for the office server (TrueNAS SCALE / Docker).
-# Published as ghcr.io/mullet156/tdc-treatment-finder (:<version> and :latest).
+# Published as ghcr.io/mullet156/dental-office-suite/finder (:<version> and :latest).
 #
 # It runs scripts/runner.js, which starts the Treatment Finder with the settings in /config/.env
 # and, once a day, installs newer regular releases from GitHub (checked, with automatic
 # rollback). In the one-file install it also follows the Dashboard's update.json and writes
 # version.json (/config/shared). Set AUTO_UPDATE=off to stay on the version in the image.
 #
-#   docker run --rm -v /srv/finder:/config ghcr.io/mullet156/tdc-treatment-finder node scripts/init.js /config
-#   docker run -d --name finder --network host --restart unless-stopped -v /srv/finder:/config ghcr.io/mullet156/tdc-treatment-finder
+#   docker run --rm -v /srv/finder:/config ghcr.io/mullet156/dental-office-suite/finder node scripts/init.js /config
+#   docker run -d --name finder --network host --restart unless-stopped -v /srv/finder:/config ghcr.io/mullet156/dental-office-suite/finder
 #
 # See docs/truenas.md.
 FROM node:22-alpine

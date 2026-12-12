@@ -51,8 +51,13 @@ test('assistant drafts; Claude only gets read tools; nothing is written until Co
 
     // The drafts tile shows it for the assistant.
     const tile = (await t.request('GET', '/tiles/drafts', t.as.assistant)).json();
-    assert.equal(tile.value, '1 waiting');
-    assert.match(tile.items[0].text, /R\. Testpatient — plan, 2 lines/);
+    assert.equal(tile.value, '1');
+    assert.equal(tile.label, 'draft waiting for review');
+    assert.match(tile.items[0].text, /R\. Testpatient · plan, 2 lines/);
+    // names=0 (the office default): no names or initials on Home.
+    const calm = (await t.request('GET', '/tiles/drafts', { ...t.as.assistant, headers: { 'X-TDC-Office': 'tz=America/Los_Angeles;names=0' } })).json();
+    assert.doesNotMatch(JSON.stringify(calm.items), /Testpatient/);
+    assert.match(calm.items[0].text, /plan, 2 lines/);
   } finally { await t.close(); }
 });
 

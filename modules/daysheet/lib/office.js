@@ -41,6 +41,8 @@ function officeFromHeaders(req, fallback) {
     days: days && days.length ? days : fallback.days,
     closed: new Set(closed),
     prov,
+    // Names on Home (CONTRACT §3/§5, 2026-12-12): tile items name patients only with names=1.
+    names: parts.names === '1',
     fromDashboard: Boolean(raw),
   };
 }

@@ -238,12 +238,13 @@ test('Mark benefits verified: commlog, and the tile stops listing the patient', 
   let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
   assert.equal(tile.title, 'Insurance to verify');
   assert.equal(tile.status, 'warn');
-  assert.equal(tile.value, '2 to check'); // Tue Nov 17: 101 and 103
+  assert.equal(tile.value, '2'); // Tue Nov 17: 101 and 103
+  assert.equal(tile.label, 'to verify for Tuesday');
   const c = await a.request('POST', '/patient/101/verify', { body: a.form({ note: 'Spoke to the plan' }) });
   assert.match(c.location, /\/done\//);
   assert.match(g.o.commlogs[0].Note, /^Benefits verified 11\/16\/2026 by Jo Front \(TDC Insurance\): Spoke to the plan/);
   tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
-  assert.equal(tile.value, '1 to check');
+  assert.equal(tile.value, '1');
   assert.ok(tile.items.every((i) => !/phone|\d{3}-\d{4}/.test(i.text)));
 });
 
@@ -550,4 +551,22 @@ test('gateway down past the window: logged once, then "resumed" when it is back 
   await a.app.checkStage();
   assert.equal(a.app.state.paused, '');
   assert.ok(a.logs.some((l) => /"resumed"/.test(l)));
+});
+
+test('calm home: names=0 hides names on the tile; Settings is the Dashboard door (#14)', async (t) => {
+  const a = await startApp(t);
+  const off = JSON.parse((await a.request('GET', '/tiles/verify', { headers: { 'x-tdc-office': 'tz=America/Los_Angeles;days=1,2,3,4;names=0' } })).text);
+  assert.ok(off.items.length);
+  assert.ok(off.items.every((i) => !/Applewood|[A-Z]\. [A-Z][a-z]/.test(i.text)), JSON.stringify(off.items));
+  assert.ok(off.items.every((i) => i.text.length <= 60));
+  assert.match(off.items[0].text, /never verified|last /);
+  const m = JSON.parse((await a.request('GET', '/manifest.json')).text);
+  assert.equal(m.settings.path, '/settings');
+  assert.ok(m.settings.description.length <= 80);
+  assert.deepEqual(m.settings.roles, ['owner', 'admin']);
+  const home = await a.request('GET', '/', { roles: 'owner' });
+  assert.doesNotMatch(home.text, /data-kind="setup"/);
+  const s = await a.request('GET', '/settings', { roles: 'owner' });
+  assert.match(s.text, /class="tdc-back" href="\/settings">‹ Settings/);
+  assert.match(s.text, /› Insurance/);
 });

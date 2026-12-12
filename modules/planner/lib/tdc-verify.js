@@ -49,7 +49,8 @@ function hasRole(who, allowed) {
  */
 function officeFromHeaders(req) {
   const raw = String((req.headers && req.headers['x-tdc-office']) || '');
-  const out = { tz: null, days: null, closed: null };
+  // names: false when the owner keeps patient names off Home (CONTRACT §5, `names=0`, the default).
+  const out = { tz: null, days: null, closed: null, names: true };
   for (const part of raw.split(';')) {
     const i = part.indexOf('=');
     if (i < 0) continue;
@@ -61,6 +62,8 @@ function officeFromHeaders(req) {
     } else if (k === 'days') {
       const d = v.split(',').map((x) => x.trim()).filter((x) => /^[0-6]$/.test(x)).map(Number);
       if (d.length) out.days = [...new Set(d)].sort();
+    } else if (k === 'names') {
+      out.names = v !== '0';
     } else if (k === 'closed') {
       const c = v.split(',').map((x) => x.trim()).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 60);
       if (c.length) out.closed = c;

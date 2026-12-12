@@ -19,7 +19,7 @@ The one-file install for **Dental Office Suite** (called TDC Office at Toledo De
 | Dental Daysheet | Today, appointment book, week, morning huddle | `ghcr.io/mullet156/dental-office-suite/daysheet` | `127.0.0.1:3101` |
 | Treatment Finder | Patients with unscheduled treatment, call lists and notes | `ghcr.io/mullet156/dental-office-suite/finder` | `127.0.0.1:3102` |
 | Treatment Planner (was Voice Charting) | Dictate, Claude drafts, Confirm saves the plan or note | `ghcr.io/mullet156/dental-office-suite/planner` | `127.0.0.1:3103` |
-| Smart Notes | Today's clinical notes, drafted from today's work; dictate or type, then save to Open Dental (starts off until the Dashboard lists it) | `ghcr.io/mullet156/dental-office-suite/notes` | `127.0.0.1:3109` |
+| Smart Notes | Today's clinical notes, drafted from today's work; dictate or type, then save to Open Dental | `ghcr.io/mullet156/dental-office-suite/notes` | `127.0.0.1:3109` |
 | Speech service | The office mic's speech to text for Treatment Planner and Smart Notes (off until turned on in their Settings) | `ghcr.io/mullet156/dental-office-suite/speech` | `127.0.0.1:3110` |
 | Lab Tracker | Lab cases: sent, due back, late, received, seated (added off until the switch from the Hostinger app) | `ghcr.io/mullet156/lab-tracker` | `127.0.0.1:3105` |
 | Practice Numbers | Production, collections, A/R (owner and admin) | `ghcr.io/mullet156/dental-office-suite/numbers` | `127.0.0.1:3104` |

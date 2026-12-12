@@ -33,9 +33,13 @@ test('Today: tiles, banner with production, goal cards, short names, row chips a
   assert.match(r.text, /Production and goals/);
   assert.match(r.text, /DOC1/);
   assert.match(r.text, /of \$3,600 goal/);
-  assert.match(r.text, />Tx \$1,820</, 'compact rows (idea A): one-word chips');
+  // Status marks (DESIGN §5, #390): icons with their word in aria-label/title, and a key above the list.
+  assert.match(r.text, /<span class="tdc-mark" data-status="info" data-icon="dollar" role="img" aria-label="Unscheduled treatment \$1,820"/);
+  assert.match(r.text, /<p class="tdc-markkey">[\s\S]*?<\/p>\n<section class="tdc-list" id="ds-list"/, 'key above the list, before the first group heading');
+  assert.doesNotMatch(r.text, /class="tdc-mark" data-status="alert"/, 'never red as a mark');
+  for (const row of r.text.match(/<span class="tdc-marks">[\s\S]*?<\/span><\/span>(?=<\/p>)/g) || []) assert.ok((row.match(/class="tdc-mark"/g) || []).length <= 4, 'at most 4 marks');
   assert.match(r.text, />No ins max</);
-  assert.match(r.text, />\+FMX</, 'never had an FMX');
+  assert.match(r.text, /data-icon="xray" role="img" aria-label="X-rays due \(FMX/, 'never had an FMX');
   assert.doesNotMatch(r.text, /<span class="tdc-id">#9002/, 'patient # lives in the panel now');
   assert.match(r.text, /Seat crown #30/);
   assert.match(r.text, /<template id="ds-p-502">/);
@@ -80,7 +84,8 @@ test('appointment book: chairs in Open Dental order, blocks link to the patient,
   const i1 = r.text.indexOf('>Op 1<'); const i2 = r.text.indexOf('>Op 2<'); const ih = r.text.indexOf('>Hyg 1<');
   assert.ok(i1 > 0 && i1 < i2 && i2 < ih, 'operatory order');
   assert.match(r.text, /href="\/m\/daysheet\/day\?date=2026-11-16&amp;apt=502"/);
-  assert.match(r.text, /\+FMX/);
+  assert.match(r.text, /aria-label="X-rays due \(FMX/, 'x-ray mark on the block');
+  assert.match(r.text, /<p class="tdc-markkey">/);
 });
 
 test('this week: only patients with insurance left and unscheduled treatment', async () => {
@@ -265,17 +270,21 @@ test('room to add treatment: a block lists who is here with treatment that fits 
 test('huddle and month tiles', async () => {
   const h = (await call(mod.port, 'GET', '/tiles/huddle')).json;
   assert.match(h.title, /^Morning huddle · /);
-  assert.match(h.value, /tight spot|All clear/);
+  assert.match(h.value, /^\d+$/);
+  assert.match(h.label, /^tight spots?$/);
+  assert.notEqual(h.status, 'alert', 'nothing wrong today in the fixture once lab cases go to the lab tile');
   assert.ok(h.items.length <= 8);
   assert.match(h.link, /^\/huddle\?date=\d{8}$/);
-  assert.ok(h.items.some((i) => /tight|not back|not confirmed|runs up to/.test(i.text)), JSON.stringify(h.items));
+  assert.ok(h.items.some((i) => /not confirmed|runs up to|leaving without/.test(i.text)), JSON.stringify(h.items));
+  assert.ok(!h.items.some((i) => /lab/i.test(i.text)), 'lab cases are the lab tile\'s (#13)');
   const hp = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
   assert.match(hp.text, /1 leaving without the next visit booked/);
   assert.match(hp.text, /Could fit: <strong>/);
   const m = (await call(mod.port, 'GET', '/tiles/month')).json;
   assert.equal(m.title, 'November goal');
-  assert.match(m.value, /^\d+% projected$/);
-  assert.match(m.items[0].text, /^Projected \$[\d,]+ of \$[\d,]+$/);
+  assert.match(m.value, /^\d+%$/);
+  assert.match(m.label, /^of \$[\d,]+ projected$/);
+  assert.notEqual(m.status, 'alert', 'a goal is never red (#13)');
   const man = (await call(mod.port, 'GET', '/manifest.json')).json;
   assert.deepEqual(man.tiles.find((t) => t.id === 'month').roles, ['owner', 'admin', 'doctor', 'front'], 'production numbers: not every role');
 });
@@ -285,7 +294,7 @@ test('insurance not verified in 30 days: a Verify ins tile, chip and filter, and
   assert.match(r.text, /data-filter="verify"[^>]*><span class="tdc-stat-count">1<\/span>/, 'one patient to verify');
   assert.match(r.text, /data-apt="502"[^>]*data-f-verify="1"/, 'Bea: last verified 2025, so verify');
   assert.match(r.text, /data-apt="501"[^>]*data-f-verify="0"/, 'Alex: verified today');
-  assert.match(r.text, />Verify ins</);
+  assert.match(r.text, /data-icon="shield" role="img" aria-label="Insurance to verify"/);
   assert.match(r.text, /href="\/m\/insurance\/patient\/9002">Verify in Insurance</);
   assert.match(r.text, /href="\/m\/insurance\/patient\/9001">Open in Insurance</);
   const asst = await call(mod.port, 'GET', `/day?date=${TODAY}`, { roles: 'assistant' });

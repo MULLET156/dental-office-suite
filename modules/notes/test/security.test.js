@@ -41,6 +41,7 @@ test('manifest follows CONTRACT §4', async () => {
     assert.equal(m.opendental, 'write');
     assert.deepEqual(m.roles.sort(), ['assistant', 'doctor', 'hygienist', 'owner']);
     assert.deepEqual(m.tiles.map((x) => x.id), ['drafts', 'unsigned']);
+    assert.equal(m.settings.path, '/settings', 'one Settings door (CONTRACT §4)');
     assert.deepEqual(m.tiles.find((x) => x.id === 'unsigned').roles.sort(), ['doctor', 'hygienist', 'owner']);
     for (const n of m.nav) assert.ok(n.path.startsWith('/'));
   } finally { await t.close(); }
@@ -73,7 +74,13 @@ test('tiles are JSON with at most 8 items and module-relative links', async () =
       assert.ok(!/\d{3}-\d{3}-\d{4}|SSN|Birthdate/i.test(r.text), 'no phone numbers, birthdates or SSNs');
     }
     const u = (await t.request('GET', '/tiles/unsigned', t.as.doctor)).json();
-    assert.equal(u.value, '1 unsigned (30 days)');
+    assert.equal(u.value, '1');
+    assert.equal(u.label, 'unsigned notes, 30 days');
+    // names=0 (the office default): no patient names or initials on Home.
+    const calm = (await t.request('GET', '/tiles/unsigned', { ...t.as.doctor, headers: { 'X-TDC-Office': 'names=0' } })).json();
+    assert.ok(calm.items.length >= 1);
+    assert.ok(calm.items.every((i) => !/[A-Z]\. [A-Z]/.test(i.text)), JSON.stringify(calm.items));
+    assert.ok(calm.items.every((i) => !('name' in i)));
   } finally { await t.close(); }
 });
 
