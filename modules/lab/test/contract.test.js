@@ -31,6 +31,8 @@ test('manifest follows §4', async () => {
   assert.strictEqual(m.opendental, 'write');
   assert.deepStrictEqual(m.tiles.map((t) => t.id), ['due-week', 'late', 'to-check']);
   for (const n of m.nav) assert.match(n.path, /^\/(?!\/)/);
+  assert.deepStrictEqual(m.settings, { path: '/settings', description: m.settings.description, roles: ['owner', 'admin'] });
+  assert.ok(m.settings.description.length <= 80);
 });
 
 test('tiles: JSON, at most 8 items, module-relative links, no HTML or birthdate-like dates', async () => {
@@ -44,18 +46,23 @@ test('tiles: JSON, at most 8 items, module-relative links, no HTML or birthdate-
   }
 });
 
-test('tiles count the right cases', async () => {
+test('tiles count the right cases (calm home: a number, a label, no names unless names=1)', async () => {
   const late = (await call(mod.port, 'GET', '/tiles/late')).json;
-  assert.strictEqual(late.value, '2 cases'); // the in-house case isn't ready by its date either
+  assert.strictEqual(late.value, '2'); // the in-house case isn't ready by its date either
+  assert.strictEqual(late.label, 'late cases');
   assert.strictEqual(late.status, 'alert');
-  assert.match(late.items[0].text, /^B\. Sampleton · Smile Lab · was due Nov 13$/);
+  assert.match(late.items[0].text, /^Smile Lab · was due Nov 13$/);
   assert.strictEqual(late.items[0].href, '/case/701');
+  assert.doesNotMatch(JSON.stringify(late), /Sampleton/);
+  const named = (await call(mod.port, 'GET', '/tiles/late', { headers: { 'x-tdc-office': 'tz=America/Los_Angeles;names=1' } })).json;
+  assert.match(named.items[0].text, /^B\. Sampleton · Smile Lab · was due Nov 13$/);
   const week = (await call(mod.port, 'GET', '/tiles/due-week')).json;
-  assert.strictEqual(week.value, '1 case');
+  assert.strictEqual(week.value, '1');
+  assert.strictEqual(week.label, 'case due back this week');
   assert.match(week.items[0].text, /due Thu$/);
   // received-not-checked is for outside labs only; the in-house case goes by its steps
   const check = (await call(mod.port, 'GET', '/tiles/to-check')).json;
-  assert.strictEqual(check.value, '0 cases');
+  assert.strictEqual(check.value, '0');
   assert.strictEqual(check.status, 'ok');
 });
 

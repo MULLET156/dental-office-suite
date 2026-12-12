@@ -47,11 +47,12 @@ function hasRole(who, allowed) {
 
 // CONTRACT §3 X-TDC-Office, set in Dashboard → Settings → Office:
 //   "tz=America/Los_Angeles;days=1,2,3,4;closed=2026-12-24,2026-12-25"
-// Returns { tz, days, closed, prov }. A part that's missing or not valid is null:
+// Returns { tz, days, closed, prov, names }. names is true only with "names=1" (Calm home, Ryan 2026-12-12:
+// no patient names on Home unless an owner turns them on). A part that's missing or not valid is null:
 // then use your own default. "closed=" with nothing after it means no closed dates ([]). Not signed (it grants nothing), so it's only
 // used for dates and times, never for permissions.
 function officeFromHeaders(req) {
-  const out = { tz: null, days: null, closed: null, prov: null };
+  const out = { tz: null, days: null, closed: null, prov: null, names: false };
   const raw = req && req.headers && req.headers['x-tdc-office'];
   if (typeof raw !== 'string' || raw.length > 2000) return out;
   for (const part of raw.split(';')) {
@@ -73,6 +74,7 @@ function officeFromHeaders(req) {
       if (Object.keys(prov).length) out.prov = prov;
       continue;
     }
+    if (key === 'names') { out.names = val === '1'; continue; }
     if (key === 'tz') {
       try { new Intl.DateTimeFormat('en-US', { timeZone: val }); out.tz = val; } catch { /* not a time zone */ }
     } else if (key === 'days') {

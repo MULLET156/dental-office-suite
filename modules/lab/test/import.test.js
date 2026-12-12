@@ -45,8 +45,10 @@ test('settings are for owners and admins only', async () => {
   const r = await call(mod.port, 'GET', '/settings', { roles: 'owner' });
   assert.strictEqual(r.status, 200);
   assert.match(r.text, /Full backup \(\.json\)/);
-  assert.match((await call(mod.port, 'GET', '/', { roles: 'admin' })).text, /href="\/m\/lab\/settings"/);
-  assert.doesNotMatch((await call(mod.port, 'GET', '/', { roles: 'front' })).text, /\/settings"/);
+  // one Settings door: no Settings button in the module; the page links back to the Dashboard's
+  assert.doesNotMatch((await call(mod.port, 'GET', '/', { roles: 'admin' })).text, /\/settings"/);
+  assert.match(r.text, /<a href="\/settings">← Settings<\/a>/);
+  assert.match(r.text, /Settings › Lab Tracker/);
 });
 
 test('a file that is not a backup is refused', async () => {

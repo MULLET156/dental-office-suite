@@ -1,16 +1,19 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # Lab Tracker
 
-> **Installing the whole suite for a practice?** Use the one install guide: [TDC-Office-Installer INSTALL.md](https://github.com/MULLET156/TDC-Office-Installer/blob/main/INSTALL.md). This README is for running and developing the Lab Tracker on its own.
+> **Installing the whole suite for a practice?** Use the one install guide: [installer/INSTALL.md](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md) in dental-office-suite. This README is for running and developing the Lab Tracker on its own.
 
 Lab cases for the office, inside the Dental Dashboard with one login: every lab case comes straight from Open Dental (through the gateway), with the tracker's own checklist, notes, photos, labels and lab slips on top. It replaces the old Lab Tracker website on Hostinger (kept in [`hostinger/`](hostinger/README.md) until the switch; staff use it until then).
 
 - Module id `lab`, port `3105`, image `ghcr.io/mullet156/lab-tracker`.
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
-- Follows [CONTRACT.md](https://github.com/MULLET156/TDC-Office-Plan/blob/main/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/TDC-Office-Plan/blob/main/DESIGN.md).
+- Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.24.0)
+## What it does (0.25.0)
+
+0.25.0: the module's **Settings** opens from **Dashboard → Settings → Apps → Lab Tracker** (owners and admins; the module has no Settings button of its own). Home tiles show a number and a short label ("2 late cases"), most important first, with the case type, lab and date but **no patient names** unless an owner turns names on in Dashboard → Settings → Office.
+
 
 0.24.0: **case types switch on and off** in Settings → Case types (one at a time, or a whole group). An off type isn't offered for new cases or in Case details; cases that already have it keep it.
 
@@ -47,7 +50,7 @@ Before every merge: `npm test` here, and from the Dashboard folder `node scripts
 
 ## In the office (TrueNAS)
 
-It comes with the one-file install (`tdc-office.yaml`, see TDC-Office-Installer's INSTALL.md) as the part `lab`, added switched off: turn it on in **Dashboard → Settings → Modules**. Keys come from **Dashboard → Settings → Modules**; nobody edits a file. `truenas/compose.yaml` runs it on its own. It updates itself at night from this repo's releases.
+It comes with the one-file install (`tdc-office.yaml`, see dental-office-suite's installer/INSTALL.md) as the part `lab`, added switched off: turn it on in **Dashboard → Settings → Modules**. Keys come from **Dashboard → Settings → Modules**; nobody edits a file. `truenas/compose.yaml` runs it on its own. It updates itself at night from this repo's releases.
 
 ## Open Dental check
 

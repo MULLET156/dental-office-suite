@@ -30,6 +30,8 @@ const MANIFEST = {
   icon: 'flask',
   roles: ALL_ROLES,
   nav: [{ label: 'Cases', path: '/' }, { label: 'Labs', path: '/labs' }],
+  // One Settings door (CONTRACT §4, Ryan 2026-12-12): a tile in Dashboard → Settings → Apps.
+  settings: { path: '/settings', description: 'Case types and steps, labs made here, clean up, import', roles: ADMIN_ROLES },
   tiles: [
     { id: 'due-week', title: 'Due back this week', path: '/tiles/due-week', roles: STAFF_ROLES, refreshSeconds: 300 },
     { id: 'late', title: 'Late', path: '/tiles/late', roles: STAFF_ROLES, refreshSeconds: 300 },
@@ -78,33 +80,38 @@ function dayLabel(day, today) {
 
 
 /** The three tiles (CONTRACT §5), from the open cases. */
-function tileFor(id, cases, today, stateOf = () => null) {
+function tileFor(id, cases, today, stateOf = () => null, { names = false, typeName = () => '' } = {}) {
+  // Calm home (CONTRACT §5, Ryan 2026-12-12): a short number and label, most important first,
+  // and no patient names unless Settings → Office shows them (names=1 in X-TDC-Office).
   const week = addDays(today, 6);
-  const byDue = (a, b) => String(a.due || '9999').localeCompare(String(b.due || '9999'));
+  const by = (k) => (a, b) => String(a[k] || '9999').localeCompare(String(b[k] || '9999'));
   const st = (c) => stateOf(c) || { inHouse: false, ready: Boolean(c.checked), late: !c.received && Boolean(c.due) && c.due < today };
-  let title; let pick; let status; let label;
+  const who = (c) => [names ? c.patient : '', typeName(c), c.lab || 'Lab'].filter(Boolean).join(' · ');
+  let title; let pick; let status; let label; let words; let order = by('due');
   if (id === 'due-week') {
-    title = 'Due back this week';
+    title = 'Due back this week'; words = ['case due back this week', 'cases due back this week'];
     pick = cases.filter((c) => !st(c).ready && !(!st(c).inHouse && c.received) && c.due && c.due >= today && c.due <= week);
     status = pick.some((c) => c.due === today) ? 'warn' : 'ok';
-    label = (c) => `${c.patient} · ${c.lab || 'Lab'} · ${st(c).inHouse ? 'ready by' : 'due'} ${dayLabel(c.due, today)}`;
+    label = (c) => `${who(c)} · ${st(c).inHouse ? 'ready by' : 'due'} ${dayLabel(c.due, today)}`;
   } else if (id === 'late') {
-    title = 'Late';
+    title = 'Late'; words = ['late case', 'late cases'];
     pick = cases.filter((c) => st(c).late);
     status = pick.length ? 'alert' : 'ok';
-    label = (c) => `${c.patient} · ${c.lab || 'Lab'} · was due ${dayLabel(c.due, today)}`;
+    label = (c) => `${who(c)} · was due ${dayLabel(c.due, today)}`;
   } else {
-    title = 'Received, not checked';
+    title = 'Received, not checked'; words = ['case to check', 'cases to check'];
     pick = cases.filter((c) => !st(c).inHouse && c.received && !c.checked);
     status = pick.length ? 'warn' : 'ok';
-    label = (c) => `${c.patient} · ${c.lab || 'Lab'}${c.seat ? ` · seat ${dayLabel(c.seat.slice(0, 10), today)}` : ''}`;
+    order = by('seat'); // the soonest delivery first
+    label = (c) => `${who(c)}${c.seat ? ` · delivery ${dayLabel(c.seat.slice(0, 10), today)}` : ''}`;
   }
-  pick.sort(byDue);
+  pick.sort(order);
   return {
     title,
-    value: `${pick.length} ${pick.length === 1 ? 'case' : 'cases'}`,
+    value: String(pick.length),
+    label: pick.length === 1 ? words[0] : words[1],
     status,
-    items: pick.slice(0, 8).map((c) => ({ text: label(c), href: `/case/${c.labCaseNum}` })),
+    items: pick.slice(0, 8).map((c) => ({ text: label(c).slice(0, 60), href: `/case/${c.labCaseNum}` })),
     link: '/',
     updated: new Date().toISOString(),
   };
@@ -131,7 +138,7 @@ ${head}<script src="${b}/static/lab.js" defer></script>
 <body data-module="lab">
 <main class="tdc-main">
 <nav class="tdc-actions" aria-label="Page actions">
-<a class="tdc-hbtn" data-kind="new" data-icon="plus" href="${b}/new">New case</a><a class="tdc-hbtn" data-kind="list" data-icon="list" href="${b}/">All cases</a><a class="tdc-hbtn" data-icon="truck" href="${b}/labs">Labs</a>${hasRole(who, ADMIN_ROLES) ? `<a class="tdc-hbtn" data-kind="setup" data-icon="settings" href="${b}/settings">Settings</a>` : ''}
+<a class="tdc-hbtn" data-kind="new" data-icon="plus" href="${b}/new">New case</a><a class="tdc-hbtn" data-kind="list" data-icon="list" href="${b}/">All cases</a><a class="tdc-hbtn" data-icon="truck" href="${b}/labs">Labs</a>
 </nav>
 ${inner}
 </main>
@@ -698,7 +705,7 @@ function settingsPage(who, store, job, doctors = [], flash = null, odLabs = []) 
   const b = esc(who.base);
   const st = store.settings();
   const n = Object.keys(store.allCases()).length;
-  return page(who, 'Settings', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}<header class="tdc-pagehead"><h2><span data-icon="settings"></span>Settings</h2></header>
+  return page(who, 'Settings', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}<p><a href="/settings">← Settings</a></p><header class="tdc-pagehead"><h2><span data-icon="settings"></span>Settings › Lab Tracker</h2></header>
 <section class="tdc-card"><h3>Import from the Hostinger app</h3>
 <p>Brings the Hostinger Lab Tracker's own fields (case type, teeth, details, checklist, notes, lab messages and history) into this module, matched to Open Dental's lab cases. Names and other patient details aren't copied: they come from Open Dental. Lab website logins aren't copied.</p>
 <dl class="tdc-details"><div><dt>Cases with tracker fields here</dt><dd>${n}</dd></div><div><dt>Case types</dt><dd>${st.types ? `${st.types.length} (imported)` : 'The standard list'}</dd></div>${st.importedAt ? `<div><dt>Last import</dt><dd>${esc(new Date(st.importedAt).toISOString().slice(0, 10))}</dd></div>` : ''}</dl>
@@ -799,7 +806,10 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
     if (t && req.method === 'GET') {
       try {
         const st0 = store.settings();
-        return json(res, 200, tileFor(t[1], notDelivered(await data.openCases()), today, (c) => X.caseState(c, X.view(store.getCase(c.labCaseNum), st0, X.isInHouse(c.lab, st0)), st0, today)));
+        return json(res, 200, tileFor(t[1], notDelivered(await data.openCases()), today, (c) => X.caseState(c, X.view(store.getCase(c.labCaseNum), st0, X.isInHouse(c.lab, st0)), st0, today), {
+          names: officeFromHeaders(req).names,
+          typeName: (c) => { const ty = X.typeOf(st0, (store.getCase(c.labCaseNum) || {}).type); return ty ? ty.name.replace(/\s*\(.*\)$/, '') : ''; },
+        }));
       } catch (e) {
         const off = e && e.code === 'off';
         return json(res, 200, { title: MANIFEST.tiles.find((x) => x.id === t[1]).title, value: off ? 'Switched off' : 'Paused', status: 'warn', items: [], link: '/', updated: new Date().toISOString() });
