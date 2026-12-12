@@ -2,11 +2,11 @@
 
 Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN "Insurance module", CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/12-insurance.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
-Module id `insurance`, port 3108, manifest `"opendental": "write"`, accent aubergine (DESIGN.md §2, set by the Dashboard's `tdc.css` from `data-module="insurance"`).
+Module id `insurance`, port 3108, manifest `"opendental": "write"`, `"uses": ["ai"]`, `settings` (no Settings button of its own: Dashboard → Settings → Apps), tile follows the calm home (`names=0` = no names), accent aubergine (DESIGN.md §2, set by the Dashboard's `tdc.css` from `data-module="insurance"`).
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
-- Pull `main` and check open PRs and branches first. Short branch → PR → **merge it yourself** when CI is green (Windows, Linux, demo) and your checks pass (Ryan, 2026-11-16). Contract changes need Ryan's OK; **changes that write to Open Dental are tested on PatNum 8133 before merging**. Merging `main` publishes `ghcr.io/mullet156/tdc-insurance:latest`; a new `package.json` version makes a release the office installs at night, so check the Release workflow right after merging and revert at once if it broke.
+- Pull `main` and check open PRs and branches first. Short branch → PR → **merge it yourself** when CI is green (Windows, Linux, demo) and your checks pass (Ryan, 2026-11-16). Contract changes need Ryan's OK; **changes that write to Open Dental are tested on PatNum 8133 before merging**. Branches `insurance/<what>`; change only this folder. A new `package.json` version on `main` makes release `insurance-v<version>` and `ghcr.io/mullet156/dental-office-suite/insurance` (`insurance-release.yml`), which the office installs at night, so check that run right after merging and revert at once if it broke.
 - No patient data in code, tests, issues, logs or screenshots. Tests use invented data and invented card pictures/documents only.
 - **Card photos and uploaded documents are never stored or logged**: memory only, for the one Claude call (`POST /patient/<n>/read`). Not on disk, not in drafts, not in history, not in logs.
 - Never print or commit secrets. `.env` and `data/` are git-ignored. The Anthropic key arrives in `module.env` from Dashboard → Settings → Connections.
