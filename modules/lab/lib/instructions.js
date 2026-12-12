@@ -193,21 +193,23 @@ function summary({ c, e, st, list, settings, today, dayLabel }) {
     const v = e.fields && e.fields[k];
     if (v && FIELDS[k]) what.push(k === 'shade' ? `Shade ${v}` : k === 'tibase' ? `Ti-base ${v}` : k === 'implantDia' ? `${v} mm wide` : k === 'implantLen' ? `${v} mm long` : v);
   }
-  lines.push(what.filter(Boolean).join(' · '));
+  lines.push(what.filter(Boolean).join(' | '));
   const flags = [e.rush ? 'RUSH' : '', e.hold ? 'ON HOLD' : '', e.remake ? `REMAKE${e.remakeWhy ? ': ' + e.remakeWhy : ''}` : ''].filter(Boolean);
   const done = list.filter((s) => s.done).length;
   const state = st.ready ? 'Ready to deliver' : st.late ? 'Overdue' : st.inHouse ? (done ? 'Being made here' : 'Not started') : c.received ? 'Back from the lab' : c.sent ? 'At the lab' : 'Not sent yet';
   const when = c.due ? `${st.inHouse ? 'Ready by' : 'Due back'} ${dayLabel(c.due, today)}` : '';
-  lines.push([...flags, state, when, list.length ? `${done}/${list.length} steps` : ''].filter(Boolean).join(' · '));
+  lines.push([...flags, state, when, list.length ? `${done}/${list.length} steps` : ''].filter(Boolean).join(' | '));
   if (list.length) {
     lines.push(...list.map((s) => `${s.done ? DONE : TODO} ${s.l}`));
-    const next = list.find((s) => !s.done);
+    let k = -1; list.forEach((s, i) => { if (s.done) k = i; }); // the case page's "Next": first not done after the last done
+    const next = list.slice(k + 1).find((s) => !s.done) || list.find((s) => !s.done);
     if (next && !st.ready) lines.push(`Next: ${next.l}`);
   }
   const notes = notesOf(c.instructions);
   lines.push(NOTES);
   if (notes) lines.push(notes);
-  return lines.join('\n').slice(0, 4000);
+  // Plain ASCII where we can: Open Dental's database may not keep other characters.
+  return lines.join('\n').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u00b7/g, '|').slice(0, 4800);
 }
 
 module.exports = { read, fill, summary, notesOf, HEAD, NOTES };

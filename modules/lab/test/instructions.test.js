@@ -55,3 +55,74 @@ test('the tracker block is skipped when reading; staff notes above or below it a
   assert.strictEqual(INS.notesOf('plain words'), 'plain words');
   assert.strictEqual(r(`${INS.HEAD}\nNight guard\n${INS.NOTES}\nbridge #3-5`).type, 'bridge');
 });
+
+// ---- Writing the summary back into Open Dental (Settings → Open Dental instructions). Invented data only.
+const { startFakeGateway, startModule, call, close } = require('./helpers');
+
+test('Open Dental instructions: off by default; turning on asks first with an example', async () => {
+  const gw = await startFakeGateway(); const mod = await startModule({ gateway: gw });
+  try {
+    await call(mod.port, 'POST', '/case/701/details', { form: { type: 'crown', teeth: '3' } });
+    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, 0); // off: nothing written
+    let r = await call(mod.port, 'POST', '/settings/save', { roles: 'admin', form: { what: 'odsummary', on: '1' } });
+    assert.match(r.text, /Keep Open Dental's instructions up to date\?/);
+    assert.match(r.text, /== Lab Tracker ==\nCrown \(CEREC\) \| #3 \| Shade A2 \| e\.max CAD/);
+    assert.strictEqual(mod.store.settings().odSummary, undefined);
+    r = await call(mod.port, 'POST', '/settings/save', { roles: 'admin', form: { what: 'odsummary', on: '1', confirm: 'yes' } });
+    assert.strictEqual(r.status, 303);
+    assert.strictEqual(mod.store.settings().odSummary, true);
+    assert.strictEqual((await call(mod.port, 'POST', '/settings/save', { roles: 'front', form: { what: 'odsummary', on: '0' } })).status, 403);
+  } finally { await close(mod.app); await close(gw); }
+});
+
+test('Open Dental instructions: rewritten after a change, read back, typed words kept, nothing twice', async () => {
+  const gw = await startFakeGateway(); const mod = await startModule({ gateway: gw });
+  try {
+    mod.store.setSettings((s) => ({ ...s, odSummary: true }));
+    // 701 (invented): typed in Open Dental "Zirconia crown #3, shade A2"
+    let r = await call(mod.port, 'POST', '/case/701/details', { form: { type: 'crown', teeth: '3', f_shade: 'A2', f_material: 'Zirconia' } });
+    assert.strictEqual(r.headers.location, '/case/701?saved=details');
+    const text = gw.api.cases[701].Instructions;
+    assert.match(text, /^== Lab Tracker ==\nCrown \(CEREC\) \| #3 \| Shade A2 \| Zirconia\n/);
+    assert.match(text, /\nOverdue \| Due back Nov 13 \| 1\/5 steps\n/);
+    assert.match(text, /\nNext: Lab confirmed received\n/);
+    assert.match(text, /\n\[x\] Shipped \/ uploaded\n/);
+    assert.match(text, /\n== Notes ==\nZirconia crown #3, shade A2$/);
+    assert.ok(mod.logs.some((l) => /"event":"od_instructions_saved","case":701/.test(l)));
+    assert.ok(!mod.logs.some((l) => /Zirconia/.test(l))); // the text itself is never logged
+    // the same again: nothing new to write
+    const puts = gw.calls.filter((c) => c.method === 'PUT').length;
+    await call(mod.port, 'POST', '/case/701/details', { form: { type: 'crown', teeth: '3', f_shade: 'A2', f_material: 'Zirconia' } });
+    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, puts);
+    // a step ticked here shows in Open Dental; the typed words stay once, under Notes
+    await call(mod.port, 'POST', '/case/701/hold', { form: { on: '1' } });
+    assert.match(gw.api.cases[701].Instructions, /^== Lab Tracker ==\n.*\nON HOLD \| /);
+    assert.strictEqual((gw.api.cases[701].Instructions.match(/Zirconia crown #3/g) || []).length, 1);
+    // read again: the tracker's own block isn't taken as typed words
+    assert.strictEqual(INS.notesOf(gw.api.cases[701].Instructions), 'Zirconia crown #3, shade A2');
+  } finally { await close(mod.app); await close(gw); }
+});
+
+test('Open Dental instructions: not kept → staff are told; cancelled cases are left alone', async () => {
+  const gw = await startFakeGateway(); const mod = await startModule({ gateway: gw });
+  try {
+    mod.store.setSettings((s) => ({ ...s, odSummary: true }));
+    gw.api.ignorePut = true; // Open Dental answers OK but doesn't keep it: the read-back catches it
+    let r = await call(mod.port, 'POST', '/case/702/hold', { form: { on: '1' } });
+    assert.strictEqual(r.headers.location, '/case/702?saved=hold&od=failed');
+    assert.strictEqual(mod.store.getCase(702).hold, true); // the tracker's own change is kept
+    const page = await call(mod.port, 'GET', '/case/702?saved=hold&od=failed');
+    assert.match(page.text, /Open Dental's instructions weren't updated/);
+    assert.match(page.text, /Update Open Dental now/);
+    gw.api.ignorePut = false;
+    r = await call(mod.port, 'POST', '/case/702/odsync', { form: {} });
+    assert.strictEqual(r.headers.location, '/case/702?saved=odsync');
+    assert.match(gw.api.cases[702].Instructions, /^== Lab Tracker ==/);
+    // cancelled in Open Dental: never rewritten
+    gw.api.cases[703].Instructions = 'CANCELLED - treatment changed';
+    const before = gw.calls.filter((c) => c.method === 'PUT').length;
+    await call(mod.port, 'POST', '/case/703/hold', { form: { on: '1' } });
+    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, before);
+    assert.strictEqual(gw.api.cases[703].Instructions, 'CANCELLED - treatment changed');
+  } finally { await close(mod.app); await close(gw); }
+});
