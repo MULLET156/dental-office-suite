@@ -7,7 +7,7 @@ The Dental Dashboard is the **front door** of TDC Office in the office: staff op
 ```
 Office browsers ──► Dashboard  https://<NAS address>:3443   ◄── Cloudflare Tunnel + Access (later)
                         │ 127.0.0.1 only
-                   modules  daysheet :3101, numbers :3104 (finder :3102, voice :3103 later)
+                   modules  daysheet :3101, numbers :3104 (finder :3102, planner :3103, notes :3109)
                         │ 127.0.0.1:8787
                    gateway ──► Open Dental
 ```
@@ -47,7 +47,7 @@ In TrueNAS: **Apps → Discover Apps → ⋮ (top right) → Install via YAML**.
 ```yaml
 services:
   tdc-dashboard:
-    image: ghcr.io/mullet156/tdc-dental-dashboard:latest
+    image: ghcr.io/mullet156/dental-office-suite/dashboard:latest
     restart: unless-stopped
     network_mode: host
     user: "568:568"
@@ -66,7 +66,7 @@ services:
 
 Click **Save**. When the app shows **Running**, open its logs. You should see `starting Dashboard v…`, `office-certificate` and `TDC Dashboard … is running: https://this server's address:3443/`.
 
-If TrueNAS says it can't download the image, the package on GitHub isn't public yet: **github.com/MULLET156?tab=packages → tdc-dental-dashboard → Package settings → Change visibility → Public**.
+If TrueNAS says it can't download the image, the package on GitHub isn't public yet: **github.com/MULLET156?tab=packages → dental-office-suite/dashboard → Package settings → Change visibility → Public**.
 
 **`OFFICE_NAMES`** is optional. The certificate already covers the NAS's office address (like `192.168.1.20`) and its name (like `truenas` and `truenas.local`). If staff will use another name, list it here (comma-separated), then restart the app.
 
@@ -110,7 +110,7 @@ On an office PC, open `https://<NAS address>:3443`, enter that setup code, and c
 |---|---|---|
 | Daysheet (`daysheet`) | `http://127.0.0.1:3101` | the `MODULE_SECRET` from the Daysheet app's settings |
 | Practice Numbers (`numbers`) | `http://127.0.0.1:3104` | the `MODULE_SECRET` from the Practice Numbers app's settings |
-| Treatment Finder (`finder`), Voice Charting (`voice`) | `http://127.0.0.1:3102`, `http://127.0.0.1:3103` | later, when they're built |
+| Treatment Finder (`finder`), Treatment Planner (`planner`, was Voice Charting), Smart Notes (`notes`) | `http://127.0.0.1:3102`, `http://127.0.0.1:3103`, `http://127.0.0.1:3109` | added by the office install (`installer/`) |
 
 Paste each secret straight from that app's settings into this page. Never put it in chat, email or GitHub.
 
@@ -133,7 +133,7 @@ You don't do anything. Once a day at 3 am (`UPDATE_HOUR`), the Dashboard checks 
 
 Logins survive the switch, so nobody is logged out by an update.
 
-You can also switch automatic updates off, update now, or roll back in **Settings → Updates** (owner only). To hold a version whatever the Settings page says, add `AUTO_UPDATE: "off"` to the app's YAML: Settings → Updates then shows **set in the install file**. To roll back by hand, set the image to a version, like `ghcr.io/mullet156/tdc-dental-dashboard:0.10.0`, with `AUTO_UPDATE: "off"`, and delete the `code` folder in `dental-office-suite/dashboard`.
+You can also switch automatic updates off, update now, or roll back in **Settings → Updates** (owner only). To hold a version whatever the Settings page says, add `AUTO_UPDATE: "off"` to the app's YAML: Settings → Updates then shows **set in the install file**. To roll back by hand, set the image to a version, like `ghcr.io/mullet156/dental-office-suite/dashboard:0.10.0`, with `AUTO_UPDATE: "off"`, and delete the `code` folder in `dental-office-suite/dashboard`.
 
 ## Using it from outside the office (later)
 

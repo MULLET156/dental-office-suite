@@ -47,6 +47,7 @@ const KNOWN_MODULES = {
   daysheet: { name: 'Dental Daysheet', port: 3101 },
   finder: { name: 'Treatment Finder', port: 3102 },
   planner: { name: 'Treatment Planner', port: 3103 }, // was voice, Voice Charting (Ryan, 2026-12-12)
+  notes: { name: 'Smart Notes', port: 3109, opendental: 'write' }, // #398, issue #3
   numbers: { name: 'Practice Numbers', port: 3104 },
   lab: { name: 'Lab Tracker', port: 3105 },
   supply: { name: 'Supply Room', port: 3106, opendental: 'none' },
@@ -1025,7 +1026,7 @@ function createApp(opts) {
           return { ...m, health: h, manifestError: e.error, opendental: e.manifest?.opendental || KNOWN_MODULES[m.id]?.opendental || 'read' };
         }));
         const withFiles = mods.map((m) => ({ ...m, files: shared && !m.builtIn ? shared.state(m.id) : null }));
-        H.send(res, 200, P.modulesPage({ modules: withFiles, flash, newSecret: newSecretShown, shared: !!shared, known: KNOWN_MODULES, ready: await readyMap(), order: orderIds().map((id) => ({ id, name: orderName(id), icon: directory.cache.get(id)?.manifest?.icon || LINK_ICONS[id] || ({ daysheet: 'calendar', finder: 'search', planner: 'mic', numbers: 'chart', insurance: 'shield' })[id] || 'grid', state: config.data.modules.find((m) => m.id === id) ? (config.data.modules.find((m) => m.id === id).enabled === false ? 'Off' : '') : config.link(id)?.url ? 'Separate app' : 'Not added' })) })); return;
+        H.send(res, 200, P.modulesPage({ modules: withFiles, flash, newSecret: newSecretShown, shared: !!shared, known: KNOWN_MODULES, ready: await readyMap(), order: orderIds().map((id) => ({ id, name: orderName(id), icon: directory.cache.get(id)?.manifest?.icon || LINK_ICONS[id] || ({ daysheet: 'calendar', finder: 'search', planner: 'mic', notes: 'note', numbers: 'chart', insurance: 'shield' })[id] || 'grid', state: config.data.modules.find((m) => m.id === id) ? (config.data.modules.find((m) => m.id === id).enabled === false ? 'Off' : '') : config.link(id)?.url ? 'Separate app' : 'Not added' })) })); return;
       }
       if (tab === 'links') {
         const newToken = session.newToken; session.newToken = null;

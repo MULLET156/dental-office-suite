@@ -13,26 +13,26 @@ test('standard order, Move up / Move down, history, nav order, reset', async (t)
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const nav = async () => JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).order;
-  assert.deepEqual(await nav(), ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'numbers', 'lab', 'supply', 'maintenance']);
+  assert.deepEqual(await nav(), ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'maintenance']);
   let page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   assert.match(page, /Home<\/span><kbd>Alt \+ 1<\/kbd>/);
-  assert.match(page, /data-order="lab"[\s\S]*?<kbd>Alt \+ 7<\/kbd>/);
+  assert.match(page, /data-order="lab"[\s\S]*?<kbd>Alt \+ 8<\/kbd>/);
   assert.match(page, /aria-label="Move Dental Daysheet up" disabled/, 'the first one can\'t go up');
 
   await ctx.post('/settings/modules/order', { id: 'lab', move: 'up' }, { cookie });
-  assert.deepEqual((await nav()).slice(5, 8), ['lab', 'numbers', 'supply']);
+  assert.deepEqual((await nav()).slice(6, 9), ['lab', 'numbers', 'supply']);
   page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
-  assert.match(page, /data-order="lab"[\s\S]*?<kbd>Alt \+ 6<\/kbd>/);
-  assert.match((await ctx.req('GET', '/settings/history', { cookie })).text, /Module order: Lab Tracker moved up, now Alt \+ 6/);
+  assert.match(page, /data-order="lab"[\s\S]*?<kbd>Alt \+ 7<\/kbd>/);
+  assert.match((await ctx.req('GET', '/settings/history', { cookie })).text, /Module order: Lab Tracker moved up, now Alt \+ 7/);
 
   // Switching a module on doesn't move anyone's number.
   await ctx.post('/settings/modules/add', { id: 'planner' }, { cookie });
-  assert.equal((await nav()).indexOf('lab') + 1, 6);
+  assert.equal((await nav()).indexOf('lab') + 1, 7);
 
   await ctx.post('/settings/modules/order', { id: 'daysheet', move: 'up' }, { cookie });
   assert.match((await ctx.req('GET', '/settings/modules', { cookie })).text, /can(&#39;|')t move that way/);
   await ctx.post('/settings/modules/order', { move: 'reset' }, { cookie });
-  assert.equal((await nav()).indexOf('lab') + 1, 7);
+  assert.equal((await nav()).indexOf('lab') + 1, 8);
 });
 
 test('staff without Settings can\'t change the order', async (t) => {
@@ -43,7 +43,7 @@ test('staff without Settings can\'t change the order', async (t) => {
   const { cookie } = await login(ctx, 'fd', 'staff-password-1');
   await ctx.post('/settings/modules/order', { id: 'lab', move: 'up' }, { cookie });
   const order = JSON.parse((await ctx.req('GET', '/api/nav', { cookie: owner })).text).order;
-  assert.equal(order.indexOf('lab') + 1, 7);
+  assert.equal(order.indexOf('lab') + 1, 8);
 });
 
 test('shell: Alt numbers come from the saved order, not from which modules are on; Lab is flask', () => {
@@ -51,4 +51,17 @@ test('shell: Alt numbers come from the saved order, not from which modules are o
   assert.match(shell, /m\.alt = r >= 0 && r < 9 \? r \+ 1 : 0;/);
   assert.match(shell, /return x\.alt === Number\(d\[1\]\);/);
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'app.js'), 'utf8'), /LINK_ICONS = \{ lab: 'flask'/);
+});
+
+test('Smart Notes (notes, 3109) is a known module with the note icon (#398, issue #3)', async (t) => {
+  const ctx = await startAll({ hello: false, shared: true });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  await ctx.post('/settings/modules/add', { id: 'notes' }, { cookie });
+  const page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
+  assert.match(page, /Smart Notes/);
+  assert.match(page, /127\.0\.0\.1:3109/);
+  assert.ok(fs.existsSync(path.join(ctx.modulesDir, 'notes', 'module.env')), 'its settings folder is made');
+  const nav = JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).order;
+  assert.equal(nav.indexOf('notes'), nav.indexOf('planner') + 1);
 });

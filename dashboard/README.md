@@ -86,7 +86,7 @@ It should end with `# fail 0`.
 
 ## Run it with Docker
 
-The Dental Dashboard is published as a **Docker image**: **`ghcr.io/mullet156/tdc-dental-dashboard`**. It's public, tagged `latest` and with each version (for example `:1.2.3`). It runs on any machine with Docker:
+The Dental Dashboard is published as a **Docker image**: **`ghcr.io/mullet156/dental-office-suite/dashboard`**. It's public, tagged `latest` and with each version (for example `:1.2.3`). It runs on any machine with Docker:
 - a Linux server;
 - a NAS (TrueNAS SCALE, Synology, Unraid and others);
 - Docker Desktop on Windows or Mac, for trying it out.
@@ -97,7 +97,7 @@ The Dental Dashboard is published as a **Docker image**: **`ghcr.io/mullet156/td
 
 | | |
 |---|---|
-| Image | `ghcr.io/mullet156/tdc-dental-dashboard:latest` |
+| Image | `ghcr.io/mullet156/dental-office-suite/dashboard:latest` |
 | Network | `network_mode: host`. It's the only part staff browsers reach: it listens on the office network on `PORT` (default `3443`, because TrueNAS's own web page uses 80 and 443). The modules and the gateway stay on `127.0.0.1`. |
 | User | `568:568`, which must own its folders |
 
@@ -131,7 +131,7 @@ The Dental Dashboard is published as a **Docker image**: **`ghcr.io/mullet156/td
    ```yaml
    services:
      tdc-dashboard:
-       image: ghcr.io/mullet156/tdc-dental-dashboard:latest
+       image: ghcr.io/mullet156/dental-office-suite/dashboard:latest
        restart: unless-stopped
        network_mode: host
        user: "568:568"
@@ -185,7 +185,7 @@ All settings are explained in `.env.example`. The important ones:
 Every page in the suite uses one stylesheet and one header script, both served by the Dashboard. They follow [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md) and the pictures in `plan/brand/reference/`.
 
 - **Header:** tinted in the module's own colour, with its icon chip and name, so you can tell where you are at a glance. On the right: **Settings**, your name, the light/dark button, **Lock** and **Log out**. A second row holds the page's own buttons.
-- **Switching modules:** a **module bar** at the very top of the page (Home, Daysheet, Finder, Insurance, Voice, Numbers, Lab, Supply, Maint.), with a small count on a module that has something red or amber. Press **Ctrl + K** (⌘ + K on a Mac) or click the module name for **Go to**, a search over modules, their pages and your last 5 pages. **Alt + 1 … 9** jumps straight to a module; each module keeps its number, and the order (and so the numbers) is set for the whole office in **Settings → Modules → Order and shortcuts**. On phones, tap the module name for **Switch to…**. A module you've already used in this tab opens on the page you last had open.
+- **Switching modules:** a **module bar** at the very top of the page (Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Maint.), with a small count on a module that has something red or amber. Press **Ctrl + K** (⌘ + K on a Mac) or click the module name for **Go to**, a search over modules, their pages and your last 5 pages. **Alt + 1 … 9** jumps straight to a module; each module keeps its number, and the order (and so the numbers) is set for the whole office in **Settings → Modules → Order and shortcuts**. On phones, tap the module name for **Switch to…**. A module you've already used in this tab opens on the page you last had open.
 - **Phones:** a slim header with the logo mark, and a tab bar at the bottom. Everything else is under **More**.
 - **Colours:** each app has its own accent (Dashboard navy, Daysheet blue, Treatment Finder violet, and so on), set by `<body data-module="…">`. Status colours mean the same everywhere (red overdue/911, amber due soon, green done).
 - **Dark mode:** follows the device. The sun/moon button switches it, and the choice is remembered on that device.
