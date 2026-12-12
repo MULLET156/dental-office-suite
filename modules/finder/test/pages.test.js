@@ -30,8 +30,9 @@ test('manifest and tile', () => withModule(async ({ port }) => {
   const t = await call(port, 'GET', '/tiles/unscheduled', { roles: 'doctor' });
   assert.equal(t.status, 200);
   assert.equal(t.json.status, 'ok', 'unscheduled treatment is never red (plan item 5)');
-  assert.match(t.json.value, /\$2,140 · 2 patients/);
-  assert.ok(t.json.items.length <= 8);
+  assert.equal(t.json.value, '$2,140', 'calm home: a short value');
+  assert.equal(t.json.label, 'in 2 patients');
+  assert.ok(t.json.items.length <= 3);
   assert.ok(t.json.items.every((i) => i.href.startsWith('/')));
   assert.doesNotMatch(JSON.stringify(t.json), /555-|<[a-z]/);
 }));
@@ -53,7 +54,8 @@ test('find page: shared look, results, and no phone numbers in the page', () => 
   assert.equal(r.status, 200);
   assert.match(r.text, /\/shared\/tdc\.css/);
   assert.match(r.text, /data-module="finder"/);
-  assert.match(r.text, /Testerson, Alex/);
+  assert.match(r.text, /A\. Testerson/);
+  assert.doesNotMatch(r.text, /Testerson, Alex/, 'names are "J. Smith" (DESIGN.md #251)');
   assert.match(r.text, /2 patients · \$2,140/);
   assert.doesNotMatch(r.text, /555-01/);
   assert.doesNotMatch(r.text, /<script>|\son[a-z]+="/i, 'no inline scripts (CONTRACT §6)');
@@ -83,7 +85,7 @@ test('saved lists: save, mark, export, delete; only PatNums and statuses on disk
 
   const page = await call(port, 'GET', `/lists/${id}`);
   assert.equal(page.status, 200);
-  assert.match(page.text, /Testerson, Alex/);
+  assert.match(page.text, /A\. Testerson/);
 
   const mark = await call(port, 'POST', `/lists/${id}/status`, { form: { patient: '9001', status: 'called' }, headers: { accept: 'application/json' } });
   assert.deepEqual(mark.json, { patient: 9001, status: 'called', label: 'Called' });
@@ -92,7 +94,7 @@ test('saved lists: save, mark, export, delete; only PatNums and statuses on disk
 
   const called = await call(port, 'GET', `/lists/${id}?show=called`);
   assert.match(called.text, /Testerson/);
-  assert.doesNotMatch(called.text, /Sampleton, Bea/);
+  assert.doesNotMatch(called.text, /B\. Sampleton/);
 
   const csv = await call(port, 'GET', `/lists/${id}/export.csv`);
   assert.match(csv.text, /Testerson,Alex,9001,1500\.00/);
@@ -110,7 +112,7 @@ test('a list is made from the search on the server, never from PatNums the brows
   const save = await call(port, 'POST', '/lists', { form: { q: 'recall=1', name: 'x', patients: '1,2,3' } });
   const id = save.headers.location.match(/\/lists\/([0-9a-f]{12})/)[1];
   const page = await call(port, 'GET', `/lists/${id}`);
-  assert.match(page.text, /Mockford, Cy/);
+  assert.match(page.text, /C\. Mockford/);
   assert.match(page.text, /0\/1 done/);
 }));
 
@@ -149,7 +151,7 @@ test('saved searches: save, run again any day (fresh results), shown by name, de
   assert.match(page.text, /<h2>[^<]*<\/span>Big plans, nothing booked<\/h2>|Big plans, nothing booked<\/h2>/);
   assert.match(page.text, /class="fi-saved"/);
   assert.match(page.text, /Rename search/);
-  assert.match(page.text, /Sampleton, Bea/);
+  assert.match(page.text, /B\. Sampleton/);
 
   // Saving the same filters again renames it instead of making a second one.
   await call(port, 'POST', '/searches', { form: { q: 'planned=1&nofuture=1', name: 'Renamed' } });
@@ -234,12 +236,15 @@ test('#13: results come a page at a time, with links to the next page', () => wi
 
 test('#15: the tile answers from its last good answer at once, top patients follow', () => withModule(async ({ port }) => {
   const first = await call(port, 'GET', '/tiles/unscheduled');
-  assert.match(first.json.value, /\$2,140 · 2 patients/);
+  assert.equal(first.json.value, '$2,140');
   await new Promise((r) => setTimeout(r, 50));
   const t0 = Date.now();
   const again = await call(port, 'GET', '/tiles/unscheduled');
   assert.ok(Date.now() - t0 < 200, 'served from memory');
   assert.equal(again.json.value, first.json.value);
-  assert.equal(again.json.items[0].text, 'Testerson, Alex — $1,500');
+  assert.equal(again.json.items[0].text, 'A. Testerson — $1,500', 'largest first, "J. Smith"');
+  const noNames = await call(port, 'GET', '/tiles/unscheduled', { headers: { 'x-tdc-office': 'tz=America/Los_Angeles;names=0' } });
+  assert.match(noNames.json.items[0].text, /^\$1,500 · D\d{4}/, 'amount and codes');
+  assert.doesNotMatch(JSON.stringify(noNames.json.items), /Testerson|Sampleton|A\. /, 'names=0: no names on Home (CONTRACT §5)');
   assert.equal(again.json.at, undefined, 'internal time not sent');
 }));

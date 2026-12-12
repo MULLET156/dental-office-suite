@@ -41,6 +41,8 @@ function officeFromHeaders(req, fallback) {
     days: days && days.length ? days : fallback.days,
     closed: new Set(closed),
     prov,
+    // CONTRACT §5 "Names on Home": names=0 unless an owner shows patient names on Home.
+    names: parts.names !== '0',
     fromDashboard: Boolean(raw),
   };
 }

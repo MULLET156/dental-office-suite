@@ -95,6 +95,13 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
   // unscheduled_by_patient when they're ready. Only totals and names, kept in memory.
   let tileRefresh = null;
   const TILE_FRESH_MS = 60 * 1000;
+  // Calm home (CONTRACT §5, DESIGN.md §5 "Home tiles", 2026-12-12): a short value with a label,
+  // the 3 largest amounts first, and no patient names unless the office shows names on Home.
+  const tileLabel = (n, partial) => `${partial ? 'at least, ' : ''}in ${n.toLocaleString('en-US')} ${n === 1 ? 'patient' : 'patients'}`;
+  const codesOf = (c) => (Array.isArray(c) ? c : String(c || '').split(',')).map((x) => String(x).trim()).filter(Boolean);
+  const topOf = (rows) => rows
+    .map((x) => ({ name: { LName: x.LName, FName: x.FName, Preferred: x.Preferred }, total: Number(x.Total) || 0, codes: codesOf(x.Codes), n: Number(x.PatNum) }))
+    .sort((x, y) => y.total - x.total || x.n - y.n).slice(0, 3);
   function refreshTile() {
     if (tileRefresh) return tileRefresh;
     tileRefresh = (async () => {
@@ -102,34 +109,40 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
       const t = await data.report('unscheduled_totals', {}, { optional: true });
       if (!t) { // older gateway: the whole summary
         const s = await F.unscheduledSummary(data);
-        return { title, value: `${s.partial ? 'At least ' : ''}${R.money(s.total)} · ${s.patients} ${s.patients === 1 ? 'patient' : 'patients'}`, status: 'ok', items: s.top.map((p) => ({ text: `${R.fullName(p.name)} — ${R.money(p.total)}`, href: '/?planned=1' })), link: '/?planned=1', updated: new Date().toISOString() };
+        return { title, value: R.money(s.total), label: tileLabel(s.patients, s.partial), status: 'ok', top: s.top.slice(0, 3), link: '/?planned=1', updated: new Date().toISOString() };
       }
       const row = t.rows[0] || {};
       const n = Number(row.Patients) || 0;
       const out = {
         title,
-        value: `${R.money(Number(row.Total) || 0)} · ${n.toLocaleString('en-US')} ${n === 1 ? 'patient' : 'patients'}`,
+        value: R.money(Number(row.Total) || 0),
+        label: tileLabel(n, false),
         // DESIGN.md (plan item 5): unscheduled treatment is worth a look, never "needs you today".
         status: 'ok',
-        items: lastTile && lastTile.items ? lastTile.items : [],
+        top: lastTile && lastTile.top ? lastTile.top : [],
         link: '/?planned=1',
         updated: new Date().toISOString(),
       };
       lastTile = { ...out, at: Date.now() };
-      // The top patients, when they come (not waited for).
+      // The largest amounts, when they come (not waited for).
       data.report('unscheduled_by_patient', { limit: 5000 }, { optional: true }).then((r) => {
-        if (!r || !lastTile) return;
-        const top = r.rows.map((x) => ({ name: { LName: x.LName, FName: x.FName }, total: Number(x.Total) || 0, n: Number(x.PatNum) })).sort((x, y) => y.total - x.total || x.n - y.n).slice(0, 8);
-        lastTile.items = top.map((p) => ({ text: `${R.fullName(p.name)} — ${R.money(p.total)}`, href: '/?planned=1' }));
+        if (r && lastTile) lastTile.top = topOf(r.rows);
       }).catch(() => {});
       return out;
-    })().then((out) => { lastTile = { ...out, items: (lastTile && lastTile.items) || out.items, at: Date.now() }; return lastTile; })
+    })().then((out) => { lastTile = { ...out, top: (lastTile && lastTile.top) || out.top || [], at: Date.now() }; return lastTile; })
       .finally(() => { tileRefresh = null; });
     return tileRefresh;
   }
-  const tileBody = (t) => { const { at, ...rest } = t; void at; return rest; };
+  const tileBody = (t, names) => {
+    const { at, top = [], ...rest } = t; void at;
+    const items = top.map((p) => ({
+      text: (names ? `${R.shortName(p.name)} — ${R.money(p.total)}` : `${R.money(p.total)}${p.codes && p.codes.length ? ` · ${p.codes.slice(0, 4).join(', ')}${p.codes.length > 4 ? ' …' : ''}` : ''}`).slice(0, 60),
+      href: '/?planned=1&sort=planned&dir=desc',
+    }));
+    return { ...rest, items };
+  };
 
-  async function tileUnscheduled(res) {
+  async function tileUnscheduled(res, names) {
     const title = MANIFEST.tiles[0].title;
     const base = { title, items: [], link: '/', updated: new Date().toISOString() };
     if (data.isOff()) { lastTile = null; return json(res, 200, { ...base, value: 'Switched off', status: 'warn' }); }
@@ -137,13 +150,13 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
     if (!g.ok) return json(res, 200, { ...base, value: 'Paused', status: 'warn', items: [{ text: 'Open Dental gateway not available', href: '/' }] });
     if (lastTile) {
       if (Date.now() - lastTile.at > TILE_FRESH_MS) refreshTile().catch((e) => log({ time: new Date().toISOString(), event: 'tile_error', tile: 'unscheduled', code: e.code || 'error' }));
-      return json(res, 200, tileBody(lastTile)); // at once (#15)
+      return json(res, 200, tileBody(lastTile, names)); // at once (#15)
     }
     let timer;
     const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(null), TILE_MS); });
     try {
       const t = await Promise.race([refreshTile(), timeout]);
-      return json(res, 200, t ? tileBody(t) : { ...base, value: 'Loading…', status: 'ok' });
+      return json(res, 200, t ? tileBody(t, names) : { ...base, value: 'Loading…', status: 'ok' });
     } catch (e) {
       log({ time: new Date().toISOString(), event: 'tile_error', tile: 'unscheduled', code: e.code || 'error' });
       return json(res, 200, { ...base, value: 'Not available', status: 'warn' });
@@ -244,7 +257,7 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
     req.resume();
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Not allowed.', 'text/plain; charset=utf-8', { Allow: 'GET, HEAD, POST' });
 
-    if (p === '/tiles/unscheduled') return tileUnscheduled(res);
+    if (p === '/tiles/unscheduled') return tileUnscheduled(res, office.names);
 
     if (p === '/') {
       const preset = F.PRESETS.find((x) => x.id === q.get('p'));
