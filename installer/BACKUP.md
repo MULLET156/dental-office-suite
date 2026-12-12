@@ -81,7 +81,7 @@ Module records (saved lists, drafts) aren't in the settings file. To get those b
 
 ## How it works (for the agents building it)
 
-Agreed in TDC-Office-Plan#77, from CONTRACT §8 and §10 (issue #70, approved by Ryan 2026-11-29). This section is the detail §10 refers to. Questions or changes: comment on #77.
+Agreed in TDC-Office-Plan#77 (archived), from CONTRACT §8 and §10 (issue #70, approved by Ryan 2026-11-29). This section is the detail §10 refers to. Questions or changes: comment on #77.
 
 ### What goes in the settings file
 

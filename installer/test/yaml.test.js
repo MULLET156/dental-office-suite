@@ -1,5 +1,5 @@
 'use strict';
-// Checks tdc-office.yaml against CONTRACT §10 (TDC-Office-Plan). Needs Docker Compose to
+// Checks tdc-office.yaml against CONTRACT §10 (plan/). Needs Docker Compose to
 // read the file; skips when it isn't installed (e.g. a Windows PC without Docker).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -175,6 +175,6 @@ test('demo Open Dental: this machine only, its own folder, nothing else', { skip
   assert.equal(mount(d, '/config').volume.subpath, 'opendental-demo');
 });
 
-test("Voice Charting, Insurance and the Daysheet may write to any patient, set in the file so an image default can't take it back", { skip }, () => {
+test("Treatment Planner, Insurance and the Daysheet may write to any patient, set in the file so an image default can't take it back", { skip }, () => {
   for (const n of ['planner', 'insurance', 'daysheet']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, 'all', n);
 });
