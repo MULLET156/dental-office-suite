@@ -400,6 +400,40 @@ const feeOf = (a) => (a.ScheduledFee !== undefined && a.ScheduledFee !== null ? 
  * TDC-Office-Plan #390 asks whether these may become icons). Patient #, age, carrier and the
  * x-rays already on the appointment are in the panel. The fee stays on the right.
  */
+/**
+ * Status marks on schedule rows (DESIGN §5, #390, approved 2026-12-12): small icons in place of
+ * chip words, only on the day list and book blocks. Order: lab, insurance, x-rays, confirmed,
+ * new patient, unscheduled treatment; at most 4. Never red: late lab and no insurance max keep
+ * their word chip (words(), below). Each mark carries its word in aria-label and title.
+ */
+function marksFor(r, today) {
+  const a = r.appt; const p = r.panel;
+  const open = !r.complete && !r.broken;
+  const out = [];
+  if (p.labsHere.length && !p.labsHere.some((l) => l.status === 'alert')) out.push(p.labsHere.every((l) => l.status === 'ok') ? ['flask', 'ok', 'Lab case back'] : ['flask', 'warn', 'Lab case out']);
+  if (!p.ins.none) {
+    if (needsVerify(r, today)) out.push(['shield', 'warn', 'Insurance to verify']);
+    else if (insVerified(p.ins, today)) out.push(['shield-check', 'ok', 'Insurance verified']);
+  }
+  const xr = open ? p.due.flags.filter((f) => f.state === 'add').map((f) => f.name) : [];
+  if (xr.length) out.push(['xray', 'warn', `X-rays due (${xr.join(', ')})`]);
+  if (open && unconfirmed(a)) out.push(['phone-off', 'warn', 'Not confirmed']);
+  if (a.IsNewPatient) out.push(['user-plus', 'accent', 'New patient']);
+  if (p.items.length) out.push(['dollar', 'info', `Unscheduled treatment ${money(p.total)}`]);
+  return out.slice(0, 4);
+}
+const MARK_ORDER = ['flask', 'shield', 'shield-check', 'xray', 'phone-off', 'user-plus', 'dollar'];
+function marksHtml(ms) {
+  return ms.length ? `<span class="tdc-marks">${ms.map(([icon, st, word]) => `<span class="tdc-mark" data-status="${st}" data-icon="${icon}" role="img" aria-label="${esc(word)}" title="${esc(word)}"></span>`).join('')}</span>` : '';
+}
+/** The key above the list: each mark used on the page (icon and colour), once, in the marks' order. */
+function markKey(lists) {
+  const seen = new Map();
+  for (const ms of lists) for (const [icon, st, word] of ms) if (!seen.has(icon + st)) seen.set(icon + st, [icon, st, word.replace(/ \(.*\)$/, '').replace(/ \$[\d,]+$/, '')]);
+  if (!seen.size) return '';
+  return `<p class="tdc-markkey">${[...seen.values()].sort((x, y) => MARK_ORDER.indexOf(x[0]) - MARK_ORDER.indexOf(y[0]) || (x[1] === 'ok') - (y[1] === 'ok')).map(([icon, st, word]) => `<span><span class="tdc-mark" data-status="${st}" data-icon="${icon}" aria-hidden="true"></span>${esc(word)}</span>`).join('')}</p>`;
+}
+
 function dayRow(r, { base, date, today, colours = {} }) {
   const a = r.appt;
   const t = clock(a.Time || a.AptDateTime) || { text: '', ap: '', hour: 0 };
@@ -407,25 +441,20 @@ function dayRow(r, { base, date, today, colours = {} }) {
   const procs = String(a.Procedures || '').split(/,\s*/).filter(Boolean);
   const visit = a.ProcDescript || procs.slice(0, 3).join(', ') + (procs.length > 3 ? ` +${procs.length - 3}` : '');
   const open = !r.complete && !r.broken;
-  const labChip = p.labsHere.length ? (p.labsHere.every((l) => l.status === 'ok') ? chip('Lab back', 'ok') : p.labsHere.some((l) => l.status === 'alert') ? chip('Lab late', 'alert') : chip('Lab out', 'warn')) : '';
-  const xrayChips = open ? p.due.flags.filter((f) => f.state === 'add').map((f) => chip(`+${f.name}`, 'warn')).join('') : '';
+  const marks = marksHtml(marksFor(r, today));
   const href = `${base}/patient?patient=${a.PatNum}&apt=${a.AptNum}&date=${date}`;
   const search = [a.LName, a.FName, shortName(a), a.PatNum, a.Procedures, a.ProcDescript, a.OpName, a.Provider, a.Hygienist, p.ins.carrier].join(' ').toLowerCase();
   const fee = feeOf(a);
+  // Red states keep their word (never an icon alone); Broken and Done are the row's state.
   const status = [
-    xrayChips,
-    p.items.length ? chip(`Tx ${money(p.total)}`, 'info') : '',
+    p.labsHere.some((l) => l.status === 'alert') ? chip('Lab late', 'alert') : '',
     !p.ins.none && p.ins.left === null ? chip('No ins max', 'alert') : '',
-    needsVerify(r, today) ? chip('Verify ins', 'warn') : '',
-    a.IsNewPatient ? chip('New', 'info') : '',
-    open && unconfirmed(a) ? chip('Unconfirmed', 'warn') : '',
-    labChip,
     r.broken ? chip('Broken', 'new') : '',
     r.complete ? chip('Done', 'ok') : '',
   ].join('');
   return `<div class="tdc-row" data-status="${r.status}" data-apt="${esc(a.AptNum)}" data-search="${esc(search)}" data-prov="${esc(a.Provider || '')}" data-hyg="${esc(a.Hygienist || '')}" data-op="${esc(a.OpName || '')}" data-time="${esc(timeGroup(t.hour))}" data-total="${fee || 0}" data-f-lab="${r.labNotBack ? 1 : 0}" data-f-planned="${p.items.length ? 1 : 0}" data-f-xray="${r.xrayAdd ? 1 : 0}" data-f-done="${r.complete ? 1 : 0}" data-f-verify="${needsVerify(r, today) ? 1 : 0}" style="cursor:pointer">
   <div class="tdc-row-main">
-    <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}</span> <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a>${visit ? ` <span class="tdc-muted" style="font-weight:400">· ${esc(visit)}</span>` : ''}</p>
+    <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}</span> <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a>${visit ? ` <span class="tdc-muted" style="font-weight:400">· ${esc(visit)}</span>` : ''} ${marks}</p>
     <div class="tdc-row-chips">${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${status}</div>
   </div>
   <div class="tdc-row-side">${fee !== null ? `<div style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(fee))}</div>` : ''}${a.Minutes ? `<div class="tdc-mono">${esc(a.Minutes)}m</div>` : ''}</div>
@@ -485,6 +514,7 @@ ${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/', extra: `\n  
     <button type="button" data-group="op" aria-pressed="false">Chair</button>
   </div>
 </div>
+${markKey(rows.map((r) => marksFor(r, today)))}
 <section class="tdc-list" id="ds-list" aria-label="Appointments" data-money="${d.production !== null ? 1 : 0}">
 ${list}
 </section>
@@ -525,14 +555,10 @@ function bookPage(d, ops, { base, today, prov = {} }) {
     const a = r.appt;
     const top = Math.round((starts[i] - first) * PX);
     const h = Math.max(22, Math.round((ends[i] - starts[i]) * PX) - 3);
-    const open = !r.complete;
-    const add = [
-      ...(open ? r.panel.due.flags.filter((f) => f.state === 'add').map((f) => ['+' + f.name, 'warn']) : []),
-      ...(r.labNotBack ? [['Lab', 'alert']] : []),
-      ...(open && unconfirmed(a) ? [['Unconf', 'warn']] : []),
-    ];
+    const late = r.panel.labsHere.some((l) => l.status === 'alert'); // red keeps its word
+    const ms = marksFor(r, today);
     return `<a href="${b}/day?date=${d.date}&amp;apt=${esc(a.AptNum)}" title="${esc(shortName(a))} · ${esc(a.Procedures || '')}" style="position:absolute;left:4px;right:4px;top:${top}px;height:${h}px;overflow:hidden;border-radius:8px;border:1px solid var(--tdc-line);border-left:6px solid var(--tdc-${r.status === 'new' ? 'accent' : r.status});background:${C(colours[blockProv(a)]) ? `var(--tdc-prov-${colours[blockProv(a)]}-tint)` : 'var(--tdc-surface)'};color:var(--tdc-ink);text-decoration:none;padding:3px 6px;font-size:12px;line-height:1.25">
-  ${add.map(([w, st]) => `<span class="tdc-chip" data-status="${st}" style="float:right;font-size:10px;padding:0 4px;margin-left:4px">${esc(w)}</span>`).join('')}<strong style="display:flex;align-items:center;gap:5px;font-size:13px">${swatch(colours[blockProv(a)])}${esc(shortName(a))}</strong>${h >= 56 ? `<span style="display:block;color:${C(colours[blockProv(a)]) ? 'var(--tdc-ink)' : 'var(--tdc-muted)'}">${esc(a.ProcDescript || a.Procedures || '')}</span>` : ''}${feeOf(a) && h >= 40 ? `<span class="tdc-mono" style="font-weight:700;font-size:11.5px">${esc(money(feeOf(a)))}</span>` : ''}
+  <span style="float:right;margin-left:4px">${late ? '<span class="tdc-chip" data-status="alert" style="font-size:10px;padding:0 4px">Lab late</span> ' : ''}${marksHtml(ms)}</span><strong style="display:flex;align-items:center;gap:5px;font-size:13px">${swatch(colours[blockProv(a)])}${esc(shortName(a))}</strong>${h >= 56 ? `<span style="display:block;color:${C(colours[blockProv(a)]) ? 'var(--tdc-ink)' : 'var(--tdc-muted)'}">${esc(a.ProcDescript || a.Procedures || '')}</span>` : ''}${feeOf(a) && h >= 40 ? `<span class="tdc-mono" style="font-weight:700;font-size:11.5px">${esc(money(feeOf(a)))}</span>` : ''}
 </a>`;
   };
   // Open time (Ryan, 2026-12-11, idea C): gaps of 30+ minutes in a chair between the day's first
@@ -567,7 +593,7 @@ function bookPage(d, ops, { base, today, prov = {} }) {
     base, title: 'Appointment book', current: 'book', date: d.date,
     body: `${banner('grid', `Appointment book · ${shortDate(d.date, today)}`, `${plural(rows.length, 'appointment')}${d.production !== null ? ' · ' + money(d.production) : ''}`, 'The day by chair. Dashed boxes are open time. Tap an appointment to open that patient.')}
 ${dayBar(b, '/book', d.date, today, { backHref: d.date === today ? null : '/book', backLabel: 'Today', extra: `\n  <a class="tdc-btn" href="${b}/day?date=${d.date}" data-icon="list">List</a>` })}
-${cols.length ? `<div style="overflow-x:auto;border:1px solid var(--tdc-line);border-radius:var(--tdc-radius);background:var(--tdc-surface)">
+${cols.length ? `${markKey(rows.map((r) => marksFor(r, today)))}<div style="overflow-x:auto;border:1px solid var(--tdc-line);border-radius:var(--tdc-radius);background:var(--tdc-surface)">
 <div style="display:grid;grid-template-columns:56px repeat(${cols.length},minmax(140px,1fr));min-width:${56 + cols.length * 140}px">
   <div style="background:var(--tdc-sunk);border-bottom:1px solid var(--tdc-line)"></div>${heads}
   <div style="position:relative;height:${height}px">${times.join('')}</div>${colHtml}
