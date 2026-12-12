@@ -20,7 +20,11 @@ function money(n) {
 const plural = (n, one, many = one + 's') => `${Number(n).toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const chip = (text, status) => `<span class="tdc-chip"${status ? ` data-status="${status}"` : ''}>${esc(text)}</span>`;
 const mono = (t) => `<span class="tdc-mono">${esc(t)}</span>`;
-const fullName = (n) => [n.LName, n.FName].filter(Boolean).join(', ') || 'Unknown patient';
+// DESIGN.md "Names of people" (issue #251): "J. Smith" on screen; the full name only where
+// one patient is open (the call-note confirm page). CSV keeps separate columns.
+const initial = (n) => String(n.Preferred || n.FName || '').trim().charAt(0).toUpperCase();
+const shortName = (n) => [initial(n) && `${initial(n)}.`, String(n.LName || '').trim()].filter(Boolean).join(' ') || 'Unknown patient';
+const fullName = (n) => [n.Preferred || n.FName, n.LName].map((x) => String(x || '').trim()).filter(Boolean).join(' ') || 'Unknown patient';
 
 /**
  * Benefits left, the one design for every module (DESIGN.md §5, TDC-Office-Plan #250): amount
@@ -176,7 +180,7 @@ function rowChips(r, today) {
   ].filter(Boolean).join('');
 }
 
-const phoneButton = (r) => `<button class="tdc-btn fi-phone" type="button" data-phone="${esc(r.patNum)}" aria-label="Show phone for ${esc(fullName(r.name))}">Phone</button>`;
+const phoneButton = (r) => `<button class="tdc-btn fi-phone" type="button" data-phone="${esc(r.patNum)}" aria-label="Show phone for ${esc(shortName(r.name))}">Phone</button>`;
 
 function resultsTable(b, f, rows, today, low) {
   return `<div class="tdc-table-wrap tdc-card" style="padding:0">
@@ -191,7 +195,7 @@ ${sortHead(b, f, 'next', 'Next appt')}
 </tr></thead>
 <tbody>
 ${rows.map((r) => `<tr data-row="${esc(r.patNum)}">
-<td><strong>${esc(fullName(r.name))}</strong> <span class="tdc-mono tdc-muted" style="font-size:13px">#${esc(r.patNum)}</span><div class="tdc-row-chips">${rowChips(r, today)}</div></td>
+<td><strong>${esc(shortName(r.name))}</strong> <span class="tdc-mono tdc-muted" style="font-size:13px">#${esc(r.patNum)}</span><div class="tdc-row-chips">${rowChips(r, today)}</div></td>
 <td class="tdc-mono" style="text-align:right;font-weight:700">${r.planned ? esc(money(r.planned)) : '<span class="tdc-muted">—</span>'}</td>
 <td class="tdc-benefits-cell" style="text-align:right">${benefits(r, low)}</td>
 <td class="tdc-mono">${r.lastVisit ? esc(shortDate(r.lastVisit, today)) : '<span class="tdc-muted">—</span>'}</td>
@@ -313,7 +317,7 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
 </details>`;
   const rowHtml = (p) => `<div class="tdc-row" data-status="${STATUS_STRIPE[p.status || '']}" data-row="${esc(p.patNum)}">
   <div class="tdc-row-main">
-    <p class="tdc-row-title">${esc(fullName(p.r.name))} <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">#${esc(p.patNum)}</span></p>
+    <p class="tdc-row-title">${esc(shortName(p.r.name))} <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">#${esc(p.patNum)}</span></p>
     <div class="tdc-row-chips">${p.r.planned ? chip(`${money(p.r.planned)} planned`, 'info') : ''}${p.r.lastVisit ? chip(`Last ${shortDate(p.r.lastVisit, today)}`) : ''}${p.r.nextVisit === 'none' ? chip('No future appt', 'warn') : p.r.nextVisit && p.r.nextVisit !== 'booked' ? chip(`Next ${shortDate(p.r.nextVisit, today)}`, 'ok') : p.r.nextVisit === 'booked' ? chip('Appt scheduled', 'ok') : ''}${p.status && p.by ? chip(`${STATUS_LABEL[p.status]} by ${p.by}`) : ''}</div>
     ${p.r.insured ? `<div class="fi-row-benefits">${benefits(p.r, low)}</div>` : ''}
     ${noteBox(p)}
@@ -409,4 +413,4 @@ function csv(rows, { statuses = null } = {}) {
   return '﻿' + lines.join('\r\n') + '\r\n'; // BOM so Excel on Windows reads the names right
 }
 
-module.exports = { esc, money, page, problemPage, findPage, listsPage, listPage, searchesPage, noteConfirmPage, csv, csvCell, fullName };
+module.exports = { esc, money, page, problemPage, findPage, listsPage, listPage, searchesPage, noteConfirmPage, csv, csvCell, fullName, shortName };

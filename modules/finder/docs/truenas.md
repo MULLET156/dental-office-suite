@@ -6,7 +6,7 @@ What it needs, for whoever looks after the install:
 
 | | |
 |---|---|
-| Image | `ghcr.io/mullet156/tdc-treatment-finder` (`:latest` or a version) |
+| Image | `ghcr.io/mullet156/dental-office-suite/finder` (`:latest` or a version) |
 | Listens on | `127.0.0.1:3102` only. Staff reach it through the Dashboard. **Never point a tunnel or port forward at 3102.** |
 | User | `568:568` |
 | `/config` | `${TDC_DATA}/finder`: its saved lists (`data/lists.json`: PatNums and call statuses only) and downloaded updates |

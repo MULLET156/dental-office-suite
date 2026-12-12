@@ -6,7 +6,7 @@
 # Keys come from the Dashboard (Settings -> Modules) through /config/shared/module.env.
 services:
   tdc-treatment-finder:
-    image: ghcr.io/mullet156/tdc-treatment-finder:latest
+    image: ghcr.io/mullet156/dental-office-suite/finder:latest
     restart: unless-stopped
     network_mode: host
     user: "568:568"
