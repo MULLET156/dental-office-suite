@@ -11,7 +11,8 @@ The **Insurance** module of the Dental Office Suite (TDC Office). The front desk
 - **Mark benefits verified** after calling the insurer. This adds a commlog "Benefits verified 12/1 by …".
 - **History**: who confirmed what, when, and how long Claude took to read it ("read in 4 s"). No documents or photos are kept.
 - **Benefits left** looks the same as in every other module (DESIGN.md §5): amber below $500 (change it with `INSURANCE_LOW`), green otherwise.
-- A home-screen tile, **Insurance to verify**: patients on the next clinic day whose benefits weren't checked in the last 30 days.
+- A home-screen tile, **Insurance to verify**: how many patients on the next clinic day weren't checked in the last 30 days ("4 · to verify for Monday"), never-verified first. Home shows times and "never verified", not names, unless an owner turns on **Show patient names on Home** in Dashboard → Settings → Office.
+- **Settings** (owner and admin): **Dashboard → Settings → Apps → Insurance**: Claude model, **Test Claude**, and who Confirm may write to.
 
 **Who can do what:** front desk, admins and the owner read cards and documents and Confirm. Doctors and hygienists can view breakdowns and print the sheet. Assistants don't see the module.
 
@@ -36,13 +37,13 @@ Copied from Voice Charting's design, and in places stricter:
 
 ## Install
 
-In the office it runs in Docker on the TrueNAS box (`ghcr.io/mullet156/tdc-insurance`, port 3108 on 127.0.0.1, data in `dental-office-suite/insurance`), as part of the one-file install. See **INSTALL.md** in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer).
+In the office it runs in Docker on the TrueNAS box (`ghcr.io/mullet156/dental-office-suite/insurance`, port 3108 on 127.0.0.1, data in `dental-office-suite/insurance`), as part of the one-file install. See **INSTALL.md** in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer).
 
 Nobody edits settings by hand:
 - the **Anthropic key** is entered in **Dashboard → Settings → Connections** (Claude card, ticked "OK for patient information");
 - the module secret and gateway key arrive automatically in `module-settings/insurance/module.env` when Insurance is switched on in **Dashboard → Settings → Modules**.
 
-**Updates:** Insurance updates itself at night when a new version is released. To update now: **Dashboard → Settings → Updates → Update now**. Afterwards, **Insurance → Settings → Test Claude** checks the key and model with an invented card.
+**Updates:** Insurance updates itself at night when a new version is released. To update now: **Dashboard → Settings → Updates → Update now**. Afterwards, **Dashboard → Settings → Apps → Insurance → Test Claude** checks the key and model with an invented card.
 
 To run it alone, use [`truenas/compose.yaml`](truenas/compose.yaml).
 
@@ -59,8 +60,8 @@ You need **Node.js 20 or newer** ([nodejs.org](https://nodejs.org), the LTS butt
    Leave that window open. It prints a list of **test keys**. Copy the one next to `insurance` (it starts `odg_test_insurance_key_`).
 2. **Get Insurance.** Open a second Command Prompt:
    ```
-   git clone https://github.com/MULLET156/dental-office-suite/tree/main/modules/insurance
-   cd `modules/insurance/`
+   git clone https://github.com/MULLET156/dental-office-suite
+   cd dental-office-suite\modules\insurance
    copy .env.example .env
    notepad .env
    ```
@@ -76,11 +77,12 @@ You need **Node.js 20 or newer** ([nodejs.org](https://nodejs.org), the LTS butt
    - Search "a", open a patient, and look at the breakdown. **Print for patient** should end with the reference-only notice.
    - **Read a card**: photograph any made-up card (never a real patient's card on the demo). Check the fields, then tap **Confirm**: it saves to the demo Open Dental and shows each field read back with ✓.
    - **History** shows the Confirm and "read in N s".
+   - **Settings**: Dashboard → Settings → Apps → Insurance opens it, with "‹ Settings" back.
 6. **Automatic tests:** `npm test` (no network needed, invented data only).
 
 ## For developers
 
-Node.js 20+ built-ins only, no npm dependencies. `npm test` runs everything with a fake gateway and a fake Claude (`test/helpers.js`, which also implements the requested Connector tools). CI runs the tests on Windows and Linux, then runs the module against the shared demo Open Dental and checks it with the Dashboard's `scripts/check-module.js`. Notes for agents: [CLAUDE.md](CLAUDE.md).
+Node.js 20+ built-ins only, no npm dependencies. `npm test` runs everything with a fake gateway and a fake Claude (`test/helpers.js`, which also implements the requested Connector tools). CI (`.github/workflows/insurance-tests.yml`, only for changes in this folder) runs the tests on Windows and Linux, then runs the module against the shared demo Open Dental and checks it with the Dashboard's `scripts/check-module.js`. Notes for agents: [CLAUDE.md](CLAUDE.md).
 
 ## License
 

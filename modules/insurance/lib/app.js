@@ -35,6 +35,8 @@ const MANIFEST = {
   description: 'Read insurance cards, explain benefit booklets and EOBs in plain words, show benefit breakdowns, save to Open Dental after Confirm, and print a sheet for the patient',
   icon: 'shield', // CONTRACT §4 (TDC-Office-Plan #206)
   opendental: 'write', // CONTRACT §4
+  // One Settings door (CONTRACT §4, Ryan 2026-12-12): Dashboard → Settings → Apps opens it.
+  settings: { path: '/settings', description: 'Claude model, Test Claude, and who Confirm may write to', roles: ['owner', 'admin'] },
   uses: ['ai'], // CONTRACT §4 (#273): the Dashboard sends the AI keys (BAA-ticked only)
   roles: VIEW_ROLES,
   nav: [
@@ -214,19 +216,29 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     return value;
   }
 
-  async function verifyTile(office) {
+  // Calm home (CONTRACT §5, Ryan 2026-12-12): a short number and label, most important first
+  // (never verified, then the oldest), and no patient names unless X-TDC-Office says names are on.
+  async function verifyTile(office, showNames) {
     const base = { title: 'Insurance to verify', link: '/', updated: new Date(now()).toISOString() };
-    if (!(await ensureStage())) return { ...base, value: 'Paused', status: 'warn', items: [{ text: 'Insurance is paused (Open Dental check).' }] };
+    if (!(await ensureStage())) return { ...base, value: '—', label: 'paused (Open Dental check)', status: 'warn', items: [] };
     try {
       const v = await withTimeout(toVerify(office), 2500);
+      if (!v.date) return { ...base, value: '0', label: 'no clinic day ahead', status: 'ok', items: [] };
+      const day = new Date(`${v.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+      const rows = [...v.rows].sort((x, y) => (x.last || '').localeCompare(y.last || '') || String(x.time).localeCompare(String(y.time)));
+      const month = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
       return {
         ...base,
-        value: v.date ? `${v.rows.length} to check` : '—',
-        status: v.rows.length ? 'warn' : 'ok', // worth a look, never red (DESIGN.md tile colours)
-        items: v.rows.slice(0, 8).map((r) => ({ text: `${r.time ? `${r.time} ` : ''}${r.name}${r.last ? '' : ' · never'}`, href: `/patient/${r.PatNum}` })),
+        value: String(rows.length),
+        label: `to verify for ${day}`,
+        status: rows.length ? 'warn' : 'ok', // worth a look, never red (DESIGN.md tile colours)
+        items: rows.slice(0, 8).map((r) => ({
+          text: [r.time, showNames ? r.name : '', r.last ? `last ${month(r.last)}` : 'never verified'].filter(Boolean).join(' · '),
+          href: `/patient/${r.PatNum}`,
+        })),
       };
     } catch (e) {
-      return { ...base, value: '—', status: 'warn', items: [{ text: e.code === 'timeout' ? 'Open Dental is slow to answer; try again shortly.' : 'Couldn\'t read tomorrow\'s schedule right now.' }] };
+      return { ...base, value: '—', label: e.code === 'timeout' ? 'Open Dental is slow; try again shortly' : 'couldn\'t read the schedule', status: 'warn', items: [] };
     }
   }
 
@@ -370,7 +382,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       if (p.startsWith('/tiles/')) return json(res, 403, { error: 'not allowed' });
       return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Insurance is for the front desk, admins, doctors, hygienists and the owner.' }));
     }
-    if (p === '/tiles/verify' && M === 'GET') return json(res, 200, await verifyTile(officeFromHeaders(req)));
+    if (p === '/tiles/verify' && M === 'GET') return json(res, 200, await verifyTile(officeFromHeaders(req), !/(^|;)\s*names=0\s*(;|$)/.test(String(req.headers['x-tdc-office'] || ''))));
 
     if (p === '/settings') {
       if (!hasRole(who, SETTINGS_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Settings are for the owner and admins.' }));

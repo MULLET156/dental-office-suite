@@ -37,17 +37,17 @@ function patientName(p) {
   return `${p.LName}, ${first}`;
 }
 
-function actions(who, current, { canSettings }) {
+// No Settings button: Dashboard → Settings → Apps is the one door (CONTRACT §4, DESIGN §5).
+function actions(who, current) {
   const b = esc(who.base);
   const btn = (kind, icon, label, href) => `<a class="tdc-hbtn" data-kind="${kind}" data-icon="${icon}" href="${b}${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<nav class="tdc-actions" aria-label="Page actions">
 ${btn('list', 'search', 'Patients', '/')}
 ${btn('log', 'history', 'History', '/history')}
-${canSettings ? btn('setup', 'settings', 'Settings', '/settings') : ''}
 </nav>`;
 }
 
-function layout(who, { title, current = '', canSettings = false, bodyClass = '' }, inner) {
+function layout(who, { title, current = '', bodyClass = '' }, inner) {
   const b = esc(who.base);
   return `<!doctype html>
 <html lang="en"><head>
@@ -61,7 +61,7 @@ function layout(who, { title, current = '', canSettings = false, bodyClass = '' 
 </head>
 <body data-module="insurance"${bodyClass ? ` class="${esc(bodyClass)}"` : ''}>
 <main class="tdc-main">
-${actions(who, current, { canSettings })}
+${actions(who, current)}
 ${inner}
 </main>
 </body></html>`;
@@ -408,7 +408,8 @@ ${entries.length ? `<div class="tdc-list">${rows}</div>` : '<div class="ins-empt
 
 function settingsPage(who, opts, { settings, defaultModel, openDental, demoOnly, writePatNums, saved, keys, canWrite, claudeTest = null }) {
   const b = esc(who.base);
-  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `${pagehead({ icon: 'settings', title: 'Settings' })}
+  // "‹ Settings" goes back to the Dashboard's Settings (site root), like the Dashboard's own pages.
+  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">› Insurance</span></h2></header>
 ${saved ? callout('ok', 'Saved.') : ''}
 <form class="tdc-card tdc-form" method="post" action="${b}/settings">
   <label>Claude model <input name="model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80"></label>
