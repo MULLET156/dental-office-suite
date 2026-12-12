@@ -37,13 +37,13 @@ test('parts are named plainly, without "tdc-" (Ryan, 2026-12-05): dashboard, gat
 test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
   const want = {
     'gateway': 'ghcr.io/mullet156/opendental-claude:latest',
-    'dashboard': 'ghcr.io/mullet156/tdc-dental-dashboard:latest',
-    'daysheet': 'ghcr.io/mullet156/tdc-dental-daysheet:latest',
-    'numbers': 'ghcr.io/mullet156/tdc-practice-numbers:latest',
-    'voice': 'ghcr.io/mullet156/tdc-voice-charting:latest',
+    'dashboard': 'ghcr.io/mullet156/dental-office-suite/dashboard:latest',
+    'daysheet': 'ghcr.io/mullet156/dental-office-suite/daysheet:latest',
+    'numbers': 'ghcr.io/mullet156/dental-office-suite/numbers:latest',
+    'voice': 'ghcr.io/mullet156/dental-office-suite/voice:latest',
     'opendental-demo': 'ghcr.io/mullet156/opendental-demo:latest',
-    'finder': 'ghcr.io/mullet156/tdc-treatment-finder:latest',
-    'insurance': 'ghcr.io/mullet156/tdc-insurance:latest',
+    'finder': 'ghcr.io/mullet156/dental-office-suite/finder:latest',
+    'insurance': 'ghcr.io/mullet156/dental-office-suite/insurance:latest',
     'lab': 'ghcr.io/mullet156/lab-tracker:latest',
   };
   for (const [n, img] of Object.entries(want)) assert.equal(cfg.services[n].image, img, n);
@@ -111,7 +111,7 @@ test('AUTO_UPDATE is not set, so the Dashboard\'s Updates page decides (CONTRACT
 
 test('Voice Charting: laid out like the other modules', { skip }, () => {
   const v = cfg.services['voice'];
-  assert.equal(v.image, 'ghcr.io/mullet156/tdc-voice-charting:latest');
+  assert.equal(v.image, 'ghcr.io/mullet156/dental-office-suite/voice:latest');
   assert.equal(v.network_mode, 'host');
   assert.equal(v.user, '568:568');
   assert.equal(v.environment.PORT, '3103');

@@ -59,7 +59,7 @@ services:
   # Runs once at each start: makes the folders above (if missing) and gives them to user 568.
   # Uses the Dashboard image so nothing extra is downloaded.
   setup:
-    image: ghcr.io/mullet156/tdc-dental-dashboard:latest
+    image: ghcr.io/mullet156/dental-office-suite/dashboard:latest
     restart: "no"
     network_mode: none
     user: "0:0"
@@ -120,7 +120,7 @@ services:
   # tiles. The only part staff browsers talk to.
   dashboard:
     <<: *app
-    image: ghcr.io/mullet156/tdc-dental-dashboard:latest
+    image: ghcr.io/mullet156/dental-office-suite/dashboard:latest
     environment:
       TZ: *tz
       PORT: *port
@@ -136,7 +136,7 @@ services:
   # Dental Daysheet (MULLET156/TDC-Dental-Daysheet), 127.0.0.1:3101.
   daysheet:
     <<: *app
-    image: ghcr.io/mullet156/tdc-dental-daysheet:latest
+    image: ghcr.io/mullet156/dental-office-suite/daysheet:latest
     environment:
       TZ: *tz
       PORT: "3101"
@@ -152,7 +152,7 @@ services:
   # Practice Numbers (MULLET156/TDC-Practice-Numbers), 127.0.0.1:3104.
   numbers:
     <<: *app
-    image: ghcr.io/mullet156/tdc-practice-numbers:latest
+    image: ghcr.io/mullet156/dental-office-suite/numbers:latest
     environment:
       TZ: *tz
       TDC_TZ: *tz
@@ -181,7 +181,7 @@ services:
   # from Dashboard -> Settings -> Connections (module.env).
   voice:
     <<: *app
-    image: ghcr.io/mullet156/tdc-voice-charting:latest
+    image: ghcr.io/mullet156/dental-office-suite/voice:latest
     environment:
       TZ: *tz
       PORT: "3103"
@@ -197,7 +197,7 @@ services:
   # Treatment Finder (MULLET156/TDC-Treatment-Finder), 127.0.0.1:3102.
   finder:
     <<: *app
-    image: ghcr.io/mullet156/tdc-treatment-finder:latest
+    image: ghcr.io/mullet156/dental-office-suite/finder:latest
     environment:
       TZ: *tz
       PORT: "3102"
@@ -211,7 +211,7 @@ services:
   # Dashboard -> Settings -> Connections (module.env).
   insurance:
     <<: *app
-    image: ghcr.io/mullet156/tdc-insurance:latest
+    image: ghcr.io/mullet156/dental-office-suite/insurance:latest
     environment:
       TZ: *tz
       PORT: "3108"
