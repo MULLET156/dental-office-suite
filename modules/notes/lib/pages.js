@@ -45,7 +45,7 @@ function actions(who, current, { canSettings }) {
   return `<nav class="tdc-actions" aria-label="Page actions">
 ${btn('new', 'plus', 'New dictation', '/')}
 ${btn('log', 'history', 'History', '/history')}
-${canSettings ? btn('setup', 'settings', 'Settings', '/settings') : ''}
+
 </nav>`;
 }
 
@@ -407,7 +407,8 @@ function settingsPage(who, opts, { mic = null, micTest = null, sourceStats = nul
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
-  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `${pagehead({ icon: 'settings', title: 'Settings', help: 'Which Claude model drafts, and office words that help Claude understand dictation.' })}
+  return layout(who, { title: 'Settings › Smart Notes', current: '/settings', ...opts }, `<p><a class="tdc-link" href="/settings">← Settings</a></p>
+${pagehead({ icon: 'settings', title: 'Settings › Smart Notes', help: 'Which Claude model drafts, and office words that help Claude understand dictation.' })}
 ${saved ? callout('ok', 'Saved') : ''}
 ${micTest ? callout(micTest.ok ? 'ok' : 'alert', micTest.ok ? 'Office mic works' : 'Office mic test failed', esc(micTest.text)) : ''}
 ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude works' : 'Claude test failed', esc(claudeTest.text)) : ''}
