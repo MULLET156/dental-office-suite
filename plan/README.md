@@ -1,8 +1,8 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # Dental Office Suite — shared plan
 
-Self-hosted office tools for dental practices on Open Dental. Started at Toledo Dental Care (TDC) in Toledo, Oregon, where it runs as **TDC Office**: one TrueNAS app, `dental-office-suite`, installed with the one file from [TDC-Office-Installer](https://github.com/MULLET156/TDC-Office-Installer) (in use since 2026-12-01).
+Self-hosted office tools for dental practices on Open Dental. Started at Toledo Dental Care (TDC) in Toledo, Oregon, where it runs as **TDC Office**: one TrueNAS app, `dental-office-suite`, installed with the one file from [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer) (in use since 2026-12-01).
 
 This repo is the **plan**, not code. Every agent working on any part reads it first.
 
@@ -10,13 +10,13 @@ This repo is the **plan**, not code. Every agent working on any part reads it fi
 
 | Part | Repo | Port | What it does |
 |---|---|---|---|
-| Dashboard | [TDC-Dental-Dashboard](https://github.com/MULLET156/TDC-Dental-Dashboard) | 3443 | Login, staff and roles, Settings (Office, Connections, Modules, Updates, Backup), home tiles, the shared look |
+| Dashboard | [`dashboard/`](https://github.com/MULLET156/dental-office-suite/tree/main/dashboard) | 3443 | Login, staff and roles, Settings (Office, Connections, Modules, Updates, Backup), home tiles, the shared look |
 | Gateway + demo Open Dental | [opendental-claude](https://github.com/MULLET156/opendental-claude) | 8787 / 30223 | The only way into Open Dental, one key per module; also the Claude connector for Open Dental |
-| Dental Daysheet | [TDC-Dental-Daysheet](https://github.com/MULLET156/TDC-Dental-Daysheet) | 3101 | Today, appointment book, week, Morning huddle |
-| Treatment Finder | [TDC-Treatment-Finder](https://github.com/MULLET156/TDC-Treatment-Finder) | 3102 | Find patients (unscheduled treatment and more), call lists, call notes |
-| Voice Charting | [TDC-Voice-Charting](https://github.com/MULLET156/TDC-Voice-Charting) | 3103 | Dictate → Claude draft → Confirm → note or plan in Open Dental |
-| Practice Numbers | [TDC-Practice-Numbers](https://github.com/MULLET156/TDC-Practice-Numbers) | 3104 | Production, collections, A/R, per doctor day (owner and admin) |
-| Insurance | [TDC-Insurance](https://github.com/MULLET156/TDC-Insurance) | 3108 | Read cards, booklets and EOBs; compare with Open Dental; save after Confirm; patient sheet |
+| Dental Daysheet | [`modules/daysheet/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/daysheet) | 3101 | Today, appointment book, week, Morning huddle |
+| Treatment Finder | [`modules/finder/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/finder) | 3102 | Find patients (unscheduled treatment and more), call lists, call notes |
+| Voice Charting | [`modules/voice/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/voice) | 3103 | Dictate → Claude draft → Confirm → note or plan in Open Dental |
+| Practice Numbers | [`modules/numbers/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/numbers) | 3104 | Production, collections, A/R, per doctor day (owner and admin) |
+| Insurance | [`modules/insurance/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/insurance) | 3108 | Read cards, booklets and EOBs; compare with Open Dental; save after Confirm; patient sheet |
 | Lab Tracker, Supply Room, Maintenance Tracker | lab-tracker, TDC-Supply-Room, TDC-Maintenance-Tracker | — | Standalone apps on Hostinger with Dashboard tiles; become modules at the switch-over (phase 6) |
 
 ## The files

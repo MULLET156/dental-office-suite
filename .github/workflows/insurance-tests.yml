@@ -1,8 +1,13 @@
-name: Tests
+name: "Insurance: Tests"
 on:
   push:
     branches: [main]
+    paths: ["modules/insurance/**", ".github/workflows/insurance-tests.yml"]
   pull_request:
+    paths: ["modules/insurance/**", ".github/workflows/insurance-tests.yml"]
+defaults:
+  run:
+    working-directory: modules/insurance
 jobs:
   test:
     strategy:
@@ -52,9 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: MULLET156/opendental-claude, path: _od }
-      - uses: actions/checkout@v4
-        with: { repository: MULLET156/TDC-Dental-Dashboard, path: _dash }
+        with: { repository: MULLET156/opendental-claude, path: modules/insurance/_od }
+      - name: The Dashboard's contract checker (dashboard/ in this repo)
+        run: ln -s "$GITHUB_WORKSPACE/dashboard" _dash
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Start the demo Open Dental and the gateway

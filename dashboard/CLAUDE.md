@@ -1,17 +1,17 @@
 # TDC Dental Dashboard — notes for agents
 
-Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN, CONTRACT, SITE-OUTLINE, STATUS). Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...`.
+Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN, CONTRACT, SITE-OUTLINE, STATUS). Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...`.
 
 This repo is the **front door**: login, staff and roles, sessions, Settings, the home tiles, the shared look (`/shared/tdc.css`, `/shared/shell.js`), and the signed pass-through `/m/<id>/...`. **It never calls Open Dental**, not even the fake gateway.
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
 - Pull `main` and check open PRs first. Work on a short branch and open a PR; never push to `main` directly.
-- **Merge as you go** (Ryan, 2026-11-16, see TDC-Office-Plan/CLAUDE.md): merge your own PR as soon as CI is green on Windows and Linux and your own checks pass. Don't wait for Ryan. There is no Hostinger preview any more (retired by Ryan, 2026-11-30): merging `main` publishes the image, and a new version in `package.json` makes a release that the office TrueNAS installs at night, so check the release workflow after merging and revert at once if it broke. Contract changes still need Ryan's OK first.
+- **Merge as you go** (Ryan, 2026-11-16, see plan/CLAUDE.md): merge your own PR as soon as CI is green on Windows and Linux and your own checks pass. Don't wait for Ryan. There is no Hostinger preview any more (retired by Ryan, 2026-11-30): merging `main` publishes the image, and a new version in `package.json` makes a release that the office TrueNAS installs at night, so check the release workflow after merging and revert at once if it broke. Contract changes still need Ryan's OK first.
 - No real patient data anywhere (code, tests, logs, screenshots). Tests use fake staff only.
 - Never print or commit secrets. `.env`, `data/` and `certs/` are git-ignored.
 - README and PR descriptions in plain language, Windows first, with "How to test".
-- Update only the Dental Dashboard row in TDC-Office-Plan/STATUS.md, by PR there.
+- Update only the Dental Dashboard row in plan/STATUS.md, by PR there.
 
 ## Map
 - `server.js` — reads `.env`, starts HTTPS (or HTTP behind a proxy, `TLS=off`), optional built-in Hello demo, certificate reload/renewal.
@@ -22,8 +22,8 @@ This repo is the **front door**: login, staff and roles, sessions, Settings, the
 - `lib/inproc.js` — runs the built-in sample module inside the process (one listening server per app; the Hello demo, `DEMO_HELLO=1`).
 - `lib/x509.js` + `lib/acme.js` + `lib/renew.js` — dev certificate and Let's Encrypt DNS-01, no dependencies. `lib/publiccert.js` + `lib/cloudflare.js` — Settings → Office address: the practice's own name (A record to the office address, DNS only) and a Let's Encrypt certificate through Cloudflare DNS; optional away name → the server's Tailscale address (100.64.0.0/10), same certificate (SAN); token in `data/acme/cloudflare.token`, never shown or logged; server.js serves it over the office certificate once it's good. `lib/officecert.js` — the office's own CA + NAS certificate (`OFFICE_CERT=on`, served at `/office-ca.crt`).
 - **Office (TrueNAS):** `Dockerfile`, `truenas/compose.yaml`, `docs/truenas.md`. `runner.js` + `lib/runner.js` start `server.js` with `TDC_CONFIG_DIR=/config` and self-update from GitHub releases (checksums, `server.js --check`, `/health`, roll-back), same design as the gateway's. `lib/tar.js` is the gateway's, unchanged. `.github/workflows/release.yml` publishes `ghcr.io/mullet156/tdc-dental-dashboard` on every merge and a release when `package.json`'s version is new: **bump the version** for anything the office should get.
-- `public/shared/` — the shared look every module uses (DESIGN.md in TDC-Office-Plan). `tdc.css` is **generated**: edit `scripts/build-css.js` (tokens, accents, dark values) or `scripts/tdc-css-components.css`, then `node scripts/build-css.js`. `shell.js`: colour band header, module bar at the very top, Go to (Ctrl/⌘ + K), Alt + 1–9 from `/api/nav` `order`, phone Switch to… sheet, and pages with `data-tdc-pending` refresh by themselves. `public/js/home.js` — home page.
-- Follow DESIGN.md exactly; don't restyle on your own. When DESIGN.md is unclear or won't work, open a `Design: ...` issue in TDC-Office-Plan for the Shared Design agent instead of guessing.
+- `public/shared/` — the shared look every module uses (DESIGN.md in `plan/`). `tdc.css` is **generated**: edit `scripts/build-css.js` (tokens, accents, dark values) or `scripts/tdc-css-components.css`, then `node scripts/build-css.js`. `shell.js`: colour band header, module bar at the very top, Go to (Ctrl/⌘ + K), Alt + 1–9 from `/api/nav` `order`, phone Switch to… sheet, and pages with `data-tdc-pending` refresh by themselves. `public/js/home.js` — home page.
+- Follow DESIGN.md exactly; don't restyle on your own. When DESIGN.md is unclear or won't work, open a `Design: ...` issue in `plan/` for the Shared Design agent instead of guessing.
 - `examples/hello-module/` — the sample module other agents copy. `scripts/check-module.js` — contract checker.
 - `npm test` — `node --test`, runs on Windows and Linux in CI.
 

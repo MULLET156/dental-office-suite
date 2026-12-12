@@ -1,6 +1,6 @@
 # Daysheet on TrueNAS (the office server)
 
-> **Install the suite with [INSTALL.md](https://github.com/MULLET156/TDC-Office-Installer/blob/main/INSTALL.md)** (the one-file install, which includes the Daysheet). This page installs the Daysheet **by hand** in **the same folders** (PLAN.md, "The data folder"), so the one-file install takes over later without moving anything.
+> **Install the suite with [INSTALL.md](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md)** (the one-file install, which includes the Daysheet). This page installs the Daysheet **by hand** in **the same folders** (PLAN.md, "The data folder"), so the one-file install takes over later without moving anything.
 
 The Daysheet runs **inside the office**, on the TrueNAS box, next to the gateway and the Dental Dashboard. It reads the real Open Dental only through the gateway on the same box, listens only on the NAS itself (`127.0.0.1:3101`), and updates itself from GitHub.
 
@@ -85,7 +85,7 @@ answers `{"ok":true,"version":"…","contract":1}`.
 Then check it against the module contract, the way the Dashboard calls it. This borrows the Dashboard's checker from GitHub for one run and reads the Daysheet's secret from its `module.env`; nothing is installed. One line, with your pool name:
 
 ```sh
-sudo docker run --rm --network host --user 568:568 -v /mnt/<pool>/dental-office-suite/module-settings/daysheet:/s:ro -w /tmp node:22-alpine sh -c 'mkdir -p c/scripts c/lib && for f in scripts/check-module.js lib/env.js lib/sign.js; do wget -qO c/$f https://raw.githubusercontent.com/MULLET156/TDC-Dental-Dashboard/main/$f; done && node c/scripts/check-module.js http://127.0.0.1:3101 --env /s/module.env'
+sudo docker run --rm --network host --user 568:568 -v /mnt/<pool>/dental-office-suite/module-settings/daysheet:/s:ro -w /tmp node:22-alpine sh -c 'mkdir -p c/scripts c/lib && for f in scripts/check-module.js lib/env.js lib/sign.js; do wget -qO c/$f https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/dashboard/$f; done && node c/scripts/check-module.js http://127.0.0.1:3101 --env /s/module.env'
 ```
 
 It ends with **All required checks passed**. It only prints PASS/FAIL lines, never patient details.

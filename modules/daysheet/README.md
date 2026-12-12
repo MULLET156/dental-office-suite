@@ -1,4 +1,4 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # TDC Dental Daysheet
 
@@ -38,7 +38,7 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
 - **Plan BWX / FMX** (the Daysheet's only change to Open Dental, approved by Ryan, TDC-Office-Plan #285): where an x-ray is due, the patient panel and the huddle show **Plan BWX** (pick 4 or 2 films) or **Plan FMX**. After you confirm, it goes on the chart as treatment planned and attached to that appointment. The gateway checks the code is on the office's x-ray list, the appointment is that patient's and not in the past, and it isn't already planned. It needs a gateway with the `plan_xray` action (0.37 or later). It works for **any patient** (Ryan, 2026-12-04), like Voice Charting and Insurance. To limit it while testing, set `WRITE_PATNUMS` to a list of patient numbers (e.g. `"8133"`) for the `daysheet` part in `tdc-office.yaml`.
 - Two **Dashboard tiles**: *Today's schedule* and *Lab cases due before seat*.
 
-It is part of **TDC Office** ([the plan](https://github.com/MULLET156/TDC-Office-Plan)). Staff open it through the Dental Dashboard; it never shows up on its own. It **only reads** from Open Dental, and only through the office gateway.
+It is part of **TDC Office** ([the plan](https://github.com/MULLET156/dental-office-suite/tree/main/plan)). Staff open it through the Dental Dashboard; it never shows up on its own. It **only reads** from Open Dental, and only through the office gateway.
 
 
 ## What you need
@@ -90,7 +90,7 @@ With the steps above running:
 9. **Phone and dark mode.** Open the pages on a phone (tiles become the bottom tab bar; goal cards sit two to a row), and try the moon button.
 10. **Safety check.** Close the gateway window and reload: a red message replaces the patient data. Start it again and reload after a minute.
 
-For developers: `npm test` runs the automated tests (invented data only; GitHub also runs the Daysheet against the demo Open Dental on every pull request), and from the Dashboard folder `node scripts\check-module.js http://127.0.0.1:3101 --env C:\path\to\TDC-Dental-Daysheet\.env` checks the module against the contract.
+For developers: `npm test` runs the automated tests (invented data only; GitHub also runs the Daysheet against the demo Open Dental on every pull request), and from the Dashboard folder `node scripts\check-module.js http://127.0.0.1:3101 --env C:\path\to\`modules/daysheet/`\.env` checks the module against the contract.
 
 ## Run it with Docker
 
@@ -99,7 +99,7 @@ The Dental Daysheet is published as a **Docker image**: **`ghcr.io/mullet156/tdc
 - a NAS (TrueNAS SCALE, Synology, Unraid and others);
 - Docker Desktop on Windows or Mac, for trying it out.
 
-> **For a practice, use the one-file install.** `tdc-office.yaml` in [TDC-Office-Installer](https://github.com/MULLET156/TDC-Office-Installer) runs the gateway, the Dental Dashboard and every module together, with an on/off switch for each module in the Dashboard. The steps below run the Dental Daysheet on its own, in the same folders, so it can join the one-file install later without moving anything.
+> **For a practice, use the one-file install.** `tdc-office.yaml` in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer) runs the gateway, the Dental Dashboard and every module together, with an on/off switch for each module in the Dashboard. The steps below run the Dental Daysheet on its own, in the same folders, so it can join the one-file install later without moving anything.
 
 ### What it needs
 

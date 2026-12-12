@@ -1,6 +1,6 @@
 # Hello — sample module (for module agents)
 
-A tiny module that follows [CONTRACT.md](https://github.com/MULLET156/TDC-Office-Plan/blob/main/CONTRACT.md) version 1. Copy its patterns. It uses Node.js built-ins only and never touches Open Dental.
+A tiny module that follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) version 1. Copy its patterns. It uses Node.js built-ins only and never touches Open Dental.
 
 | File | What it shows |
 |---|---|

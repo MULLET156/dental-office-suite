@@ -32,7 +32,7 @@
  *   AUTO_UPDATE   on or off. Not set: update.json decides (default on)
  *   UPDATE_PIN    a version (1.2.3) to stay on. Wins over update.json's pin
  *   UPDATE_HOUR   0-23, default 3 (3 am)
- *   UPDATE_REPO   default MULLET156/TDC-Treatment-Finder
+ *   UPDATE_REPO   default MULLET156/dental-office-suite
  *   UPDATE_API    default https://api.github.com (tests point this elsewhere)
  *   TDC_SHARED    default /config/shared (the Dashboard's folder for this module)
  *   PORT          default 3102 (for the /health check)
@@ -69,6 +69,33 @@ const versionOf = (dir) => {
 
 const isSet = (v) => v !== undefined && v !== null && String(v).trim() !== '';
 
+// One repo for the whole suite (dental-office-suite, Ryan 2026-12-12): every part's releases
+// live in one repo, tagged "<part>-v<version>". This wraps fetch so the rest of the runner
+// still sees GitHub's "latest release" and "release v<version>" answers for this part only.
+// With prefix "v" (an older repo of its own, or the tests) nothing changes.
+function partReleases(fetchImpl, api, repo, prefix) {
+  if (prefix === 'v') return fetchImpl;
+  const base = `${api}/repos/${repo}/releases`;
+  const cmp = (a, b) => { const x = a.split('.').map(Number); const y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  const asV = (rel) => ({ ...rel, tag_name: `v${String(rel.tag_name).slice(prefix.length)}` });
+  const answer = (status, body) => ({ ok: status === 200, status, json: async () => body });
+  return async (url, opts) => {
+    if (url === `${base}/latest`) {
+      const res = await fetchImpl(`${base}?per_page=100`, opts);
+      if (!res.ok) return res;
+      const mine = (await res.json()).filter((r) => !r.draft && !r.prerelease && String(r.tag_name).startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(String(r.tag_name).slice(prefix.length)));
+      mine.sort((a, b) => cmp(String(b.tag_name).slice(prefix.length), String(a.tag_name).slice(prefix.length)));
+      return mine.length ? answer(200, asV(mine[0])) : answer(404, { message: 'Not Found' });
+    }
+    if (url.startsWith(`${base}/tags/v`)) {
+      const res = await fetchImpl(`${base}/tags/${prefix}${url.slice(`${base}/tags/v`.length)}`, opts);
+      if (!res.ok) return res;
+      return answer(200, asV(await res.json()));
+    }
+    return fetchImpl(url, opts);
+  };
+}
+
 function createRunner({ configDir, env = process.env, fetchImpl = globalThis.fetch, nodeBin = process.execPath, startupMs = 60000, baked = BAKED, quiet = false, now = () => new Date() } = {}) {
   const say = quiet ? () => {} : log;
   const codeDir = path.join(configDir, 'code');
@@ -76,8 +103,10 @@ function createRunner({ configDir, env = process.env, fetchImpl = globalThis.fet
   const sharedDir = env.TDC_SHARED || path.join(configDir, 'shared');
   const updateFile = path.join(sharedDir, 'update.json');
   const versionFile = path.join(sharedDir, 'version.json');
-  const repo = env.UPDATE_REPO || 'MULLET156/TDC-Treatment-Finder';
+  const repo = env.UPDATE_REPO || 'MULLET156/dental-office-suite';
   const api = (env.UPDATE_API || 'https://api.github.com').replace(/\/+$/, '');
+  const tagPrefix = env.UPDATE_TAG_PREFIX || (repo === 'MULLET156/dental-office-suite' ? 'finder-v' : 'v');
+  fetchImpl = partReleases(fetchImpl, api, repo, tagPrefix);
   const childEnv = { ...env, TDC_CONFIG: configDir, TDC_PARENT_PID: String(process.pid) };
   const ua = { 'User-Agent': `${NAME}-runner` };
   const ownVersion = versionOf(baked);

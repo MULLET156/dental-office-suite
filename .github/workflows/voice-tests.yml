@@ -1,8 +1,13 @@
-name: Tests
+name: "Voice Charting: Tests"
 on:
   push:
     branches: [main]
+    paths: ["modules/voice/**", ".github/workflows/voice-tests.yml"]
   pull_request:
+    paths: ["modules/voice/**", ".github/workflows/voice-tests.yml"]
+defaults:
+  run:
+    working-directory: modules/voice
 jobs:
   test:
     strategy:
@@ -27,7 +32,7 @@ jobs:
         with:
           repository: MULLET156/opendental-claude
           ref: v0.27.1
-          path: opendental-claude
+          path: modules/voice/opendental-claude
       - uses: actions/setup-node@v4
         with:
           node-version: 22

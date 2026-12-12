@@ -1,6 +1,6 @@
 # TDC Treatment Finder — notes for agents
 
-Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/4-treatment-finder.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
+Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/4-treatment-finder.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
 Module id `finder`, port 3102, **reads Open Dental, and adds call notes as commlogs** (manifest `opendental: "write"`; TDC-Office-Plan #248, approved by Ryan 2026-12-01; gateway preset: opendental-claude #65). Only through the shared core `od_add_commlog` (read-back), after Confirm on the page; never edits or deletes. Changes to that write path are tested live on PatNum 8133 before merging. Pages: Find patients (`/`, filters in the query string), Saved searches (`/searches`: filters kept under a name, always run fresh), Call lists (`/lists`, `/lists/<id>`), phone on tap (`/phone?patient=`, JSON), CSV (`/export.csv?<filters>`, `/lists/<id>/export.csv`; owner, admin, front). Tile: `/tiles/unscheduled`. Roles: everyone but assistants (SITE-OUTLINE.md).
 
@@ -19,5 +19,5 @@ Module id `finder`, port 3102, **reads Open Dental, and adds call notes as comml
 - Hygiene codes are left out by the gateway. Don't hard-code them here.
 - License: all rights reserved (LICENSE, README section; package.json `UNLICENSED`). Suite logo at the top of the README.
 - README and PR descriptions in plain language, Windows first, with "How to test".
-- Update only the Treatment Finder row in TDC-Office-Plan/STATUS.md, by PR there.
+- Update only the Treatment Finder row in plan/STATUS.md, by PR there.
 - Before a PR: `npm test`, and `node scripts/check-module.js http://127.0.0.1:3102 --env <this repo>\.env` from the Dashboard repo against a running copy on the demo. CI runs both, plus `scripts/demo-check.js`.

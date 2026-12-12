@@ -1,12 +1,12 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # TDC Dental Dashboard
 
-> **Installing the whole suite for a practice?** Use the one install guide: [TDC-Office-Installer INSTALL.md](https://github.com/MULLET156/TDC-Office-Installer/blob/main/INSTALL.md) (TrueNAS first, then any Docker host). It also covers trusting the office certificate on each device. This README is for running and developing the Dashboard on its own.
+> **Installing the whole suite for a practice?** Use the one install guide: [`installer/` INSTALL.md](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md) (TrueNAS first, then any Docker host). It also covers trusting the office certificate on each device. This README is for running and developing the Dashboard on its own.
 
 The **front door** of Toledo Dental Care's office website. Staff open one link, log in once, and see one site: a home page with tiles from each module, a shared header, and the modules themselves (Daysheet, Treatment Finder, Voice Charting, Practice Numbers) behind it. It also links to the Lab Tracker, Supply Room and Maintenance Tracker.
 
-The Dashboard **never talks to Open Dental**. It handles logins and passes each staff member's requests to the right module, with a tamper-proof stamp saying who they are (see the shared plan, [TDC-Office-Plan](https://github.com/MULLET156/TDC-Office-Plan)).
+The Dashboard **never talks to Open Dental**. It handles logins and passes each staff member's requests to the right module, with a tamper-proof stamp saying who they are (see the shared plan, [`plan/`](https://github.com/MULLET156/dental-office-suite/tree/main/plan)).
 
 **Nothing is installed on staff computers or tablets.** They open the link in Chrome or Edge and log in.
 
@@ -21,7 +21,7 @@ The Dashboard **never talks to Open Dental**. It handles logins and passes each 
 - **Settings** (owner and admin only): staff and roles, **office** (practice name, time zone, clinic days and closed dates, sent to every module; and **your own logo**: a wide one, optional dark-mode and small square versions, PNG/JPEG/WebP up to 1 MB, shown in every module's header, on the login page and as the app icon; with none, the Dental Office Suite logo is used), modules, links to other apps, which tiles show, login times, and a **history** of every settings change (who, when, what; never a password or key). In the office's one-file install, **Settings → Modules** writes each module's secret into its settings file itself, with an **on/off switch** per module, so nothing is copied by hand. **Settings → Connections** takes every other key: the Open Dental keys (handed straight to the gateway; the Dashboard keeps no copy), with a **Test connection** button and the gateway's status; the **AI** keys (Claude, OpenAI, Google Gemini) and the **web page services** that read supplier pages (Apify, ScrapingBee, Bright Data), each with a **Test** button and a **Use first** order; and the **QuickBooks Online** app keys (client ID and secret) for Practice Numbers, with the redirect address to give Intuit (the company is connected in Practice Numbers itself). Keys go only to modules that are on and say they use them (manifest `uses`); modules with patient data get only the AI keys ticked **OK for patient information (BAA signed)**. Only an owner can change them, after typing their password again. **Settings → Providers** gives each provider one of the six DESIGN.md colours for the Daysheet (suggested from Open Dental's own colour, which is never shown), sent to modules in `X-TDC-Office` as `prov=`. **Settings → Updates** shows each part's version, its last update check and when a newer version is out, with an automatic-updates switch, **Update now**, **Roll back** and **Update all** (every part with a newer version, the Dashboard last, with each part's progress; owner only). **Settings → Modules → Order and shortcuts** sets the module order for the whole office, which also fixes each module's **Alt + number**. Pages that are waiting on something (a gateway key, an update, a test) refresh by themselves. **Settings → Backup** (owner only) makes one passphrase-locked file with the staff logins, settings, module switches, keys and office certificate; the gateway adds its own locked part with the Open Dental keys. A new, empty Dashboard restores it from its first screen (**Restore from a backup**). **Settings → Status** shows a light for each part: the Dashboard and its HTTPS certificate (days left), the gateway and Open Dental, every module and the other apps, with each part's last update.
 - **Demo or real Open Dental:** the setup wizard and Settings → Connections offer **Try it with the demo database** (invented patients, no keys) or **Connect to my Open Dental**. While on the demo, every page shows a **Demo data** badge, and an owner or admin can **Reset demo data**. The Dashboard only tells the gateway through the shared folder; it never talks to Open Dental or the demo itself.
 - **Home page** with tiles from each module. If a module is down, its tiles say **Not responding** and everything else still works.
-- **The shared look** for every module, following [DESIGN.md](https://github.com/MULLET156/TDC-Office-Plan/blob/main/DESIGN.md): `/shared/tdc.css`, `/shared/shell.js`, the fonts (`/shared/fonts/`) and the logos. One accent colour per app, a light and a dark theme, and a phone layout with a bottom tab bar. See "The shared look" below.
+- **The shared look** for every module, following [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md): `/shared/tdc.css`, `/shared/shell.js`, the fonts (`/shared/fonts/`) and the logos. One accent colour per app, a light and a dark theme, and a phone layout with a bottom tab bar. See "The shared look" below.
 - **Sample module** ("Hello") and a **contract checker** for the other module builders.
 - **HTTPS:** a test certificate for this computer, and a built-in Let's Encrypt client for the office server that renews by itself ([docs/CERTIFICATE.md](docs/CERTIFICATE.md)).
 - **Office server (Docker):** a Docker image for any Docker host (TrueNAS at TDC) that updates itself every night with automatic roll-back, plus the office's own HTTPS certificate until Let's Encrypt is set up. See "Run it with Docker".
@@ -37,7 +37,7 @@ Go to <https://nodejs.org>, download the **LTS** version for Windows, and instal
 
 ### 2. Get the code
 
-- With **GitHub Desktop**: *File → Clone repository → MULLET156/TDC-Dental-Dashboard*, then switch to the branch you're testing (for a pull request, the branch named in the PR).
+- With **GitHub Desktop**: *File → Clone repository → `dashboard/`*, then switch to the branch you're testing (for a pull request, the branch named in the PR).
 - Or on GitHub, open the branch, click **Code → Download ZIP**, and unzip it.
 
 ### 3. Start it
@@ -91,7 +91,7 @@ The Dental Dashboard is published as a **Docker image**: **`ghcr.io/mullet156/td
 - a NAS (TrueNAS SCALE, Synology, Unraid and others);
 - Docker Desktop on Windows or Mac, for trying it out.
 
-> **For a practice, use the one-file install.** `tdc-office.yaml` in [TDC-Office-Installer](https://github.com/MULLET156/TDC-Office-Installer) runs the gateway, the Dental Dashboard and every module together, with an on/off switch for each module in the Dashboard. The steps below run the Dental Dashboard on its own, in the same folders, so it can join the one-file install later without moving anything.
+> **For a practice, use the one-file install.** `tdc-office.yaml` in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer) runs the gateway, the Dental Dashboard and every module together, with an on/off switch for each module in the Dashboard. The steps below run the Dental Dashboard on its own, in the same folders, so it can join the one-file install later without moving anything.
 
 ### What it needs
 
@@ -182,7 +182,7 @@ All settings are explained in `.env.example`. The important ones:
 
 ## The shared look
 
-Every page in the suite uses one stylesheet and one header script, both served by the Dashboard. They follow [DESIGN.md](https://github.com/MULLET156/TDC-Office-Plan/blob/main/DESIGN.md) and the pictures in `TDC-Office-Plan/brand/reference/`.
+Every page in the suite uses one stylesheet and one header script, both served by the Dashboard. They follow [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md) and the pictures in `plan/brand/reference/`.
 
 - **Header:** tinted in the module's own colour, with its icon chip and name, so you can tell where you are at a glance. On the right: **Settings**, your name, the light/dark button, **Lock** and **Log out**. A second row holds the page's own buttons.
 - **Switching modules:** a **module bar** at the very top of the page (Home, Daysheet, Finder, Insurance, Voice, Numbers, Lab, Supply, Maint.), with a small count on a module that has something red or amber. Press **Ctrl + K** (⌘ + K on a Mac) or click the module name for **Go to**, a search over modules, their pages and your last 5 pages. **Alt + 1 … 9** jumps straight to a module; each module keeps its number, and the order (and so the numbers) is set for the whole office in **Settings → Modules → Order and shortcuts**. On phones, tap the module name for **Switch to…**. A module you've already used in this tab opens on the page you last had open.
@@ -192,7 +192,7 @@ Every page in the suite uses one stylesheet and one header script, both served b
 - **Fonts:** Archivo, Figtree and JetBrains Mono, served from `/shared/fonts/`. Nothing loads from outside sites.
 - The sample module's **Design kit** page (`/m/hello/kit` with `DEMO_HELLO=1`) shows every piece with made-up data.
 
-The suite's shared files `public/shared/tdc-shared.css` and `tdc-shared.js` are **exact copies** of `TDC-Office-Plan/brand/` (DESIGN.md §9). Never edit them here; copy them again from the plan repo when they change. The **Design check** on GitHub fails if they differ. `tdc.css` imports `tdc-shared.css`, and `shell.js` loads `tdc-shared.js`, so modules get both automatically.
+The suite's shared files `public/shared/tdc-shared.css` and `tdc-shared.js` are **exact copies** of `plan/brand/` (DESIGN.md §9). Never edit them here; copy them again from the plan repo when they change. The **Design check** on GitHub fails if they differ. `tdc.css` imports `tdc-shared.css`, and `shell.js` loads `tdc-shared.js`, so modules get both automatically.
 
 `public/shared/tdc.css` is generated: change `scripts/build-css.js` (colours) or `scripts/tdc-css-components.css` (everything else), then run `node scripts/build-css.js`. A test fails if you forget.
 

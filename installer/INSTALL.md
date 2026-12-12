@@ -22,7 +22,7 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
 
 ### 2. Copy the install file
 
-1. Open https://github.com/MULLET156/TDC-Office-Installer/blob/main/tdc-office.yaml and click the **copy** button (two squares, top right of the file).
+1. Open https://github.com/MULLET156/dental-office-suite/blob/main/installer/tdc-office.yaml and click the **copy** button (two squares, top right of the file).
 2. Paste it into Notepad and change the four things at the top:
    1. **The data folder:** the `device:` line, e.g. `device: /mnt/POOL/dental-office-suite`.
    2. **The port:** leave `3443` unless something else on the box uses it.
@@ -55,7 +55,7 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
 ## On any other Linux machine with Docker
 
 1. Make the data folder, e.g. `sudo mkdir -p /srv/dental-office-suite`.
-2. Download the file: `curl -LO https://raw.githubusercontent.com/MULLET156/TDC-Office-Installer/main/tdc-office.yaml`
+2. Download the file: `curl -LO https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/installer/tdc-office.yaml`
 3. Edit the four things at the top (`nano tdc-office.yaml`); the data folder is `/srv/dental-office-suite`.
 4. Start it: `sudo docker compose -f tdc-office.yaml up -d`
 5. Open `https://<this machine's address>:3443` and follow step 4 above, then trust the office certificate on each device (next section).

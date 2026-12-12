@@ -1,8 +1,13 @@
-name: Tests
+name: "Practice Numbers: Tests"
 on:
   push:
     branches: [main]
+    paths: ["modules/numbers/**", ".github/workflows/numbers-tests.yml"]
   pull_request:
+    paths: ["modules/numbers/**", ".github/workflows/numbers-tests.yml"]
+defaults:
+  run:
+    working-directory: modules/numbers
 jobs:
   test:
     strategy:
@@ -40,11 +45,9 @@ jobs:
         with:
           repository: MULLET156/opendental-claude
           ref: v0.38.1
-          path: _od
-      - uses: actions/checkout@v4
-        with:
-          repository: MULLET156/TDC-Dental-Dashboard
-          path: _dash
+          path: modules/numbers/_od
+      - name: The Dashboard's contract checker (dashboard/ in this repo)
+        run: ln -s "$GITHUB_WORKSPACE/dashboard" _dash
       - uses: actions/setup-node@v4
         with:
           node-version: 20

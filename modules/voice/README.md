@@ -1,8 +1,8 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # TDC Voice Charting
 
-Dictate a treatment plan or a clinical note, check Claude's draft, then tap **Confirm** to write it into Open Dental. Part of the TDC Office suite (the plan is in [TDC-Office-Plan](https://github.com/MULLET156/TDC-Office-Plan)).
+Dictate a treatment plan or a clinical note, check Claude's draft, then tap **Confirm** to write it into Open Dental. Part of the TDC Office suite (the plan is in [`plan/`](https://github.com/MULLET156/dental-office-suite/tree/main/plan)).
 
 **How it works for staff**
 
@@ -83,7 +83,7 @@ In the office install (`tdc-office.yaml`), choose **"Try it with the demo databa
 You need **Node.js 20 or newer** (type `node -v` in a terminal; get it from nodejs.org). Three things run side by side, each in its own window.
 
 1. **The demo Open Dental and the gateway.** Download [opendental-claude](https://github.com/MULLET156/opendental-claude) (Code → Download ZIP → Extract All) and double-click **start-demo.cmd** (or `npm run demo`). Leave the window open. It serves invented patients at `http://127.0.0.1:8787`.
-2. **The Dashboard.** In your TDC-Dental-Dashboard folder, double-click **start.cmd** and log in.
+2. **The Dashboard.** In your `dashboard/` folder, double-click **start.cmd** and log in.
    Go to **Settings → Modules → Add a module**: id `voice`, name `Voice Charting`, address `http://127.0.0.1:3103`, leave Secret empty, **Add module**. Copy the secret it shows.
 3. **This module.** Download this repository the same way. In its folder, copy `.env.example` to `.env` and open `.env` in Notepad:
    - `TDC_DEMO_ONLY=on` (already there: only ever the demo)
@@ -107,7 +107,7 @@ The demo keeps what you write until you start it with `npm run demo -- --fresh`.
 
 ## In the office (Docker on TrueNAS)
 
-Voice Charting is part of the one-file install, `tdc-office.yaml`, from **TDC-Office-Installer** (see its INSTALL.md). It runs as the image `ghcr.io/mullet156/tdc-voice-charting`, listening only on `127.0.0.1:3103`, where only the Dashboard reaches it. To run it alone while building, use [truenas/compose.yaml](truenas/compose.yaml).
+Voice Charting is part of the one-file install, `tdc-office.yaml`, from **`installer/`** (see its INSTALL.md). It runs as the image `ghcr.io/mullet156/tdc-voice-charting`, listening only on `127.0.0.1:3103`, where only the Dashboard reaches it. To run it alone while building, use [truenas/compose.yaml](truenas/compose.yaml).
 
 **Keys are never typed into a file:**
 - **Module secret** and **gateway key**: added automatically when Voice Charting is switched on in Dashboard → Settings → Modules (the Dashboard makes the secret, the gateway the key).

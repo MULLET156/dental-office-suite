@@ -1,6 +1,6 @@
 # TDC Office Installer — notes for agents
 
-Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS). Your kickoff is `prompts/7-installer.md` there. Follow CONTRACT.md exactly (§8 and §10 above all); propose changes as an issue there titled `Contract change: ...`.
+Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS). Your kickoff is `prompts/7-installer.md` there. Follow CONTRACT.md exactly (§8 and §10 above all); propose changes as an issue there titled `Contract change: ...`.
 
 This repo owns **the install**: `tdc-office.yaml`, its CI test, and the practice docs (INSTALL, UPDATE, BACKUP, TROUBLESHOOTING). It changes no other repo: ask the Dashboard, Connector or module agent with an issue in their repo.
 
@@ -9,7 +9,7 @@ This repo owns **the install**: `tdc-office.yaml`, its CI test, and the practice
 - On each `sync`, re-read README, CLAUDE.md and the practice docs as if new and fix what no longer matches (prompts/0-sync.md step 5).
 - Node.js 20+ built-ins only. Tests and screenshots use **the shared demo Open Dental only** (PLAN.md "The demo Open Dental"; image `opendental-demo`). No patient data, keys or passwords anywhere.
 - Docs for practices are plain language, TrueNAS first, step by step.
-- Update only the Installer row in TDC-Office-Plan/STATUS.md, by PR there.
+- Update only the Installer row in plan/STATUS.md, by PR there.
 
 ## Map
 - `tdc-office.yaml` — the install. Includes `opendental-demo` (127.0.0.1:30223, `${TDC_DATA}/opendental-demo`, used only when the wizard chooses the demo). Four settings at the top (data folder, port, time zone, setup code: blank by default, never a fixed code). `setup` makes the data folders; every other part runs as 568 on the host network with only the folders §10 gives it (Docker volume `subpath`).

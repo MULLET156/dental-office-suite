@@ -1,6 +1,6 @@
 # TDC Insurance — notes for agents
 
-Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN "Insurance module", CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/12-insurance.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
+Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN "Insurance module", CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/12-insurance.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
 Module id `insurance`, port 3108, manifest `"opendental": "write"`, accent aubergine (DESIGN.md §2, set by the Dashboard's `tdc.css` from `data-module="insurance"`).
 
@@ -12,7 +12,7 @@ Module id `insurance`, port 3108, manifest `"opendental": "write"`, accent auber
 - Never print or commit secrets. `.env` and `data/` are git-ignored. The Anthropic key arrives in `module.env` from Dashboard → Settings → Connections.
 - Open Dental only through the gateway with this module's key, using `vendor/opendental-core/` (never edit; `node scripts/sync-core.js <version>`). Only the Connector agent changes opendental-claude: ask with issues there (see `docs/connector-requests.md`, keep its table current).
 - Pages follow DESIGN.md with `/shared/tdc.css` and `shell.js`. `public/insurance.css` is layout only. No inline scripts.
-- README and PR descriptions in plain language, Windows first, with "How to test". Update only the Insurance row in TDC-Office-Plan/STATUS.md, by PR there.
+- README and PR descriptions in plain language, Windows first, with "How to test". Update only the Insurance row in plan/STATUS.md, by PR there.
 
 ## Safety design (keep it)
 - **Claude gets no Open Dental tools at all** (`lib/drafting.js`): one "record" tool whose input is the form (tool choice `auto`: Claude 5.5 refuses forced choice; one reminder, then a plain error; effort `low`, one call). Answers are cleaned field by field (`clean()`), never trusted as-is. Documents are told to Claude as data, not instructions.

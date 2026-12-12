@@ -8,8 +8,14 @@ const { startAll, setupOwner, addUser, login, OWNER } = require('./helpers');
 const { Releases, compareVersions } = require('../lib/releases');
 
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-const LATEST = { 'TDC-Dental-Dashboard': '0.2.0', 'opendental-claude': '0.19.0', 'TDC-Dental-Daysheet': '0.8.4', 'TDC-Treatment-Finder': '1.0.0', 'TDC-Insurance': '0.5.0' };
+const LATEST = { dashboard: '0.2.0', 'opendental-claude': '0.19.0', daysheet: '0.8.4', finder: '1.0.0', insurance: '0.5.0' };
 const fakeGitHub = async (url) => {
+  // The suite: one list, tags "<part>-v<version>" (dental-office-suite, 2026-12-12).
+  if (/repos\/MULLET156\/dental-office-suite\/releases\?per_page=100$/.test(url)) {
+    const rels = Object.entries(LATEST).filter(([k]) => k !== 'opendental-claude').map(([k, v]) => ({ tag_name: `${k}-v${v}`, prerelease: false, draft: false }));
+    rels.push({ tag_name: 'daysheet-v9.9.9', prerelease: true, draft: false }, { tag_name: 'v5.0.0', prerelease: false, draft: false });
+    return { ok: true, status: 200, json: async () => rels };
+  }
   const repo = /repos\/MULLET156\/([^/]+)\/releases\/latest$/.exec(url)?.[1];
   if (!LATEST[repo]) return { ok: false, status: 404, json: async () => ({}) };
   return { ok: true, status: 200, json: async () => ({ tag_name: `v${LATEST[repo]}`, prerelease: false, draft: false }) };
@@ -94,7 +100,7 @@ test('Update all: owner only; nothing to do when everything is current', async (
   assert.equal(fs.existsSync(path.join(ctx.modulesDir, 'gateway', 'update.json')), false);
 
   const saved = { ...LATEST };
-  Object.assign(LATEST, { 'TDC-Dental-Dashboard': '0.1.0', 'opendental-claude': '0.18.0', 'TDC-Dental-Daysheet': '0.8.3', 'TDC-Insurance': '0.4.0' });
+  Object.assign(LATEST, { dashboard: '0.1.0', 'opendental-claude': '0.18.0', daysheet: '0.8.3', insurance: '0.4.0' });
   try {
     ctx.clock.t += 31 * 60 * 1000; // past the 30-minute release cache
     const again = (await login(ctx, OWNER.username, OWNER.password)).cookie;

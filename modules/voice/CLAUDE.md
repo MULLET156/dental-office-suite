@@ -1,6 +1,6 @@
 # TDC Voice Charting — notes for agents
 
-Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/5-voice-charting.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
+Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/5-voice-charting.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
 Module id `voice`, port 3103. **The only module that writes to Open Dental, so safety comes first.**
 
@@ -12,7 +12,7 @@ Module id `voice`, port 3103. **The only module that writes to Open Dental, so s
 - Open Dental only through the gateway with this module's key, using `vendor/opendental-core/` (never edit it; `node scripts/sync-core.js <version>`). No hand-written Open Dental calls. Need a report? Open `Report request: <name>` in opendental-claude and build against fake data meanwhile. Only the Connector agent changes opendental-claude.
 - Every page follows DESIGN.md with the Dashboard's `/shared/tdc.css` and `shell.js`. `public/voice.css` is layout only. No inline scripts.
 - README and PR descriptions in plain language, Windows first, with "How to test".
-- Update only the Voice Charting row in TDC-Office-Plan/STATUS.md, by PR there.
+- Update only the Voice Charting row in plan/STATUS.md, by PR there.
 
 ## Safety design (keep it)
 - Claude gets **reading** tools only (`lib/drafting.js` `claudeTools`), always pinned to the picked patient. Write tools live in `lib/od.js` `WRITE_TOOLS` and are used only by `lib/writer.js` after Confirm.

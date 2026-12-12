@@ -1,8 +1,13 @@
-name: Tests
+name: "Dashboard: Tests"
 on:
   push:
     branches: [main]
+    paths: ["dashboard/**", ".github/workflows/dashboard-tests.yml"]
   pull_request:
+    paths: ["dashboard/**", ".github/workflows/dashboard-tests.yml"]
+defaults:
+  run:
+    working-directory: dashboard
 jobs:
   test:
     strategy:

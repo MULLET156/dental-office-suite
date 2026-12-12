@@ -1,6 +1,6 @@
 # Dashboard on TrueNAS SCALE (the office server)
 
-> **For a practice installing the whole suite:** follow [INSTALL.md](https://github.com/MULLET156/TDC-Office-Installer/blob/main/INSTALL.md) in TDC-Office-Installer instead (one YAML for every part). This page is for running the Dashboard on its own.
+> **For a practice installing the whole suite:** follow [INSTALL.md](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md) in `installer/` instead (one YAML for every part). This page is for running the Dashboard on its own.
 
 The Dental Dashboard is the **front door** of TDC Office in the office: staff open it in Chrome or Edge, log in, and reach every module through it. It runs on the TrueNAS box next to the gateway and the modules, and it updates itself from GitHub releases, just like the gateway ([opendental-claude docs/truenas.md](https://github.com/MULLET156/opendental-claude/blob/main/docs/truenas.md)).
 
@@ -21,7 +21,7 @@ You need TrueNAS SCALE **24.10 (Electric Eel) or newer**, as for the gateway.
 
 ## 1. The data folder
 
-The whole suite keeps its data in **one dataset**, `dental-office-suite`, with a folder for each part (TDC-Office-Plan PLAN.md, "The data folder"). The Daysheet, Practice Numbers and the gateway use the same dataset, so if you've already made it for one of them, skip to the folders.
+The whole suite keeps its data in **one dataset**, `dental-office-suite`, with a folder for each part (`plan/` PLAN.md, "The data folder"). The Daysheet, Practice Numbers and the gateway use the same dataset, so if you've already made it for one of them, skip to the folders.
 
 In TrueNAS: **Datasets** → your pool → **Add Dataset**.
 - Name: `dental-office-suite`
@@ -120,11 +120,11 @@ Each app keeps one `TILE_TOKEN`: pasting a new one replaces the old one.
 
 ## Backups
 
-Make a **settings backup** in **Settings → Backup** after setup and whenever staff or keys change: one passphrase-locked file to keep on a USB stick or in Google Drive. If the server ever has to be rebuilt, install the Dashboard again and choose **Restore from a backup** on its first screen. TrueNAS should also take daily **snapshots** of the `dental-office-suite` dataset for everything else (the modules' saved lists and drafts). The install guide's BACKUP.md (TDC-Office-Installer) has the details.
+Make a **settings backup** in **Settings → Backup** after setup and whenever staff or keys change: one passphrase-locked file to keep on a USB stick or in Google Drive. If the server ever has to be rebuilt, install the Dashboard again and choose **Restore from a backup** on its first screen. TrueNAS should also take daily **snapshots** of the `dental-office-suite` dataset for everything else (the modules' saved lists and drafts). The install guide's BACKUP.md (`installer/`) has the details.
 
 ## Updates
 
-You don't do anything. Once a day at 3 am (`UPDATE_HOUR`), the Dashboard checks GitHub for a newer **regular release** of TDC-Dental-Dashboard. A release only exists after its tests pass. When it finds one:
+You don't do anything. Once a day at 3 am (`UPDATE_HOUR`), the Dashboard checks GitHub for a newer **regular release** of `dashboard/`. A release only exists after its tests pass. When it finds one:
 
 1. It downloads it into `code/<version>` in your folder and checks it against the release's published checksums.
 2. It makes sure the new version accepts your settings.

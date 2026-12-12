@@ -1,6 +1,6 @@
 # Practice Numbers in the office (TrueNAS)
 
-**To install it for the practice, follow [INSTALL.md in TDC-Office-Installer](https://github.com/MULLET156/TDC-Office-Installer/blob/main/INSTALL.md).** The one-file `tdc-office.yaml` installs the gateway, the Dashboard and every module together. Practice Numbers is in it as `tdc-numbers`; you switch it on in **Dashboard → Settings → Modules**.
+**To install it for the practice, follow [INSTALL.md in `installer/`](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md).** The one-file `tdc-office.yaml` installs the gateway, the Dashboard and every module together. Practice Numbers is in it as `tdc-numbers`; you switch it on in **Dashboard → Settings → Modules**.
 
 To run Practice Numbers **on its own** (same folders, so it can join the one-file install later), see **"Run it with Docker"** in the [README](../README.md#run-it-with-docker) and [`truenas/compose.yaml`](../truenas/compose.yaml).
 

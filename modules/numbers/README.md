@@ -1,4 +1,4 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # Practice Numbers
 
@@ -80,7 +80,7 @@ The connection (company id and sign-in token) is kept in the module's own folder
 - It works with the **demo** or the **real** Open Dental, whichever the gateway is connected to (the Dashboard shows a **Demo data** badge for the demo). With `TDC_DEMO_ONLY=on` (laptops, tests) it refuses anything but the demo and shows **Numbers are paused**.
 - Nothing from Open Dental is written to disk. Totals stay in memory for 5 minutes; patient lists aren't kept at all.
 - Merging a new version to `main` publishes a release and the image `ghcr.io/mullet156/tdc-practice-numbers`. The office copy installs it by itself at 3 am, and goes back to the last good version if the new one doesn't start.
-- **To install it for the practice, use the one-file `tdc-office.yaml` in [TDC-Office-Installer](https://github.com/MULLET156/TDC-Office-Installer)**: it installs the gateway, the Dashboard and every module, with an on/off switch for each. "Run it with Docker" below is for running Practice Numbers on its own, in the same folders.
+- **To install it for the practice, use the one-file `tdc-office.yaml` in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer)**: it installs the gateway, the Dashboard and every module, with an on/off switch for each. "Run it with Docker" below is for running Practice Numbers on its own, in the same folders.
 - Switched off in the Dashboard, it shows a friendly "switched off" page instead of numbers.
 - The office's time zone, clinic days and closed dates come from Dashboard → Settings → Office.
 
@@ -91,7 +91,7 @@ Practice Numbers is published as a **Docker image**: **`ghcr.io/mullet156/tdc-pr
 - a NAS (TrueNAS SCALE, Synology, Unraid and others);
 - Docker Desktop on Windows or Mac, for trying it out.
 
-> **For a practice, use the one-file install.** `tdc-office.yaml` in [TDC-Office-Installer](https://github.com/MULLET156/TDC-Office-Installer) runs the gateway, the Dental Dashboard and every module together, with an on/off switch for each module in the Dashboard. The steps below run Practice Numbers on its own, in the same folders, so it can join the one-file install later without moving anything.
+> **For a practice, use the one-file install.** `tdc-office.yaml` in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer) runs the gateway, the Dental Dashboard and every module together, with an on/off switch for each module in the Dashboard. The steps below run Practice Numbers on its own, in the same folders, so it can join the one-file install later without moving anything.
 
 ### What it needs
 
@@ -165,7 +165,7 @@ For building and testing only. It uses the shared **demo Open Dental** (one inve
 
 You need **Node.js 20 or newer**: in **Command Prompt**, `node -v` should say v20 or higher. If not, install the LTS version from [nodejs.org](https://nodejs.org).
 
-1. Download **opendental-claude** and **TDC-Practice-Numbers** from GitHub (**Code → Download ZIP**, then **Extract All**).
+1. Download **opendental-claude** and **`modules/numbers/`** from GitHub (**Code → Download ZIP**, then **Extract All**).
 2. Start the **demo Open Dental** and the gateway in front of it: in the opendental-claude folder, double-click **start-demo.cmd** (or run `npm run demo`). It prints the test keys; the `numbers` key is `odg_test_numbers_key_0004`. The gateway's `/health` (`http://127.0.0.1:8787/health`) should say `"opendental":"demo"`.
 3. In the Practice Numbers folder, copy **.env.example** to **.env**. It already has `TDC_DEMO_ONLY=on`, so Practice Numbers refuses to show anything if the gateway is ever connected to a real Open Dental. Fill in `MODULE_SECRET` (from your test Dashboard: **Settings → Modules**, id `numbers`, address `http://127.0.0.1:3104`) and `GATEWAY_KEY`.
 4. Double-click **start.cmd**. You should see `Practice Numbers … (demo only) listening on http://127.0.0.1:3104/`.
@@ -190,7 +190,7 @@ You need **Node.js 20 or newer**: in **Command Prompt**, `node -v` should say v2
 10. **Dashboard tile:** the home page shows **Production MTD** with last month to date under it.
 11. **QuickBooks (owner):** after the setup steps above, **At a glance** shows **Where the money goes** with overhead, overhead ÷ collections and profit before doctor pay, and the scorecard shows the same two percentages. Check the overhead total against QuickBooks **Reports → Profit and Loss** for the same 3 months, less the accounts in **Not overhead**. Log in as an admin: none of it shows.
 
-**Contract check (for agents):** on the NAS, with the module running, from a copy of TDC-Dental-Dashboard:
+**Contract check (for agents):** on the NAS, with the module running, from a copy of `dashboard/`:
 ```
 node scripts/check-module.js http://127.0.0.1:3104 --env /mnt/<pool>/dental-office-suite/module-settings/numbers/module.env
 ```

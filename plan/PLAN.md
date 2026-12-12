@@ -10,19 +10,19 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 
 | Module | Repo | What it does | Open Dental access |
 |---|---|---|---|
-| Dental Dashboard | `MULLET156/TDC-Dental-Dashboard` | Front door: login, staff and roles, the shared header and look, home screen tiles, links to other apps. Passes requests to the modules. | **None.** It never calls Open Dental. |
-| Dental Daysheet | `MULLET156/TDC-Dental-Daysheet` | Today's patients, with planned treatment that isn't scheduled, x-ray history and frequency limits, and lab cases due before their seat date. | Read only |
-| Treatment Finder | `MULLET156/TDC-Treatment-Finder` | Filter patients to find work to schedule: planned treatment, no future appointment, insurance benefits remaining, x-rays due, and so on. Save or export lists, and note calls. | Read; **adds commlogs** for call notes after Confirm (never edits or deletes) |
-| Treatment Planner | `MULLET156/treatment-planner` (was `TDC-Voice-Charting`) | Large treatment plans at comprehensive and new-patient exams: findings by voice, a diagnosis on every planned line, the office's procedure buttons and code bundles, AI-suggested order, phases and visits, Option A / B plans, and the reasoning and options discussed, all written to Open Dental for Smart Notes to use. | **Read and write** (planned procedures, conditions, plans; never signs) |
-| Smart Notes | `MULLET156/smart-notes` (to create) | Every visit's clinical note: today's patients first, a note drafted from the day's planned and completed work, the office's templates and usual wording, blanks filled by voice or clicks, board and insurance completeness checks, then Confirm writes the visit's group note; a to-do of unsigned notes, signed on the provider's own tap. **Added 2026-12-12.** | **Read and write** (the visit's group note; signs only on its provider's tap) |
-| Practice Numbers | `MULLET156/TDC-Practice-Numbers` | Production, collections, A/R, new patients, trends. Owner and admin only. | Read only |
-| Insurance | `MULLET156/TDC-Insurance` (to create) | Reads insurance cards, explains benefit booklets and EOBs in plain words, shows benefit breakdowns, saves them to Open Dental after Confirm, and prints a plain-language sheet for the patient. **Added 2026-12-01, starts later.** | **Read and write** (insurance plans, benefits, patient coverage, commlogs; never signs) |
+| Dental Dashboard | `dashboard/` | Front door: login, staff and roles, the shared header and look, home screen tiles, links to other apps. Passes requests to the modules. | **None.** It never calls Open Dental. |
+| Dental Daysheet | `modules/daysheet/` | Today's patients, with planned treatment that isn't scheduled, x-ray history and frequency limits, and lab cases due before their seat date. | Read only |
+| Treatment Finder | `modules/finder/` | Filter patients to find work to schedule: planned treatment, no future appointment, insurance benefits remaining, x-rays due, and so on. Save or export lists, and note calls. | Read; **adds commlogs** for call notes after Confirm (never edits or deletes) |
+| Treatment Planner | `modules/voice/` (→ `modules/planner/`) | Large treatment plans at comprehensive and new-patient exams: findings by voice, a diagnosis on every planned line, the office's procedure buttons and code bundles, AI-suggested order, phases and visits, Option A / B plans, and the reasoning and options discussed, all written to Open Dental for Smart Notes to use. | **Read and write** (planned procedures, conditions, plans; never signs) |
+| Smart Notes | `modules/notes/` | Every visit's clinical note: today's patients first, a note drafted from the day's planned and completed work, the office's templates and usual wording, blanks filled by voice or clicks, board and insurance completeness checks, then Confirm writes the visit's group note; a to-do of unsigned notes, signed on the provider's own tap. **Added 2026-12-12.** | **Read and write** (the visit's group note; signs only on its provider's tap) |
+| Practice Numbers | `modules/numbers/` | Production, collections, A/R, new patients, trends. Owner and admin only. | Read only |
+| Insurance | `modules/insurance/` (to create) | Reads insurance cards, explains benefit booklets and EOBs in plain words, shows benefit breakdowns, saves them to Open Dental after Confirm, and prints a plain-language sheet for the patient. **Added 2026-12-01, starts later.** | **Read and write** (insurance plans, benefits, patient coverage, commlogs; never signs) |
 | Connector and Gateway | `MULLET156/opendental-claude` (exists) | Shared Open Dental code (`core/`), the gateway, and **all reports**. | Owns it |
-| Shared Design | TDC-Office-Plan (DESIGN.md, `brand/`) | Keeps every page in one look: DESIGN.md, logos, fonts, reference pictures; keeps Lab Tracker, Supply Room and Maintenance Tracker in line; reviews the Dashboard's shared look and module pages. | None |
+| Shared Design | `plan/` (DESIGN.md, `brand/`) | Keeps every page in one look: DESIGN.md, logos, fonts, reference pictures; keeps Lab Tracker, Supply Room and Maintenance Tracker in line; reviews the Dashboard's shared look and module pages. | None |
 | Lab Tracker | `MULLET156/lab-tracker` | Lab cases: sent, due back, received, checked, seated. PHP app on Hostinger now; becomes a module **later**. | Read and write lab cases (once it's a module) |
 | Supply Room | `MULLET156/TDC-Supply-Room` | Supply inventory, order list, suppliers, price history, and its Claude connector. PHP app on Hostinger now; becomes a module **later**. | **None** |
 | Maintenance Tracker | `MULLET156/TDC-Maintenance-Tracker` | Equipment and maintenance schedule. PHP app on Hostinger now; becomes a module **later**. | **None** |
-| Install | `MULLET156/TDC-Office-Installer` | `tdc-office.yaml`, the one file that installs the gateway, the Dashboard and every module with Docker, plus INSTALL/UPDATE/BACKUP docs. Later, the Windows installer. | — |
+| Install | `installer/` | `tdc-office.yaml`, the one file that installs the gateway, the Dashboard and every module with Docker, plus INSTALL/UPDATE/BACKUP docs. Later, the Windows installer. | — |
 
 The Lab Tracker, Supply Room and Maintenance Tracker work well on Hostinger today and **stay as they are for now**. They become modules **in a later stage** (Ryan, 2026-11-29): see "Standalone apps become modules (later)" below. Until then, the Dashboard links to them and shows their tiles.
 
@@ -41,7 +41,7 @@ In the office, the suite uses the practice's **real Open Dental, with full patie
 
 **Docker is the way this suite is installed** (Ryan, 2026-11-29). The goal, once the modules are built, is that a practice installs everything with **one YAML file**:
 
-1. Paste **`tdc-office.yaml`** (from `MULLET156/TDC-Office-Installer`) into the Docker host: on TrueNAS **Apps → Discover Apps → ⋮ → Install via YAML**; anywhere else `docker compose -f tdc-office.yaml up -d`. At the top of the file, set one data folder and the Dashboard's port.
+1. Paste **`tdc-office.yaml`** (from `installer/`) into the Docker host: on TrueNAS **Apps → Discover Apps → ⋮ → Install via YAML**; anywhere else `docker compose -f tdc-office.yaml up -d`. At the top of the file, set one data folder and the Dashboard's port.
 2. Open the Dental Dashboard in a browser. A **setup wizard** walks through:
    - creating the owner account;
    - entering the **Open Dental API keys**, which the wizard tests;
@@ -97,7 +97,7 @@ Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder),
 
 **One folder to back up.** Everything the suite keeps (gateway settings, Dashboard users and settings, module data) lives under the one data folder set at the top of the YAML. Open Dental data is never stored there.
 
-**Documentation** lives in TDC-Office-Installer:
+**Documentation** lives in `installer/`:
 - `INSTALL.md`: install on TrueNAS, and with Docker on any other machine. Step by step, with pictures, written for someone who isn't a developer.
 - `UPDATE.md`: how updates work and how to roll back.
 - `BACKUP.md`: how to back up and restore the data folder.
@@ -155,7 +155,7 @@ The **Lab Tracker**, **Supply Room** and **Maintenance Tracker** are working PHP
 
 ## Insurance module (Ryan, 2026-12-01: kickoff ready, agent starts later)
 
-Module id `insurance`, port **3108**, repo `MULLET156/TDC-Insurance` (Ryan creates it, public). It reads and **writes** Open Dental, so it follows Voice Charting's safety design: Claude only drafts, staff check every field, **Confirm** writes, every write is read back, nothing is signed, and on real data writes go to PatNum 8133 only until Ryan says otherwise. Claude is reached with the practice's Anthropic key (BAA in place).
+Module id `insurance`, port **3108**, repo `modules/insurance/` (Ryan creates it, public). It reads and **writes** Open Dental, so it follows Voice Charting's safety design: Claude only drafts, staff check every field, **Confirm** writes, every write is read back, nothing is signed, and on real data writes go to PatNum 8133 only until Ryan says otherwise. Claude is reached with the practice's Anthropic key (BAA in place).
 
 **Phase 1: no outside service**
 - **Card reader:** a photo (tablet or phone camera) or scan of the insurance card. Claude pulls out carrier, subscriber, member ID, group number, payer ID, phone and claims address; staff check them beside the photo; Confirm adds or updates the patient's coverage (and the plan, if it's new). **The photo is never stored.**
@@ -302,27 +302,12 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - [x] Anthropic BAA: Ryan has one (confirmed 2026-11-29).
 - [ ] **Insurance phase 2:** which eligibility service (check first whether the clearinghouse TDC already uses for claims offers eligibility and benefits; otherwise compare dental eligibility APIs), its cost, and its BAA. **Comparison done (Ryan chose "compare services", 2026-12-01): MULLET156/TDC-Insurance#8.** Suggested: build against Stedi first (published pay-per-check price, BAA, free sandbox), with Vyne/Onederful as the dental-detail fallback. Ryan thinks TDC's claims clearinghouse is **DentalXChange** (to confirm); if so, first check whether its account already covers eligibility, API access and the BAA (TDC-Insurance#8).
 
-## Repo names without the TDC prefix (Ryan, 2026-12-12)
+## One repo for the suite (Ryan, 2026-12-12)
 
-All suite repos drop the `TDC-` prefix and use lowercase-dashes, like `lab-tracker` and `opendental-claude`. `TDC-Website` (the practice's own website) keeps its name. GitHub keeps the old addresses working (git, API and releases redirect), so nothing breaks on the day; each repo's agent then updates its own files.
+Instead of renaming each repo, the suite is now **one repo, MULLET156/dental-office-suite** (public), with each part in its own folder and its full history kept: `plan/`, `dashboard/`, `modules/daysheet`, `modules/finder`, `modules/voice` (→ `modules/planner` at the Treatment Planner switch), `modules/notes` (Smart Notes, new), `modules/numbers`, `modules/insurance`, `installer/`. The old TDC-… repos are archived (read-only; their issues stay readable). `opendental-claude`, `truenas-claude`, `TDC-Website` and the three Hostinger apps stay separate; Lab, Supply and Maintenance move in when each becomes a module.
 
-| Old | New | Image (later) |
-|---|---|---|
-| TDC-Dental-Dashboard | dental-dashboard | `ghcr.io/mullet156/dental-dashboard` |
-| TDC-Dental-Daysheet | dental-daysheet | `ghcr.io/mullet156/dental-daysheet` |
-| TDC-Treatment-Finder | treatment-finder | `ghcr.io/mullet156/treatment-finder` |
-| TDC-Practice-Numbers | practice-numbers | `ghcr.io/mullet156/practice-numbers` |
-| TDC-Voice-Charting | treatment-planner | `ghcr.io/mullet156/treatment-planner` |
-| (new) | smart-notes | `ghcr.io/mullet156/smart-notes` |
-| TDC-Insurance | dental-insurance | `ghcr.io/mullet156/dental-insurance` |
-| TDC-Supply-Room | supply-room | — |
-| TDC-Maintenance-Tracker | maintenance-tracker | — |
-| TDC-Office-Installer | office-installer | — |
-| TDC-Office-Plan | office-plan | — |
-
-Order, so the office keeps updating:
-1. Ryan renames each repo in GitHub → Settings → Repository name (agent sessions can't change repo settings) and creates `smart-notes` (public).
-2. Each agent, on its next sync: `git remote set-url`, then updates its README, CLAUDE.md, CI and release workflow, and its runner's update repo. **Keep publishing the old image name and the old release file name too** until the Installer and the Dashboard have switched, so installed copies still update.
-3. The Installer changes `tdc-office.yaml` to the new image names (and `voice` → `planner`, new `notes` and `speech` parts); the Dashboard's Update all asks the new repo names.
-4. After one office update cycle on the new names, agents stop publishing the old ones.
+- **Tests and releases per folder** (`.github/workflows/<part>-tests.yml` / `<part>-release.yml`). Releases are tagged `<part>-v<version>`; each part's runner looks for its own tag in this repo, so one module's release never touches another.
+- **Images:** `ghcr.io/mullet156/dental-office-suite/<part>`. The old `ghcr.io/mullet156/tdc-…` names are also pushed while offices move over.
+- **Moving the office** (one step, at a quiet time): the Installer changes `tdc-office.yaml` to the new image names; the TrueNAS pulls them; their runners then update from this repo. Until then the office keeps running the versions it has (the old runners find no new releases in the archived repos, so nothing breaks; updates pause).
+- Then, in small steps: one shared copy of the code every part repeats (core client, runner, settings, Dashboard verification), the `voice` → `planner` folder and id switch, and the `speech` service.
 

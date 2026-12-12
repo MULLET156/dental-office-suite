@@ -1,4 +1,4 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # Treatment Finder
 
@@ -24,7 +24,7 @@ Who can open it: owner, admin, doctor, hygienist, front desk (not assistants).
 
 ## Installing it in the office
 
-Use the suite's one-file install: **[INSTALL.md](https://github.com/MULLET156/TDC-Office-Installer/blob/main/INSTALL.md)**. Then in the Dashboard go to **Settings → Modules** and switch **Treatment Finder** on. The keys are set for you. Details for whoever looks after the server: [docs/truenas.md](docs/truenas.md).
+Use the suite's one-file install: **[INSTALL.md](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md)**. Then in the Dashboard go to **Settings → Modules** and switch **Treatment Finder** on. The keys are set for you. Details for whoever looks after the server: [docs/truenas.md](docs/truenas.md).
 
 ## Trying it on a Windows PC (demo data, no real patients)
 
@@ -39,8 +39,8 @@ You need **Node.js 20 or newer** (nodejs.org, the "LTS" button) and **Git for Wi
    Leave that window open. It prints test keys; the one for this module starts with `odg_test_finder`.
 2. **Get the Treatment Finder.** In a second Command Prompt:
    ```
-   git clone https://github.com/MULLET156/TDC-Treatment-Finder
-   cd TDC-Treatment-Finder
+   git clone https://github.com/MULLET156/dental-office-suite/tree/main/modules/finder
+   cd `modules/finder/`
    copy .env.example .env
    notepad .env
    ```

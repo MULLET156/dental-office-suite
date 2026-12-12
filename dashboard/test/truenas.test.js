@@ -179,12 +179,15 @@ http.createServer((q, s) => { s.setHeader('content-type', 'application/json'); s
   const files = { [`/dl/${name}`]: data, '/dl/SHA256SUMS': Buffer.from(sums) };
   const fetchImpl = async (url) => {
     const u = new URL(url);
-    if (u.pathname.endsWith('/releases/latest')) {
-      return new Response(JSON.stringify({ tag_name: `v${version}`, prerelease: false, assets: [
-        { name, browser_download_url: `https://example.test/dl/${name}` },
-        { name: 'SHA256SUMS', browser_download_url: 'https://example.test/dl/SHA256SUMS' },
-      ] }), { status: 200 });
+    // One repo for the suite: the runner lists releases and takes the newest "dashboard-v…".
+    const rel = { tag_name: `dashboard-v${version}`, prerelease: false, assets: [
+      { name, browser_download_url: `https://example.test/dl/${name}` },
+      { name: 'SHA256SUMS', browser_download_url: 'https://example.test/dl/SHA256SUMS' },
+    ] };
+    if (u.pathname === '/repos/MULLET156/dental-office-suite/releases') {
+      return new Response(JSON.stringify([{ tag_name: 'daysheet-v99.0.0', prerelease: false, assets: [] }, rel, { tag_name: 'dashboard-v98.0.0', prerelease: true, assets: [] }]), { status: 200 });
     }
+    if (u.pathname === `/repos/MULLET156/dental-office-suite/releases/tags/dashboard-v${version}`) return new Response(JSON.stringify(rel), { status: 200 });
     return files[u.pathname] ? new Response(files[u.pathname], { status: 200 }) : new Response('no', { status: 404 });
   };
   return { fetchImpl, files, name };

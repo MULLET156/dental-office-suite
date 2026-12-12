@@ -1,4 +1,4 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # Insurance
 
@@ -36,7 +36,7 @@ Copied from Voice Charting's design, and in places stricter:
 
 ## Install
 
-In the office it runs in Docker on the TrueNAS box (`ghcr.io/mullet156/tdc-insurance`, port 3108 on 127.0.0.1, data in `dental-office-suite/insurance`), as part of the one-file install. See **INSTALL.md** in [TDC-Office-Installer](https://github.com/MULLET156/TDC-Office-Installer).
+In the office it runs in Docker on the TrueNAS box (`ghcr.io/mullet156/tdc-insurance`, port 3108 on 127.0.0.1, data in `dental-office-suite/insurance`), as part of the one-file install. See **INSTALL.md** in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer).
 
 Nobody edits settings by hand:
 - the **Anthropic key** is entered in **Dashboard → Settings → Connections** (Claude card, ticked "OK for patient information");
@@ -59,8 +59,8 @@ You need **Node.js 20 or newer** ([nodejs.org](https://nodejs.org), the LTS butt
    Leave that window open. It prints a list of **test keys**. Copy the one next to `insurance` (it starts `odg_test_insurance_key_`).
 2. **Get Insurance.** Open a second Command Prompt:
    ```
-   git clone https://github.com/MULLET156/TDC-Insurance
-   cd TDC-Insurance
+   git clone https://github.com/MULLET156/dental-office-suite/tree/main/modules/insurance
+   cd `modules/insurance/`
    copy .env.example .env
    notepad .env
    ```

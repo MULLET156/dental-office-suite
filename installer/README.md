@@ -1,4 +1,4 @@
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/TDC-Office-Plan/main/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
 # TDC Office Installer
 
@@ -42,8 +42,8 @@ The test runs the whole file against the **demo Open Dental** only (invented pat
 1. Install Docker (on Windows: Docker Desktop, then use its WSL terminal for these commands) and Node.js 22.
 2. Get this repo:
    ```
-   git clone https://github.com/MULLET156/TDC-Office-Installer
-   cd TDC-Office-Installer
+   git clone https://github.com/MULLET156/dental-office-suite/tree/main/installer
+   cd `installer/`
    ```
 3. Check the file: `npm test`. Every line should say `ok`.
 4. Start it on the demo Open Dental:

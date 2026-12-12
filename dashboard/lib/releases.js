@@ -3,14 +3,13 @@
 // makes (GitHub's latest regular release), asked only while someone has Settings → Updates open,
 // and kept 30 minutes so the office stays far under GitHub's limits.
 
+// The suite's own parts live in one repo (dental-office-suite, Ryan 2026-12-12), tagged
+// "<part>-v<version>"; the others have a repo each, tagged "v<version>".
+const SUITE = 'MULLET156/dental-office-suite';
+const SUITE_PARTS = ['dashboard', 'daysheet', 'finder', 'voice', 'notes', 'numbers', 'insurance'];
 const REPOS = {
-  dashboard: 'MULLET156/TDC-Dental-Dashboard',
+  ...Object.fromEntries(SUITE_PARTS.map((id) => [id, SUITE])),
   gateway: 'MULLET156/opendental-claude',
-  daysheet: 'MULLET156/TDC-Dental-Daysheet',
-  finder: 'MULLET156/TDC-Treatment-Finder',
-  voice: 'MULLET156/TDC-Voice-Charting',
-  numbers: 'MULLET156/TDC-Practice-Numbers',
-  insurance: 'MULLET156/TDC-Insurance',
   lab: 'MULLET156/lab-tracker', // renamed by Ryan 2026-12-07
   supply: 'MULLET156/TDC-Supply-Room',
   maintenance: 'MULLET156/TDC-Maintenance-Tracker',
@@ -40,20 +39,36 @@ class Releases {
     const hit = this.cache.get(id);
     if (hit && this.now() - hit.at < CACHE_MS) return hit.version;
     let version = null;
+    const opts = { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'tdc-dashboard' }, signal: AbortSignal.timeout(this.timeoutMs) };
     try {
-      const res = await this.fetchImpl(`${this.api}/repos/${repo}/releases/latest`, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'tdc-dashboard' },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-      if (res.ok) {
-        const rel = await res.json();
-        const v = String(rel.tag_name || '').replace(/^v/, '');
-        if (!rel.prerelease && !rel.draft && /^\d+\.\d+\.\d+$/.test(v)) version = v;
+      if (repo === SUITE) {
+        // One list for the whole suite, kept for every part's check in the same 30 minutes.
+        const list = await this.suiteList(opts);
+        const prefix = `${id}-v`;
+        for (const rel of list || []) {
+          const v = String(rel.tag_name || '').slice(prefix.length);
+          if (String(rel.tag_name || '').startsWith(prefix) && !rel.prerelease && !rel.draft && /^\d+\.\d+\.\d+$/.test(v) && (!version || compareVersions(v, version) > 0)) version = v;
+        }
+      } else {
+        const res = await this.fetchImpl(`${this.api}/repos/${repo}/releases/latest`, opts);
+        if (res.ok) {
+          const rel = await res.json();
+          const v = String(rel.tag_name || '').replace(/^v/, '');
+          if (!rel.prerelease && !rel.draft && /^\d+\.\d+\.\d+$/.test(v)) version = v;
+        }
       }
     } catch { version = null; }
     // A failed check is remembered for 5 minutes only.
     this.cache.set(id, { at: version ? this.now() : this.now() - CACHE_MS + 5 * 60 * 1000, version });
     return version;
+  }
+
+  async suiteList(opts) {
+    if (this.list && this.now() - this.list.at < 60 * 1000) return this.list.rels;
+    const res = await this.fetchImpl(`${this.api}/repos/${SUITE}/releases?per_page=100`, opts);
+    const rels = res.ok ? await res.json() : null;
+    this.list = { at: this.now(), rels };
+    return rels;
   }
 }
 
