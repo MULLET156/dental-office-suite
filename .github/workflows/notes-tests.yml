@@ -1,8 +1,13 @@
-name: Tests
+name: "Smart Notes: tests"
 on:
   push:
     branches: [main]
+    paths: ["modules/notes/**", ".github/workflows/notes-tests.yml"]
   pull_request:
+    paths: ["modules/notes/**", ".github/workflows/notes-tests.yml"]
+defaults:
+  run:
+    working-directory: modules/notes
 jobs:
   test:
     strategy:
@@ -27,7 +32,7 @@ jobs:
         with:
           repository: MULLET156/opendental-claude
           ref: v0.27.1
-          path: opendental-claude
+          path: modules/notes/opendental-claude
       - uses: actions/setup-node@v4
         with:
           node-version: 22

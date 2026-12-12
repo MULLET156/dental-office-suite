@@ -1,18 +1,18 @@
 # Smart Notes — notes for agents
 
-Read the shared plan first: **MULLET156/TDC-Office-Plan** (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/13-smart-notes.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
+Read the shared plan first: **`plan/`** (in this repo) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/13-smart-notes.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
 Module id `notes`, port 3109. Writes **clinical notes only** (the visit's group note, or appending to a procedure note): `lib/od.js` `WRITE_TOOLS`. Started from Voice Charting 0.7.1 (now Treatment Planner); its plan code is dormant here and will be removed.
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
-- Pull `main` and check open PRs and branches first. Work on a short branch, open a PR, and **merge it yourself** when CI is green on Windows and Linux and your checks pass (Ryan, 2026-11-16). Still: contract changes need Ryan's OK; **changes that write to Open Dental are tested on PatNum 8133 before merging**; `main` publishes the image `ghcr.io/mullet156/smart-notes:latest` (and a release when `package.json` has a new version), so check the Release workflow right after merging and revert at once if it broke.
+- Pull `main` and check open PRs and branches first. Work on a short branch, open a PR, and **merge it yourself** when CI is green on Windows and Linux and your checks pass (Ryan, 2026-11-16). Still: contract changes need Ryan's OK; **changes that write to Open Dental are tested on PatNum 8133 before merging**; `main` publishes the image `ghcr.io/mullet156/dental-office-suite/notes` (and a release when `package.json` has a new version), so check the Release workflow right after merging and revert at once if it broke.
 - No patient data in code, tests, issues, logs or screenshots, not even from the office system (test only with PatNum 8133). Tests use made-up data (`test/helpers.js`).
 - Never print or commit secrets. `.env` and `data/` are git-ignored.
 - Open Dental only through the gateway with this module's key, using `vendor/opendental-core/` (never edit it; `node scripts/sync-core.js <version>`). No hand-written Open Dental calls. Need a report? Open `Report request: <name>` in opendental-claude and build against fake data meanwhile. Only the Connector agent changes opendental-claude.
 - Every page follows DESIGN.md with the Dashboard's `/shared/tdc.css` and `shell.js`. `public/notes.css` is layout only. No inline scripts.
 - README and PR descriptions in plain language, Windows first, with "How to test".
-- Update only the Smart Notes row in TDC-Office-Plan/STATUS.md, by PR there.
+- Update only the Smart Notes row in plan//STATUS.md, by PR there.
 
 ## Safety design (keep it)
 - Claude gets **reading** tools only (`lib/drafting.js` `claudeTools`), always pinned to the picked patient. Write tools live in `lib/od.js` `WRITE_TOOLS` and are used only by `lib/writer.js` after Confirm.
