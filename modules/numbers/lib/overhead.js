@@ -4,7 +4,7 @@
  *
  * Overhead is every cost of running the practice except the doctor's own pay, as a share
  * of collections (Open Dental, same months). Each expense account in QuickBooks goes in one
- * group; the owner can change any of them on Targets and staff costs. Until then a guess
+ * group; the owner can change any of them on Settings › Practice Numbers. Until then a guess
  * from the account name is used, marked "guessed".
  *
  * Typical shares of collections (sources in README "Overhead"):

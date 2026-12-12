@@ -13,13 +13,13 @@ The owner's view of how the practice is doing: production, collections, A/R and 
 | **Per doctor day** | Production per doctor day: production on the days a doctor worked, divided by those days. Hygiene-only days are a separate number. By month against the same month a year earlier, by week against the same week a year earlier (52 weeks back, so Thanksgiving week lines up), and by weekday. At a glance shows it too, with where the month will land at this pace. |
 | **Hygiene** | What the hygienists produce (and their share of the office), production per hygiene visit and per hygienist day, by hygienist. How often visits include perio care (perio maintenance or D4346), fluoride and an exam, SRP quadrants, and a count of each hygiene code. A hygienist is a provider marked "Is Secondary (hygienist)" in Open Dental; a visit is counted from the prophy, D4346 and perio maintenance codes. **Recall and reappointment**: how many hygiene patients left with their next visit booked, recall patients due with no appointment, and the share of recall patients booked ahead. Owner only: hygiene production ÷ hygienist cost (typical about 3×). |
 | **Patients** | New patients and where they came from (their first "referred from" in Open Dental, with what they have produced since; patients who referred show as "Patient referral", none entered as "Unknown"), completed visits, production per visit, and visits by provider. Also: patients seen and visits per patient; **new patients: treatment accepted** (planned in their first 30 days, done or scheduled); **do new patients stay** (back for hygiene or any visit within 6 months, booked ahead); new patients by month (13 months, split by the top sources); new patients by first-visit provider with first-visit production. These appear once the gateway has the reports (opendental-claude #95). **Patients coming and leaving** (the 2027 focus): active patients (seen in the last 18 months) by month for 13 months, with new, came back, lost and the net change, and the year so far. |
-| **Targets and staff costs** (owner only) | An average hourly cost for each job title (front desk, assistant, hygienist, other; no one's own pay) for labour cost, and the faint "typical" marks: hygiene 25–33% of production, collection rate 98%+, staff cost 25–30% of collections, hygienist 3× their cost. Saved in Practice Numbers' own folder (`targets.json`), never in Open Dental. Also the goals for the collection rate (98% of net production) and A/R over 90 days (under $20,000). |
+| **Settings › Practice Numbers** (owner only; Dashboard → Settings → Apps) | An average hourly cost for each job title (front desk, assistant, hygienist, other; no one's own pay) for labour cost, and the faint "typical" marks: hygiene 25–33% of production, collection rate 98%+, staff cost 25–30% of collections, hygienist 3× their cost. Saved in Practice Numbers' own folder (`targets.json`), never in Open Dental. Also the goals for the collection rate (98% of net production) and A/R over 90 days (under $20,000). |
 | **Collections** | Patient and insurance payments, by provider, and the collection rate (collections ÷ net production). Collections per staff hour. |
 | **A/R** | Aging (0–30, 31–60, 61–90, over 90 days), outstanding claims by how long they've been out, and unsent claims. Lists with patient names open only when you tap a button, and are never saved. Over 90 days is shown against a goal in dollars (default under $20,000, from the 2027 plan) and the typical share (under 15%). |
 
 Every page has a date picker: **This month, Last month, Quarter, Year to date, Custom**. Every chart has a **Chart | Table** switch, prints its numbers on the chart (nothing hides behind hover on a tablet), and works on phones.
 
-The Dashboard home gets one tile, **Production MTD**: month to date against last month to date. It shows no patients.
+The Dashboard home gets one tile, **Production MTD**: the amount "month to date" and one line against the same point last month. It never turns red or amber for being behind (that's information, not a to-do) and shows no patients.
 
 **Numbers come only from Open Dental**, through the office gateway. If the gateway doesn't answer a report, that card says **Not available yet** instead of showing a made-up number, and a note at the top lists what's missing.
 
@@ -42,14 +42,14 @@ The vital signs that dental practice advisers watch most, over the **last 90 day
 | Overhead ÷ collections (owner only, QuickBooks) | 55–65% | ADA: average 60–65% of collections; Dental Economics (dental CPA): about 60% |
 | Profit before doctor pay (owner only, QuickBooks) | 35%+ | what is left when overhead is 65% or less |
 
-The owner can change any range in **Targets and staff costs**.
+The owner can change any range in **Settings › Practice Numbers** (Dashboard → Settings → Apps → Practice Numbers).
 
 ## Overhead and profit (QuickBooks Online, owner only)
 
 With QuickBooks connected, **At a glance** gets a **Where the money goes** section (last 3 full months), and the scorecard gets **Overhead ÷ collections** and **Profit before doctor pay**. Practice Numbers reads only the monthly **Profit and Loss**; it never changes the books. Admins never see it, and their visits never call QuickBooks.
 
 - **Overhead** is every cost of running the practice except the doctor's own pay, ÷ Open Dental collections for the same months.
-- Each QuickBooks expense account goes in one group: Staff, Dental supplies, Lab and milling, Facility and equipment, Marketing, Office and other, or **Not overhead** (doctor pay, loan payments and interest, depreciation, owner perks). Practice Numbers guesses from the account name; the owner fixes any guess under **Targets and staff costs → QuickBooks accounts**.
+- Each QuickBooks expense account goes in one group: Staff, Dental supplies, Lab and milling, Facility and equipment, Marketing, Office and other, or **Not overhead** (doctor pay, loan payments and interest, depreciation, owner perks). Practice Numbers guesses from the account name; the owner fixes any guess under **Settings › Practice Numbers → QuickBooks accounts**.
 
 | Group | Healthy share of collections | Source |
 |---|---|---|
@@ -64,8 +64,8 @@ With QuickBooks connected, **At a glance** gets a **Where the money goes** secti
 
 1. Go to **developer.intuit.com**, sign in with the practice's Intuit login, and choose **Create an app** → **QuickBooks Online and Payments**. Name it "TDC Practice Numbers". Pick the **Accounting** scope only.
 2. Open the app's **Keys & credentials** → **Production**. Intuit asks a short questionnaire (it's an app for your own company; answer for one company, no app store listing). Under **Redirect URIs** add the office address followed by `/m/numbers/qbo/callback`, for example `https://<office name>:<port>/m/numbers/qbo/callback`. If you also open the Dashboard by its away address, add that one too.
-3. Copy the **Client ID** and **Client Secret** into the Dashboard: **Settings → Connections → QuickBooks Online** (owner password). Practice Numbers picks them up within a minute.
-4. In Practice Numbers, open **Targets and staff costs** → **Connect QuickBooks** → **Continue to QuickBooks**, sign in, pick the practice's company and tap **Connect**. You come back to the same page with "Connected".
+3. Copy the **Client ID** and **Client Secret** into the Dashboard: **Settings → Connections → QuickBooks Online** (owner password). That card also shows the exact redirect address to use in step 2. Practice Numbers picks the keys up within a minute.
+4. In the Dashboard, open **Settings → Apps → Practice Numbers** → **Connect QuickBooks** → **Continue to QuickBooks**, sign in, pick the practice's company and tap **Connect**. You come back to the same page with "Connected".
 5. Check the **QuickBooks accounts** list: put each account in the right group and tap **Save**.
 
 The connection (company id and sign-in token) is kept in the module's own folder (`quickbooks.json`, owner-readable only); the keys stay in the Dashboard. **Disconnect** on the same page forgets it and tells QuickBooks. QuickBooks asks you to sign in again if the connection isn't used for about 100 days; Practice Numbers then shows **Reconnect QuickBooks**. For a test company, set `QBO_SANDBOX=on` and use the app's Development keys. If the office address can't be worked out, set `QBO_REDIRECT_URI` to the exact Redirect URI.
@@ -79,14 +79,14 @@ The connection (company id and sign-in token) is kept in the module's own folder
 - Updates can be driven from the Dashboard's Updates page too (auto-update on/off, pin a version, Update now, Roll back).
 - It works with the **demo** or the **real** Open Dental, whichever the gateway is connected to (the Dashboard shows a **Demo data** badge for the demo). With `TDC_DEMO_ONLY=on` (laptops, tests) it refuses anything but the demo and shows **Numbers are paused**.
 - Nothing from Open Dental is written to disk. Totals stay in memory for 5 minutes; patient lists aren't kept at all.
-- Merging a new version to `main` publishes a release and the image `ghcr.io/mullet156/tdc-practice-numbers`. The office copy installs it by itself at 3 am, and goes back to the last good version if the new one doesn't start.
+- Merging a new version to `main` publishes a release and the image `ghcr.io/mullet156/dental-office-suite/numbers` (release `numbers-v<version>` in dental-office-suite). The office copy installs it by itself at 3 am, and goes back to the last good version if the new one doesn't start.
 - **To install it for the practice, use the one-file `tdc-office.yaml` in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer)**: it installs the gateway, the Dashboard and every module, with an on/off switch for each. "Run it with Docker" below is for running Practice Numbers on its own, in the same folders.
 - Switched off in the Dashboard, it shows a friendly "switched off" page instead of numbers.
 - The office's time zone, clinic days and closed dates come from Dashboard → Settings → Office.
 
 ## Run it with Docker
 
-Practice Numbers is published as a **Docker image**: **`ghcr.io/mullet156/tdc-practice-numbers`**. It's public, tagged `latest` and with each version (for example `:1.2.3`). It runs on any machine with Docker:
+Practice Numbers is published as a **Docker image**: **`ghcr.io/mullet156/dental-office-suite/numbers`** (the old name `ghcr.io/mullet156/tdc-practice-numbers` still gets each release while offices move over). It's public, tagged `latest` and with each version (for example `:1.2.3`). It runs on any machine with Docker:
 - a Linux server;
 - a NAS (TrueNAS SCALE, Synology, Unraid and others);
 - Docker Desktop on Windows or Mac, for trying it out.
@@ -97,7 +97,7 @@ Practice Numbers is published as a **Docker image**: **`ghcr.io/mullet156/tdc-pr
 
 | | |
 |---|---|
-| Image | `ghcr.io/mullet156/tdc-practice-numbers:latest` |
+| Image | `ghcr.io/mullet156/dental-office-suite/numbers:latest` |
 | Network | `network_mode: host`. It listens only on `127.0.0.1:3104`; owners and admins reach it through the Dental Dashboard. |
 | User | `568:568`, which must own its folders |
 
@@ -127,7 +127,7 @@ Practice Numbers is published as a **Docker image**: **`ghcr.io/mullet156/tdc-pr
    ```yaml
    services:
      tdc-numbers:
-       image: ghcr.io/mullet156/tdc-practice-numbers:latest
+       image: ghcr.io/mullet156/dental-office-suite/numbers:latest
        restart: unless-stopped
        network_mode: host
        user: "568:568"
@@ -187,8 +187,9 @@ You need **Node.js 20 or newer**: in **Command Prompt**, `node -v` should say v2
 7. **A/R:** tap **Families with a balance**. A list with names appears. Tap **Hide**, or leave the page, and it's gone.
 8. **On a phone:** the tabs move to the bottom of the screen; charts turn into sideways bars.
 9. Log in as someone who is **not** an owner or admin: Practice Numbers isn't in their apps, and its address says "Practice Numbers is for owners and admins".
-10. **Dashboard tile:** the home page shows **Production MTD** with last month to date under it.
-11. **QuickBooks (owner):** after the setup steps above, **At a glance** shows **Where the money goes** with overhead, overhead ÷ collections and profit before doctor pay, and the scorecard shows the same two percentages. Check the overhead total against QuickBooks **Reports → Profit and Loss** for the same 3 months, less the accounts in **Not overhead**. Log in as an admin: none of it shows.
+10. **Dashboard tile:** the home page shows **Production MTD**, the amount with "month to date" under it, and one line "▲/▼ …% vs same point last month". It's never red or amber for being behind.
+11. **Settings:** the Practice Numbers pages have no Settings button. As the owner, open **Dashboard → Settings → Apps → Practice Numbers**: the page is titled **Settings › Practice Numbers** with **‹ Settings** back to the Dashboard. Admins don't see that tile.
+12. **QuickBooks (owner):** after the setup steps above, **At a glance** shows **Where the money goes** with overhead, overhead ÷ collections and profit before doctor pay, and the scorecard shows the same two percentages. Check the overhead total against QuickBooks **Reports → Profit and Loss** for the same 3 months, less the accounts in **Not overhead**. Log in as an admin: none of it shows.
 
 **Contract check (for agents):** on the NAS, with the module running, from a copy of `dashboard/`:
 ```

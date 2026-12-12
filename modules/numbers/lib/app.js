@@ -33,6 +33,8 @@ const MANIFEST = {
   roles: ROLES,
   nav: pages.PAGES.map((p) => ({ label: p.label, path: p.path })),
   uses: ['quickbooks'], // CONTRACT §4, §8: the Dashboard sends QBO_CLIENT_ID and QBO_CLIENT_SECRET
+  // One Settings door (CONTRACT §4): Dashboard → Settings → Apps opens /m/numbers/settings.
+  settings: { path: '/settings', description: 'Targets, staff costs and QuickBooks', roles: ['owner'] },
   tiles: [
     { id: 'production-mtd', title: 'Production MTD', path: '/tiles/production-mtd', roles: ROLES, refreshSeconds: 300 },
   ],
@@ -156,9 +158,9 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     return guard.ok;
   }
 
-  // Tile colours (DESIGN.md, plan item 5): alert = needs action today, warn = worth
-  // a look, ok = a normal day. Behind last month's pace is worth a look, never red,
-  // and only once the month is past its first few clinic days.
+  // Calm home (CONTRACT §5, Ryan 2026-12-12; issue #17): a short value with a label, one
+  // comparison line, and always ok: up or down against last month is information, not an
+  // action. No patient names, ever.
   async function productionTile(office) {
     const range = P.resolveRange({ range: 'mtd' }, data.today(), office);
     const [cur, prev] = await Promise.all([
@@ -169,13 +171,13 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     if (!cur.ok) return { title: 'Production MTD', value: pages.SHORT_WHY[cur.why] || 'Not responding', status: 'warn', items: [], link: '/', updated };
     const sum = (r) => r.rows.reduce((s, x) => s + (Number(x.GrossProduction) || 0), 0);
     const c = sum(cur); const p = prev.ok ? sum(prev) : null;
-    const d = delta(c, p, true);
     const items = [];
-    if (p !== null) items.push({ text: `Same point last month (${range.prev.short}, ${range.clinic.days} clinic day${range.clinic.days === 1 ? '' : 's'}): ${money(p)}`, href: '/' });
-    if (d.dir === 'up' || d.dir === 'down') items.push({ text: `${d.dir === 'up' ? '▲ up' : '▼ down'} ${d.pct === null ? signed(d.diff) : `${pct(Math.abs(d.pct))} (${signed(d.diff)})`}`, href: '/' });
-    items.push({ text: `${range.cur.short} so far`, href: '/production' });
-    const behind = p !== null && c < p && !range.clinic.early;
-    return { title: 'Production MTD', value: money(c), status: behind ? 'warn' : 'ok', items, link: '/', updated };
+    if (p !== null) {
+      const d = delta(c, p, true);
+      const by = d.dir === 'up' || d.dir === 'down' ? `${d.dir === 'up' ? '▲' : '▼'} ${d.pct === null ? signed(d.diff) : pct(Math.abs(d.pct))} vs ` : 'Even with ';
+      items.push({ text: `${by}same point last month (${money(p)})`, href: '/' });
+    }
+    return { title: 'Production MTD', value: money(c), label: 'month to date', status: 'ok', items, link: '/', updated };
   }
 
   async function handle(req, res, who) {

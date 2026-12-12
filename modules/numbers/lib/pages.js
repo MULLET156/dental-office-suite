@@ -64,13 +64,17 @@ ${scripts ? `<script src="${b}/static/numbers.js" defer></script>` : ''}
 </head>
 <body data-module="numbers" data-base="${b}">
 <main class="tdc-main">
-${isOwner(who) ? `<nav class="tdc-actions" aria-label="Practice Numbers actions"><a class="tdc-btn" href="${b}/settings"${current === '/settings' ? ' aria-current="page"' : ''}><span data-icon="settings"></span>Targets and staff costs</a></nav>` : ''}
 <nav class="tdc-stats" aria-label="Practice Numbers pages">
 ${tabs}
 </nav>
 ${body}
 </main>
 </body></html>`;
+}
+
+/** One Settings door (CONTRACT §4, DESIGN §5): "‹ Settings" back to the Dashboard's Settings, titled "Settings › Practice Numbers". */
+function settingsHead(count, help) {
+  return `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Practice Numbers</span></h2><span class="tdc-count">${esc(count)}</span>${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}</header>`;
 }
 
 function pagehead(icon, title, count, help) {
@@ -658,7 +662,7 @@ function arPage({ who, range, ar, cmp, lists }) {
   if (t) {
     const over90 = t.total > 0 ? t.b3 / t.total : 0;
     cards.push(kpi({ label: 'Total A/R', icon: 'dollar', big: true, value: t.total, sub: `Insurance estimate <span class="pn-num">${money(t.insEst)}</span> · patient portion <span class="pn-num">${money(t.total - t.insEst)}</span>` }, null));
-    // Goal in dollars (Targets and staff costs; 2027 plan: under $20,000) and the typical share. Over goal is yellow, never red.
+    // Goal in dollars (Settings › Practice Numbers; 2027 plan: under $20,000) and the typical share. Over goal is yellow, never red.
     const T = tg(who);
     const max = T.arOver90Max;
     cards.push(kpi({ label: 'Over 90 days', icon: 'alert', big: true, value: t.b3, meter: max > 0 ? Math.min(t.b3 / max, 1) : over90, meterStatus: (max > 0 ? t.b3 <= max : over90 <= T.arOver90Share) ? 'ok' : 'warn',
@@ -813,7 +817,7 @@ function hygCostCard(hy, sc, who, range) {
   const T = tg(who);
   const x = c.hygCost > 0 ? hy.cur.gross / c.hygCost : null;
   const b = esc(who.base || '');
-  if (x === null) return `<h2 class="tdc-section-title">Hygienist cost <span class="tdc-muted">· owner only</span></h2>${emptyCardHtml('No hygienist hours with a cost yet', `Put the hygienists in the Hygienist job title and give it an hourly cost in <a class="tdc-link" href="${b}/settings">Targets and staff costs</a>.`)}`;
+  if (x === null) return `<h2 class="tdc-section-title">Hygienist cost <span class="tdc-muted">· owner only</span></h2>${emptyCardHtml('No hygienist hours with a cost yet', `Put the hygienists in the Hygienist job title and give it an hourly cost in <a class="tdc-link" href="${b}/settings">Practice Numbers settings</a>.`)}`;
   const p2 = sc.prev && sc.prev.ok && sc.prev.hygCost > 0 && hy.prev ? hy.prev.gross / sc.prev.hygCost : null;
   return `<h2 class="tdc-section-title">Hygienist cost <span class="tdc-muted">· owner only</span></h2><section class="pn-kpis">${kpi({ label: 'Hygiene production ÷ hygienist cost', icon: 'spark', fmt: (v) => `${v.toFixed(1)}×`, diffFmt: (v) => `${v.toFixed(1)}×`, points: true, value: x, prev: p2,
     meterStatus: x >= T.hygWageMult ? 'ok' : 'warn',
@@ -828,7 +832,7 @@ function staffCostSection(sc, cmp, range, who) {
   const b = esc(who.base || '');
   const c = sc.cur;
   if (!c || !c.ok) return `${head}<section class="pn-kpis">${kpi({ label: 'Staff cost', value: null, why: (c && c.why) || 'down' }, null)}</section>`;
-  const set = `<a class="tdc-link" href="${b}/settings">Targets and staff costs</a>`;
+  const set = `<a class="tdc-link" href="${b}/settings">Practice Numbers settings</a>`;
   if (!Object.keys(c.titles).length) return `${head}${emptyCardHtml('Put staff in job titles first', `Give each person a job title and each title an hourly cost in ${set}. Hours come from Open Dental's time clock.`)}`;
   const coll = (x) => (x && x.ok ? x : null);
   const share = (x, k) => (x && x.ok && cmp[k] && cmp[k].collections > 0 ? x.cost / cmp[k].collections : null);
@@ -864,11 +868,11 @@ function overheadSection(oh, who) {
   if (!isOwner(who) || !oh) return '';
   const H = require('./health'); const O = require('./overhead');
   const b = esc(who.base || '');
-  const set = `<a class="tdc-link" href="${b}/settings#quickbooks">Targets and staff costs</a>`;
+  const set = `<a class="tdc-link" href="${b}/settings#quickbooks">Practice Numbers settings</a>`;
   const head = '<h2 class="tdc-section-title" id="overhead">Where the money goes <span class="tdc-muted">· owner only</span></h2>';
   if (!oh.ok) {
     const [t, html] = {
-      qbo_keys: ['Connect QuickBooks to see overhead', `First paste the QuickBooks app keys in the Dashboard: Settings → Connections → QuickBooks Online. Then tap Connect QuickBooks on ${set}. Steps are in the README.`],
+      qbo_keys: ['Connect QuickBooks to see overhead', `First paste the QuickBooks app keys in the Dashboard: Settings → Connections → QuickBooks Online. Then tap Connect QuickBooks on ${set}.`],
       qbo_connect: ['Connect QuickBooks to see overhead', `Tap Connect QuickBooks on ${set}. Practice Numbers only reads the monthly Profit and Loss.`],
       qbo_reconnect: ['Reconnect QuickBooks', `QuickBooks wants you to sign in again (after about 100 days unused, a password change, or a disconnect in QuickBooks). Reconnect on ${set}.`],
       qbo_keys_wrong: ['QuickBooks refused the app keys', 'Check QuickBooks Online in the Dashboard: Settings → Connections. Use the Production keys from developer.intuit.com.'],
@@ -909,13 +913,13 @@ function overheadSection(oh, who) {
 function qboGoPage({ who, range, url, redirectUri }) {
   const body = `${pagehead('settings', 'Connect QuickBooks', 'Owner only', 'Practice Numbers asks QuickBooks for read-only access to your books (Accounting).')}
 <section class="tdc-card"><h2>Sign in to QuickBooks</h2>
-<ol class="pn-steps"><li>Tap <strong>Continue to QuickBooks</strong> and sign in.</li><li>Pick the practice's company and tap <strong>Connect</strong>.</li><li>QuickBooks sends you back to Targets and staff costs.</li></ol>
+<ol class="pn-steps"><li>Tap <strong>Continue to QuickBooks</strong> and sign in.</li><li>Pick the practice's company and tap <strong>Connect</strong>.</li><li>QuickBooks sends you back to Practice Numbers settings.</li></ol>
 <p><a class="tdc-btn tdc-btn-primary" href="${esc(url)}" rel="noopener noreferrer">Continue to QuickBooks</a></p>
 <p class="tdc-muted">If QuickBooks says the redirect address is wrong, add this exact address under Redirect URIs in your Intuit app's Production settings: <code>${esc(redirectUri)}</code></p></section>`;
   return layout({ who, title: 'Connect QuickBooks', current: '/settings', range, body, scripts: false });
 }
 
-/** Targets and staff costs: the QuickBooks connection card (outside the main form). */
+/** Settings › Practice Numbers: the QuickBooks connection card (outside the main form). */
 function qboCard(st, msgKey, who) {
   const b = esc(who.base || '');
   const MSG = {
@@ -1127,7 +1131,7 @@ function settingsPage({ who, range, settings, saved, errors = [], employees = nu
   const msg = errors.length
     ? `<div class="tdc-callout" data-status="alert" role="alert"><span data-icon="alert"></span><div><strong>Not saved</strong>${errors.map((e) => esc(e)).join('<br>')}</div></div>`
     : saved ? '<div class="tdc-callout" data-status="ok" role="status"><span data-icon="check"></span><div><strong>Saved</strong>The pages use these from now on.</div></div>' : '';
-  const body = `${pagehead('settings', 'Targets and staff costs', 'Owner only', 'Used for labour cost and the faint “typical” marks. Kept only on this office\'s server, never in Open Dental.')}
+  const body = `${settingsHead('Owner only', 'Targets, staff costs and QuickBooks: used for labour cost, overhead and the faint “typical” marks. Kept only on this office\'s server, never in Open Dental.')}
 ${msg}
 ${qbo ? qboCard(qbo, qboMsg, who) : ''}
 <form class="tdc-form pn-settings" method="post" action="${esc(who.base)}/settings">
@@ -1137,7 +1141,7 @@ ${qboAccounts(oh)}
 <section class="tdc-card"><h2>Goals and typical targets</h2><p class="tdc-muted">Shown next to the numbers. The collection rate and A/R over 90 days goals match the 2027 plan; the others are common rules of thumb. Change them to your own, or clear a box to go back to the usual value.</p>${tgts}</section>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
 </form>`;
-  return layout({ who, title: 'Targets and staff costs', current: '/settings', range, body, scripts: false });
+  return layout({ who, title: 'Settings › Practice Numbers', current: '/settings', range, body, scripts: false });
 }
 
 module.exports = { overheadSection, qboGoPage, qboCard, qboAccounts, healthSection, sparkline, patientsPage, acceptanceSection, staffCostSection, goalCard, perHourCard, settingsPage, hygienePage, loadingPage, provColours, perDayPage, glancePage, productionPage, collectionsPage, arPage, pausedPage, switchedOffPage, notAllowedPage, notFoundPage, PAGES, REPORT_NAMES, SHORT_WHY };

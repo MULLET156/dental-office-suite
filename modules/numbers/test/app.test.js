@@ -81,10 +81,11 @@ test('the tile: Production MTD against last month to date', async () => {
     const t = (await s.req('/tiles/production-mtd')).json;
     assert.equal(t.title, 'Production MTD');
     assert.match(t.value, /^\$[\d,]+$/);
-    assert.ok(['ok', 'warn', 'alert'].includes(t.status));
-    assert.ok(t.items.length <= 8);
-    for (const i of t.items) assert.ok(i.href.startsWith('/') && !i.href.startsWith('//'));
-    assert.ok(t.items.some((i) => /Same point last month/.test(i.text)));
+    assert.equal(t.label, 'month to date'); // calm home: short value + label (CONTRACT §5)
+    assert.equal(t.status, 'ok'); // up or down vs last month is information, not an action
+    assert.equal(t.items.length, 1);
+    for (const i of t.items) assert.ok(i.href.startsWith('/') && !i.href.startsWith('//') && i.text.length <= 60);
+    assert.match(t.items[0].text, /same point last month \(\$[\d,]+\)$/);
   } finally { await s.close(); }
 });
 
@@ -300,9 +301,14 @@ test('owner settings: job-title rates and targets, owner only, saved to the modu
   const s = await start({ targetsFile: file });
   try {
     assert.equal((await s.req('/settings', { roles: 'admin' })).status, 403);
-    assert.doesNotMatch((await s.req('/', { roles: 'admin' })).text, /Targets and staff costs/); // no button for admins
+    // One Settings door (CONTRACT §4): no Settings button in the module, for anyone; the
+    // manifest lists the page for Dashboard → Settings → Apps, owner only.
+    assert.doesNotMatch((await s.req('/')).text, /href="\/m\/numbers\/settings"[^>]*><span data-icon="settings"/);
+    assert.deepEqual((await s.req('/manifest.json', { roles: 'system' })).json.settings, { path: '/settings', description: 'Targets, staff costs and QuickBooks', roles: ['owner'] });
     const page = await s.req('/settings');
     assert.equal(page.status, 200);
+    assert.match(page.text, /<a class="tdc-back" href="\/settings">‹ Settings<\/a>/);
+    assert.match(page.text, /<title>Settings › Practice Numbers/);
     assert.match(page.text, /Hourly staff cost by job title/);
     assert.match(page.text, /Front desk/);
     const bad = await s.req('/settings', { method: 'POST', body: 'rate_front=9999' });
