@@ -105,6 +105,8 @@ Each module serves `GET /manifest.json`:
 
 `uses` (optional, #273): `["ai"]`, `["scrapers"]`, `["quickbooks"]` or any of them together. It says which shared **Connections** groups the module needs keys for (§8). Missing = none. Treatment Planner, Smart Notes and Insurance declare `"ai"`; the Supply Room declares `"ai"` and `"scrapers"` once it is a module; Practice Numbers declares `"quickbooks"` (#391).
 
+A tile entry may have `"headline": true` (§5): at most one tile in the suite, the Daysheet's next clinic day.
+
 `settings` (optional, Ryan 2026-12-12, one Settings door): `{ "path": "/settings", "description": "Claude model and office words", "roles": ["owner", "admin"] }`. It says the module has its own settings page. The Dashboard shows it as a tile in the **Apps** group of Dashboard → Settings (DESIGN.md §5), named after the module, to the roles listed (default owner and admin), and only while the module is switched on. `description` is one short line (at most 80 characters). The page itself stays in the module, at `/m/<id><path>`. A module with a `settings` entry **has no Settings button of its own** in its header or nav: Dashboard → Settings is the only door. Missing = no settings page.
 
 `icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`).
@@ -128,7 +130,14 @@ Each module serves `GET /manifest.json`:
 - `items` holds at most 8 entries.
 - `href` values are module-relative; the Dashboard adds `/m/<id>`.
 - Tiles must answer within 3 seconds. Cache them if needed (per user, if the tile depends on who is asking).
-- Patient names are allowed on tiles, since the site is office-only. Never include phone numbers, birthdates or SSNs.
+- **Calm home** (Ryan, 2026-12-12, DESIGN.md §5 "Home tiles"):
+  - `value` is **short**: a number or amount ("4", "$3,110", "38%"). Optional `label` (at most 40 characters) is the few words under it ("tight spots", "to verify for Monday"). A tile that sends `"value": "4 tight spots"` and no `label` still works: the Dashboard splits off the leading number.
+  - `items` are ordered **most important first**. The home shows the first **3**, then "+N more" linking to `link`. Each item is one short line (at most 60 characters shown). A fact belongs to **one** tile only: don't repeat what another module's tile already says (lab cases are the Lab tile's, not the huddle's).
+  - `status` `ok` with a value of 0 (or no value and no items) means "nothing to do": the home folds it into one **All clear** line.
+  - Optional `headline` (at most 60 characters) on a tile whose manifest entry has `"headline": true` (§4; the Daysheet's next clinic day only): the home's one-line start ("Monday: 4 patients · $3,110").
+  - Never red for goals or targets (`warn` at most; DESIGN.md §2).
+- **Names on Home** (Ryan, 2026-12-12): `X-TDC-Office` (§3) carries `names=0` unless an owner turned **Show patient names on Home** on in Settings → Office (off by default, since home screens may face patients). With `names=0`, tile items use counts, times and procedures, never a patient's name or initials. Module pages are unchanged. When names are on, they are "J. Smith" (DESIGN.md §5).
+- Never include phone numbers, birthdates or SSNs.
 
 
 ## 5b. Tiles from standalone apps
@@ -253,6 +262,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-12: **Calm home** (Ryan): tile `label`, short `value`, items most important first (3 shown), one fact per tile, `headline` (manifest `"headline": true`), and `names=0` in `X-TDC-Office` unless Settings → Office shows names on Home (§3, §4, §5). Still contract version 1: additive.
 - 2026-12-12: **One Settings door** (Ryan, 2026-12-12): manifest `settings` (§4) lists a module's own settings page, shown as a tile in the new **Apps** group of Dashboard → Settings. Modules drop their own Settings buttons. Still contract version 1: additive.
 - 2026-12-12: **Voice Charting splits into two modules** (Ryan, 2026-12-12, #398). **Treatment Planner** (`planner`, `127.0.0.1:3103`, today's Voice Charting renamed; `voice` keeps working until the Dashboard and Installer switch) plans large treatment at comprehensive and new-patient exams. **Smart Notes** (`notes`, `127.0.0.1:3109`) writes every visit's clinical note into the visit's group note and **signs it only when the note's own provider taps Sign** after seeing the final text (a change to PLAN's never-sign rule for Smart Notes notes only; plans are never signed; needs the Connector's signing tool, #399). They share data only through Open Dental. The office mic becomes its own **`speech`** part (`127.0.0.1:3110`, reached by `planner` and `notes`; audio and text never stored or logged); the Dashboard allows audio uploads to `/m/planner/` and `/m/notes/`. Next free port 3111. Still contract version 1: additive (`voice` remains an alias during the switch).
 - 2026-12-11: **QuickBooks Online keys** (#391, approved by Ryan): Settings → Connections gets a **QuickBooks Online** row (`QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`), written to the `module.env` of switched-on modules whose manifest `uses` `"quickbooks"` (§4, §8): Practice Numbers, for overhead and profit from the monthly Profit & Loss. Read-only, no patient data. The OAuth sign-in runs in the module (callback `/m/numbers/qbo/callback` through the Dashboard on the office address); the module makes outbound HTTPS calls to Intuit only. Still contract version 1: additive.

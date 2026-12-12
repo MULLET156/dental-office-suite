@@ -285,6 +285,19 @@ A segmented control labelled **Group by** above the list (for example Due date �
 
 Keep the existing `.tdc-card`, `.tdc-tile`, `.tdc-table`, `.tdc-form` and `.tdc-badge-*` classes, restyled with the tokens above. Dashboard tiles get a 5px accent strip on top in the colour of the module they come from.
 
+
+### Home tiles (Ryan, 2026-12-12: "calm home", all 8 ideas approved)
+
+The home page is read in a few seconds between patients. It shows what needs someone, and nothing twice.
+1. **Compact tiles:** icon, short title and **Open** on top; one big number with a short label under it; at most **3 lines**, then "+N more" (to the tile's link). No module-name line (the icon and accent say it). "Updated …" shows only when the tile is late (older than twice its refresh time).
+2. **Tiles are as tall as their content** (`align-items: start`), never stretched to the tallest in the row.
+3. **Order:** red tiles first, then amber, then the rest in each person's order. Tiles with nothing to do (status `ok` and 0, or empty) are folded into one green **All clear** line at the bottom naming them ("All clear: My drafts, Production MTD"), each name a link.
+4. **"Needs you today"** is one line of links to the red and amber tiles ("4 lab cases · 4 to verify · 3 unsigned notes"), not a copy of their text. Each fact lives on one tile (CONTRACT §5).
+5. **Each person's home:** Settings → Home tiles sets which roles see each tile by default (front: schedule, verify, unscheduled; doctors: huddle, notes, month; and so on). Each person can **Customize my home** (a button under the tiles): hide a tile or move it up or down. Saved with their login, not per device. "Reset" goes back to the role's default.
+6. **No patient names on Home by default** (CONTRACT §5 `names=0`). Settings → Office → "Show patient names on Home" turns them back on for offices whose screens never face patients.
+7. **Start line:** one sentence above the tiles: the next clinic day's headline and how many things need you ("Monday: 4 patients · $3,110 · 2 things need you"). Nothing else.
+8. Goals and targets are never red (amber at most).
+
 ### Demo data badge (CONTRACT §6; issue #146)
 
 When the gateway says `"opendental": "demo"`, the Dashboard's `shell.js` puts a **Demo data** badge in the shared header of every page, Dashboard and modules alike. Modules never draw their own.
@@ -397,7 +410,7 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 - **One Settings door** (Ryan, 2026-12-12). There is one **Settings** button, the Dashboard's gear. Suite settings and each app's own settings are both reached from it, so nobody has to guess which "Settings" they're in:
   - An app's settings are a tile in the **Apps** group. The tile has the app's icon and name, its manifest `description`, and an `info` badge with the app's accent dot ("Voice Charting settings").
   - Modules have **no Settings button** of their own (header, nav or phone sheet). A link inside a page may point to the module's settings page when it helps right there (for example "Change targets").
-  - The module's settings page opens with a "← Settings" back link to `/settings` (the Dashboard's, so `/settings` at the site root, not the module's) and the title **"Settings › Voice Charting"** (app name after the arrow, in the app's accent). It stays the module's page, in the module's accent, with the module chip in the bar.
+  - The module's settings page opens with a "← Settings" back link to `/settings` (the Dashboard's, so `/settings` at the site root, not the module's) and the title **"Settings › Voice Charting"** (app name after the arrow). It stays the module's page, in the module's accent, with the module chip in the bar.
   - If a person can open an app's settings but not the suite's (none today), the gear shows only the Apps group.
 - **Any page with more than 6 tabs** uses the same tiles (a page of tiles with status badges), not a row of more than 6 pills.
 
@@ -520,6 +533,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-12: **Calm home** (Ryan): compact tiles (number + label, 3 lines, +N more), content height, red/amber first, one All clear line, Needs-you as links, per-role defaults and Customize my home, no names on Home by default, a one-line start. §5 "Home tiles".
 - 2026-12-12: **One Settings door** (Ryan): the Dashboard's gear is the only Settings button; each app's own settings are a tile in a new **Apps** group (CONTRACT §4 manifest `settings`), and the app's page is titled "Settings › <app>" with a "← Settings" back link. Modules drop their own Settings buttons.
 - 2026-12-12: Voice Charting splits into **Treatment Planner** (keeps magenta, icon `clipboard`) and **Smart Notes** (new ink indigo, icon `note`); `mic` now means dictation; module order and Alt numbers (#398).
 - 2026-12-12: **status marks** on schedule rows only (`.tdc-mark`, key, never red, at most 4), new icons `xray`, `phone-off`, `user-plus`; `dollar` defined (#390).
