@@ -75,8 +75,18 @@ services:
           chown 568:568 "$$d"
           chmod 700 "$$d"
         done
-        # One settings folder and one data folder per module id (CONTRACT §1).
-        for id in daysheet finder voice numbers lab supply maintenance insurance; do
+        # Voice Charting is Treatment Planner now (Ryan, 2026-12-12): its folders move, once.
+        for p in "voice planner" "module-settings/voice module-settings/planner"; do
+          set -- $$p
+          if [ -d "$$1" ] && [ ! -d "$$2" ]; then mv "$$1" "$$2"; fi
+        done
+        # The office mic's downloaded models move to the speech service (no second download).
+        if [ -d planner/data/models ] && [ ! -d speech/data/models ]; then
+          mkdir -p speech/data && mv planner/data/models speech/data/models
+          chown -R 568:568 speech/data
+        fi
+        # One settings folder and one data folder per module id (CONTRACT §1), and the speech service.
+        for id in daysheet finder planner numbers lab supply maintenance insurance speech; do
           for d in "module-settings/$$id" "$$id"; do
             [ -d "$$d" ] || mkdir -p "$$d"
             chown 568:568 "$$d"
@@ -177,11 +187,11 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: lab } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/lab } }
 
-  # Voice Charting (MULLET156/TDC-Voice-Charting), 127.0.0.1:3103. Its Anthropic key comes
-  # from Dashboard -> Settings -> Connections (module.env).
-  voice:
+  # Treatment Planner (was Voice Charting; dental-office-suite modules/planner), 127.0.0.1:3103.
+  # Its Anthropic key comes from Dashboard -> Settings -> Connections (module.env).
+  planner:
     <<: *app
-    image: ghcr.io/mullet156/dental-office-suite/voice:latest
+    image: ghcr.io/mullet156/dental-office-suite/planner:latest
     environment:
       TZ: *tz
       PORT: "3103"
@@ -191,8 +201,22 @@ services:
       # image's test-patient default can't come back. To test first, put a test patient's number.
       WRITE_PATNUMS: "all"
     volumes:
-      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: voice } }
-      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/voice } }
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: planner } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/planner } }
+
+  # Speech service (dental-office-suite services/speech), 127.0.0.1:3110: the office mic's speech
+  # to text for Treatment Planner and Smart Notes. Off until a module's Settings turns the mic on.
+  # Audio and text are never stored or logged.
+  speech:
+    <<: *app
+    image: ghcr.io/mullet156/dental-office-suite/speech:latest
+    environment:
+      TZ: *tz
+      PORT: "3110"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: speech } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/speech } }
 
   # Treatment Finder (MULLET156/TDC-Treatment-Finder), 127.0.0.1:3102.
   finder:

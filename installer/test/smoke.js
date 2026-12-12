@@ -35,7 +35,8 @@ const checks = [
   { name: 'insurance', url: 'http://127.0.0.1:3108/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'lab', url: 'http://127.0.0.1:3105/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'numbers', url: 'http://127.0.0.1:3104/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
-  { name: 'voice', url: 'http://127.0.0.1:3103/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
+  { name: 'planner', url: 'http://127.0.0.1:3103/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
+  { name: 'speech', url: 'http://127.0.0.1:3110/health', ok: (r, j) => r.status === 200 && j.ok === true && j.status === 'off' },
   { name: 'dashboard', url: `https://127.0.0.1:${DASH_PORT}/health`, ok: (r, j) => r.status === 200 && j.ok === true },
   // A fresh install has no staff yet, so the first page is the setup wizard; once there's
   // an owner it's the login page. Either is a working front door.
