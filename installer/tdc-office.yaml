@@ -207,7 +207,7 @@ services:
   # Smart Notes (dental-office-suite modules/notes), 127.0.0.1:3109: today's clinical notes,
   # drafted from today's work, dictated or typed. Its Anthropic key comes from Dashboard ->
   # Settings -> Connections (module.env); the office mic goes through the speech service below.
-  # Starts off until the Dashboard lists it (Settings -> Modules).
+  # Off until turned on in Dashboard -> Settings -> Modules.
   notes:
     <<: *app
     image: ghcr.io/mullet156/dental-office-suite/notes:latest
