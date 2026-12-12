@@ -1,0 +1,565 @@
+# TDC Office — shared design
+
+Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, anything new), and the three standalone apps (Lab Tracker, Supply Room, Maintenance Tracker). This file is the rule book. Ryan approved this design on 2026-11-16.
+
+**Who builds what**
+- The **Dental Dashboard** owns the shared pieces: `/shared/tdc.css`, `/shared/shell.js`, the fonts and the logos. It turns this file into CSS variables and classes.
+- **Modules** use those classes and variables. They don't ship their own fonts, colours or header.
+- The **standalone apps** (Lab Tracker, Supply Room, Maintenance Tracker) are separate PHP apps with their own CSS. They already follow this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
+- The **Shared Design** agent keeps this file, `brand/` and the reference pictures up to date. Design changes go through it (or Ryan), not through individual modules.
+
+Pictures of the finished design are in [`brand/reference/`](brand/reference/). Look at them before building a page.
+
+## 1. The idea in one line
+
+One warm, quiet base taken from the Toledo Dental Care logo, the same building blocks everywhere, and **one accent colour per app** so you always know where you are.
+
+## 2. Colours
+
+### Base (the same in every app)
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--tdc-ink` | `#1F2D33` | `#E5EBE7` | All text |
+| `--tdc-navy` | `#23333D` | `#93B4FF` | Logo navy. Dashboard accent, header text |
+| `--tdc-olive` | `#51573D` | `#A8B680` | Logo green. Brand colour, Lab Tracker accent |
+| `--tdc-bg` | `#F4F4EF` | `#11191C` | Page background (warm off-white) |
+| `--tdc-surface` | `#FFFFFF` | `#18242A` | Cards, rows, header |
+| `--tdc-sunk` | `#EBECE4` | `#1F2E34` | Inputs, second-level sub-headings inside a card, empty track of a progress bar |
+| `--tdc-line` | `#D7D9CD` | `#2D3E45` | Borders and dividers |
+| `--tdc-muted` | `#5C6459` | `#9AA69F` | Secondary text (still at least 4.5:1 on `--tdc-bg`) |
+
+### Status (the same meaning in every app)
+
+| Token | Light colour / soft | Dark colour / soft | Means |
+|---|---|---|---|
+| `--tdc-alert` / `--tdc-alert-soft` | `#B3261E` / `#F9DEDB` | `#E98680` / `#413336` | 911, overdue, late, out of stock |
+| `--tdc-911` | `#C62828` (white text) | `#C62828` (white text) | The solid **911** chip only |
+| `--tdc-warn` / `--tdc-warn-soft` | `#8A4B00` / `#FBEAD2` | `#F58500` / `#403522` | Due soon, on hold, needs a date, expiring |
+| `--tdc-low` | `#F2C12E` | `#F2C12E` | Stripe and bar fill for "below reserve" (never text) |
+| `--tdc-ok` / `--tdc-ok-soft` | `#2C7638` / `#DCEFDF` | `#47BB5B` / `#204032` | Done, ready, stocked, completed |
+| `--tdc-new` / `--tdc-new-soft` | `#56696E` / `#E9EEEF` | `#96A9AD` / `#2E3C42` | Not started, never logged |
+| `--tdc-info` / `--tdc-info-soft` | `#2F557F` / `#E0E8F2` | `#84AAD1` / `#293C4A` | Sent out, on the way, informational |
+
+Every text/background pair above is at least 4.5:1. In dark mode, text on a solid status or accent fill is dark (`#11191C`) instead of white.
+
+Never use colour alone: every status also has a word or an icon (the "911" chip, "Overdue", a check mark).
+
+### One accent per app
+
+The accent is the app's main colour: the "+ New" button, focus rings, and the default page colour. **It is the only colour that changes between apps.**
+
+**Page colour.** The line under the header and the page banner take the colour of the page you're on: the selected status tile's colour (Overdue = red, Due soon = amber, Ready = green …), or the colour of the header button that opened the page (All cases = navy, Setup = grey). The app's home page uses its accent. This is the same in every app. A module sets it once: `<body data-module="daysheet">` and `tdc.css` picks the accent.
+
+| App | Accent / soft (light) | Accent / soft (dark) | Dark text colour | Notes |
+|---|---|---|---|---|
+| Dental Dashboard | `#23333D` / `#E1E6EA` | `#93B4FF` / `#2E3E50` | same | Logo navy |
+| Maintenance Tracker | `#0E6B73` / `#DCEFEF` | `#149AA5` / `#173940` | `#17AFBC` | Teal |
+| Lab Tracker | `#4E5833` / `#E5E9D8` | `#A8B680` / `#323E39` | same | Olive |
+| Supply Room | `#1C3466` / `#DFE6F4` | `#698CD6` / `#273749` | `#85A1DE` | Navy |
+| Dental Daysheet | `#2B5FAE` / `#E0E9F7` | `#5A8BD6` / `#243749` | `#7BA2DE` | Blue |
+| Treatment Finder | `#6A3FC4` / `#EFE8FC` | `#9A7DD7` / `#2F3449` | `#AC94DE` | Violet |
+| Treatment Planner | `#A02A72` / `#F9E3F0` | `#D664AA` / `#3A3041` | `#DD80B9` | Magenta (was Voice Charting; split #398, 2026-12-12) |
+| Smart Notes | `#2E2EB8` / `#E6E6F8` | `#7C7CF0` / `#2A2D4C` | `#9A9AF5` | Ink indigo (#398). The widest gap left: 0.10 from Finder violet in OKLab, farther than Dashboard–Supply (0.07); far from every status colour, so it never reads as "late" or "done". White on it 9.5:1; dark text on the dark accent 5.1:1 |
+| Practice Numbers | `#7A4E1C` / `#F5E9DA` | `#C17B2C` / `#36342A` | `#D48F42` | Bronze |
+| Insurance | `#5B2A6E` / `#F0E7F3` | `#A97BC0` / `#362F45` | `#C29BD5` | Aubergine (issue #199). Picked because it is the farthest from every other accent and from the status colours; greens and teals were too close to Maintenance teal and the "ok" green the module shows a lot. |
+
+In dark mode the accent is used for borders, stripes and fills; where a "dark text colour" is given, use it for accent-coloured text.
+
+A new module gets a new accent here before it ships (ask the Shared Design agent). White text on every accent is at least 4.5:1.
+
+### Header buttons: colour by what they do
+
+Header buttons are tinted (soft background, coloured border and text). The **same kind of button has the same colour in every app**:
+
+| Kind | Colour (light) | Colour (dark) | Examples |
+|---|---|---|---|
+| Lists / browse | Navy `#1C3466` | `#85A1DE` | All tasks, All cases, Saved lists |
+| New | The app's accent | the app's dark accent | + New task, + New case, + New product |
+| Log / history | Olive `#4E5833` | `#99AA6B` | Log, History, My dictations |
+| Setup / settings | Grey `#46575B` | `#90A5AA` | Setup, Settings |
+| Money | Green `#1E7A3C` | `#2EBB5C` | Spending, Production |
+| Warning | Amber `#8A4B00` | `#F08200` | Expiring (with a count) |
+| Tool | Cyan: text `#067590`, border and fill `#077D9A` | `#0AB1D9` | Editor |
+
+The current page's button is filled solid in its colour with white text.
+
+### Provider colours (Daysheet appointment book and goal cards; issue #54, Ryan 2026-11-29)
+
+A fixed set of six. Each provider is given one in Dashboard → Settings (pre-filled with the closest match to their Open Dental colour, `provider.ProvColor`); Open Dental's own colours are never shown directly. A provider colour is a **dot, a name chip or a light tint** on the appointment block or goal card; the 6px stripe on the left stays the **status** colour. Always show the provider's name or initials too.
+
+**Chip recipe** (issue #218): provider **tint background, ink text (`--tdc-ink`), and the provider colour in the 12px `.tdc-prov-swatch` dot**:
+
+```html
+<span class="tdc-prov-chip" style="background:var(--tdc-prov-blue-tint)"><span class="tdc-prov-swatch" style="background:var(--tdc-prov-blue)"></span>DR</span>
+```
+
+Never put the provider colour on the text: in dark mode blue, purple, magenta and brown are only 4.0–4.45:1 on their tint. Ink on every tint passes 4.5:1 in light and dark mode. The provider colours themselves pass 4.5:1 on white and on the dark surface `#18242A`, so they can also be used for dots, the left edge of a goal bar, or a 2px outline.
+
+| Name | Light | Light tint | Dark | Dark tint |
+|---|---|---|---|---|
+| Blue | `#2B5FAE` | `#E6ECF5` | `#6F9BE0` | `#293C4E` |
+| Teal | `#0F7470` | `#E2EEEE` | `#3FB8B0` | `#204245` |
+| Purple | `#6A3FC4` | `#EDE8F8` | `#A88BE6` | `#353950` |
+| Magenta | `#A02A72` | `#F4E5EE` | `#E07BB8` | `#403546` |
+| Brown | `#8A5A1E` | `#F1EBE4` | `#D09A55` | `#3D3C33` |
+| Slate | `#4A5A6A` | `#E9EBED` | `#A3B2C2` | `#344048` |
+
+More than six providers: reuse in order, so two providers never share a colour on the same day if it can be avoided.
+
+## 3. Fonts
+
+| Font | Use | Weights |
+|---|---|---|
+| **Archivo** (narrow: `font-stretch: 80%`) | App name, page banner title, section headings, group headings in capitals | 700–800 |
+| **Figtree** | Everything else: text, buttons, labels | 400–800 |
+| **JetBrains Mono** | Dates, times, counts, money, tooth numbers, chart numbers, version numbers | 400–700 |
+
+The font files are in [`brand/fonts/`](brand/fonts/) (free licence, SIL OFL). The Dashboard serves them from `/shared/fonts/`. **Never load fonts from Google or any other outside site**: the live office site has no outside access, and patient pages shouldn't call out.
+
+Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; body 15–16px; small labels at least 12px.
+
+## 4. The logo
+
+**Two logos, one rule:** the header shows **the practice's own logo** when Settings → Office has one, and the **Dental Office Suite logo** when it doesn't.
+- Toledo Dental Care's install uses the TDC logo.
+- A fresh install anywhere else shows the suite logo until the practice uploads its own.
+- The Lab Tracker, Supply Room and Maintenance Tracker on Hostinger show the TDC logo, uploaded in their Setup.
+- Everything else on the page (colours, fonts, layout) is the same whichever logo is shown.
+
+**Dental Office Suite logo** (`brand/suite/`, chosen by Ryan 2026-12-01; see `brand/suite/README.md`):
+
+| File (in `brand/suite/`) | Where |
+|---|---|
+| `logo-horizontal.svg` / `-dark.svg` (+ `.png`) | Desktop and tablet header, login page, READMEs |
+| `mark.svg` / `mark-dark.svg` | Phone header and anywhere 40px or bigger without the name |
+| `mark-small.svg` / `mark-small-dark.svg` | Below 40px |
+| `favicon-32.png`, `apple-touch-icon.png` | Browser tab, phone home screen |
+
+**Toledo Dental Care logo** (`brand/`):
+
+| File (in `brand/`) | Where |
+|---|---|
+| `logo-horizontal.png` | Desktop and tablet header: circle, trees, tooth **and** the words TOLEDO DENTAL CARE |
+| `logo-mark.png` | Phone header: the circle, trees and tooth only, no words |
+| `logo-horizontal-dark.png`, `logo-mark-dark.png` | The same, for dark mode (light navy parts, lighter olive) |
+| `stacked2.png` | Login page and Dashboard home |
+
+**Rules for every logo** (the suite's, TDC's, or one a practice uploads):
+- Never stretch, squash or crop it. Set its height and let the width follow (`width: auto`, `object-fit: contain`).
+- On phones, show the mark only, never the full logo shrunk down. The mark must show whole (the whole TDC circle, the whole suite molar).
+- An uploaded logo sits in the same 240px logo column at the same height as the suite logo: 64px on desktop, 52px at 641–1099px, and the mark at 44px on phones (`.tdc-logo-full`, `.tdc-logo-mark`), with 96px on the login page.
+- If the practice has no separate mark, the phone shows the suite mark.
+- Use the dark version in dark mode when there is one; otherwise show the logo on a white rounded tile so it stays readable.
+- Don't redraw or recolour the suite logo. Its four tiles are module colours from §2 by design.
+
+## 5. Page layout
+
+- **Width:** content is at most **1140px** wide, centred, with 16px side padding. Same for header and page.
+- **Page background:** plain `--tdc-bg` (warm off-white) under the header on every page. Don't tint it with the page colour, and don't add a second line at the top of the page area. Sticky bars inside the page (like "Add to list") use the same plain background.
+- **Corners:** 10px on cards, tiles, buttons and inputs. Pill buttons use full rounding.
+- **Touch:** everything you can tap is at least 44px tall on tablets and phones (36px header pills are fine on desktop only).
+- **Sizes to check:** 1400px, 1100px, 1000px, 768px (tablet) and 390px (phone).
+
+### Header (drawn by `shell.js`)
+
+Desktop and wide tablet (1100px and up): a bar that runs the full width of the window, with **one 4px line** along its bottom edge in the current page colour (see §2). No second line, no shadow instead of it. In the suite the bar is **tinted in the module's colour** (see "Which module you're in" below); the standalone apps on Hostinger keep a white bar until they become modules. Laid out in three columns:
+
+```
+| logo (240px column) | App name (Archivo 28px)         | user · Lock · Log out      |
+|                     | Monday, November 16, 2026 (mono) | [List] [+ New] [Log] [Setup] |
+```
+
+- The **app name always starts in the same place**, right after the 240px logo column, in every app. Don't centre it.
+- The right column takes as much room as the buttons need. Row 1 is the person (user name or "Logging as", sound, theme). Row 2 is the page's own buttons, colour-coded as in §2.
+- **The app name is never cut off, at any width** (issues #180, #251). If the buttons don't fit, they give way, in this order: (1) they wrap onto a third line in the right column; (2) at 1100–1279px, long labels may switch to a short label ("Appointment book" → "Book"). Never icon-only, and never the app name shortened with "…".
+  - **Tablets (641–1099px):** the page's own buttons (row 2) move to **their own full-width row under the header**, left-aligned and wrapping, so the logo, the app name and row 1 share the top row. The name may use a smaller size (down to 20px) but stays whole.
+  - **Phones (640px and narrower):** the mark, the app name (18–20px, allowed to wrap onto two lines, never "…") and the initials ▾. The page's buttons are in the More sheet or on the page, not in the header. The Demo data badge goes on its own line under the name. In CSS: `.tdc-appname-title` gets `flex:none` and no `text-overflow` at 1100px and up, and the button row gets `flex-wrap:wrap`.
+- Between 641px and 1099px the same parts are kept, but the logo column shrinks to the logo's own width and the buttons may wrap to a second line.
+- Switching apps: an **Apps** button (grid icon) in row 1 opens the list of modules and links (Home, Daysheet, Lab Tracker and so on). In the suite, "Logging as" is replaced by the logged-in user's name, Lock and Log out.
+
+Phone (640px and down):
+
+```
+| mark | App name (Archivo 20–22px, cut with … if needed) | initials ▾ |
+| page banner (one slim line)                                         |
+| search box ............................................ | Filters |
+```
+
+Everything else from the header (Apps, Log, Setup, sound, theme, Log out) moves into the **More** tab of the bottom bar. Tapping **initials ▾** opens the same More sheet (in the suite it also holds My account and Lock).
+
+### Which module you're in, and switching modules (Ryan, 2026-12-02; canvas page "Know where you are · switch fast", option A + 1, 2, 3)
+
+Staff should know which module they're in **without reading**, and reach any other module in **one tap**. `shell.js` draws all of this, so every module gets it at once.
+
+**Colour band (option A).** The suite header shows the module's identity:
+- **Background:** the module's accent-soft (dark mode: its dark soft).
+- **Top edge:** an **8px bar** in the module's accent.
+- **Module chip:** left of the app name, a **40px rounded square** (32px on phones) filled with the accent, holding the module's icon in white (§5 Icons). In dark mode the square uses the dark accent and the icon is `#11191C`, as on buttons. The Dashboard home uses `home` in Dashboard navy.
+- **App name:** in the module's accent (dark mode: its dark text colour, §2), never cut off (§5 Header). Every module's name passes 4.5:1 on its own tint, in light (5.1–10.4:1) and dark (4.6–5.4:1).
+- **Logo:** sits on a white rounded tile so it stays readable on the tint.
+- **Bottom line:** the 4px page-colour line stays as it is, below everything else.
+- The accent band is identity only. Status still comes only from status colours, so a red tile in a magenta module still means "today".
+
+**Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) at the **very top of every suite page, above the header** (Ryan, 2026-12-03). It's the first thing on the page and scrolls away; the header stays pinned as before:
+- **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Maint. Each pill is the module icon in its accent and a short name.
+- **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
+- **Current module:** filled in its accent with white text, `aria-current="page"`.
+- **Count badge:** a small mono badge on another module's pill, only when one of that module's tiles is `alert` (red) or `warn` (amber). It shows that tile's number, from the same tile data the Dashboard home uses. Never on the current module.
+- **Layout:** pills are 40px tall on desktop and 44px on touch screens, and wrap onto a second line rather than scroll.
+- The bar replaces the **Apps** button on desktop and tablet.
+
+**Go to… (switching 2).** **Ctrl + K** (⌘ + K on a Mac), or a click on the app name, opens a `.tdc-dialog` titled "Go to":
+- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Planner 5, Notes 6, Numbers 7, Lab 8, Supply 9. The tenth module in the order (Maint. by default) has no Alt number; it is one Ctrl + K away. Offices reorder in Settings → Modules. A module that's off or not allowed leaves its number unused; the others never shift.
+- **The order is set in Settings → Modules** (Ryan, 2026-12-02), for the whole office, so everyone learns the same shortcuts:
+  - **Home** is always first and **Alt + 1**.
+  - Each other module is a row: icon chip, name, its **Alt number**, and **Move up / Move down** buttons (44px on touch screens; real buttons, so it works with a keyboard). Dragging is optional, never the only way.
+  - The Alt numbers follow this order, and so do the module bar, the Go to list and the phone sheet.
+  - A new module goes at the end. A module that's switched off keeps its place and number for when it comes back.
+  - Changes show in Settings → History and apply on every device at the next page load. "Reset to the standard order" puts back Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Maint. Under them, each module's own pages from its manifest `nav`; typing filters both.
+- **Recent:** the last 5 pages this person opened, as "Page · Module".
+- **No patient names** in the recent list. It's kept in the browser, and patient details never go into browser storage, logs or URLs.
+- Enter opens the highlighted line, and Esc closes the dialog.
+- Alt + 1 … 9 also work without opening the dialog. They never fire while someone is typing in a field.
+
+**Decided while building it** (Dashboard v0.22.0, #289):
+- The header logo is always the **light** logo, on its white tile, in dark mode too.
+- **Settings** is a header button (gear, "Setup / settings" grey, row 1) for owners and admins, since the Apps button is gone. On phones it's in the account sheet.
+- **Home** in the bar always opens the home page; "back where you were" is for modules only.
+- **Count badges:** red counts are filled `--tdc-alert` with white text. Amber counts are `--tdc-warn-soft` with ink text and a 1px `--tdc-warn` ring, because white on amber fails 4.5:1.
+- **Recent pages** are named only from the module's manifest `nav` or the Dashboard's own page titles, never from a page's own title (it could hold a patient's name). Only paths are kept, without query strings, in `sessionStorage`.
+- **Go to** lists a module's `nav` pages when it has 2 or more, and Settings for people who can open it.
+
+**Phones (switching 3).** No module bar. The module chip + app name in the header is one button with a ▾:
+- Tapping it opens a **bottom sheet**, "Switch to…", with a 3-column grid of module tiles: the soft tint, the chip, the short name and the same count badges. The current module is filled in its accent.
+- Two taps from anywhere to any module. This replaces the Apps button on phones.
+
+**Back where you were.** When you switch to a module you've already used today, the shell opens the **page you last had open there**, not its home page. The shell remembers one path per module for this browser tab only, and paths never contain patient details (CONTRACT). Choosing the module you're already in takes you to its home page.
+
+### Status tiles (top of a list page)
+
+A row of 4–6 tiles, one per status of the thing the page lists (Today / Overdue / Due soon …, or Active / Sent out / Overdue …).
+
+- Each tile shows **count · icon · label on one line**, 48px tall, 2px border in its status colour, soft background.
+- The selected tile is filled solid in its colour with white text, with a dark outline ring. **The other tiles stay in full colour**: never fade them with `opacity`, which pushes their words below 4.5:1 (issue #180).
+- **Markup** (issue #180): either `<button aria-pressed="true|false">` tiles (they filter the page), or `role="tab"` tiles inside a `role="tablist"` with `aria-selected`. Never `aria-selected` on a plain button (axe `aria-allowed-attr`). In a tablist, the phone **More** tab is a `role="tab"` too. The Dashboard's tiles use `aria-pressed`; the three apps already use the tablist pattern.
+- **A tile that is still loading** (or has no number yet: "Loading…", "—") is **`new` (grey)**, never `warn` or any other colour. A colour is only shown once the number is known (#251). If loading fails, it shows "Couldn't load" in `new` grey with a Retry link; it's `alert` only if the failure is itself something to fix today.
+- **What colour a tile is** (Ryan, 2026-12-01; issue #180):
+  - **`alert` (red)** = needs action **today**: overdue maintenance, a lab case late for a patient coming in, an item out of stock.
+  - **`warn` (amber)** = worth a look, but nothing breaks today: due soon, on hold, needs a delivery date.
+  - **`ok` (green)** = a normal day. A full schedule is a normal day, never red.
+  - `new` (grey) and `info` (blue) only describe, they never call for action.
+  - The Dashboard's **"Needs you today"** banner lists only `alert` items.
+- A small **corner badge** (red, mono) can flag urgent items inside a tile, for example `2 911`. Use an icon or text, never emoji.
+- Phone: the tiles become the **bottom tab bar** (icon over a short label, count as a badge) plus a **More** tab at the end.
+
+### Page banner
+
+Under the tiles: a soft band in the page colour with a 6px edge in the page colour on the left. Icon and title (Archivo 24px) on the left, a mono count on the right ("18 cases", "24 need attention").
+
+**Info button.** Every page has a one-line help text, and it stays **hidden behind a small (i) button** right after the title:
+- A 22px circle (20px on phones) with an italic serif "i", outlined in the page colour; filled in the page colour when open. Its tap area is 44px (invisible padding around it).
+- Tap to show the help line under the title (full width of the banner); tap again to hide it.
+- Closed when a page first opens, and closes again when you change page. Pages without help text don't show the button.
+- `aria-label="About this page"`, `aria-expanded` and `aria-controls` pointing at the help line. Works the same on desktop and phones.
+
+### Search and filters
+
+Under the banner: a search box that fills the row (soft `--tdc-sunk` background, magnifier icon), followed by 1–3 dropdown filters ("All labs", "All frequencies"). Phone: the search box plus a **Filters** button that opens the dropdowns.
+
+### Group by
+
+A segmented control labelled **Group by** above the list (for example Due date · Case type · Lab). The choice is remembered on the device. Phone: hide the "Group by" label and keep the control.
+
+### Rows (lists of tasks, cases, products, patients)
+
+- White rows inside a card with a 1px border, separated by 1px lines.
+- **Group headings** sit *above* their card, on the page background (not a bar inside the card): a 12px colour dot (or a 28px icon chip `.tdc-gicon`, as in Maintenance, a supplier logo or a pin) · the NAME in Archivo capitals (19px desktop, 16px phone) · a mono count pill · a **fold arrow**. Tapping the heading folds or opens the group, and the device remembers it. A section that should start **folded on phones** (summary cards above the list people came for, like the Daysheet's "At a glance") uses the same heading with `data-fold-phone`: folded at 640px and narrower until someone opens it there, open on wider screens. Use this, not a `<details>` with its own "Hide" text, so every fold in the suite looks and works the same. Totals or tools (Order online, Quick count, Select all) go to the right of the same heading. The dot takes the group's status colour (911/overdue red, needs a date amber, ready green, later grey) or the page colour. A second level inside a card (a case type within Crown & bridge) is a small grey sub-heading row. Built by `tdc-shared.css`/`tdc-shared.js` (§9).
+- A **6px solid stripe** on the left edge in the row's status colour (red 911/overdue, amber due soon, yellow below reserve, green done/ready, grey not started). Solid, never hatched or tinted across the whole row.
+- Name in Figtree 600; under it, small **chips** (6px corners: type, tooth, lab, frequency). The solid red **911** chip marks the most urgent rows.
+- Dates and money on the right in mono, the most urgent line in red.
+- A **progress bar** wherever there are steps or stock: 6px tall, rounded, `--tdc-sunk` track, filled in the status colour, with a mono label ("2/6 steps", "1 of 3 · 911 at 1"). An optional dark tick marks a threshold (the 911 level).
+- The main action on a row (Done, Order quantity) sits at the far right.
+
+### Cards, dashboard tiles and links
+
+Keep the existing `.tdc-card`, `.tdc-tile`, `.tdc-table`, `.tdc-form` and `.tdc-badge-*` classes, restyled with the tokens above. Dashboard tiles get a 5px accent strip on top in the colour of the module they come from.
+
+
+### Home tiles (Ryan, 2026-12-12: "calm home", all 8 ideas approved)
+
+The home page is read in a few seconds between patients. It shows what needs someone, and nothing twice.
+1. **Compact tiles:** icon, short title and **Open** on top; one big number with a short label under it; at most **3 lines**, then "+N more" (to the tile's link). No module-name line (the icon and accent say it). "Updated …" shows only when the tile is late (older than twice its refresh time).
+2. **Tiles are as tall as their content** (`align-items: start`), never stretched to the tallest in the row.
+3. **Order:** red tiles first, then amber, then the rest in each person's order. Tiles with nothing to do (status `ok` and 0, or empty) are folded into one green **All clear** line at the bottom naming them ("All clear: My drafts, Production MTD"), each name a link.
+4. **"Needs you today"** is one line of links to the red and amber tiles ("4 lab cases · 4 to verify · 3 unsigned notes"), not a copy of their text. Each fact lives on one tile (CONTRACT §5).
+5. **Each person's home:** Settings → Home tiles sets which roles see each tile by default (front: schedule, verify, unscheduled; doctors: huddle, notes, month; and so on). Each person can **Customize my home** (a button under the tiles): hide a tile or move it up or down. Saved with their login, not per device. "Reset" goes back to the role's default.
+6. **No patient names on Home by default** (CONTRACT §5 `names=0`). Settings → Office → "Show patient names on Home" turns them back on for offices whose screens never face patients.
+7. **Start line:** one sentence above the tiles: the next clinic day's headline and how many things need you ("Monday: 4 patients · $3,110 · 2 things need you"). Nothing else.
+8. Goals and targets are never red (amber at most).
+
+### Demo data badge (CONTRACT §6; issue #146)
+
+When the gateway says `"opendental": "demo"`, the Dashboard's `shell.js` puts a **Demo data** badge in the shared header of every page, Dashboard and modules alike. Modules never draw their own.
+
+- **Look:** an amber pill with a 1.5px amber border, a small beaker icon and the words **Demo data** (Figtree 700, 13px). The border and icon set it apart from ordinary amber status badges ("Locked out", "Off"), because it describes the whole page, not one item. Class: `.tdc-demo-badge`, in `tdc-shared.css`.
+- **Place:** right after the page title, in `.tdc-title-row`. On phones the badge goes on its own line under the title, so neither the title nor the badge is cut off (#251).
+- **Tap or click** shows the explanation as a toast: "Demo Open Dental: invented patients. Nothing here reaches a real chart." It's a `<button>`, not a hover tooltip, so it works on iPads and phones (§10). Give it `tdc-compact` too, so it keeps its size and gets a 44px tap area on touch screens.
+- **Printing:** it prints, in black outline, so a printed page from the demo is marked too.
+- When the gateway says `"real"`, nothing is shown. There is no "Real data" badge.
+
+### Benefits left (Ryan, 2026-12-01)
+
+Insurance benefits remaining look the same in every module (Daysheet, Treatment Finder, Insurance, Practice Numbers): the **Daysheet's design**. Classes: `.tdc-benefits` in `tdc-shared.css` (markup in its comment).
+
+- **Text:** the amount left in **bold mono in the status colour**, then "of $2,000 left", then the carrier in muted text: "**$932** of $2,000 left · Delta Dental".
+- **Bar:** 6px, rounded, `--tdc-sunk` track, filled in the status colour to the share of the annual maximum that is **left** (left ÷ max).
+- **Colour:**
+  - **ok** (green) when the amount left is at or above the low line;
+  - **warn** (amber) when it is below. The low line is **$500** unless the office changes it (the Daysheet's `INSURANCE_LOW`).
+  - Never red: low benefits are worth a look, not action today (§5 Status tiles).
+- **No maximum on file:** an `alert` chip "No ins max on file". **No insurance:** muted "No insurance". In both cases there is no bar.
+- **Compact** (rows, table cells, call lists; `.tdc-benefits-compact`): leave out the carrier. The bar is 150px in rows and the cell width in tables (at least 90px). The amount stays right-aligned in a money column.
+- Show the icon `shield` (or `shield-check` when verified) on headings and tiles about benefits, not inside each row (§5 Icons).
+- With it, the same footnote wherever there's room: "Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer."
+
+### Names of people (issue #251)
+
+One format in every module, on every screen:
+- **Patients:** first initial and last name: **"J. Smith"**. Use the preferred name's initial if Open Dental has one.
+- **Staff and providers:** as they're set up in Settings (name or initials).
+- The full name ("Jane Smith") appears only where one patient is open: the patient panel's title, a printed sheet for that patient.
+- Never "Smith, J." or "SMITH, JANE" on screen. Sorting by last name is fine; showing it first is not.
+- CSV exports keep separate Last name and First name columns.
+
+### Icons (issue #224)
+
+One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). Use an icon's name, never draw your own.
+
+- **Where icons go:** status tiles, the Dashboard's module tiles, the Apps menu, page and group headings, section headings in a panel, and links or chips that open another module.
+- **Not in running text:** no icons inside sentences, form labels, table cells or printouts, and never one on every mention of a word.
+- **Icons name a thing, colour and words tell how it's going.** A status still needs its colour and word (§2): an icon alone never means "done" or "late".
+- **One name, one meaning, in every app:**
+
+| Icon | Means |
+|---|---|
+| `calendar` | The schedule, appointments, Dental Daysheet |
+| `search` | Treatment Finder, search |
+| `mic` | Dictation: the record button in Treatment Planner and Smart Notes (no longer a module's app icon) |
+| `clipboard` | Treatment Planner, treatment plans |
+| `note` | Smart Notes, clinical notes |
+| `chart` | Practice Numbers, goals |
+| `flask` | Lab cases, Lab Tracker |
+| `box` | Supplies, Supply Room |
+| `wrench` | Maintenance, Maintenance Tracker |
+| `dollar` | Treatment planned but not scheduled (and its value). Never a patient's balance |
+| `xray` | X-rays due or to take |
+| `phone-off` | Appointment not confirmed |
+| `user-plus` | New patient |
+| `home` | Dashboard home only (never a fallback for something else) |
+| `settings` | Settings, Setup |
+| `shield` | Insurance: the Insurance module, insurance tiles, headings and groups (Ryan, 2026-12-01) |
+| `shield-check` | Insurance that has been **verified** (for example benefits checked in the last 30 days). Only then, never as decoration. It is in the CONTRACT §4 list, but a module's **app icon** stays `shield`: the app icon names the module, not a result. |
+
+- **A new icon** goes to Shared Design (`Design:` issue). The app icon list in CONTRACT §4 is a contract change on top of that.
+
+### Status marks on schedule rows (issue #390, Ryan's pick 2026-12-11)
+
+Schedule rows are dense and people scan dozens of them, so the **Daysheet day list and appointment book blocks** (only those) may show small **status marks** in place of chip words, the way Dentrix and Denticon mark appointments.
+- **A mark** is `.tdc-mark` with `data-status` and an icon from the table above, inside `.tdc-marks` at the end of the row's first line: `role="img"`, `aria-label` and `title` with the word ("X-rays due").
+- **Colour still carries the meaning:** `warn` for something to do (X-rays due, not confirmed, insurance to verify), `ok` when it's done (`shield-check` verified, lab case back), `info` for neutral facts, `accent` for new patient.
+- **Never red as a mark.** Late, 911, overdue and anything `alert` keep their word chip, so a warning is never an icon alone.
+- **At most 4 marks**, always in this order: lab (`flask`), insurance (`shield` / `shield-check`), X-rays (`xray`), confirmed (`phone-off`), new patient (`user-plus`), unscheduled treatment (`dollar`). More than 4 → the rest go in the patient's panel.
+- **A key** is always shown above the list, under search and Group by and **before the first group heading** (inside a group it would take the group's card edge): `.tdc-markkey`, one line (wraps on phones) with each mark used on the page and its word. Tapping a row still opens the patient, where the words are spelled out.
+- **Printouts** show the words (`tdc-shared.css` does it), never the icons.
+- Every other row (lab cases, supplies, tasks, claims…) keeps word chips.
+
+### Settings and other pages with many tabs (issues #105, #251; Ryan approved the Settings and Connections redesign 2026-12-01, Dashboard #52)
+
+**Settings is a page of tiles, not a row of pills.** Four groups, each a `.tdc-gh` heading (`data-nofold`) over a grid of **settings tiles** (`.tdc-settiles` / `.tdc-settile` in `tdc-shared.css`):
+
+| Group | Tiles |
+|---|---|
+| Practice | Office, Staff, Providers, Login times |
+| Connections | Open Dental, Claude, Other apps |
+| Modules | Modules, Home tiles |
+| Apps | One tile per switched-on module that has its own settings (manifest `settings`, CONTRACT §4), in the module order, with the module's icon and name |
+| System | Status, Updates, Backup, History, Setup wizard |
+
+- **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.
+- **The status badge** (`.tdc-sbadge[data-status]`) is a dot and a few words, coloured by §2 and the tile rule:
+  - `ok`: set and working ("All running", "Colours set");
+  - `info`: just a fact ("7 tiles", "12 h · PIN lock");
+  - `new`: not set up yet;
+  - `warn`: worth doing soon ("No backup yet");
+  - `alert`: broken now ("Last test failed").
+  - Always words, never a dot alone.
+- **"Things need you" banner** (`.tdc-needs`) above the groups, only when at least one tile is `warn` or `alert`. It counts them ("2 things need you"), lists them in one line, most urgent first, and links to the first. It takes the colour of its **most urgent** item: `alert` if any is, otherwise `warn`. When nothing needs anyone, it isn't shown (no green "all good" banner).
+- No pill row on top of the tiles, and no second copy of the groups. Same tiles on phones: the grid becomes one column. Each page opened from a tile has a "← Settings" back link above its title.
+- **Connections page:**
+  - It starts with **"Which Open Dental?"**: a **choice card** for each option (`.tdc-choices` / `.tdc-choice`). Each card is a real radio button inside a label: the name in bold, one muted line saying what it means, and a status badge ("In use · connected · tested 8:07 PM" / "Not in use"). The chosen card has a 2px accent border on `--tdc-sunk`, and keyboard focus shows a ring.
+  - **Any either/or choice** (here, the setup wizard's demo-or-real step, and anywhere else) is numbered (Ryan, #287):
+    - each card starts with a small **"Option 1" / "Option 2"** label (`.tdc-choice-step`: 12px, bold, capitals, muted);
+    - picking a card shows **only what that option needs**, below the cards (fields for one, nothing for the other);
+    - then one button named for the choice ("Use my Open Dental", "Use the demo");
+    - one muted line says it can be changed later and where ("You can switch any time in Settings → Connections").
+  - Then **one card per service** (Open Dental, Claude, other connections). Each has its title with a status badge, **detail rows** (`<dl class="tdc-details">`: label · value; they stack on phones), and buttons: the primary one filled ("Test connection", **"Test Claude"**), the others outlined.
+  - Addresses and key starts are in mono. A key is never shown after it's entered.
+  - Changing or removing a key asks for the password **once**, in a `.tdc-dialog`.
+  - A blue info callout explains what a switch does ("Switching takes about a minute…").
+- **One Settings door** (Ryan, 2026-12-12). There is one **Settings** button, the Dashboard's gear. Suite settings and each app's own settings are both reached from it, so nobody has to guess which "Settings" they're in:
+  - An app's settings are a tile in the **Apps** group. The tile has the app's icon and name, its manifest `description`, and an `info` badge with the app's accent dot ("Voice Charting settings").
+  - Modules have **no Settings button** of their own (header, nav or phone sheet). A link inside a page may point to the module's settings page when it helps right there (for example "Change targets").
+  - The module's settings page opens with a "← Settings" back link to `/settings` (the Dashboard's, so `/settings` at the site root, not the module's) and the title **"Settings › Voice Charting"** (app name after the arrow). It stays the module's page, in the module's accent, with the module chip in the bar.
+  - If a person can open an app's settings but not the suite's (none today), the gear shows only the Apps group.
+- **Any page with more than 6 tabs** uses the same tiles (a page of tiles with status badges), not a row of more than 6 pills.
+
+### Steps (setup wizard and other step-by-step flows; issue #105)
+
+`.tdc-steps`: a row of steps, each a **28px numbered circle** with the step name under it (Figtree 600 13px), joined by a 2px line.
+- **Current:** accent fill, white number, name in ink and bold, `aria-current="step"`.
+- **Done:** `--ok` circle with ✓ instead of the number, line after it in `--ok`.
+- **Skipped:** `--warn` outline circle with the number, and the word "skipped" under the name.
+- **Still to do:** `--new` outline circle, muted name.
+- Done and skipped steps can be tapped to go back.
+- **Phone:** show only "Step 2 of 5 · Open Dental" and a `.tdc-meter` bar (done + skipped / total), not every step.
+- Don't reuse `.tdc-tabs` for steps: tabs say "pick any", steps say "in this order".
+
+### Empty, loading and error states
+
+- Empty: a dashed-border card with a bold first line and one sentence ("All caught up", "No tasks match … Clear search").
+- First-time "Who's logging?" (standalone apps): the same dashed card, shown until initials are picked.
+- A module that doesn't answer: its tile says "Not responding" on a dashed card; the rest of the page keeps working.
+
+## 6. Dark mode
+
+Every page follows the device setting and has a theme button. Use the dark columns of §2 and the `-dark` logo files. Dark accents keep each app's hue, only lighter, so text reaches 4.5:1.
+
+## 7. Words
+
+- Same labels everywhere: **Logging as**, **Group by**, **Setup**, **Log**, **More**, **+ New …**, **Clear search**, **Not responding**.
+- Sentence case for buttons and labels; capitals only for group headings.
+- Dates as `Mon, Nov 16` in rows and `Monday, November 16, 2026` in the header.
+
+## 8. Classes the Dashboard adds to `tdc.css`
+
+Modules use these instead of writing their own:
+
+| Class | What |
+|---|---|
+| `.tdc-stats` / `.tdc-stat[data-status]` (+ `aria-pressed`, or `role="tab"` + `aria-selected` inside `role="tablist"`) | Status tile row and tiles (become the phone tab bar); see §5 Status tiles |
+| `.tdc-pagehead` | Page banner (`h2`, `.tdc-count`), with `.tdc-info` (the (i) button) and `.tdc-help` (the help line, hidden until the button is tapped) |
+| `.tdc-find` | Search box + filters row |
+| `.tdc-seg` | Segmented control (Group by), buttons with `aria-pressed` |
+| `.tdc-list`, `.tdc-group`, `.tdc-row[data-status]` | List card, group heading, row with status stripe |
+| `.tdc-gh` (+ `.tdc-gcount`, `.tdc-gsub`, `--gc`) | Group heading above its card, with the fold arrow (from `tdc-shared.css`, §9) |
+| `.tdc-toast`, `.tdc-scrim`, `.tdc-dialog`, `.tdc-sheet`, `.tdc-form` | Pop-up message, dimmed page, dialog box, phone bottom sheet, form area (§11) |
+| `.tdc-steps` (+ `.tdc-step[data-state="done|skipped|todo"]`, `aria-current="step"`, `.tdc-step-n`, `.tdc-step-name`, `.tdc-steps-now` for phones) | Step bar for the setup wizard (§5 Steps); in `tdc-shared.css`, markup in its comment |
+| `.tdc-prov-swatch`, `.tdc-prov-chip`, `.tdc-prov-pick`, tokens `--tdc-prov-<name>` / `--tdc-prov-<name>-tint` | Provider colour dot (12px), name chip (tint background, colour text, pill), and picker (radio swatches, 44px tap area on touch). Names: blue, teal, purple, magenta, brown, slate (§2). In `tdc-shared.css` (§9), so the Daysheet and the Dashboard use the same chip (#105). |
+| `.tdc-benefits` (+ `data-status="ok|warn"`, `.tdc-benefits-text`, `.tdc-benefits-left`, `.tdc-benefits-carrier`, `.tdc-benefits-bar` with `--tdc-pct`, `.tdc-benefits-compact`) | Benefits left: amount, "of $max left", bar (§5 Benefits left) |
+| `.tdc-sbadge[data-status]` | Status badge: dot + words (settings tiles, connection cards, choice cards) |
+| `.tdc-settiles` / `.tdc-settile` (+ `-head`, `-desc`) | Settings tile: icon + name, description, status badge; a link (§5 Settings) |
+| `.tdc-needs[data-status]` (+ `.tdc-needs-list`) | "Things need you" banner, coloured by its most urgent item |
+| `.tdc-choices` / `.tdc-choice` (+ `.tdc-choice-text`, `.tdc-choice-step`) | "Which one?" cards around real radio buttons |
+| `<dl class="tdc-details">` | Label · value rows in a card; stack on phones |
+| `.tdc-title-row`, `.tdc-demo-badge` | Page title with the Demo data badge after it (§5 Demo data badge); drawn only by the Dashboard shell |
+| `.tdc-modbar` (nav, `a[aria-current="page"]`, `.tdc-modbar-count`) | Module bar under the suite header (§5 Which module you're in) |
+| `.tdc-modchip` | Module chip: accent square with the module icon, before the app name and in the switcher |
+| `.tdc-marks` / `.tdc-mark` / `.tdc-markkey` | Status marks on schedule rows and their key (§5, #390) |
+| `.tdc-goto` (a `.tdc-dialog`) | "Go to…" dialog: search, modules with Alt shortcuts, module pages, recent pages |
+| `.tdc-modsheet` | Phone "Switch to…" sheet with the module grid |
+| `.tdc-info`, `.tdc-compact` | Small round buttons that keep their size and get an invisible 44px tap area on touch screens |
+| `.tdc-chip`, `.tdc-chip-911` | Small labels |
+| `.tdc-meter` (`--value`, optional `--mark`) | Progress / stock bar |
+| `.tdc-hbtn[data-kind="list|new|log|setup|money|warn|tool"]` | Colour-coded header buttons. A module puts them in `<nav class="tdc-actions">` and `shell.js` moves them into the header (and into More on phones) |
+
+## 9. Shared files: `tdc-shared.css` and `tdc-shared.js`
+
+The pieces every app shares live in two files in [`brand/`](brand/): [`tdc-shared.css`](brand/tdc-shared.css) and [`tdc-shared.js`](brand/tdc-shared.js). Each app keeps an **exact copy** next to its `index.html`, plus the fonts in `fonts/`:
+
+```html
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tdc-shared.css">
+<script src="tdc-shared.js" defer></script>
+```
+
+They cover: the self-hosted fonts, group headings with the fold arrow, touch sizes and the iPhone fixes (§10), toasts, dialogs, form fields and printing (§11). They use the app's own colour variables, so light and dark follow the app.
+
+- **Suite modules don't keep copies.** Their pages load the Dashboard's `/shared/tdc.css` (which `@import`s `tdc-shared.css` and the fonts) and `/shared/shell.js` (which loads `tdc-shared.js`), like the Daysheet. The only copies are in the three Hostinger apps and the Dashboard's `public/shared/`.
+
+### When a standalone app becomes a module (phase 6; Lab Tracker first, Ryan 2026-12-05)
+
+The look stays the same; only what's around it changes.
+- **Same:** accent (the Lab is olive `#4E5833` / dark `#A8B680`, already in `/shared/tdc.css` as `[data-module="lab"]`; Supply navy, Maintenance teal), tiles, rows with the status stripe and progress bars, chips, search, Group by, group headings and the phone tab bar with More. Staff should see no difference in the page itself.
+- **CSS:** `<body data-module="lab">` and the Dashboard's `/shared/tdc.css` + `/shared/shell.js`. The module's own CSS (`lab.css`) is layout only: no colours, fonts, tile or row styles. If a piece the PHP app had is missing from `tdc.css`, open a `Design:` issue instead of restyling it in the module.
+- **From the shell, not the module:** the module bar, the colour band header with the module chip, Go to (Ctrl/⌘ + K), the phone Switch to… sheet, the user's name, Lock and Log out. So the module drops its own login page, the "Logging as" box, the Apps button and Setup's logo upload (the Dashboard's logo is used, §4).
+- **Names** follow §5 ("J. Smith" in lists).
+- **Until the Hostinger app is retired,** both copies look the same. The Hostinger app keeps its shared-file copies and its Design check. After the switch, the reference pictures (`brand/reference/`) are redone from the module.
+- **Never edit an app's copy.** Change the file here (Shared Design agent or Ryan), then copy it into every app the same evening.
+- Each app runs a **design check** on every pull request and push (`.github/workflows/design-check.yml`): it fails when the app's copy differs from this repo's, or when the app loads fonts from an outside site. To fix it, copy `brand/tdc-shared.css` and `brand/tdc-shared.js` from here into the app.
+- After the file changes here, wait about 5 minutes before opening the app pull requests: GitHub serves the new copy to the Design check a few minutes late. If a check fails only for that reason, re-run it.
+- A weekly scheduled design check (Shared Design agent) reads all the repos, compares them with this file, and opens an issue for anything that has drifted.
+- The Dashboard's `/shared/tdc.css` follows the same rules; it may `@import` this file.
+
+## 10. Phones and tablets: iPhone, iPad, Android
+
+The office uses iPhones, iPads, Android phones and Android tablets. Design for all four:
+
+- **Touch decides, not width.** Big targets switch on with `@media (pointer:coarse)`, so an iPad in landscape (1180–1366px wide, desktop layout) still gets them. Buttons, selects and tiles are at least **44px** tall on touch screens. Small round buttons (the banner (i)) keep their look and get an invisible 44px tap area (`.tdc-info`, `.tdc-compact`).
+- **Widths to check:** 390 (iPhone), 412 (Android phone), 768–820 (iPad portrait, Android tablet portrait), 1024–1180 (iPad landscape, Android tablet landscape), 1366 (iPad Pro), plus desktop 1400. Check the tablet widths with touch on.
+- **iPhone/iPad fixes (all in `tdc-shared.css`):** text fields, selects and text areas are at least 16px on touch screens, or iOS zooms the page when one is tapped; `viewport-fit=cover` with `env(safe-area-inset-*)` padding so nothing sits under the notch or the home bar (header, bottom tab bar, sheets, toasts); `touch-action: manipulation` so taps don't wait for a double-tap zoom.
+- **Home screen:** every app has `manifest.webmanifest`, `apple-touch-icon.png` (180px), `apple-mobile-web-app-capable`, `mobile-web-app-capable` and a `theme-color` in the app's accent, so it installs as an app icon on iOS and Android.
+- **No hover-only information.** Anything shown on hover (tooltips, hidden buttons) must also be reachable by a tap.
+- Same breakpoints in every app, so a tablet in portrait looks the same in all of them.
+
+## 11. Toasts, dialogs, form fields and printing
+
+- **Toast** (`.tdc-toast`): a short dark pill at the bottom centre (ink background, page-colour text, 10px corners, Figtree 600 14px), above the phone tab bar and the iPhone home bar, gone after a few seconds. An action ("Undo") is a bold link-style button in the accent-soft colour.
+- **Dialogs** (`.tdc-scrim` + `.tdc-dialog`): dimmed page `rgba(17,25,28,.55)`; a white box with 16px corners and a 4px top edge in the page colour; title in Archivo. On phones it slides up from the bottom as a sheet (`.tdc-sheet`) with the home-bar gap below. The browser's own `confirm()` is fine for rare Setup actions (reset, new code) only.
+- **Form fields** (inside `.tdc-dialog` or `.tdc-form`): `--tdc-sunk` background, 1px `--tdc-line` border, 8px corners, at least 40px tall (44px on touch), 2px accent focus ring. Checkboxes and radios use the accent colour.
+- **Printing** (lab slips, order lists): white page, black text, no shadows, 12mm margins, group headings kept with their rows, no buttons, toasts or header line. App-specific print layouts (the lab slip) build on this.
+
+## 12. Checklist before a PR
+
+- [ ] Looks like the pictures in `brand/reference/` at 1400px, 768px and 390px.
+- [ ] Only `--tdc-*` colours and `.tdc-*` classes; no new fonts, no outside font links.
+- [ ] Status colours mean what §2 says, and each has a word or icon too.
+- [ ] App name in the shared spot; accent set by `data-module`.
+- [ ] No critical or serious axe-core (WCAG 2 A/AA) findings at 1400, 820 and 390px, light and dark.
+- [ ] Touch targets at least 44px on touch screens (check 390, 820 and 1180 with touch on); text at least 4.5:1.
+- [ ] Text fields at least 16px on touch screens; nothing under the iPhone notch or home bar.
+- [ ] Works in dark mode.
+- [ ] `tdc-shared.css` and `tdc-shared.js` match this repo (the design check passes).
+
+## Changes
+
+- 2026-12-12: **Calm home** (Ryan): compact tiles (number + label, 3 lines, +N more), content height, red/amber first, one All clear line, Needs-you as links, per-role defaults and Customize my home, no names on Home by default, a one-line start. §5 "Home tiles".
+- 2026-12-12: **One Settings door** (Ryan): the Dashboard's gear is the only Settings button; each app's own settings are a tile in a new **Apps** group (CONTRACT §4 manifest `settings`), and the app's page is titled "Settings › <app>" with a "← Settings" back link. Modules drop their own Settings buttons.
+- 2026-12-12: Voice Charting splits into **Treatment Planner** (keeps magenta, icon `clipboard`) and **Smart Notes** (new ink indigo, icon `note`); `mic` now means dictation; module order and Alt numbers (#398).
+- 2026-12-12: **status marks** on schedule rows only (`.tdc-mark`, key, never red, at most 4), new icons `xray`, `phone-off`, `user-plus`; `dollar` defined (#390).
+- 2026-12-07: `.tdc-gh[hidden]` hides a group heading (the `!important` flex rule overrode `hidden`; Lab #363).
+- 2026-12-05: §9 — suite modules use the Dashboard's `/shared/` files instead of their own copies; new "When a standalone app becomes a module" (phase 6, Lab Tracker first).
+- 2026-12-04: group headings with `data-fold-phone` start folded on phones (`tdc-shared.js`; for the Daysheet's "At a glance" cards).
+- 2026-12-03: the module bar sits at the very top of the page, above the header, and scrolls away (Ryan; Dashboard v0.24.1).
+- 2026-12-02: module order is set in Settings → Modules, office-wide; Home stays Alt + 1; the bar, Go to and phone sheet follow it (Ryan).
+- 2026-12-02: Alt + 1–9 are fixed per module (Lab is always Alt + 7); the Dashboard's build decisions for the module bar and Go to are recorded (#289).
+- 2026-12-02: either/or choices are numbered "Option 1 / Option 2", show only what the picked option needs, and say it can be changed later (#287); `.tdc-choice-step` and the `.tdc-form .tdc-choice` layout fix in `tdc-shared.css`.
+- 2026-12-02: which module you're in (header tinted in the module colour, 8px top bar, module chip) and switching (module bar, Go to… with Ctrl+K and Alt+1–9, phone module sheet, back to the last page), Ryan's pick on the canvas.
+- 2026-12-01: Settings as tiles with status badges, a "Things need you" banner and "Which Open Dental?" choice cards (Ryan, Dashboard #52); `.tdc-sbadge`, `.tdc-settile`, `.tdc-needs`, `.tdc-choice`, `.tdc-details` in `tdc-shared.css`. The app name is never cut off at any width; loading tiles are grey; patient names are "J. Smith" (#251).
+- 2026-12-01: §5 Benefits left: the Daysheet's design is the one design for every module (`.tdc-benefits` in `tdc-shared.css`).
+- 2026-12-01: provider chips: ink text on the tint, colour in the dot (#218). New §5 Icons: where icons go, one meaning per name, `shield` and `shield-check` (#224).
+- 2026-12-01: §4 covers both logos: the practice's own logo when set, otherwise the Dental Office Suite logo (`brand/suite/`, #185), with the same rules for both.
+- 2026-12-01: Insurance accent: aubergine `#5B2A6E` (#199).
+- 2026-12-01: status tiles: what makes a tile red, amber or green; markup (`aria-pressed`, or tabs); never fade the other tiles. The app name is never cut off at 1100px+. Checklist: axe-core with no critical or serious findings (issue #180).
+- 2026-12-01: reference pictures 0–6 redone from the current apps (made-up data) and a new colour sheet.
+- 2026-12-01: Demo data badge (§5, `.tdc-demo-badge` + `.tdc-title-row` in `tdc-shared.css`; #146).
+- 2026-11-30: on phones the step progress bar (`.tdc-steps-now .tdc-meter`) is full width (#105).
+- 2026-11-30: group headings with `data-nofold` get no fold arrow and don't fold (`tdc-shared.js`; for the Settings list page on phones, #105).
+- 2026-11-30: provider colour tokens and classes and the `.tdc-steps` step bar are now in `tdc-shared.css` (#105).
+- 2026-11-30: Settings with many tabs (grouped; a list page on phones), step bar `.tdc-steps` for the setup wizard, provider chip classes in the class table (issue #105). Modules keep their own copies of the shared files (§9).
+- 2026-11-29: provider colours (six, §2; #54). Form fields 44px on touch screens (#44). Group headings may use a `.tdc-gicon` icon chip in place of the dot. Dark header-button colours in §2 confirmed (apps change to match).
+- 2026-11-16: shared files `tdc-shared.css` and `tdc-shared.js` (§9) with a design check in every app; group headings above their card with a fold arrow in all apps; touch sizes and iPhone/iPad/Android rules (§10); toasts, dialogs, form fields and printing (§11); fonts served by each app (no Google); the three apps switched to the dark-mode values of §2.
+- 2026-11-16 (issue #18): done-green is `#2C7638` and Tool cyan `#067590`/`#077D9A` so text passes 4.5:1; dark-mode values for status colours, accents and header buttons; phone "initials ▾" opens the More sheet. Lab Tracker, Supply Room and Maintenance Tracker use the new light values.
+- 2026-11-16: page banners get an (i) info button that shows and hides the page's help line (from the Maintenance Tracker), now in all three apps.
+- 2026-11-16: the line under the header and the page banner follow the current page's colour; exactly one 4px line; plain page background (no tint). Search boxes and filter dropdowns use `--tdc-sunk`.
+- 2026-11-16: first version, from the shared look Ryan approved for Lab Tracker, Supply Room and Maintenance Tracker.
