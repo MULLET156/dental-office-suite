@@ -10,7 +10,24 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.26.0)
+## What it does (0.27.0)
+
+0.27.0 (Ryan, 2026-12-12): **Open Dental shows how a case is doing.** Turn on **Settings → Open Dental instructions** (owners and admins; it shows an example and asks first). From then on, every change to a case here (a step, Case details, hold, delivered, Mark it ready) rewrites that case's instructions in Open Dental as a tidy block, and reads it back:
+
+```
+== Lab Tracker ==
+Crown (CEREC) | #3 | Shade A2 | e.max CAD
+Being made here | Ready by Fri | 2/6 steps
+[x] Scan / prep scan
+[x] Design
+[ ] Mill
+...
+Next: Mill
+== Notes ==
+crown #3 A2 emax, call pt when ready
+```
+
+What staff typed stays under "== Notes ==" (and words typed above the block are kept there too). If someone is typing in Open Dental at the same moment, their words are read again and kept. Cancelled cases are left alone. If Open Dental doesn't keep it, the case page says so and **Update Open Dental now** tries again; the tracker's own change is always saved.
 
 0.26.0 (Ryan, 2026-12-12): **cases sort themselves from what was typed in Open Dental.** Staff make a lab case in Open Dental (one In-House lab for everything made here) and type a few words in its instructions, for example `crown #3 A2 emax`, `NG upper hard` or `implant crown #19 straumann blt 4.1x10 TB NP 3.5 GH1`. The Lab Tracker reads them and fills in the case type, teeth, shade, material, implant system and size, Ti-base, arch and Rush. The board reads cases nobody has opened in the background, a few at a time. The case page says what came from the instructions; a change in Case details replaces it, and a case is read only once. Nothing is written to Open Dental by this. Also: every case made here before the cut-off date (1 Oct 2026) counts as delivered, sent or received or not.
 
