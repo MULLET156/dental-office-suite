@@ -302,6 +302,26 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - [x] Anthropic BAA: Ryan has one (confirmed 2026-11-29).
 - [ ] **Insurance phase 2:** which eligibility service (check first whether the clearinghouse TDC already uses for claims offers eligibility and benefits; otherwise compare dental eligibility APIs), its cost, and its BAA. **Comparison done (Ryan chose "compare services", 2026-12-01): MULLET156/TDC-Insurance#8.** Suggested: build against Stedi first (published pay-per-check price, BAA, free sandbox), with Vyne/Onederful as the dental-detail fallback. Ryan thinks TDC's claims clearinghouse is **DentalXChange** (to confirm); if so, first check whether its account already covers eligibility, API access and the BAA (TDC-Insurance#8).
 
+## Voice charting split: work by part (Ryan, 2026-12-12)
+
+Voice Charting becomes two modules (decided 2026-12-12; decisions recorded in archived TDC-Office-Plan#398, design doc https://claude.ai/artifact/RqUj58Lr7VyohNsbyrBhsH):
+
+- **Treatment Planner** (`planner`, 3103, folder `modules/voice/` → `modules/planner/`): large plans at comprehensive and new-patient exams. Findings by voice charted as conditions, **a diagnosis on every planned line** (done, 0.8.0), the office's procedure buttons and code bundles, AI-suggested order, phases and visits, Option A / B plans, and the reasoning and options discussed written into Open Dental.
+- **Smart Notes** (`notes`, 3109, `modules/notes/`): every visit's clinical note. Today's patients, the note drafted on open from today's planned and completed work and the office's templates, blanks only for what changes visit to visit, **Update the note** by voice or typing, board (OAR 818-012-0070) and insurance reminders, Confirm writes the visit's group note, an unsigned-notes to-do, and **signing only on the note's own provider's tap**.
+- **Hand-off only through Open Dental:** Treatment Planner writes findings, planned procedures with diagnosis, and the options and reasoning in the treatment plan's note; Smart Notes reads them for the exam note.
+- **One office mic for both:** the `speech` part (whisper.cpp, 127.0.0.1:3110, CONTRACT §1). Audio and text never stored or logged.
+
+| Part | Work | Issue |
+|---|---|---|
+| Smart Notes (`modules/notes/`) | 0.1.0 done (today's patients, drafted on open, Update the note, checks, notes-only writes). Next: unsigned to-do and Sign (after the Connector), checks editable in Settings, exam notes from Treatment Planner's plan note, use the office's own recent notes for wording | — |
+| Treatment Planner (`modules/voice/`) | Done: diagnosis per line (0.8.0), today's patients (0.8.1), code bundles and findings (0.7.0). Next: suggested order, phases and visits; Option A/B; reasoning and options into the plan note; procedure buttons once the Connector reads them; the `voice` → `planner` folder and id switch together with the Dashboard and Installer; remove the note mode once Smart Notes is in the office | — |
+| Dashboard (`dashboard/`) | Add module `notes` (3109, tiles *My unsigned notes* and *Notes to finish today*, colour and icon per DESIGN); allow audio uploads (`POST /transcribe`) to `/m/notes/` as to `/m/voice/`; at the switch, `voice` → `planner` (settings folder `module-settings/voice` → `planner`, keys kept) | #3 |
+| Installer (`installer/`) | `tdc-office.yaml`: the `notes` service (3109, its `/config` and `module-settings/notes`), the `speech` service (127.0.0.1:3110; until it exists, Smart Notes uses the speech server inside the Voice Charting container), and at the switch `voice` → `planner` | #4 |
+| Connector (`opendental-claude`) | Sign a group note as its provider on the provider's tap, and unsigned notes by provider; read the office's procedure buttons (visible categories, codes, auto codes); compare surfaces in any order in the core's read-back (DO is saved as OD) | #5, #6 |
+| Plan | Keep CONTRACT §1/§4 and this section current; decide the shared voice code below | — |
+
+**Shared voice code (proposed, Ryan to confirm):** the two modules share more than the core client: the mic recorder in the browser, the speech client, the Claude client, the review → Confirm → read-back writer and the Dashboard verification. Proposal: the speech **server** becomes its own part, `modules/speech/` (its own Dockerfile, models, 127.0.0.1:3110); the shared **code** lives once in `shared/voice/` and is copied into each module's `vendor/voice/` by a sync script (the same way `vendor/opendental-core/` works), so every folder still builds and tests on its own and the rule "never require across folders" holds.
+
 ## One repo for the suite (Ryan, 2026-12-12)
 
 Instead of renaming each repo, the suite is now **one repo, MULLET156/dental-office-suite** (public), with each part in its own folder and its full history kept: `plan/`, `dashboard/`, `modules/daysheet`, `modules/finder`, `modules/voice` (→ `modules/planner` at the Treatment Planner switch), `modules/notes` (Smart Notes, new), `modules/numbers`, `modules/insurance`, `installer/`. The old TDC-… repos are archived (read-only; their issues stay readable). `opendental-claude`, `truenas-claude`, `TDC-Website` and the three Hostinger apps stay separate; Lab, Supply and Maintenance move in when each becomes a module.
