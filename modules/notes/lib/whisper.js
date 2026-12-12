@@ -39,9 +39,9 @@ function createWhisper({
   dir, bin = process.env.WHISPER_BIN || '/usr/local/bin/whisper-server', binArgs = [], port = Number(process.env.WHISPER_PORT || 3110),
   threads = Number(process.env.WHISPER_THREADS || 0) || defaultThreads(), fetch = globalThis.fetch,
   spawn = realSpawn, log = () => {}, now = () => Date.now(), modelUrl = (m) => HF + m.file, models = MODELS,
-  // Smart Notes: the speech server is the suite's shared `speech` part (CONTRACT §1, 3110), not a
-  // child of this process. Switching the mic on only checks that it answers.
-  external = false,
+  // external: the speech server is the suite's own `speech` part (services/speech, CONTRACT §1,
+  // 127.0.0.1:3110), not a child of this process.
+  external = false, externalPollMs = 1000, externalWaitPolls = 1800,
 }) {
   const state = { choice: 'off', status: 'off', progress: 0, error: '', model: null };
   let busy = 0;
@@ -53,6 +53,15 @@ function createWhisper({
   const url = `http://127.0.0.1:${port}`;
 
   const set = (patch) => Object.assign(state, patch);
+  /** external: copy the speech service's status (download progress, ready, error). */
+  async function refresh() {
+    try {
+      const h = await (await fetch(`${url}/health`, { signal: AbortSignal.timeout(3000) })).json();
+      set({ status: h.status, progress: h.progress || 0, model: h.model || null, error: h.error || '', choice: h.choice || state.choice });
+      if (THREAD_CHOICES.includes(Number(h.threads))) threads = Number(h.threads);
+      return h;
+    } catch { if (state.status === 'ready') set({ status: 'error', error: 'The office speech service isn\'t answering.' }); return null; }
+  }
   const binaryThere = () => { try { fs.accessSync(bin, fs.constants.X_OK); return true; } catch { return false; } };
   const modelPath = (m) => path.join(dir, m.file);
 
@@ -132,14 +141,20 @@ function createWhisper({
     job = job.then(async () => {
       const c = wanted;
       if (external) {
-        set({ choice: c, error: '', progress: 0, model: c === 'off' ? null : 'shared speech service' });
-        if (c === 'off') { set({ status: 'off' }); return; }
+        // The suite's speech service (services/speech, 127.0.0.1:3110) does the work: tell it
+        // the choice, then follow its download and start-up until it is ready, off or failed.
+        set({ choice: c, error: '', progress: 0 });
         try {
-          const r = await fetch(`${url}/`, { signal: AbortSignal.timeout(3000) });
-          if (r.status >= 500) throw new Error(String(r.status));
-          set({ status: 'ready' });
+          const r = await fetch(`${url}/model`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choice: c, threads }), signal: AbortSignal.timeout(5000) });
+          if (!r.ok) throw new Error(String(r.status));
+          for (let i = 0; i < externalWaitPolls; i++) {
+            if (wanted !== c) return;
+            const h = await refresh();
+            if (!h || ['ready', 'off', 'error'].includes(h.status)) break;
+            await new Promise((res) => setTimeout(res, externalPollMs));
+          }
         } catch {
-          set({ status: 'error', error: 'The office speech service isn\'t answering. Until it is its own part of the suite, it runs inside Treatment Planner (Voice Charting): switch the office mic on there, then try again here.' });
+          set({ status: 'error', error: 'The office speech service isn\'t answering. Check that the speech part is running (TrueNAS → Apps → dental-office-suite), then try again.' });
         }
         return;
       }
@@ -166,6 +181,7 @@ function createWhisper({
 
   /** WAV audio in, text out. Nothing is kept. */
   async function transcribe(wav, { prompt = '' } = {}) {
+    if (external && state.status !== 'ready') await refresh();
     if (state.status !== 'ready') throw Object.assign(new Error('The office mic isn\'t ready.'), { status: 503 });
     if (!isWav(wav)) throw Object.assign(new Error('Not a WAV recording.'), { status: 400 });
     if (busy >= MAX_AT_ONCE) throw Object.assign(new Error('The office mic is busy with two other recordings. Try again in a few seconds.'), { status: 429 });
@@ -174,6 +190,12 @@ function createWhisper({
   }
 
   async function run(wav, prompt) {
+    if (external) {
+      const r = await fetch(`${url}/transcribe`, { method: 'POST', body: wav, headers: { 'content-type': 'audio/wav', 'x-prompt': encodeURIComponent(String(prompt).slice(0, 800)) }, signal: AbortSignal.timeout(120000) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(out.error || `The speech service answered ${r.status}.`), { status: r.status === 429 ? 429 : 502 });
+      return { text: String(out.text || '').replace(/\s+/g, ' ').replace(/\[BLANK_AUDIO\]/gi, '').trim(), seconds: out.seconds };
+    }
     const fd = new FormData();
     fd.append('file', new Blob([wav], { type: 'audio/wav' }), 'audio.wav');
     fd.append('temperature', '0');
@@ -189,6 +211,14 @@ function createWhisper({
 
   /** Settings → Test: the built-in sample clip (no patient audio), timed. */
   async function test() {
+    if (external) {
+      if (state.status !== 'ready') await refresh();
+      if (state.status !== 'ready') throw Object.assign(new Error('The office mic isn\'t ready.'), { status: 503 });
+      const r = await fetch(`${url}/test`, { method: 'POST', signal: AbortSignal.timeout(120000) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(out.error || `The speech service answered ${r.status}.`), { status: 502 });
+      return out;
+    }
     let wav;
     try { wav = fs.readFileSync(SAMPLE); } catch { throw Object.assign(new Error('The test recording is missing from this copy of Smart Notes.'), { status: 500 }); }
     const audioSeconds = Math.round(((wav.length - 44) / 32000) * 10) / 10;
@@ -199,6 +229,7 @@ function createWhisper({
   return {
     apply, transcribe, test,
     status: () => ({ ...state, threads, binary: external || binaryThere(), external }),
+    refresh,
     stop() { wanted = 'off'; stopChild(); },
   };
 }

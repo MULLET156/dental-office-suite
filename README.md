@@ -10,8 +10,9 @@ Toledo Dental Care's office web apps, in one repo: the **Dental Dashboard** (fro
 | [`dashboard/`](dashboard/) | Dental Dashboard: sign-in, staff and roles, Settings, home tiles, the shared look |
 | [`modules/daysheet/`](modules/daysheet/) | Dental Daysheet: today's schedule, huddle, to-dos |
 | [`modules/finder/`](modules/finder/) | Treatment Finder: patients with work to schedule, call lists |
-| [`modules/voice/`](modules/voice/) | Voice Charting (becoming Treatment Planner) |
+| [`modules/planner/`](modules/planner/) | Treatment Planner (was Voice Charting): large treatment plans by voice |
 | [`modules/notes/`](modules/notes/) | Smart Notes: every visit's clinical note (starting) |
+| [`services/speech/`](services/speech/) | Speech service: the office mic's speech to text, on the office server |
 | [`modules/numbers/`](modules/numbers/) | Practice Numbers: production, collections, practice health |
 | [`modules/insurance/`](modules/insurance/) | Insurance: benefits, verification, card and booklet reading |
 | [`installer/`](installer/) | The one-file install for TrueNAS (`tdc-office.yaml`) and the practice docs |

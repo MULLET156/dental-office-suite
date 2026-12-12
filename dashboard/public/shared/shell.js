@@ -297,8 +297,8 @@
   // The office's module order comes from /api/nav (Settings → Modules); this is the standard one,
   // used until it answers. A module's Alt number is its place in the order (Home 1), so it never
   // moves when another module is switched on or off.
-  var ORDER = ['dashboard', 'daysheet', 'finder', 'insurance', 'voice', 'numbers', 'lab', 'supply', 'maintenance'];
-  var SHORT = { dashboard: 'Home', daysheet: 'Daysheet', finder: 'Finder', insurance: 'Insurance', voice: 'Voice', numbers: 'Numbers', lab: 'Lab', supply: 'Supply', maintenance: 'Maint.' };
+  var ORDER = ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'maintenance'];
+  var SHORT = { dashboard: 'Home', daysheet: 'Daysheet', finder: 'Finder', insurance: 'Insurance', planner: 'Planner', notes: 'Notes', voice: 'Voice', numbers: 'Numbers', lab: 'Lab', supply: 'Supply', maintenance: 'Maint.' };
   // Kept for this browser tab only (sessionStorage). Paths only, never a query string:
   // patient details never go into browser storage (CONTRACT).
   function ss(k, v) {

@@ -8,10 +8,11 @@ One repo for the whole suite (Ryan, 2026-12-12). Each part is a folder; each age
 | `dashboard/` | Dashboard | front door, :3443 |
 | `modules/daysheet/` | Daysheet | `daysheet`, 3101 |
 | `modules/finder/` | Treatment Finder | `finder`, 3102 |
-| `modules/voice/` | Voice Charting → Treatment Planner (renames the folder to `modules/planner/` at the switch) | `voice`/`planner`, 3103 |
+| `modules/planner/` | Treatment Planner (was Voice Charting) | `planner`, 3103 |
 | `modules/notes/` | Smart Notes | `notes`, 3109 |
 | `modules/numbers/` | Practice Numbers | `numbers`, 3104 |
 | `modules/insurance/` | Insurance | `insurance`, 3108 |
+| `services/speech/` | Treatment Planner (speech service; Smart Notes may ask) | `speech`, 127.0.0.1:3110 |
 | `installer/` | Installer | `tdc-office.yaml` and the practice docs |
 
 Not here: `opendental-claude` (gateway and Claude connector, Connector agent), `truenas-claude`, and the Lab Tracker, Supply Room and Maintenance Tracker web apps (until each becomes a module).

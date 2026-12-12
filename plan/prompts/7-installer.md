@@ -1,6 +1,6 @@
 # Kickoff: Installer
 
-Paste everything below the line into a new Claude Code session. First line to send: "First, add the repos `installer/` (with push access), `plan/`, `dashboard/`, MULLET156/opendental-claude, `modules/daysheet/`, `modules/numbers/`, `modules/finder/` and `modules/voice/` to this session."
+Paste everything below the line into a new Claude Code session. First line to send: "First, add the repos `installer/` (with push access), `plan/`, `dashboard/`, MULLET156/opendental-claude, `modules/daysheet/`, `modules/numbers/`, `modules/finder/` and `modules/planner/` to this session."
 
 ---
 

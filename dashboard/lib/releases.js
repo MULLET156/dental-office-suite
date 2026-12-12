@@ -6,7 +6,7 @@
 // The suite's own parts live in one repo (dental-office-suite, Ryan 2026-12-12), tagged
 // "<part>-v<version>"; the others have a repo each, tagged "v<version>".
 const SUITE = 'MULLET156/dental-office-suite';
-const SUITE_PARTS = ['dashboard', 'daysheet', 'finder', 'voice', 'notes', 'numbers', 'insurance'];
+const SUITE_PARTS = ['dashboard', 'daysheet', 'finder', 'planner', 'notes', 'speech', 'numbers', 'insurance'];
 const REPOS = {
   ...Object.fromEntries(SUITE_PARTS.map((id) => [id, SUITE])),
   gateway: 'MULLET156/opendental-claude',
