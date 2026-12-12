@@ -370,6 +370,7 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 | Practice | Office, Staff, Providers, Login times |
 | Connections | Open Dental, Claude, Other apps |
 | Modules | Modules, Home tiles |
+| Apps | One tile per switched-on module that has its own settings (manifest `settings`, CONTRACT §4), in the module order, with the module's icon and name |
 | System | Status, Updates, Backup, History, Setup wizard |
 
 - **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.
@@ -393,6 +394,11 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
   - Addresses and key starts are in mono. A key is never shown after it's entered.
   - Changing or removing a key asks for the password **once**, in a `.tdc-dialog`.
   - A blue info callout explains what a switch does ("Switching takes about a minute…").
+- **One Settings door** (Ryan, 2026-12-12). There is one **Settings** button, the Dashboard's gear. Suite settings and each app's own settings are both reached from it, so nobody has to guess which "Settings" they're in:
+  - An app's settings are a tile in the **Apps** group. The tile has the app's icon and name, its manifest `description`, and an `info` badge with the app's accent dot ("Voice Charting settings").
+  - Modules have **no Settings button** of their own (header, nav or phone sheet). A link inside a page may point to the module's settings page when it helps right there (for example "Change targets").
+  - The module's settings page opens with a "← Settings" back link to `/settings` (the Dashboard's, so `/settings` at the site root, not the module's) and the title **"Settings › Voice Charting"** (app name after the arrow, in the app's accent). It stays the module's page, in the module's accent, with the module chip in the bar.
+  - If a person can open an app's settings but not the suite's (none today), the gear shows only the Apps group.
 - **Any page with more than 6 tabs** uses the same tiles (a page of tiles with status badges), not a row of more than 6 pills.
 
 ### Steps (setup wizard and other step-by-step flows; issue #105)
@@ -514,6 +520,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-12: **One Settings door** (Ryan): the Dashboard's gear is the only Settings button; each app's own settings are a tile in a new **Apps** group (CONTRACT §4 manifest `settings`), and the app's page is titled "Settings › <app>" with a "← Settings" back link. Modules drop their own Settings buttons.
 - 2026-12-12: Voice Charting splits into **Treatment Planner** (keeps magenta, icon `clipboard`) and **Smart Notes** (new ink indigo, icon `note`); `mic` now means dictation; module order and Alt numbers (#398).
 - 2026-12-12: **status marks** on schedule rows only (`.tdc-mark`, key, never red, at most 4), new icons `xray`, `phone-off`, `user-plus`; `dollar` defined (#390).
 - 2026-12-07: `.tdc-gh[hidden]` hides a group heading (the `!important` flex rule overrode `hidden`; Lab #363).
