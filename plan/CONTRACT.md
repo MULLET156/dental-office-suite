@@ -21,7 +21,8 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Dashboard | `0.0.0.0:3443` HTTPS (TrueNAS's own web page keeps 80/443; set at the top of `tdc-office.yaml`; dev: `127.0.0.1:8443`) | Office browsers |
 | Daysheet | `127.0.0.1:3101` HTTP | Dashboard only |
 | Treatment Finder | `127.0.0.1:3102` | Dashboard only |
-| Voice Charting | `127.0.0.1:3103` | Dashboard only |
+| Treatment Planner (`planner`; was Voice Charting, `voice`) | `127.0.0.1:3103` | Dashboard only |
+| Smart Notes (`notes`) | `127.0.0.1:3109` | Dashboard only |
 | Practice Numbers | `127.0.0.1:3104` | Dashboard only |
 | Demo Open Dental (`opendental-demo`) | `127.0.0.1:30223` | Gateway only (when chosen) |
 | Lab Tracker (`lab`) | `127.0.0.1:3105` | Dashboard only |
@@ -29,8 +30,8 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Maintenance Tracker (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
-| Office mic speech engine (whisper.cpp **inside the Voice Charting container**) | `127.0.0.1:3110` | Voice Charting only |
-| Next modules | `3109` | Assigned in this file |
+| Speech service (`speech`: whisper.cpp, its own part; until the split it runs inside the Voice Charting container) | `127.0.0.1:3110` | Treatment Planner and Smart Notes only |
+| Next modules | `3111` | Assigned in this file |
 
 Modules **must** listen on `127.0.0.1` only (inside their container network on TrueNAS). The port comes from `PORT`, defaulting to the value above.
 
@@ -100,9 +101,9 @@ Each module serves `GET /manifest.json`:
 }
 ```
 
-`opendental` is `"read"` (default when missing), `"write"` (Voice Charting, Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only, Dental Daysheet: plan BWX/FMX on that day's appointment only) or `"none"` (§1).
+`opendental` is `"read"` (default when missing), `"write"` (Treatment Planner: planned procedures, conditions and plans; Smart Notes: clinical notes only (the visit's group note), and it signs a note only on its own provider's tap; Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only, Dental Daysheet: plan BWX/FMX on that day's appointment only) or `"none"` (§1).
 
-`uses` (optional, #273): `["ai"]`, `["scrapers"]`, `["quickbooks"]` or any of them together. It says which shared **Connections** groups the module needs keys for (§8). Missing = none. Voice Charting and Insurance declare `"ai"`; the Supply Room declares `"ai"` and `"scrapers"` once it is a module; Practice Numbers declares `"quickbooks"` (#391).
+`uses` (optional, #273): `["ai"]`, `["scrapers"]`, `["quickbooks"]` or any of them together. It says which shared **Connections** groups the module needs keys for (§8). Missing = none. Treatment Planner, Smart Notes and Insurance declare `"ai"`; the Supply Room declares `"ai"` and `"scrapers"` once it is a module; Practice Numbers declares `"quickbooks"` (#391).
 
 `icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`).
 
@@ -250,6 +251,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-12: **Voice Charting splits into two modules** (Ryan, 2026-12-12, #398). **Treatment Planner** (`planner`, `127.0.0.1:3103`, today's Voice Charting renamed; `voice` keeps working until the Dashboard and Installer switch) plans large treatment at comprehensive and new-patient exams. **Smart Notes** (`notes`, `127.0.0.1:3109`) writes every visit's clinical note into the visit's group note and **signs it only when the note's own provider taps Sign** after seeing the final text (a change to PLAN's never-sign rule for Smart Notes notes only; plans are never signed; needs the Connector's signing tool, #399). They share data only through Open Dental. The office mic becomes its own **`speech`** part (`127.0.0.1:3110`, reached by `planner` and `notes`; audio and text never stored or logged); the Dashboard allows audio uploads to `/m/planner/` and `/m/notes/`. Next free port 3111. Still contract version 1: additive (`voice` remains an alias during the switch).
 - 2026-12-11: **QuickBooks Online keys** (#391, approved by Ryan): Settings → Connections gets a **QuickBooks Online** row (`QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`), written to the `module.env` of switched-on modules whose manifest `uses` `"quickbooks"` (§4, §8): Practice Numbers, for overhead and profit from the monthly Profit & Loss. Read-only, no patient data. The OAuth sign-in runs in the module (callback `/m/numbers/qbo/callback` through the Dashboard on the office address); the module makes outbound HTTPS calls to Intuit only. Still contract version 1: additive.
 - 2026-12-11: **Away address for Tailscale** (Ryan, 2026-12-11). Outside access uses remote.toledodentalcare.app → the server's Tailscale address (100.x), on the same certificate as the office name; no subnet route to 192.168.1.200, which clashes with home networks on the same range. Nothing changes for modules.
 - 2026-12-08: **Outside access through Tailscale, not a Cloudflare Tunnel** (Ryan, 2026-12-08). Cloudflare signs a BAA only with Enterprise customers, and a Tunnel decrypts traffic on Cloudflare's servers. Tailscale is end-to-end encrypted (Tailscale can't decrypt it) and its terms say it isn't a business associate. Tailscale runs as its own TrueNAS app (`tailscale`, host network) that advertises only the office server's address (`192.168.1.200/32`); Tailscale's access rules allow only `192.168.1.200:3443`, the Dashboard. People open the same `https://office.toledodentalcare.app:3443` from home. The Cloudflare Tunnel token row is removed from §8. Still contract version 1.

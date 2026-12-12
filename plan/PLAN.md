@@ -13,7 +13,8 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 | Dental Dashboard | `MULLET156/TDC-Dental-Dashboard` | Front door: login, staff and roles, the shared header and look, home screen tiles, links to other apps. Passes requests to the modules. | **None.** It never calls Open Dental. |
 | Dental Daysheet | `MULLET156/TDC-Dental-Daysheet` | Today's patients, with planned treatment that isn't scheduled, x-ray history and frequency limits, and lab cases due before their seat date. | Read only |
 | Treatment Finder | `MULLET156/TDC-Treatment-Finder` | Filter patients to find work to schedule: planned treatment, no future appointment, insurance benefits remaining, x-rays due, and so on. Save or export lists, and note calls. | Read; **adds commlogs** for call notes after Confirm (never edits or deletes) |
-| Voice Charting | `MULLET156/TDC-Voice-Charting` | Dictate (with Wispr Flow) or type, then review a draft treatment plan or note, then Confirm to write it to Open Dental. | **Read and write** (chart only, never signs) |
+| Treatment Planner | `MULLET156/treatment-planner` (was `TDC-Voice-Charting`) | Large treatment plans at comprehensive and new-patient exams: findings by voice, a diagnosis on every planned line, the office's procedure buttons and code bundles, AI-suggested order, phases and visits, Option A / B plans, and the reasoning and options discussed, all written to Open Dental for Smart Notes to use. | **Read and write** (planned procedures, conditions, plans; never signs) |
+| Smart Notes | `MULLET156/smart-notes` (to create) | Every visit's clinical note: today's patients first, a note drafted from the day's planned and completed work, the office's templates and usual wording, blanks filled by voice or clicks, board and insurance completeness checks, then Confirm writes the visit's group note; a to-do of unsigned notes, signed on the provider's own tap. **Added 2026-12-12.** | **Read and write** (the visit's group note; signs only on its provider's tap) |
 | Practice Numbers | `MULLET156/TDC-Practice-Numbers` | Production, collections, A/R, new patients, trends. Owner and admin only. | Read only |
 | Insurance | `MULLET156/TDC-Insurance` (to create) | Reads insurance cards, explains benefit booklets and EOBs in plain words, shows benefit breakdowns, saves them to Open Dental after Confirm, and prints a plain-language sheet for the patient. **Added 2026-12-01, starts later.** | **Read and write** (insurance plans, benefits, patient coverage, commlogs; never signs) |
 | Connector and Gateway | `MULLET156/opendental-claude` (exists) | Shared Open Dental code (`core/`), the gateway, and **all reports**. | Owns it |
@@ -88,7 +89,7 @@ In the office, the suite uses the practice's **real Open Dental, with full patie
 | `${TDC_DATA}/module-settings/<id>` | That module's `module.env` (keys), `update.json`, `version.json` | that module (`/config/shared`) |
 | `${TDC_DATA}/<id>` | That module's own data | that module (`/config`) |
 
-Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder), `voice` (Voice Charting), `numbers` (Practice Numbers), `lab`, `supply`, `maintenance`.
+Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder), `planner` (Treatment Planner; `voice` until the switch), `notes` (Smart Notes), `speech` (the shared office mic), `numbers` (Practice Numbers), `lab`, `supply`, `maintenance`.
 
 **At Toledo Dental Care**, `${TDC_DATA}` is **`/mnt/<pool>/dental-office-suite`**: its own TrueNAS dataset named `dental-office-suite`, preset **Apps**, with **Encryption: Key** (see issue #70). For example, the Daysheet's own data is `/mnt/<pool>/dental-office-suite/daysheet` and its keys are in `/mnt/<pool>/dental-office-suite/module-settings/daysheet/module.env`. A gateway installed earlier in another folder moves its `/config` into `dental-office-suite/gateway` once. The Connector's guide gives the steps.
 
@@ -245,7 +246,7 @@ How and when to move (keeping each repo's history, redirecting the old repos, th
 6. **Never ask for, print or commit secrets** (Open Dental keys, gateway keys, the Anthropic key, module secrets). They live in a `.env` file that's never committed, and later in Windows DPAPI storage set up by the installer.
 7. **Open Dental only through the gateway**, each module with its own gateway key. Use the shared `core/` code. Don't write your own Open Dental calls.
 8. **Only the Connector agent edits `opendental-claude`.** Need a new report? Open an issue there titled `Report request: <name>` that describes the inputs and outputs. Meanwhile, build against the demo Open Dental, and the Connector adds demo answers for the new report.
-9. **Writes:** only Voice Charting writes, only after a staff member taps Confirm, and every write is read back. **Never sign notes or plans.**
+9. **Writes:** only after a staff member taps Confirm, and every write is read back. **Never sign plans. Notes are signed only by Smart Notes, only on the note's own provider's tap** (Ryan, 2026-12-12, #398).
 10. **Write for Ryan:** plain language, step-by-step setup, Windows first.
 11. When you finish a piece of work, update **your own row** in [STATUS.md](STATUS.md) in the same PR.
 
@@ -300,3 +301,28 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - [x] Roles: confirmed 2026-11-29 (SITE-OUTLINE.md).
 - [x] Anthropic BAA: Ryan has one (confirmed 2026-11-29).
 - [ ] **Insurance phase 2:** which eligibility service (check first whether the clearinghouse TDC already uses for claims offers eligibility and benefits; otherwise compare dental eligibility APIs), its cost, and its BAA. **Comparison done (Ryan chose "compare services", 2026-12-01): MULLET156/TDC-Insurance#8.** Suggested: build against Stedi first (published pay-per-check price, BAA, free sandbox), with Vyne/Onederful as the dental-detail fallback. Ryan thinks TDC's claims clearinghouse is **DentalXChange** (to confirm); if so, first check whether its account already covers eligibility, API access and the BAA (TDC-Insurance#8).
+
+## Repo names without the TDC prefix (Ryan, 2026-12-12)
+
+All suite repos drop the `TDC-` prefix and use lowercase-dashes, like `lab-tracker` and `opendental-claude`. `TDC-Website` (the practice's own website) keeps its name. GitHub keeps the old addresses working (git, API and releases redirect), so nothing breaks on the day; each repo's agent then updates its own files.
+
+| Old | New | Image (later) |
+|---|---|---|
+| TDC-Dental-Dashboard | dental-dashboard | `ghcr.io/mullet156/dental-dashboard` |
+| TDC-Dental-Daysheet | dental-daysheet | `ghcr.io/mullet156/dental-daysheet` |
+| TDC-Treatment-Finder | treatment-finder | `ghcr.io/mullet156/treatment-finder` |
+| TDC-Practice-Numbers | practice-numbers | `ghcr.io/mullet156/practice-numbers` |
+| TDC-Voice-Charting | treatment-planner | `ghcr.io/mullet156/treatment-planner` |
+| (new) | smart-notes | `ghcr.io/mullet156/smart-notes` |
+| TDC-Insurance | dental-insurance | `ghcr.io/mullet156/dental-insurance` |
+| TDC-Supply-Room | supply-room | — |
+| TDC-Maintenance-Tracker | maintenance-tracker | — |
+| TDC-Office-Installer | office-installer | — |
+| TDC-Office-Plan | office-plan | — |
+
+Order, so the office keeps updating:
+1. Ryan renames each repo in GitHub → Settings → Repository name (agent sessions can't change repo settings) and creates `smart-notes` (public).
+2. Each agent, on its next sync: `git remote set-url`, then updates its README, CLAUDE.md, CI and release workflow, and its runner's update repo. **Keep publishing the old image name and the old release file name too** until the Installer and the Dashboard have switched, so installed copies still update.
+3. The Installer changes `tdc-office.yaml` to the new image names (and `voice` → `planner`, new `notes` and `speech` parts); the Dashboard's Update all asks the new repo names.
+4. After one office update cycle on the new names, agents stop publishing the old ones.
+

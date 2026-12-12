@@ -28,11 +28,18 @@ https://<office server>:3443/        (later: https://office.toledodentalcare.com
 │   ├── /lists                     Call lists
 │   └── /lists/<id>                One call list (call status, export CSV)
 │
-├── /m/voice/                      Voice Charting                [doctor, hygienist, assistant, owner]
-│   ├── /                          Pick patient → Plan or Note → dictate (Wispr Flow) or type → Draft
-│   ├── /draft/<id>                Review draft → edit → Confirm / Discard
+├── /m/planner/                    Treatment Planner (was /m/voice/) [doctor, hygienist, assistant, owner]
+│   ├── /                          Today's patients or search → findings, diagnoses, treatment by voice → Draft
+│   ├── /draft/<id>                Review: findings, plan lines with diagnosis, suggested order/phases/visits, Option A/B, reasoning → Confirm
 │   ├── /history                   Mine / everyone: what was drafted and written
-│   └── /settings                  Note templates, which notes work better      [owner, admin]
+│   └── /settings                  Code bundles, finding codes, office words, mic     [owner, admin]
+│
+├── /m/notes/                      Smart Notes                   [doctor, hygienist, assistant, owner]
+│   ├── /                          Today's patients (seen today, by provider) or search
+│   ├── /note/<id>                 The visit's note, drafted from today's planned and completed work → voice or clicks for blanks → checks → Confirm
+│   ├── /unsigned                  My unsigned notes (count on the tile) → review → Sign (the note's own provider only)
+│   ├── /history                   What was written and signed (no note text kept)
+│   └── /settings                  Completeness checks per code, templates, mic        [owner, admin]
 │
 ├── /m/numbers/                    Practice Numbers              [owner, admin]
 │   ├── /                          At a glance
@@ -50,7 +57,8 @@ https://<office server>:3443/        (later: https://office.toledodentalcare.com
 - **Tiles grid** (each from a module, filtered by role):
   - Daysheet: *Today's schedule*, *Lab cases due before seat*
   - Treatment Finder: *Unscheduled treatment ($ total)*
-  - Voice Charting: *My drafts waiting*, *Unsigned notes*
+  - Treatment Planner: *My drafts waiting*
+  - Smart Notes: *My unsigned notes* (count), *Notes to finish today*
   - Practice Numbers: *Production MTD* (owner and admin only)
 - **Other apps:** link cards for Lab Tracker, Supply Room and Maintenance Tracker.
 - If a module is down, its tiles show "Not responding" and the rest of the page still works.
@@ -72,7 +80,10 @@ The **Unscheduled** page lists patients, the planned $ total and the oldest plan
 - **Save as call list:** keep today's patients and mark each one as called / scheduled / declined. Export to CSV (owner, admin, front).
 - **Call notes** (#248): on a call list, each patient has a note box with quick phrases (Left voicemail, No answer, Wants a call back…). **Add to Open Dental** shows the exact text, then **Confirm** saves it as a commlog (Mode Phone) and reads it back. 8133 only on real data until Ryan says otherwise.
 
-## Voice Charting
+## Treatment Planner (was Voice Charting)
+
+Voice Charting becomes Treatment Planner (Ryan, 2026-12-12, #398); the flow below is today's, and grows into findings, a diagnosis on every line, suggested order and phases, and Option A/B. Notes move to Smart Notes.
+
 
 1. Pick a patient (search) and choose **Treatment plan** or **Note** (progress or group note).
 2. Dictate into the large text box with **Wispr Flow** (or type), then tap **Draft**. Claude turns the dictation into a draft.
@@ -103,7 +114,8 @@ Month-to-date and year-to-date cards, a trend chart by month, and breakdowns by 
 | Dashboard | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Daysheet | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Treatment Finder | ✓ | ✓ | ✓ | ✓ |   | ✓ |
-| Voice Charting | ✓ |   | ✓ | ✓ | ✓ (draft only) |   |
+| Treatment Planner | ✓ |   | ✓ | ✓ | ✓ (draft only) |   |
+| Smart Notes | ✓ |   | ✓ (sign own) | ✓ (sign own) | ✓ (draft only) |   |
 | Practice Numbers | ✓ | ✓ |   |   |   |   |
 | Insurance | ✓ | ✓ | view, print | view, print |   | ✓ |
 | Settings | ✓ | ✓ |   |   |   |   |
