@@ -48,3 +48,7 @@ services:
   planner:
     environment:
       <<: *ci-module
+
+  notes:
+    environment:
+      <<: *ci-module

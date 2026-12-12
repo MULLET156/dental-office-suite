@@ -3,7 +3,7 @@
 #   TrueNAS:            Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it "dental-office-suite" and paste this file.
 #   Any Linux + Docker: docker compose -f tdc-office.yaml up -d
 #
-# Step-by-step guide: INSTALL.md at https://github.com/MULLET156/TDC-Office-Installer
+# Step-by-step guide: installer/INSTALL.md at https://github.com/MULLET156/dental-office-suite
 # After it starts, open the Dashboard in a browser and follow the setup wizard.
 # Nothing else is edited by hand: keys, modules on/off and updates are all set in the Dashboard.
 #
@@ -32,7 +32,7 @@ x-tdc-settings:
   setup_code: &setup_code ""
 # ─────────────────────────────────────────────────────────────────────────────────────────
 #
-# How it fits together (CONTRACT §10 in MULLET156/TDC-Office-Plan):
+# How it fits together (CONTRACT §10 in dental-office-suite plan/):
 # - Every part uses the host network. Only the Dashboard listens on the office network
 #   (the port above). The gateway (127.0.0.1:8787) and the modules (127.0.0.1:31xx) are
 #   reachable only from this machine. Never point a tunnel or port forward at them.
@@ -86,7 +86,7 @@ services:
           chown -R 568:568 speech/data
         fi
         # One settings folder and one data folder per module id (CONTRACT §1), and the speech service.
-        for id in daysheet finder planner numbers lab supply maintenance insurance speech; do
+        for id in daysheet finder planner notes numbers lab supply maintenance insurance speech; do
           for d in "module-settings/$$id" "$$id"; do
             [ -d "$$d" ] || mkdir -p "$$d"
             chown 568:568 "$$d"
@@ -126,7 +126,7 @@ services:
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: opendental-demo } }
 
-  # Dental Dashboard (MULLET156/TDC-Dental-Dashboard): logins, setup wizard, settings, home
+  # Dental Dashboard (dental-office-suite dashboard/): logins, setup wizard, settings, home
   # tiles. The only part staff browsers talk to.
   dashboard:
     <<: *app
@@ -143,7 +143,7 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: dashboard } }
       - { type: volume, source: tdc-data, target: /module-settings, volume: { nocopy: true, subpath: module-settings } }
 
-  # Dental Daysheet (MULLET156/TDC-Dental-Daysheet), 127.0.0.1:3101.
+  # Dental Daysheet (dental-office-suite modules/daysheet), 127.0.0.1:3101.
   daysheet:
     <<: *app
     image: ghcr.io/mullet156/dental-office-suite/daysheet:latest
@@ -159,7 +159,7 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: daysheet } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/daysheet } }
 
-  # Practice Numbers (MULLET156/TDC-Practice-Numbers), 127.0.0.1:3104.
+  # Practice Numbers (dental-office-suite modules/numbers), 127.0.0.1:3104.
   numbers:
     <<: *app
     image: ghcr.io/mullet156/dental-office-suite/numbers:latest
@@ -204,6 +204,22 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: planner } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/planner } }
 
+  # Smart Notes (dental-office-suite modules/notes), 127.0.0.1:3109: today's clinical notes,
+  # drafted from today's work, dictated or typed. Its Anthropic key comes from Dashboard ->
+  # Settings -> Connections (module.env); the office mic goes through the speech service below.
+  # Starts off until the Dashboard lists it (Settings -> Modules).
+  notes:
+    <<: *app
+    image: ghcr.io/mullet156/dental-office-suite/notes:latest
+    environment:
+      TZ: *tz
+      PORT: "3109"
+      GATEWAY_URL: "http://127.0.0.1:8787"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: notes } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/notes } }
+
   # Speech service (dental-office-suite services/speech), 127.0.0.1:3110: the office mic's speech
   # to text for Treatment Planner and Smart Notes. Off until a module's Settings turns the mic on.
   # Audio and text are never stored or logged.
@@ -218,7 +234,7 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: speech } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/speech } }
 
-  # Treatment Finder (MULLET156/TDC-Treatment-Finder), 127.0.0.1:3102.
+  # Treatment Finder (dental-office-suite modules/finder), 127.0.0.1:3102.
   finder:
     <<: *app
     image: ghcr.io/mullet156/dental-office-suite/finder:latest
@@ -231,7 +247,7 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: finder } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/finder } }
 
-  # Insurance (MULLET156/TDC-Insurance), 127.0.0.1:3108. Its Anthropic key comes from
+  # Insurance (dental-office-suite modules/insurance), 127.0.0.1:3108. Its Anthropic key comes from
   # Dashboard -> Settings -> Connections (module.env).
   insurance:
     <<: *app

@@ -1,5 +1,5 @@
 'use strict';
-// Checks tdc-office.yaml against CONTRACT §10 (TDC-Office-Plan). Needs Docker Compose to
+// Checks tdc-office.yaml against CONTRACT §10 (plan/). Needs Docker Compose to
 // read the file; skips when it isn't installed (e.g. a Windows PC without Docker).
 const test = require('node:test');
 const assert = require('node:assert');
@@ -19,7 +19,7 @@ const cfg = compose();
 const withTunnel = cfg && compose('--profile', 'outside');
 const skip = cfg ? false : 'Docker Compose not available';
 
-const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'], 'lab': ['lab', '3105'] };
+const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'], 'lab': ['lab', '3105'], 'notes': ['notes', '3109'] };
 const mount = (s, target) => (s.volumes || []).find((v) => v.target === target);
 
 test('the three settings are at the top, before any service', () => {
@@ -41,6 +41,7 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'daysheet': 'ghcr.io/mullet156/dental-office-suite/daysheet:latest',
     'numbers': 'ghcr.io/mullet156/dental-office-suite/numbers:latest',
     'planner': 'ghcr.io/mullet156/dental-office-suite/planner:latest',
+    'notes': 'ghcr.io/mullet156/dental-office-suite/notes:latest',
     'speech': 'ghcr.io/mullet156/dental-office-suite/speech:latest',
     'opendental-demo': 'ghcr.io/mullet156/opendental-demo:latest',
     'finder': 'ghcr.io/mullet156/dental-office-suite/finder:latest',
@@ -174,6 +175,6 @@ test('demo Open Dental: this machine only, its own folder, nothing else', { skip
   assert.equal(mount(d, '/config').volume.subpath, 'opendental-demo');
 });
 
-test("Voice Charting, Insurance and the Daysheet may write to any patient, set in the file so an image default can't take it back", { skip }, () => {
+test("Treatment Planner, Insurance and the Daysheet may write to any patient, set in the file so an image default can't take it back", { skip }, () => {
   for (const n of ['planner', 'insurance', 'daysheet']) assert.equal(cfg.services[n].environment.WRITE_PATNUMS, 'all', n);
 });
