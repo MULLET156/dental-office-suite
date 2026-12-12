@@ -2,7 +2,7 @@
 
 **When:** whenever the office wants a certificate every browser trusts without installing anything. Until then, the Dashboard on the TrueNAS box uses the office's own certificate (`OFFICE_CERT=on`, [truenas.md](truenas.md) step 4), which each device trusts once.
 
-**Why:** browsers only allow the microphone (Voice Charting's office mic) on a secure `https://` page with a certificate they trust. A free **Let's Encrypt** certificate for a name like `office.example.com` needs nothing installed on staff devices.
+**Why:** browsers only allow the microphone (the office mic in Treatment Planner and Smart Notes) on a secure `https://` page with a certificate they trust. A free **Let's Encrypt** certificate for a name like `office.example.com` needs nothing installed on staff devices.
 
 ## The easy way: Settings → Office address (Cloudflare)
 

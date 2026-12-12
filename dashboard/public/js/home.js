@@ -10,7 +10,8 @@
     { id: 'daysheet', name: 'Dental Daysheet', icon: 'calendar' },
     { id: 'finder', name: 'Treatment Finder', icon: 'search' },
     { id: 'numbers', name: 'Practice Numbers', icon: 'chart' },
-    { id: 'voice', name: 'Voice Charting', icon: 'mic' }
+    { id: 'planner', name: 'Treatment Planner', icon: 'mic' },
+    { id: 'notes', name: 'Smart Notes', icon: 'note' }
   ];
   var SHOWN_ITEMS = 3;
   var RANK = { alert: 0, warn: 1, normal: 2, down: 3, loading: 4, calm: 5 };
