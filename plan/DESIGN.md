@@ -1,6 +1,6 @@
 # TDC Office — shared design
 
-Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Voice Charting, Practice Numbers, anything new), and the three standalone apps (Lab Tracker, Supply Room, Maintenance Tracker). This file is the rule book. Ryan approved this design on 2026-11-16.
+Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, anything new), and the three standalone apps (Lab Tracker, Supply Room, Maintenance Tracker). This file is the rule book. Ryan approved this design on 2026-11-16.
 
 **Who builds what**
 - The **Dental Dashboard** owns the shared pieces: `/shared/tdc.css`, `/shared/shell.js`, the fonts and the logos. It turns this file into CSS variables and classes.
@@ -59,7 +59,8 @@ The accent is the app's main colour: the "+ New" button, focus rings, and the de
 | Supply Room | `#1C3466` / `#DFE6F4` | `#698CD6` / `#273749` | `#85A1DE` | Navy |
 | Dental Daysheet | `#2B5FAE` / `#E0E9F7` | `#5A8BD6` / `#243749` | `#7BA2DE` | Blue |
 | Treatment Finder | `#6A3FC4` / `#EFE8FC` | `#9A7DD7` / `#2F3449` | `#AC94DE` | Violet |
-| Voice Charting | `#A02A72` / `#F9E3F0` | `#D664AA` / `#3A3041` | `#DD80B9` | Magenta |
+| Treatment Planner | `#A02A72` / `#F9E3F0` | `#D664AA` / `#3A3041` | `#DD80B9` | Magenta (was Voice Charting; split #398, 2026-12-12) |
+| Smart Notes | `#2E2EB8` / `#E6E6F8` | `#7C7CF0` / `#2A2D4C` | `#9A9AF5` | Ink indigo (#398). The widest gap left: 0.10 from Finder violet in OKLab, farther than Dashboard–Supply (0.07); far from every status colour, so it never reads as "late" or "done". White on it 9.5:1; dark text on the dark accent 5.1:1 |
 | Practice Numbers | `#7A4E1C` / `#F5E9DA` | `#C17B2C` / `#36342A` | `#D48F42` | Bronze |
 | Insurance | `#5B2A6E` / `#F0E7F3` | `#A97BC0` / `#362F45` | `#C29BD5` | Aubergine (issue #199). Picked because it is the farthest from every other accent and from the status colours; greens and teals were too close to Maintenance teal and the "ok" green the module shows a lot. |
 
@@ -201,7 +202,7 @@ Staff should know which module they're in **without reading**, and reach any oth
 - The accent band is identity only. Status still comes only from status colours, so a red tile in a magenta module still means "today".
 
 **Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) at the **very top of every suite page, above the header** (Ryan, 2026-12-03). It's the first thing on the page and scrolls away; the header stays pinned as before:
-- **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Voice, Numbers, Lab, Supply, Maint. Each pill is the module icon in its accent and a short name.
+- **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Maint. Each pill is the module icon in its accent and a short name.
 - **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
 - **Current module:** filled in its accent with white text, `aria-current="page"`.
 - **Count badge:** a small mono badge on another module's pill, only when one of that module's tiles is `alert` (red) or `warn` (amber). It shows that tile's number, from the same tile data the Dashboard home uses. Never on the current module.
@@ -209,13 +210,13 @@ Staff should know which module they're in **without reading**, and reach any oth
 - The bar replaces the **Apps** button on desktop and tablet.
 
 **Go to… (switching 2).** **Ctrl + K** (⌘ + K on a Mac), or a click on the app name, opens a `.tdc-dialog` titled "Go to":
-- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Voice 5, Numbers 6, Lab 7, Supply 8, Maint. 9. A module that's off or not allowed leaves its number unused; the others never shift.
+- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Planner 5, Notes 6, Numbers 7, Lab 8, Supply 9. The tenth module in the order (Maint. by default) has no Alt number; it is one Ctrl + K away. Offices reorder in Settings → Modules. A module that's off or not allowed leaves its number unused; the others never shift.
 - **The order is set in Settings → Modules** (Ryan, 2026-12-02), for the whole office, so everyone learns the same shortcuts:
   - **Home** is always first and **Alt + 1**.
   - Each other module is a row: icon chip, name, its **Alt number**, and **Move up / Move down** buttons (44px on touch screens; real buttons, so it works with a keyboard). Dragging is optional, never the only way.
   - The Alt numbers follow this order, and so do the module bar, the Go to list and the phone sheet.
   - A new module goes at the end. A module that's switched off keeps its place and number for when it comes back.
-  - Changes show in Settings → History and apply on every device at the next page load. "Reset to the standard order" puts back Daysheet, Finder, Insurance, Voice, Numbers, Lab, Supply, Maint. Under them, each module's own pages from its manifest `nav`; typing filters both.
+  - Changes show in Settings → History and apply on every device at the next page load. "Reset to the standard order" puts back Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Maint. Under them, each module's own pages from its manifest `nav`; typing filters both.
 - **Recent:** the last 5 pages this person opened, as "Page · Module".
 - **No patient names** in the recent list. It's kept in the browser, and patient details never go into browser storage, logs or URLs.
 - Enter opens the highlighted line, and Esc closes the dialog.
@@ -331,17 +332,34 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 |---|---|
 | `calendar` | The schedule, appointments, Dental Daysheet |
 | `search` | Treatment Finder, search |
-| `mic` | Voice Charting |
+| `mic` | Dictation: the record button in Treatment Planner and Smart Notes (no longer a module's app icon) |
+| `clipboard` | Treatment Planner, treatment plans |
+| `note` | Smart Notes, clinical notes |
 | `chart` | Practice Numbers, goals |
 | `flask` | Lab cases, Lab Tracker |
 | `box` | Supplies, Supply Room |
 | `wrench` | Maintenance, Maintenance Tracker |
+| `dollar` | Treatment planned but not scheduled (and its value). Never a patient's balance |
+| `xray` | X-rays due or to take |
+| `phone-off` | Appointment not confirmed |
+| `user-plus` | New patient |
 | `home` | Dashboard home only (never a fallback for something else) |
 | `settings` | Settings, Setup |
 | `shield` | Insurance: the Insurance module, insurance tiles, headings and groups (Ryan, 2026-12-01) |
 | `shield-check` | Insurance that has been **verified** (for example benefits checked in the last 30 days). Only then, never as decoration. It is in the CONTRACT §4 list, but a module's **app icon** stays `shield`: the app icon names the module, not a result. |
 
 - **A new icon** goes to Shared Design (`Design:` issue). The app icon list in CONTRACT §4 is a contract change on top of that.
+
+### Status marks on schedule rows (issue #390, Ryan's pick 2026-12-11)
+
+Schedule rows are dense and people scan dozens of them, so the **Daysheet day list and appointment book blocks** (only those) may show small **status marks** in place of chip words, the way Dentrix and Denticon mark appointments.
+- **A mark** is `.tdc-mark` with `data-status` and an icon from the table above, inside `.tdc-marks` at the end of the row's first line: `role="img"`, `aria-label` and `title` with the word ("X-rays due").
+- **Colour still carries the meaning:** `warn` for something to do (X-rays due, not confirmed, insurance to verify), `ok` when it's done (`shield-check` verified, lab case back), `info` for neutral facts, `accent` for new patient.
+- **Never red as a mark.** Late, 911, overdue and anything `alert` keep their word chip, so a warning is never an icon alone.
+- **At most 4 marks**, always in this order: lab (`flask`), insurance (`shield` / `shield-check`), X-rays (`xray`), confirmed (`phone-off`), new patient (`user-plus`), unscheduled treatment (`dollar`). More than 4 → the rest go in the patient's panel.
+- **A key** is always shown above the list, under search and Group by and **before the first group heading** (inside a group it would take the group's card edge): `.tdc-markkey`, one line (wraps on phones) with each mark used on the page and its word. Tapping a row still opens the patient, where the words are spelled out.
+- **Printouts** show the words (`tdc-shared.css` does it), never the icons.
+- Every other row (lab cases, supplies, tasks, claims…) keeps word chips.
 
 ### Settings and other pages with many tabs (issues #105, #251; Ryan approved the Settings and Connections redesign 2026-12-01, Dashboard #52)
 
@@ -428,6 +446,7 @@ Modules use these instead of writing their own:
 | `.tdc-title-row`, `.tdc-demo-badge` | Page title with the Demo data badge after it (§5 Demo data badge); drawn only by the Dashboard shell |
 | `.tdc-modbar` (nav, `a[aria-current="page"]`, `.tdc-modbar-count`) | Module bar under the suite header (§5 Which module you're in) |
 | `.tdc-modchip` | Module chip: accent square with the module icon, before the app name and in the switcher |
+| `.tdc-marks` / `.tdc-mark` / `.tdc-markkey` | Status marks on schedule rows and their key (§5, #390) |
 | `.tdc-goto` (a `.tdc-dialog`) | "Go to…" dialog: search, modules with Alt shortcuts, module pages, recent pages |
 | `.tdc-modsheet` | Phone "Switch to…" sheet with the module grid |
 | `.tdc-info`, `.tdc-compact` | Small round buttons that keep their size and get an invisible 44px tap area on touch screens |
@@ -495,6 +514,8 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-12: Voice Charting splits into **Treatment Planner** (keeps magenta, icon `clipboard`) and **Smart Notes** (new ink indigo, icon `note`); `mic` now means dictation; module order and Alt numbers (#398).
+- 2026-12-12: **status marks** on schedule rows only (`.tdc-mark`, key, never red, at most 4), new icons `xray`, `phone-off`, `user-plus`; `dollar` defined (#390).
 - 2026-12-07: `.tdc-gh[hidden]` hides a group heading (the `!important` flex rule overrode `hidden`; Lab #363).
 - 2026-12-05: §9 — suite modules use the Dashboard's `/shared/` files instead of their own copies; new "When a standalone app becomes a module" (phase 6, Lab Tracker first).
 - 2026-12-04: group headings with `data-fold-phone` start folded on phones (`tdc-shared.js`; for the Daysheet's "At a glance" cards).
