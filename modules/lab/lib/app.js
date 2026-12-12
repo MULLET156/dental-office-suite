@@ -477,6 +477,7 @@ ${c.doctor ? `<div><dt>Doctor</dt><dd>${esc(c.doctor)}</dd></div>` : ''}
 ${!st.inHouse && c.sent ? `<div><dt>Sent</dt><dd>${esc(when(c.sent, today))}${e.tracking ? ` · Tracking ${esc(e.tracking)}` : ''}</dd></div>` : ''}
 </dl>
 ${c.instructions ? `<h4>Instructions (Open Dental)</h4><p class="lab-instructions">${esc(c.instructions)}</p>` : ''}
+${SET.current(settings).odSummary && !cancelled ? `<form class="lab-actions" method="post" action="${b}/case/${n}/odsync"><p class="tdc-help">The Lab Tracker keeps these instructions up to date after every change here; what was typed stays under "== Notes ==".</p><button class="tdc-btn" type="submit">Update Open Dental now</button></form>` : ''}
 <p class="tdc-help"><a href="${b}/labs">Labs</a>: phone, email, address and turnarounds.</p></section>`;
   return page(who, c.patient, `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}
 <header class="tdc-pagehead"><h2><span data-icon="flask"></span>${esc(c.patient)}</h2><span class="tdc-count">Pt #${esc(c.patNum)}</span>
@@ -658,7 +659,11 @@ function listsCards(who, st, doctors, odLabs) {
   const b = esc(who.base);
   const cur = SET.current(st);
   const reset = (part, on) => (on ? `<form method="post" action="${b}/settings/save" class="lab-inline-form"><input type="hidden" name="what" value="reset"><input type="hidden" name="part" value="${part}"><button class="tdc-btn" type="submit">Back to the standard list</button></form>` : '');
-  return `<h3 class="tdc-gh"><span>Labs made here</span></h3>
+  const odCard = `<h3 class="tdc-gh"><span>Open Dental instructions</span></h3>
+<section class="tdc-card"><p>${cur.odSummary ? '<strong>On.</strong> Every change to a case here rewrites its instructions in Open Dental: case type, teeth and details, where it is, its steps and what\'s next, with what staff typed kept below "== Notes ==". So Open Dental shows how a case is doing without opening the Lab Tracker.' : '<strong>Off.</strong> Turn it on and every change to a case here rewrites its instructions in Open Dental with a tidy summary (case type, teeth, details, steps, what\'s next), keeping what staff typed below it. You\'ll see an example first.'}</p>
+<form method="post" action="${b}/settings/save"><input type="hidden" name="what" value="odsummary"><input type="hidden" name="on" value="${cur.odSummary ? '0' : '1'}"><button class="tdc-btn${cur.odSummary ? '' : ' tdc-btn-primary'}" type="submit">${cur.odSummary ? 'Turn off' : 'Turn on…'}</button></form></section>
+`;
+  return odCard + `<h3 class="tdc-gh"><span>Labs made here</span></h3>
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="inhouse">
 <p>Cases for these Open Dental labs are made in the office: they follow their case type's steps and show "Ready by", like the Hostinger app's in-house cases. Every other lab is an outside lab (sent, back, checked).</p>
 <fieldset class="lab-fields"><legend>Made here</legend>${(odLabs || []).map((l) => `<label class="tdc-check"><input type="checkbox" name="lab" value="${esc(l)}"${X.isInHouse(l, st) ? ' checked' : ''}> ${esc(l)}</label>`).join('') || '<p class="tdc-help">Open Dental\'s labs can\'t be read right now.</p>'}</fieldset>
@@ -703,6 +708,16 @@ ${reset('types', Array.isArray(st.types))}</section>
 <div class="tdc-field"><label>Picked first on New case<select name="doctor"><option value="">None</option>${doctors.map((d) => `<option value="${d.provNum}"${d.provNum === cur.defaultDoctor ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label></div>
 <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form></section>`;
 }
+
+/** An invented case, to show what Open Dental's instructions will look like. */
+const SAMPLE_SUMMARY = (() => {
+  const settings = {};
+  const today = '2026-12-14';
+  const c = { lab: 'In-House', due: '2026-12-18', sent: '', received: '', checked: '', instructions: 'crown #3 A2 emax, call pt when ready' };
+  const e = X.view({ type: 'crown', teeth: [3], fields: { shade: 'A2', material: 'e.max CAD' }, steps: [{ l: 'Scan / prep scan', done: true }, { l: 'Design', done: true }, { l: 'Mill', done: false }, { l: 'Crystallize / sinter', done: false }, { l: 'Stain & glaze', done: false }, { l: 'QC / fit check', done: false }] }, settings, true);
+  const st = { inHouse: true, ready: false, late: false };
+  return INS.summary({ c, e, st, list: stepList(c, e, st), settings, today, dayLabel });
+})();
 
 function settingsPage(who, store, job, doctors = [], flash = null, odLabs = []) {
   const b = esc(who.base);
@@ -807,6 +822,32 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
         store.updateCase(c.labCaseNum, (x) => ({ ...INS.fill(x, text, store.settings()), readOd: true }));
       }
     })().catch(() => {}).finally(() => { reading = false; });
+  };
+  // Ryan, 2026-12-12: Open Dental's instructions show how the case is doing. After a change here
+  // (only when Settings → Open Dental instructions is on), the case's instructions are rewritten
+  // with INS.summary and read back (data.setInstructions). Returns 'saved', 'same', 'failed' or null (off).
+  const pushSummary = async (num, today) => {
+    const settings = store.settings();
+    if (!SET.current(settings).odSummary) return null;
+    for (let tries = 0; tries < 2; tries++) {
+      try {
+        const c = await data.caseDetail(num);
+        if (!c) return null;
+        const e0 = store.getCase(num) || {};
+        if (e0.cancelled || /^\s*CANCELLED/i.test(c.instructions)) return null;
+        const e = X.view(e0, settings, X.isInHouse(c.lab, settings));
+        const st = X.caseState(c, e, settings, today);
+        const text = INS.summary({ c, e, st, list: stepList(c, e, st), settings, today, dayLabel });
+        const r = await data.setInstructions(num, c.patNum, text, c.instructions);
+        if (r === 'saved') log(JSON.stringify({ time: new Date().toISOString(), event: 'od_instructions_saved', case: num }));
+        return r;
+      } catch (err) {
+        if (err && err.code === 'changed' && tries === 0) continue; // typed in Open Dental meanwhile: read it again, keep it
+        log(JSON.stringify({ time: new Date().toISOString(), event: 'od_instructions_failed', case: num, code: (err && err.code) || 'error' }));
+        return 'failed';
+      }
+    }
+    return 'failed';
   };
   let job = null; // the import being checked (Settings → Import), in memory only
   const lastSaved = new Map(); // user → the last Settings message, shown once after the redirect
@@ -921,6 +962,7 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
           return e;
         });
         log(JSON.stringify({ time: new Date().toISOString(), event: 'case_created', case: num }));
+        await pushSummary(num, today);
         res.writeHead(303, { Location: `/case/${num}?saved=new`, 'Cache-Control': 'no-store' });
         return res.end();
       } catch (e) {
@@ -965,6 +1007,12 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
       }
       if (p === '/settings/save' && req.method === 'POST') {
         const form = await readForm(req, 65536);
+        if (form.get('what') === 'odsummary' && form.get('on') === '1' && form.get('confirm') !== 'yes') {
+          return send(res, 200, page(who, 'Confirm', `<section class="tdc-card tdc-dialog lab-confirm" role="alertdialog" aria-labelledby="lab-confirm-title"><h2 id="lab-confirm-title" class="tdc-dtitle">Keep Open Dental's instructions up to date?</h2>
+<p>From now on, whenever someone changes a case here (a step, its details, hold, delivered), the Lab Tracker rewrites that case's <strong>instructions in Open Dental</strong> like this, and reads it back. What staff typed stays below "== Notes ==". Cancelled cases are left alone.</p>
+<pre class="lab-odpreview">${esc(SAMPLE_SUMMARY)}</pre>
+<form method="post" action="${esc(who.base)}/settings/save"><input type="hidden" name="what" value="odsummary"><input type="hidden" name="on" value="1"><input type="hidden" name="confirm" value="yes"><div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Yes, keep them up to date</button> <a class="tdc-btn" href="${esc(who.base)}/settings">Not now</a></div></form></section>`));
+        }
         if (form.get('what') === 'deltype' && form.get('confirm') !== 'yes') {
           const t = SET.current(store.settings()).types.find((x) => x.id === form.get('id'));
           if (t) {
@@ -1056,7 +1104,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
       return send(res, 404, page(who, 'Not found', '<div class="tdc-card"><h1>Not found</h1></div>'));
     }
 
-    const cm = /^\/case\/([1-9][0-9]{0,9})(?:\/(step|details|check|comm|note|photos|label|slip|link|delivered|cancel|hold|addstep)|\/photo\/([0-9a-f]{16})(\/delete)?)?$/.exec(p);
+    const cm = /^\/case\/([1-9][0-9]{0,9})(?:\/(step|details|check|comm|note|photos|label|slip|link|delivered|cancel|hold|addstep|odsync)|\/photo\/([0-9a-f]{16})(\/delete)?)?$/.exec(p);
     if (cm) {
       const num = Number(cm[1]);
       const action = cm[3] ? (cm[4] ? 'photodel' : 'photo') : cm[2] || '';
@@ -1087,7 +1135,12 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
         } catch (e) { if (e && (e.code === 'off' || e.code === 'paused')) throw e; return []; }
       };
       const show = async (status, c, flash) => send(res, status, casePage(who, c, today, flash, { ...extraFor(c), others: await othersOf(c) }));
-      const back = (what) => { res.writeHead(303, { Location: `/case/${num}?saved=${what}`, 'Cache-Control': 'no-store' }); return res.end(); };
+      const PUSH = new Set(['check', 'details', 'addstep', 'hold', 'unhold', 'delivered', 'undelivered', 'odsync']);
+      const back = async (what) => {
+        const od = PUSH.has(what) ? await pushSummary(num, today) : null;
+        res.writeHead(303, { Location: `/case/${num}?saved=${what}${od === 'failed' ? '&od=failed' : ''}`, 'Cache-Control': 'no-store' });
+        return res.end();
+      };
       const ctx = (c) => ({ settings, inHouse: X.isInHouse(c.lab, settings), by: who.name || who.user, at: now().getTime() });
       // The seat appointment note: 'added', 'there' (already had it) or 'failed'. Never throws.
       const addNote = async (c) => {
@@ -1140,7 +1193,8 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
           if (!c) return notFound();
           seed(c);
           const done = STEPS.find((x) => x.step === url.searchParams.get('done'));
-          const saved = { details: 'Details saved.', comm: 'Note added.', new: 'Case made in Open Dental.', photo: 'Photo added.', photodel: 'Photo deleted.', link: 'Cases linked.', unlink: 'Cases unlinked.', delivered: 'Marked delivered. It\'s off the board.', undelivered: 'Back on the board.', cancel: 'Cancelled in Open Dental. It\'s off the board.', hold: 'Put on hold.', unhold: 'Taken off hold.', addstep: 'Check added.' }[url.searchParams.get('saved')];
+          const saved = { details: 'Details saved.', comm: 'Note added.', new: 'Case made in Open Dental.', photo: 'Photo added.', photodel: 'Photo deleted.', link: 'Cases linked.', unlink: 'Cases unlinked.', delivered: 'Marked delivered. It\'s off the board.', undelivered: 'Back on the board.', cancel: 'Cancelled in Open Dental. It\'s off the board.', hold: 'Put on hold.', unhold: 'Taken off hold.', addstep: 'Check added.', odsync: 'Open Dental\'s instructions are up to date.' }[url.searchParams.get('saved')];
+          if (url.searchParams.get('od') === 'failed') return show(200, c, { status: 'warn', html: '<strong>Saved here, but Open Dental\'s instructions weren\'t updated.</strong>Open Dental may be busy. Press "Update Open Dental now" on this case in a moment.' });
           const nr = url.searchParams.get('note');
           const noteMsg = { added: ' The seat appointment\'s note now says it\'s ready to deliver.', there: ' The seat appointment\'s note already said it was ready.', failed: '' }[nr] ?? '';
           if (nr === 'failed') return show(200, c, { status: 'warn', html: `<strong>${done ? 'Saved in Open Dental, but the appointment note was not added.' : 'The appointment note was not added.'}</strong>${done ? esc(done.done) + ' ' : ''}Try "Add the ready note" below, or add it in Open Dental.` });
@@ -1212,6 +1266,8 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
             return back(on ? 'delivered' : 'undelivered');
           }
 
+          if (action === 'odsync') return back('odsync');
+
           if (action === 'hold') {
             const on = form.get('on') === '1';
             const by = who.name || who.user; const at = now().getTime();
@@ -1277,7 +1333,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
             if (action === 'check' && form.get('done') === '1' && !c.checked) {
               // The last step made here: offer to tell Open Dental, as the Hostinger app did (asks first).
               const st1 = X.caseState(c, extraFor(c).e, settings, today);
-              if (st1.inHouse && st1.allDone) return send(res, 200, readyConfirmPage(who, c, today));
+              if (st1.inHouse && st1.allDone) { await pushSummary(num, today); return send(res, 200, readyConfirmPage(who, c, today)); }
             }
             return back(action);
           }
@@ -1300,7 +1356,8 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
             log(JSON.stringify({ time: new Date().toISOString(), event: 'step_saved', step: 'ready', case: num }));
             let nr = '';
             if (form.get('note') === 'on' && noteAppt(c, today)) nr = await addNote({ ...c, checked: t0 });
-            res.writeHead(303, { Location: `/case/${num}?done=checked${nr ? `&note=${nr}` : ''}`, 'Cache-Control': 'no-store' });
+            const od = await pushSummary(num, today);
+            res.writeHead(303, { Location: `/case/${num}?done=checked${nr ? `&note=${nr}` : ''}${od === 'failed' ? '&od=failed' : ''}`, 'Cache-Control': 'no-store' });
             return res.end();
           }
           const s = STEPS.find((x) => x.step === form.get('step'));
@@ -1323,7 +1380,8 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
           log(JSON.stringify({ time: new Date().toISOString(), event: 'step_saved', step: s.step, case: num }));
           let noteResult = '';
           if (s.step === 'checked' && form.get('note') === 'on' && noteAppt(c, today)) noteResult = await addNote(c);
-          res.writeHead(303, { Location: `/case/${num}?done=${s.step}${noteResult ? `&note=${noteResult}` : ''}`, 'Cache-Control': 'no-store' });
+          const od = await pushSummary(num, today);
+          res.writeHead(303, { Location: `/case/${num}?done=${s.step}${noteResult ? `&note=${noteResult}` : ''}${od === 'failed' ? '&od=failed' : ''}`, 'Cache-Control': 'no-store' });
           return res.end();
         }
       } catch (e) {

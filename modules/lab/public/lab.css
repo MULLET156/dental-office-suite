@@ -68,3 +68,4 @@
 .lab-typerow { display: flex; align-items: flex-start; gap: 12px; }
 .lab-typerow > .lab-type { flex: 1 1 auto; min-width: 0; }
 .lab-typerow.lab-off summary strong { text-decoration: line-through; }
+.lab-odpreview { white-space: pre-wrap; overflow-x: auto; margin: 0 0 12px; }

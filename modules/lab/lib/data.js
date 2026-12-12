@@ -253,6 +253,26 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, client, now = () => Date
     return true;
   }
 
+  /**
+   * Replace a case's instructions with the Lab Tracker's summary (Ryan, 2026-12-12). Refused when
+   * the case isn't this patient's, or when someone changed the instructions in Open Dental since
+   * they were read (expectOld), so typed words are never lost. Read back after the write.
+   */
+  async function setInstructions(num, patNum, text, expectOld) {
+    const o = await live();
+    const norm = (t) => String(t || '').replace(/\r\n?/g, '\n').trim();
+    const cur = await o.request('GET', `/labcases/${Number(num)}`);
+    if (!cur || Number(cur.PatNum) !== Number(patNum)) throw Object.assign(new Error('That lab case is not this patient\'s.'), { code: 'bad_input' });
+    if (norm(cur.Instructions) !== norm(expectOld)) throw Object.assign(new Error('Someone changed the instructions in Open Dental just now.'), { code: 'changed' });
+    if (norm(cur.Instructions) === norm(text)) return 'same';
+    const tool = buildLabTools(o, { allowWrites: true }).find((t) => t.name === 'od_update_lab_case');
+    await tool.run({ pat_num: patNum, lab_case_num: num, instructions: text });
+    const back = await o.request('GET', `/labcases/${Number(num)}`);
+    if (!back || norm(back.Instructions) !== norm(text)) throw Object.assign(new Error('Open Dental did not keep the change.'), { code: 'not_applied' });
+    cache.clear();
+    return 'saved';
+  }
+
   async function setStep(num, patNum, step, when) {
     const o = await live();
     const tool = buildLabTools(o, { allowWrites: true }).find((t) => t.name === 'od_update_lab_case_status');
@@ -386,7 +406,7 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, client, now = () => Date
     return { added: Boolean(r.note.added) };
   }
 
-  return { checkNow, recheck, ready, setGatewayKey, isOff, openCases, caseDetail, instructionsOf, setStep, cancelCase, readyNote, labsOverview, labCasesFor, labs, syncKeys, searchPatients, patientName, upcomingAppointments, doctors, createCase, guard: () => ({ ...guard }) };
+  return { checkNow, recheck, ready, setGatewayKey, isOff, openCases, caseDetail, instructionsOf, setInstructions, setStep, cancelCase, readyNote, labsOverview, labCasesFor, labs, syncKeys, searchPatients, patientName, upcomingAppointments, doctors, createCase, guard: () => ({ ...guard }) };
 }
 
 module.exports = { createData, caseFromRow, shortName, odDay, odDateTime, doctorName };

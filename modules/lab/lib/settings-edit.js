@@ -17,6 +17,8 @@ const current = (st) => ({
   defaultDoctor: Number(st.defaultDoctor) || null,
   // Ryan, 2026-12-07: in-house cases made before October and received in Open Dental are done.
   inHouseDoneBefore: st.inHouseDoneBefore === '' ? '' : st.inHouseDoneBefore || '2026-10-01',
+  // Ryan, 2026-12-12: the tracker keeps Open Dental's instructions tidy and up to date. Off until an owner or admin turns it on.
+  odSummary: st.odSummary === true,
 });
 
 function slug(name, taken) {
@@ -97,6 +99,10 @@ function applySettings(st, what, form, { doctors = [], labs = [] } = {}) {
     if (n && !doctors.some((d) => d.provNum === n)) throw bad('Pick a doctor from the list.');
     next.defaultDoctor = n || undefined;
     return { settings: next, message: n ? 'Saved the default doctor.' : 'No default doctor.' };
+  }
+  if (what === 'odsummary') {
+    next.odSummary = form.get('on') === '1';
+    return { settings: next, message: next.odSummary ? 'Open Dental\'s instructions are kept up to date from now on.' : 'Open Dental\'s instructions are no longer changed by the Lab Tracker.' };
   }
   if (what === 'donebefore') {
     const d = String(form.get('date') || '');
