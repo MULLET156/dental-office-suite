@@ -19,7 +19,7 @@ const cfg = compose();
 const withTunnel = cfg && compose('--profile', 'outside');
 const skip = cfg ? false : 'Docker Compose not available';
 
-const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'], 'lab': ['lab', '3105'] };
+const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'], 'lab': ['lab', '3105'], 'notes': ['notes', '3109'] };
 const mount = (s, target) => (s.volumes || []).find((v) => v.target === target);
 
 test('the three settings are at the top, before any service', () => {
@@ -41,6 +41,7 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'daysheet': 'ghcr.io/mullet156/dental-office-suite/daysheet:latest',
     'numbers': 'ghcr.io/mullet156/dental-office-suite/numbers:latest',
     'planner': 'ghcr.io/mullet156/dental-office-suite/planner:latest',
+    'notes': 'ghcr.io/mullet156/dental-office-suite/notes:latest',
     'speech': 'ghcr.io/mullet156/dental-office-suite/speech:latest',
     'opendental-demo': 'ghcr.io/mullet156/opendental-demo:latest',
     'finder': 'ghcr.io/mullet156/dental-office-suite/finder:latest',
