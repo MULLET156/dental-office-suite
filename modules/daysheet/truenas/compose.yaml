@@ -1,0 +1,20 @@
+# TrueNAS: Apps -> Discover Apps -> ⋮ -> Install via YAML. Name it tdc-daysheet.
+# Fill in <pool> (twice). Folders and steps: docs/truenas.md.
+# These are the one-file install's folders (PLAN.md "The data folder"), so tdc-office.yaml
+# (MULLET156/TDC-Office-Installer) takes over later without moving anything.
+# Keys come from the Dashboard (Settings -> Modules) through /config/shared/module.env.
+services:
+  tdc-daysheet:
+    image: ghcr.io/mullet156/tdc-dental-daysheet:latest
+    restart: unless-stopped
+    network_mode: host
+    user: "568:568"
+    environment:
+      TZ: America/Los_Angeles
+      PORT: "3101"
+      GATEWAY_URL: http://127.0.0.1:8787
+      # AUTO_UPDATE: "off"     # never download (wins over Dashboard -> Settings -> Updates)
+      # UPDATE_PIN: "0.4.1"    # stay on one version
+    volumes:
+      - /mnt/<pool>/dental-office-suite/daysheet:/config
+      - /mnt/<pool>/dental-office-suite/module-settings/daysheet:/config/shared

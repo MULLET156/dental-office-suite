@@ -1,0 +1,329 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { startFakeGateway, startModule, call, close, TODAY } = require('./helpers');
+
+let gw; let mod;
+test.before(async () => { gw = await startFakeGateway(); mod = await startModule({ gateway: gw }); });
+test.after(async () => { await close(mod.app); await close(gw); });
+
+function sharedLook(html) {
+  assert.match(html, /<link rel="stylesheet" href="\/shared\/tdc.css">/);
+  assert.match(html, /<script src="\/shared\/shell.js" defer><\/script>/);
+  assert.match(html, /<body data-module="daysheet"/);
+  assert.match(html, /<main class="tdc-main">/);
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>\s*\S/i, 'no inline scripts');
+  assert.doesNotMatch(html, /\son[a-z]+\s*=\s*["']/i, 'no inline event handlers');
+  assert.doesNotMatch(html, /(href|src|action)=["']\/(?!shared\/|m\/)/i, 'links use the base path');
+  assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)|https?:\/\/[^"']*\.woff/);
+  assert.doesNotMatch(html, /#[0-9a-f]{6}\b/i, 'colours come from the shared tokens');
+}
+
+test('Today: tiles, banner with production, goal cards, short names, row chips and a panel for each', async () => {
+  const r = await call(mod.port, 'GET', '/');
+  assert.strictEqual(r.status, 200);
+  sharedLook(r.text);
+  for (const n of ['A. Testerson', 'B. Sampleton', 'C. Mockford']) assert.ok(r.text.includes(n), n);
+  assert.ok(!r.text.includes('Sampleton, Bea'), 'full names stay off the list');
+  assert.match(r.text, /3 patients · \$1,820/);
+  assert.match(r.text, /X-rays to add/);
+  assert.match(r.text, /tdc-stat-badge">1 ins</, 'corner badge: patients with planned work and insurance left');
+  assert.match(r.text, /Production and goals/);
+  assert.match(r.text, /DOC1/);
+  assert.match(r.text, /of \$3,600 goal/);
+  assert.match(r.text, />Tx \$1,820</, 'compact rows (idea A): one-word chips');
+  assert.match(r.text, />No ins max</);
+  assert.match(r.text, />\+FMX</, 'never had an FMX');
+  assert.doesNotMatch(r.text, /<span class="tdc-id">#9002/, 'patient # lives in the panel now');
+  assert.match(r.text, /Seat crown #30/);
+  assert.match(r.text, /<template id="ds-p-502">/);
+  assert.ok(!r.text.includes('Fakely'), 'broken appointments hidden by default');
+});
+
+test('panel: grouped treatment, insurance left bar, x-ray flags and plan limits, lab case for the visit', async () => {
+  const r = await call(mod.port, 'GET', '/patient?patient=9002&apt=502&date=2026-11-16&fragment=1');
+  assert.strictEqual(r.status, 200);
+  assert.match(r.text, /Crown \+ buildup #19/);
+  assert.match(r.text, /D2950/);
+  assert.match(r.text, /\$932<\/span> of \$2,000 left/);
+  assert.match(r.text, /Lab cases for this visit/);
+  assert.match(r.text, /Pretend Lab/);
+  const c = await call(mod.port, 'GET', '/patient?patient=9003&apt=503&date=2026-11-16&fragment=1');
+  assert.match(c.text, /FMX on appt/, 'D0210 is already on the appointment');
+  assert.match(c.text, /No ins max on file/);
+});
+
+test('only the reports this module needs are asked for, and hygiene is left to the gateway', async () => {
+  for (const c of gw.calls.filter((x) => x.report === 'unscheduled_treatment')) assert.ok(!('include_hygiene' in c.params));
+  for (const r of new Set(gw.calls.map((c) => c.report))) {
+    assert.ok(['daysheet', 'xray_history', 'unscheduled_treatment', 'insurance_remaining', 'lab_cases_open', 'operatories', 'daysheet_goals', 'goals_by_day', 'production_by_day', 'daily_wins', 'next_openings', 'plan_status', 'recall_for_patients'].includes(r), r);
+  }
+});
+
+test('any day: date picker, compact dates from tile links, broken appointments on request', async () => {
+  const r = await call(mod.port, 'GET', '/day?date=20261117&broken=1');
+  assert.strictEqual(r.status, 200);
+  sharedLook(r.text);
+  assert.match(r.text, /value="2026-11-17"/);
+  assert.match(r.text, /D. Fakely/);
+  assert.match(r.text, /Schedule · Tue, Nov 17/);
+  const bad = await call(mod.port, 'GET', '/day?date=not-a-date');
+  assert.match(bad.text, /value="2026-11-16"/);
+});
+
+test('appointment book: chairs in Open Dental order, blocks link to the patient, x-ray tags', async () => {
+  const r = await call(mod.port, 'GET', '/book?date=2026-11-16');
+  assert.strictEqual(r.status, 200);
+  sharedLook(r.text);
+  const i1 = r.text.indexOf('>Op 1<'); const i2 = r.text.indexOf('>Op 2<'); const ih = r.text.indexOf('>Hyg 1<');
+  assert.ok(i1 > 0 && i1 < i2 && i2 < ih, 'operatory order');
+  assert.match(r.text, /href="\/m\/daysheet\/day\?date=2026-11-16&amp;apt=502"/);
+  assert.match(r.text, /\+FMX/);
+});
+
+test('this week: only patients with insurance left and unscheduled treatment', async () => {
+  const r = await call(mod.port, 'GET', '/week?date=2026-11-18');
+  assert.strictEqual(r.status, 200);
+  sharedLook(r.text);
+  assert.match(r.text, /Week of Mon, Nov 16/);
+  assert.match(r.text, /B. Sampleton/);
+  assert.ok(!r.text.includes('C. Mockford'), 'no insurance max: not on the week list');
+  assert.ok(!r.text.includes('A. Testerson'), 'no unscheduled treatment: not on the week list');
+  assert.match(r.text, /\$932 ins left/);
+});
+
+test('Unscheduled opens Treatment Finder (PLAN decision 2026-12-01, #30)', async () => {
+  const r = await call(mod.port, 'GET', '/unscheduled');
+  assert.strictEqual(r.status, 302);
+  assert.strictEqual(r.headers.location, '/m/finder/?p=planned');
+});
+
+test('patient page works without JavaScript', async () => {
+  const r = await call(mod.port, 'GET', '/patient?patient=9005&from=unscheduled');
+  assert.strictEqual(r.status, 200);
+  sharedLook(r.text);
+  assert.match(r.text, /E. Exampleby/);
+  assert.match(r.text, /href="\/m\/daysheet\/unscheduled"/);
+  assert.strictEqual((await call(mod.port, 'GET', '/patient?patient=abc')).status, 400);
+});
+
+test('nothing from Open Dental is written to disk', async () => {
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'data')));
+});
+
+test('provider colours from the Dashboard: chips on rows, dots on goal cards, tint on the book; none sent = plain chips', async () => {
+  const office = { 'x-tdc-office': 'tz=America/Los_Angeles;days=0,1,2,3,4,5,6;prov=1:teal,3:purple' };
+  const day = await call(mod.port, 'GET', `/day?date=${TODAY}`, { headers: office });
+  assert.equal(day.status, 200);
+  assert.match(day.text, /class="tdc-prov-chip" style="background:var\(--tdc-prov-teal-tint\);color:var\(--tdc-ink\)[^"]*"><span class="tdc-prov-swatch" style="background:var\(--tdc-prov-teal\)"[^>]*><\/span>DOC1</, 'tint + dot carry the colour; text in ink (contrast)');
+  assert.match(day.text, /--tdc-prov-purple-tint\)[^>]*><span class="tdc-prov-swatch" style="background:var\(--tdc-prov-purple\)"[^>]*><\/span>HYG1/);
+  assert.match(day.text, /tdc-prov-swatch" style="background:var\(--tdc-prov-teal\)"[^>]*><\/span>DOC1/, 'goal card dot');
+  assert.doesNotMatch(day.text, /tdc-prov-chip[^>]*>(?:<span[^>]*><\/span>)?DOC2/, 'DOC2 has no colour: plain chip');
+  const book = await call(mod.port, 'GET', `/book?date=${TODAY}`, { headers: office });
+  assert.match(book.text, /background:var\(--tdc-prov-purple-tint\)/, 'hygiene block tinted by its hygienist');
+  assert.match(book.text, /border-left:6px solid var\(--tdc-(ok|alert|warn|info|accent)\)/, 'stripe stays the status colour');
+  const plain = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.doesNotMatch(plain.text, /tdc-prov-chip/);
+});
+
+test('morning huddle: x-rays, lab not back, unscheduled treatment and goal for one day; printable; linked from Today (#22)', async () => {
+  const r = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.equal(r.status, 200);
+  assert.match(r.text, /Morning huddle · /);
+  for (const h of ['X-rays due', 'Lab cases not back', 'Treatment to schedule']) assert.match(r.text, new RegExp(`<h3 class="tdc-gh"[^>]*><span>${h}</span><span class="tdc-gcount">\\d+</span>`));
+  assert.match(r.text, /Add (FMX|BWX)/, 'x-rays to add listed');
+  assert.match(r.text, /<button class="tdc-btn" type="button" data-print/, 'Print button (hidden when printing by the shared .tdc-btn print rule)');
+  assert.doesNotMatch(r.text, /<script>|onclick=/, 'no inline scripts');
+  assert.doesNotMatch(r.text, /Testerson, Jo\b/, 'names as first initial + last name');
+  const today = await call(mod.port, 'GET', '/');
+  assert.match(today.text, /<nav class="tdc-actions"[^]*?<a class="tdc-hbtn" data-kind="list" data-icon="clock" href="\/m\/daysheet\/huddle\?date=\d{4}-\d{2}-\d{2}">Morning huddle<\/a>[^]*?<\/nav>/, 'in the top row of page buttons, for the day shown');
+  const wk = await call(mod.port, 'GET', '/week');
+  assert.match(wk.text, /href="\/m\/daysheet\/huddle">Morning huddle</, 'on every page');
+  const plain = await call(mod.port, 'GET', '/huddle');
+  assert.equal(plain.status, 200, 'no date: the day Today shows');
+});
+
+test('insurance shield: shield-check with words when verified in the last 30 days, plain shield otherwise (#224, od #60)', async () => {
+  const v = await call(mod.port, 'GET', '/patient?patient=9001&apt=501&date=2026-11-16&fragment=1');
+  assert.strictEqual(v.status, 200);
+  assert.match(v.text, /data-icon="shield-check"><\/span>Insurance this year/);
+  assert.match(v.text, /Benefits verified/);
+  const n = await call(mod.port, 'GET', '/patient?patient=9002&apt=502&date=2026-11-16&fragment=1');
+  assert.match(n.text, /data-icon="shield"><\/span>Insurance this year/);
+  assert.doesNotMatch(n.text, /shield-check/);
+  const d = await call(mod.port, 'GET', '/day?date=2026-11-16');
+  assert.doesNotMatch(d.text, /Pretend Mutual · verified</, 'carrier and verified live in the panel now (compact rows, idea A)');
+  assert.doesNotMatch(d.text, /data-icon="shield[^"]*"><\/span>(Pretend|Imaginary)/, 'icons on headings, not in each row (DESIGN §5 Benefits left)');
+});
+
+test('day summary cards on Today and the huddle (Ryan, 2026-12-02)', async () => {
+  const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.equal(r.status, 200);
+  assert.match(r.text, /aria-label="Day summary"/);
+  for (const t of ['Goal', 'Planned, not scheduled', 'Next openings', 'Tight spots']) assert.match(r.text, new RegExp(`</span>${t}</h3>`), t);
+  // Headline (idea B, 2026-12-11): today's gap to goal, the month in a line, the best open block.
+  assert.match(r.text, /<section class="tdc-card" aria-label="Goal" data-status="\w+"/);
+  assert.match(r.text, /Today · (to goal|over goal scheduled)/);
+  assert.match(r.text, /November: <span class="tdc-mono"/);
+  assert.match(r.text, /Fill it<\/div><a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room"/);
+  assert.doesNotMatch(r.text, /November goal<\/h3>/, 'the month card gives way to the headline');
+  assert.match(r.text, /\$1,820<\/span> <span class="tdc-muted">· 1 patient/, 'planned on this day\'s patients: to schedule + to discuss, declined apart');
+  assert.match(r.text, /data-show="planned"/);
+  assert.match(r.text, /Production<\/strong><\/span><span class="tdc-mono" style="text-align:right"><a href="\/m\/daysheet\/book\?date=2026-11-16"/);
+  const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.match(h.text, /Morning huddle · Monday, November 16, 2026/);
+  for (const t of ['Tight spots', 'Room to add treatment', 'Treatment to schedule', 'Treatment to discuss', 'X-rays due', 'Lab cases not back']) assert.match(h.text, new RegExp(`<span>${t}</span><span class="tdc-gcount">`), t);
+  assert.match(h.text, /2:00 pm–3:00 pm<\/span> Production block/);
+  assert.match(h.text, /1 not confirmed/);
+  assert.match(h.text, /declined treatment \(\$500\)/);
+});
+
+test('tight spots: double-booked chair, lab not back, unconfirmed; a doctor in two chairs is normal', () => {
+  const { tightSpots } = require('../lib/huddle');
+  const row = (n, op, prov, t, min, extra = {}) => ({ appt: { AptNum: n, PatNum: n, LName: 'Fake' + n, FName: 'A', OpName: op, Provider: prov, Time: t, Minutes: min, Confirmed: 'Confirmed', IsHygiene: false, ...extra }, broken: false, complete: false, labNotBack: false });
+  const t = tightSpots([row(1, 'Op 1', 'DOC1', '09:00', 60), row(2, 'Op 1', 'DOC2', '09:30', 30), row(3, 'Op 2', 'DOC1', '09:15', 30), row(4, 'Hyg 1', 'DOC1', '09:00', 60, { IsHygiene: true, Confirmed: '' }), { ...row(5, 'Op 3', 'DOC2', '14:00', 30), labNotBack: true }]);
+  const titles = t.map((x) => x.title);
+  assert.ok(titles.includes('Double-booked: Op 1 at 9:30 am'), titles.join(' | '));
+  assert.ok(!titles.some((x) => /two chairs/.test(x)), 'doctor running two chairs is not flagged');
+  assert.ok(titles.includes('Lab case not back for 2:00 pm'));
+  assert.ok(titles.includes('1 not confirmed'));
+  assert.ok(!titles.some((x) => /Hyg 1/.test(x)), 'the doctor popping into hygiene is not a tight spot');
+});
+
+test('benefits left use the shared .tdc-benefits design (DESIGN §5, #250)', async () => {
+  const r = await call(mod.port, 'GET', '/patient?patient=9001&apt=501&date=2026-11-16&fragment=1');
+  assert.match(r.text, /<div class="tdc-benefits" data-status="(ok|warn)">/);
+  assert.match(r.text, /<span class="tdc-benefits-left">\$[\d,]+<\/span> of \$[\d,]+ left <span class="tdc-benefits-carrier">· /);
+  assert.match(r.text, /<div class="tdc-benefits-bar" style="--tdc-pct:[\d.]+%"><\/div>/);
+});
+
+test('summary cards fold under "At a glance" on Today (phones close it), not on the huddle', async () => {
+  const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(r.text, /<div data-glance>\s*<h2 class="tdc-gh" data-fold-phone data-gk="glance"><span>At a glance<\/span>/, 'shared fold heading (#334)');
+  assert.doesNotMatch(r.text, /<details data-glance|data-glance-cue/);
+  assert.match(r.text, /\$1,820 planned/);
+  assert.match(r.text, /tight spot/);
+  const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.doesNotMatch(h.text, /data-glance/, 'the huddle prints with the cards open');
+});
+
+test('assistants see no links to the Treatment Finder (they can\'t open it)', async () => {
+  const front = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(front.text, /href="\/m\/daysheet\/unscheduled"[^>]*>Unscheduled</, 'front desk: Unscheduled button');
+  const asst = await call(mod.port, 'GET', `/day?date=${TODAY}`, { roles: 'assistant' });
+  assert.equal(asst.status, 200);
+  assert.doesNotMatch(asst.text, />Unscheduled<\/a>/);
+  assert.doesNotMatch(asst.text, /Open the Treatment Finder/);
+  const un = await call(mod.port, 'GET', '/unscheduled', { roles: 'assistant' });
+  assert.equal(un.status, 200, 'a page, not a redirect to a module they can\'t open');
+  assert.match(un.text, /Ask the front desk/);
+  const both = await call(mod.port, 'GET', '/unscheduled', { roles: 'assistant,hygienist' });
+  assert.equal(both.status, 302, 'assistant who is also a hygienist: the Finder');
+});
+
+test('more tight spots: new patient with no insurance, long visit before lunch or the end of the day, next visit not booked', () => {
+  const { tightSpots, lunchStart } = require('../lib/huddle');
+  const row = (n, op, t, min, extra = {}, panel = { ins: { none: false } }) => ({ appt: { AptNum: n, PatNum: n, LName: 'Fake' + n, FName: 'A', OpName: op, Provider: 'DOC1', Time: t, Minutes: min, Confirmed: 'Confirmed', IsHygiene: false, ...extra }, broken: false, complete: false, labNotBack: false, panel });
+  const rows = [
+    row(1, 'Op 1', '08:00', 60, { IsNewPatient: true }, { ins: { none: true } }),
+    row(2, 'Op 1', '10:15', 105), // ends 12:00, lunch 12:00-13:00
+    row(3, 'Op 1', '13:00', 60),
+    row(4, 'Op 2', '14:00', 120), // ends the day at 16:00
+  ];
+  const next = new Map([[3, { due: true, booked: false }], [1, { due: true, booked: true }]]);
+  const t = tightSpots(rows, { next }).map((x) => x.title);
+  assert.ok(t.includes('New patient at 8:00 am, no insurance on file'), t.join(' | '));
+  assert.ok(t.includes('105-minute visit at 10:15 am runs up to lunch'), t.join(' | '));
+  assert.ok(t.includes('120-minute visit at 2:00 pm runs up to the end of the day'), t.join(' | '));
+  assert.ok(t.includes('1 leaving without the next visit booked'), t.join(' | '));
+  assert.equal(lunchStart([{ s: 480, e: 720 }, { s: 780, e: 960 }]), 720);
+  assert.equal(lunchStart([{ s: 480, e: 960 }]), null, 'no midday gap, no lunch rule');
+});
+
+test('room to add treatment: a block lists who is here with treatment that fits it, closest in time first', async () => {
+  const { buildSummary } = require('../lib/huddle');
+  const r = (n, t, codes) => ({ appt: { AptNum: n, PatNum: n, LName: 'Fake' + n, FName: 'B', OpName: 'Op 1', Time: t, Minutes: 30, Confirmed: 'Confirmed' }, broken: false, complete: false, labNotBack: false, panel: { items: [], total: 0, ins: { none: false } }, codes });
+  const d = { date: '2026-11-16', rows: [r(1, '09:00'), r(2, '13:30'), r(3, '14:00')], goals: { office: { goal: null, scheduled: null }, providers: [] } };
+  const s = buildSummary(d, {
+    today: '2026-11-16', prev: '2026-11-13', next: '2026-11-17',
+    openings: [{ Kind: 'production', Date: '2026-11-16', Start: '14:00:00', End: '15:00:00', Minutes: 60 }, { Kind: 'filling', Date: '2026-11-16', Start: '10:00:00', End: '10:30:00', Minutes: 30 }],
+    plan: [
+      { PatNum: 1, Status: 'schedule', Total: 300, Procedures: 1, Codes: 'D2391' },
+      { PatNum: 2, Status: 'schedule', Total: 1500, Procedures: 1, Codes: 'D2740' },
+      { PatNum: 3, Status: 'discuss', Total: 1200, Procedures: 1, Codes: 'D2740,D2391' },
+    ],
+  });
+  const prod = s.openToday.find((o) => o.kind === 'production');
+  const fill = s.openToday.find((o) => o.kind === 'filling');
+  assert.deepEqual(prod.fits.map((f) => f.r.appt.PatNum), [3, 2], 'here at 2:00 pm first, then 1:30');
+  assert.deepEqual(fill.fits.map((f) => f.r.appt.PatNum), [1, 3]);
+  assert.deepEqual(fill.fits[1].codes, ['D2391'], 'only the codes that fit the block');
+});
+
+test('huddle and month tiles', async () => {
+  const h = (await call(mod.port, 'GET', '/tiles/huddle')).json;
+  assert.match(h.title, /^Morning huddle · /);
+  assert.match(h.value, /tight spot|All clear/);
+  assert.ok(h.items.length <= 8);
+  assert.match(h.link, /^\/huddle\?date=\d{8}$/);
+  assert.ok(h.items.some((i) => /tight|not back|not confirmed|runs up to/.test(i.text)), JSON.stringify(h.items));
+  const hp = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.match(hp.text, /1 leaving without the next visit booked/);
+  assert.match(hp.text, /Could fit: <strong>/);
+  const m = (await call(mod.port, 'GET', '/tiles/month')).json;
+  assert.equal(m.title, 'November goal');
+  assert.match(m.value, /^\d+% projected$/);
+  assert.match(m.items[0].text, /^Projected \$[\d,]+ of \$[\d,]+$/);
+  const man = (await call(mod.port, 'GET', '/manifest.json')).json;
+  assert.deepEqual(man.tiles.find((t) => t.id === 'month').roles, ['owner', 'admin', 'doctor', 'front'], 'production numbers: not every role');
+});
+
+test('insurance not verified in 30 days: a Verify ins tile, chip and filter, and a link to Insurance', async () => {
+  const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(r.text, /data-filter="verify"[^>]*><span class="tdc-stat-count">1<\/span>/, 'one patient to verify');
+  assert.match(r.text, /data-apt="502"[^>]*data-f-verify="1"/, 'Bea: last verified 2025, so verify');
+  assert.match(r.text, /data-apt="501"[^>]*data-f-verify="0"/, 'Alex: verified today');
+  assert.match(r.text, />Verify ins</);
+  assert.match(r.text, /href="\/m\/insurance\/patient\/9002">Verify in Insurance</);
+  assert.match(r.text, /href="\/m\/insurance\/patient\/9001">Open in Insurance</);
+  const asst = await call(mod.port, 'GET', `/day?date=${TODAY}`, { roles: 'assistant' });
+  assert.doesNotMatch(asst.text, /m\/insurance\/patient/, 'assistants can\'t open Insurance, so no link');
+});
+
+test('chairs view (idea C): List/Chairs switch, open time as dashed holes, marks on blocks', async () => {
+  const d = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(d.text, /href="\/m\/daysheet\/book\?date=2026-11-16" data-icon="grid">Chairs</);
+  const b = await call(mod.port, 'GET', `/book?date=${TODAY}`);
+  assert.equal(b.status, 200);
+  assert.match(b.text, /href="\/m\/daysheet\/day\?date=2026-11-16" data-icon="list">List</);
+  assert.match(b.text, />Open time</, 'legend');
+  assert.match(b.text, /class="ds-open"[^>]*>Open · \d+ min</, 'a gap of 30+ minutes in a chair');
+});
+
+test('To do (idea D): a list per role, the person\'s own first; ticks are memory only, never Open Dental', async () => {
+  const before = gw.calls.length;
+  const f = await call(mod.port, 'GET', `/todo?date=${TODAY}`, { roles: 'front' });
+  assert.equal(f.status, 200);
+  assert.match(f.text, /<button type="submit" name="role" value="front" aria-pressed="true">Front desk/);
+  assert.match(f.text, /<strong>Confirm<\/strong>/);
+  assert.match(f.text, /<strong>Verify insurance<\/strong> · <span class="tdc-mono">[^<]+<\/span> <a [^>]*>B\. Sampleton</);
+  assert.doesNotMatch(f.text, /<span>Doctor<\/span>/, 'front desk sees only its list');
+  const h = await call(mod.port, 'GET', `/todo?date=${TODAY}`, { roles: 'hygienist' });
+  assert.match(h.text, /value="hygiene" aria-pressed="true"/);
+  assert.match(h.text, /<strong>Take FMX<\/strong>/);
+  const o = await call(mod.port, 'GET', `/todo?date=${TODAY}`, { roles: 'owner' });
+  for (const t of ['Front desk', 'Hygiene', 'Doctor']) assert.match(o.text, new RegExp(`<span>${t}</span><span class="tdc-gcount">`), t);
+  const id = f.text.match(/data-todo="(verify:\d+)"/)[1];
+  const t = await call(mod.port, 'POST', '/todo/tick', { form: { date: TODAY, id, role: 'front', done: '1' } });
+  assert.equal(t.status, 303);
+  assert.equal(t.headers.location, `/m/daysheet/todo?date=${TODAY}&role=front`);
+  const after = await call(mod.port, 'GET', `/todo?date=${TODAY}&role=front`);
+  assert.match(after.text, new RegExp(`data-status="ok" data-todo="${id}"[\\s\\S]*?ticked by Jo Tester`));
+  await call(mod.port, 'POST', '/todo/tick', { form: { date: TODAY, id, role: 'front', done: '0' } });
+  assert.match((await call(mod.port, 'GET', `/todo?date=${TODAY}&role=front`)).text, new RegExp(`data-status="info" data-todo="${id}"`));
+  assert.equal((await call(mod.port, 'POST', '/todo/tick', { form: { date: TODAY, id: '<script>', done: '1' } })).status, 400);
+  assert.ok(!gw.calls.slice(before).some((c) => c.action), 'no gateway action for a tick');
+  assert.ok((await call(mod.port, 'GET', '/manifest.json')).json.nav.some((n) => n.path === '/todo'));
+});
