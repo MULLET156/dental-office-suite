@@ -15,7 +15,7 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 9. **How fast notes get done** (new in 0.4.1): Settings shows, for the last 30 days, the middle time from tapping Start note to Confirm and how many words of Claude's draft were changed. Only those numbers are kept, never the text.
 
-**Coming next:** **Sign** on the provider's own tap, after reading the final text (waits for the Connector's signing tool, `sign_note`, to pass its test on the test patient), and notes for comprehensive exams that use Treatment Planner's findings and options.
+**Coming next:** **Sign** on the provider's own tap, after reading the final text. The Connector's signing tool (`sign_note`, gateway 0.42.0) is in the office now; Sign shows for the test patient (PatNum 8133) first, and for everyone once that first signature checks out. Then notes for comprehensive exams from Treatment Planner's plan note, and the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm
 
