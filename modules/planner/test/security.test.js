@@ -37,7 +37,7 @@ test('manifest follows CONTRACT §4', async () => {
     const m = (await t.request('GET', '/manifest.json', { user: 'dashboard', roles: 'system' })).json();
     assert.equal(m.contract, 1);
     assert.equal(m.id, 'planner');
-    assert.equal(m.icon, 'mic');
+    assert.equal(m.icon, 'clipboard');
     assert.equal(m.opendental, 'write');
     assert.deepEqual(m.roles.sort(), ['assistant', 'doctor', 'hygienist', 'owner']);
     assert.deepEqual(m.tiles.map((x) => x.id), ['drafts'], 'unsigned notes moved to Smart Notes');

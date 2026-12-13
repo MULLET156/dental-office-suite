@@ -43,7 +43,7 @@ const MANIFEST = {
   name: 'Smart Notes',
   version: VERSION,
   description: 'Every visit\'s clinical note: drafted from today\'s work, details added by voice or typing, checked, then Confirm writes the group note',
-  icon: 'mic', // shared icon set (CONTRACT §4)
+  icon: 'note', // shared icon set (CONTRACT §4; approved #65)
   opendental: 'write', // CONTRACT §4
   uses: ['ai'], // CONTRACT §4/§8 (#273): gets the AI keys ticked OK for patient information
   roles: VIEW_ROLES,
