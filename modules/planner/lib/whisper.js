@@ -180,10 +180,14 @@ function createWhisper({
   }
 
   /** WAV audio in, text out. Nothing is kept. */
-  async function transcribe(wav, { prompt = '' } = {}) {
+  // live: a short piece sent while the person is still talking (words shown as they speak).
+  // It only runs when nothing else is being turned into text, so a finished recording
+  // never waits behind live words; a busy mic just skips one live update.
+  async function transcribe(wav, { prompt = '', live = false } = {}) {
     if (external && state.status !== 'ready') await refresh();
     if (state.status !== 'ready') throw Object.assign(new Error('The office mic isn\'t ready.'), { status: 503 });
     if (!isWav(wav)) throw Object.assign(new Error('Not a WAV recording.'), { status: 400 });
+    if (live && busy > 0) throw Object.assign(new Error('Busy; live words skipped once.'), { status: 429 });
     if (busy >= MAX_AT_ONCE) throw Object.assign(new Error('The office mic is busy with two other recordings. Try again in a few seconds.'), { status: 429 });
     busy++;
     try { return await run(wav, prompt); } finally { busy--; }

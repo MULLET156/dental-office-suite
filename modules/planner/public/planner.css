@@ -88,3 +88,6 @@
 /* Combo-button extra (e.g. "Add buildup"): the checkbox sits above the line. */
 .tdc-line-extra { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; margin-bottom: 0.25rem; }
 .tdc-line-extra input { width: 1.25rem; height: 1.25rem; }
+
+/* Live words while the office mic listens: a preview line under the mic row (text colour from tdc-muted). */
+.tdc-mic-live { min-height: 1.5em; margin: 0.25rem 0 0; font-style: italic; overflow-wrap: anywhere; }

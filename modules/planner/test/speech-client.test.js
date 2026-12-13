@@ -15,6 +15,7 @@ function fakeSpeech(t) {
       const send = (code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
       if (req.url === '/health') { st.polls++; if (st.status === 'starting' && st.polls > 2) Object.assign(st, { status: 'ready', progress: 100, model: 'fast.bin' }); return send(200, { ok: true, ...st }); }
       if (req.url === '/model') { const b = JSON.parse(body); Object.assign(st, { choice: b.choice, status: b.choice === 'off' ? 'off' : 'starting', progress: 40, threads: b.threads || 2 }); st.polls = 0; return send(202, { ok: true, ...st }); }
+      if (req.url === '/transcribe' && st.slow) { st.slowStarted = true; return setTimeout(() => send(200, { text: 'slow one', seconds: 1 }), 150); }
       if (req.url === '/transcribe') { st.got = body.length; st.prompt = decodeURIComponent(req.headers['x-prompt'] || ''); return send(200, { text: ' Crown  on thirty. [BLANK_AUDIO]', seconds: 0.4 }); }
       if (req.url === '/test') return send(200, { text: 'And so my fellow Americans', seconds: 1.2, audioSeconds: 11 });
       send(404, {});
@@ -48,4 +49,21 @@ test('speech service not running: a plain message, and transcribe says the mic i
   assert.equal(mic.status().status, 'error');
   assert.match(mic.status().error, /speech service isn't answering/);
   await assert.rejects(mic.transcribe(wav()), /isn't ready/);
+});
+
+test('live words: a live piece runs only when the mic is free, so a finished recording never waits behind it', async (t) => {
+  const { st, port } = await fakeSpeech(t);
+  const mic = createWhisper({ dir: os.tmpdir(), port, external: true, externalPollMs: 10 });
+  await mic.apply('fast');
+  // Free: a live piece goes through like any other.
+  assert.equal((await mic.transcribe(wav(), { live: true })).text, 'Crown on thirty.');
+  // Busy with a finished recording: the live piece is skipped at once (429), the recording finishes.
+  st.slow = true;
+  const full = mic.transcribe(wav());
+  await assert.rejects(mic.transcribe(wav(), { live: true }), (e) => e.status === 429);
+  assert.equal((await full).text, 'slow one');
+  // A finished recording is never refused because of a live piece.
+  const lv = mic.transcribe(wav(), { live: true });
+  assert.equal((await mic.transcribe(wav())).text, 'slow one');
+  await lv;
 });

@@ -84,6 +84,12 @@ test('transcribe route: text back, never logged; Settings switches the mic; butt
     assert.ok(!t.logs.some((l) => /Crown on thirty/.test(l)), 'the text is never logged');
     assert.ok(t.logs.some((l) => /"event":"transcribe"/.test(l)));
     assert.equal((await t.request('POST', '/transcribe', { ...t.as.doctor, raw: Buffer.from('x'), type: 'audio/wav' })).status, 400);
+    // Live words: same text, but a live piece isn't even logged as a transcription.
+    const n = t.logs.length;
+    const lv = await t.request('POST', '/transcribe?live=1', { ...t.as.doctor, raw: wav(), type: 'audio/wav' });
+    assert.equal(lv.status, 200, lv.text);
+    assert.ok(!t.logs.slice(n).some((l) => /"event":"transcribe"/.test(l)));
+    assert.match(home.text, /id="mic-live"[^>]*aria-hidden="true"[^>]*hidden/);
     assert.match((await t.request('GET', '/settings', t.as.owner)).text, /Ready \(fast\.bin/);
   } finally { mic.stop(); await t.close(); }
 });
