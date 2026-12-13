@@ -178,6 +178,22 @@ Desktop and wide tablet (1100px and up): a bar that runs the full width of the w
 - Between 641px and 1099px the same parts are kept, but the logo column shrinks to the logo's own width and the buttons may wrap to a second line.
 - Switching apps: an **Apps** button (grid icon) in row 1 opens the list of modules and links (Home, Daysheet, Lab Tracker and so on). In the suite, "Logging as" is replaced by the logged-in user's name, Lock and Log out.
 
+**One line in the suite (Ryan, 2026-12-12).** On the Dashboard and every module (641px and up), the header's right side is **a single line**, never two or three:
+
+```
+| logo | App name · date | [page button] [page button] … [More ▾] [Lock] [initials ▾] |
+```
+
+- **Initials ▾** opens the account menu, the same one phones use: the person's name, Settings (owners and admins), My account, Dark/Light mode and Log out. These no longer sit in the header as their own buttons.
+- **Lock** stays visible (padlock + "Lock"), because staff use it at the chair all day.
+- **Page buttons** (the module's `nav.tdc-actions`) show in their own order, colour-coded as in §2, as many as fit. The rest go into **More ▾**, a menu with the same icons, colours and order.
+  - The button for the page you're on always stays visible; if it would overflow, it takes the last visible place.
+  - `shell.js` measures this again when the window size changes.
+- **Nothing wraps.** The app name keeps its full size and is never cut off (#180, #251). The buttons give way to it, not the other way round. With no page buttons, there's no More.
+- **Tablets (641–1099px):** the same single line; most page buttons sit in More.
+- **Phones (640px and narrower):** unchanged (mark, app name, initials ▾; page buttons in the bottom bar's More).
+- The rows above (row 1 = person, row 2 = page buttons, tablets moving row 2 under the header) still describe the **Hostinger apps**, which keep their header until they become modules.
+
 Phone (640px and down):
 
 ```
@@ -224,7 +240,7 @@ Staff should know which module they're in **without reading**, and reach any oth
 
 **Decided while building it** (Dashboard v0.22.0, #289):
 - The header logo is always the **light** logo, on its white tile, in dark mode too.
-- **Settings** is a header button (gear, "Setup / settings" grey, row 1) for owners and admins, since the Apps button is gone. On phones it's in the account sheet.
+- **Settings** is in the initials ▾ menu for owners and admins (suite header, one line, 2026-12-12), and in the account sheet on phones.
 - **Home** in the bar always opens the home page; "back where you were" is for modules only.
 - **Count badges:** red counts are filled `--tdc-alert` with white text. Amber counts are `--tdc-warn-soft` with ink text and a 1px `--tdc-warn` ring, because white on amber fails 4.5:1.
 - **Recent pages** are named only from the module's manifest `nav` or the Dashboard's own page titles, never from a page's own title (it could hold a patient's name). Only paths are kept, without query strings, in `sessionStorage`.
@@ -534,6 +550,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-12: **suite header on one line** (Ryan): page buttons that don't fit go into More ▾; Settings, dark mode and Log out move into the initials ▾ menu; Lock stays visible. Hostinger apps unchanged.
 - 2026-12-12: the maintenance app is renamed **Office Tasks** (Ryan): same teal, new icon `checklist`; `wrench` is kept for a future equipment-maintenance app. (Corrected the same evening: the Lab Tracker's Hostinger app is still in use next to its module, so the standalone apps are the Lab Tracker, Supply Room and Office Tasks.)
 - 2026-12-12: **Calm home** (Ryan): compact tiles (number + label, 3 lines, +N more), content height, red/amber first, one All clear line, Needs-you as links, per-role defaults and Customize my home, no names on Home by default, a one-line start. §5 "Home tiles".
 - 2026-12-12: **One Settings door** (Ryan): the Dashboard's gear is the only Settings button; each app's own settings are a tile in a new **Apps** group (CONTRACT §4 manifest `settings`), and the app's page is titled "Settings › <app>" with a "← Settings" back link. Modules drop their own Settings buttons.
