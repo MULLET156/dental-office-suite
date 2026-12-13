@@ -67,15 +67,15 @@ test('settings history: who changed what, never the value', async (t) => {
   const target = 'nopin';
   await ctx.post(`/settings/staff/${target}/password`, { password: 'Brand-new-pass-77' }, { cookie });
   await ctx.post('/settings/office', { tz: 'America/Los_Angeles', days: ['1'] }, { cookie });
-  await ctx.post('/settings/links/lab/token-new', {}, { cookie });
+  await ctx.post('/settings/links/supply/token-new', {}, { cookie });
   const page = await ctx.req('GET', '/settings/history', { cookie });
   assert.equal(page.status, 200);
   assert.match(page.text, /Office settings saved/);
   assert.match(page.text, /New password set for/);
-  assert.match(page.text, /New tile token made for Lab Tracker/);
+  assert.match(page.text, /New tile token made for Supply Room/);
   const file = fs.readFileSync(path.join(ctx.dataDir, 'settings-history.jsonl'), 'utf8');
   assert.ok(!file.includes('Brand-new-pass-77'), 'no password in the history');
-  const token = JSON.parse(fs.readFileSync(path.join(ctx.dataDir, 'config.json'), 'utf8')).links.find((l) => l.id === 'lab').token;
+  const token = JSON.parse(fs.readFileSync(path.join(ctx.dataDir, 'config.json'), 'utf8')).links.find((l) => l.id === 'supply').token;
   assert.ok(token && !file.includes(token), 'no token in the history');
   assert.equal(file.trim().split('\n').length, 4, 'one line per change, failed or not-changed attempts not counted');
 });

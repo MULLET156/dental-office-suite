@@ -51,7 +51,7 @@ const KNOWN_MODULES = {
   numbers: { name: 'Practice Numbers', port: 3104 },
   lab: { name: 'Lab Tracker', port: 3105 },
   supply: { name: 'Supply Room', port: 3106, opendental: 'none' },
-  maintenance: { name: 'Office Tasks', port: 3107, opendental: 'none' }, // was Maintenance Tracker (#55)
+  maintenance: { name: 'Office Tasks', port: 3107, opendental: 'none' },
   insurance: { name: 'Insurance', port: 3108, opendental: 'write' }, // TDC-Office-Plan #193
 };
 const { newSecret } = require('./sign');
@@ -63,7 +63,7 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const STATIC_TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const BACKGROUND_PATHS = new Set(['/api/session', '/api/nav', '/api/me', '/api/tiles', '/api/counts']);
 const SETTINGS_ROLES = ['owner', 'admin'];
-const LINK_ICONS = { lab: 'flask', supply: 'box', maintenance: 'checklist' }; // shared icon names; Office Tasks: checklist (DESIGN.md, #64)
+const LINK_ICONS = { supply: 'box', maintenance: 'checklist' }; // shared icon names; Office Tasks: checklist (DESIGN.md, #64)
 
 function createApp(opts) {
   const {
@@ -479,7 +479,7 @@ function createApp(opts) {
         id: e.mod.id, name: e.manifest.name, icon: e.manifest.icon,
         href: e.manifest.nav[0]?.href || `/m/${e.mod.id}/`, nav: e.manifest.nav, up: !e.error,
       })),
-      // Standalone apps (DESIGN.md: Lab Tracker, Supply Room, Office Tasks).
+      // Standalone apps (DESIGN.md: Supply Room, Office Tasks).
       // id doubles as the accent name, so cards and menus get each app's colour.
       links: config.activeLinks().filter((l) => l.url).map((l) => ({ id: l.id, name: l.name, url: l.url, icon: LINK_ICONS[l.id] || l.icon })),
       settings: isSettingsUser(user),

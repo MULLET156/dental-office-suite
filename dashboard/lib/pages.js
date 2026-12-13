@@ -242,7 +242,7 @@ const SETTINGS_TILES = [
     ['ai', '/settings/connections#ai', 'AI', 'spark', 'Claude, OpenAI or Gemini: drafts notes, reads cards, booklets and product pages.'],
     ['scrapers', '/settings/connections#scrapers', 'Web page services', 'search', 'Read supplier product pages that turn servers away.'],
     ['quickbooks', '/settings/connections#quickbooks', 'QuickBooks Online', 'chart', 'The practice\'s books, read-only, for overhead and profit in Practice Numbers.'],
-    ['links', '/settings/links', 'Other apps', 'link', 'Tiles from the Lab Tracker, Supply Room and Office Tasks.'],
+    ['links', '/settings/links', 'Other apps', 'link', 'Tiles from the Supply Room and Office Tasks.'],
   ]],
   ['Modules', [
     ['modules', '/settings/modules', 'Modules', 'grid', 'Turn each part of the suite on or off.'],
@@ -458,7 +458,7 @@ ${a.hasToken ? `<form method="post" action="/settings/links/${esc(a.id)}/token-c
 </details>`;
   const replacedNote = replaced.length ? `<p class="tdc-msg tdc-msg-info">${replaced.map(esc).join(', ')} now ${replaced.length > 1 ? 'run' : 'runs'} as ${replaced.length > 1 ? 'modules' : 'a module'} in the suite (Settings → Modules), so ${replaced.length > 1 ? 'their' : 'its'} card and tiles below are no longer shown. Switch the module off to go back to the site.</p>` : '';
   return settingsLayout('links', `${tokenBox}${replacedNote}
-<p class="tdc-muted">The Lab Tracker, Supply Room and Office Tasks run on their own sites. Their cards on the home page open them in a new tab. With a tile token, the cards also show the app's counts (no patient names).</p>
+<p class="tdc-muted">The Supply Room and Office Tasks run on their own sites. Their cards on the home page open them in a new tab. With a tile token, the cards also show the app's counts (no patient names).</p>
 <form class="tdc-form" method="post" action="/settings/links">
 ${apps.map(appCard).join('\n')}
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save addresses and roles</button></div>
@@ -718,7 +718,7 @@ ${list.map(svcCard).join('\n')}
   const others = `<section class="tdc-card" id="other">
 <h2>Other connections</h2>
 <dl class="tdc-details">
-${row('Lab Tracker, Supply Room, Office Tasks', `Tile codes for the home page. ${links.total ? sbadge([`${links.set} of ${links.total} connected`, links.set === links.total ? 'ok' : 'warn']) : sbadge(['Not set', 'new'])} <a href="/settings/links">Other apps</a>`)}
+${row('Supply Room, Office Tasks', `Tile codes for the home page. ${links.total ? sbadge([`${links.set} of ${links.total} connected`, links.set === links.total ? 'ok' : 'warn']) : sbadge(['Not set', 'new'])} <a href="/settings/links">Other apps</a>`)}
 ${row('Cloudflare', 'Your own address and a certificate every device trusts, at home too through Tailscale. <a href="/settings/address">Office address</a>')}
 ${row('Module keys', 'Made automatically when a module is switched on. <a href="/settings/modules">Modules</a>')}
 </dl>

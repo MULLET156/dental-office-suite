@@ -96,32 +96,32 @@ test('Settings: make a token (shown once), paste one, turn tiles off; roles save
   const ctx = await startAll({ hello: false });
   t.after(() => ctx.close());
   const owner = await setupOwner(ctx);
-  await ctx.post('/settings/links/lab/token-new', {}, { cookie: owner });
-  const tok = ctx.app.config.link('lab').token;
+  await ctx.post('/settings/links/supply/token-new', {}, { cookie: owner });
+  const tok = ctx.app.config.link('supply').token;
   assert.match(tok, /^[0-9a-f]{64}$/);
   assert.ok((await ctx.req('GET', '/settings/links', { cookie: owner })).text.includes(tok), 'shown right after');
   assert.ok(!(await ctx.req('GET', '/settings/links', { cookie: owner })).text.includes(tok), 'not again');
 
-  await ctx.post('/settings/links/lab/token-set', { token: 'too-short' }, { cookie: owner });
-  assert.equal(ctx.app.config.link('lab').token, tok, 'bad token refused');
+  await ctx.post('/settings/links/supply/token-set', { token: 'too-short' }, { cookie: owner });
+  assert.equal(ctx.app.config.link('supply').token, tok, 'bad token refused');
   const pasted = 'b'.repeat(64);
-  await ctx.post('/settings/links/lab/token-set', { token: pasted }, { cookie: owner });
-  assert.equal(ctx.app.config.link('lab').token, pasted);
-  await ctx.post('/settings/links/lab/token-clear', {}, { cookie: owner });
-  assert.equal(ctx.app.config.link('lab').token, '');
+  await ctx.post('/settings/links/supply/token-set', { token: pasted }, { cookie: owner });
+  assert.equal(ctx.app.config.link('supply').token, pasted);
+  await ctx.post('/settings/links/supply/token-clear', {}, { cookie: owner });
+  assert.equal(ctx.app.config.link('supply').token, '');
 
-  const form = new URLSearchParams([['lab', 'https://lab.example.com'], ['supply', ''], ['maintenance', ''], ['apps', 'lab'], ['apps', 'supply'], ['apps', 'maintenance'], ['roles_lab', 'owner'], ['roles_lab', 'doctor']]);
+  const form = new URLSearchParams([['supply', 'https://supply.example.com'], ['maintenance', ''], ['apps', 'supply'], ['apps', 'maintenance'], ['roles_supply', 'owner'], ['roles_supply', 'doctor']]);
   await ctx.req('POST', '/settings/links', { cookie: owner, headers: { origin: ctx.origin, 'content-type': 'application/x-www-form-urlencoded' }, body: form.toString() });
-  assert.deepEqual(ctx.app.config.link('lab').roles, ['owner', 'doctor']);
-  assert.deepEqual(ctx.app.config.link('supply').roles, []);
-  assert.equal(ctx.app.config.link('lab').url, 'https://lab.example.com');
+  assert.deepEqual(ctx.app.config.link('supply').roles, ['owner', 'doctor']);
+  assert.deepEqual(ctx.app.config.link('maintenance').roles, []);
+  assert.equal(ctx.app.config.link('supply').url, 'https://supply.example.com');
 
   await addUser(ctx, owner, { username: 'fd', roles: ['front'] });
   const { cookie } = await login(ctx, 'fd', 'staff-password-1');
-  assert.equal((await ctx.post('/settings/links/lab/token-new', {}, { cookie })).status, 403, 'front desk cannot');
+  assert.equal((await ctx.post('/settings/links/supply/token-new', {}, { cookie })).status, 403, 'front desk cannot');
 });
 
-test('a lab/supply/maintenance module, switched on, takes over the app\'s card and tiles (CONTRACT §1, #72)', async (t) => {
+test('a supply/maintenance module, switched on, takes over the app\'s card and tiles (CONTRACT §1, #72)', async (t) => {
   const ctx = await startAll({ hello: false });
   t.after(() => ctx.close());
   const owner = await setupOwner(ctx);
