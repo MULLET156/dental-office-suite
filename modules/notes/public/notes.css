@@ -84,3 +84,6 @@
 /* Office mic level, next to the button (layout only). */
 #mic-level { width: 6rem; vertical-align: middle; }
 #mic-level[hidden] { display: none; }
+
+/* Unsigned notes: both switches on one line, wrapping on narrow screens (layout only). */
+.tdc-unsigned-controls { flex-wrap: wrap; column-gap: 24px; row-gap: 8px; }

@@ -73,11 +73,12 @@ test('tiles are JSON with at most 8 items and module-relative links', async () =
       for (const i of tile.items) { assert.ok(!/[<>]/.test(i.text)); if (i.href) assert.ok(i.href.startsWith('/') && !i.href.startsWith('//')); }
       assert.ok(!/\d{3}-\d{3}-\d{4}|SSN|Birthdate/i.test(r.text), 'no phone numbers, birthdates or SSNs');
     }
-    const u = (await t.request('GET', '/tiles/unsigned', t.as.doctor)).json();
-    assert.equal(u.value, '1');
-    assert.equal(u.label, 'unsigned notes, 30 days');
+    // The owner (not linked to a provider) sees everyone's.
+    const u = (await t.request('GET', '/tiles/unsigned', t.as.owner)).json();
+    assert.equal(u.value, '2');
+    assert.equal(u.label, 'unsigned notes, 30 days, everyone');
     // names=0 (the office default): no patient names or initials on Home.
-    const calm = (await t.request('GET', '/tiles/unsigned', { ...t.as.doctor, headers: { 'X-TDC-Office': 'names=0' } })).json();
+    const calm = (await t.request('GET', '/tiles/unsigned', { ...t.as.owner, headers: { 'X-TDC-Office': 'names=0' } })).json();
     assert.ok(calm.items.length >= 1);
     assert.ok(calm.items.every((i) => !/[A-Z]\. [A-Z]/.test(i.text)), JSON.stringify(calm.items));
     assert.ok(calm.items.every((i) => !('name' in i)));

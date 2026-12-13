@@ -44,6 +44,7 @@ function actions(who, current, { canSettings }) {
   const btn = (kind, icon, label, href) => `<a class="tdc-hbtn" data-kind="${kind}" data-icon="${icon}" href="${b}${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<nav class="tdc-actions" aria-label="Page actions">
 ${btn('new', 'plus', 'New dictation', '/')}
+${btn('list', 'list', 'Unsigned notes', '/unsigned')}
 ${btn('log', 'history', 'History', '/history')}
 
 </nav>`;
@@ -365,6 +366,55 @@ ${rows}
 </div>`);
 }
 
+// ---------------------------------------------------------------- unsigned notes
+const listName = (r) => { const i = String(r.FName || '').charAt(0); return `${i ? `${i}. ` : ''}${r.LName || ''}`.trim(); };
+
+/** The provider's unsigned notes, oldest first, grouped by day. Reading only. */
+function unsignedPage(who, opts, { rows, truncated, days, everyone, canEveryone, notLinked, linked = [], isOwner, today = '' }) {
+  const age = (ymd) => { const d = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${ymd}T12:00:00Z`)) / 86400000); return !Number.isFinite(d) ? '' : d <= 0 ? 'Today' : d === 1 ? '1 day ago' : `${d} days ago`; };
+  const b = esc(who.base);
+  const q = (o) => { const s = new URLSearchParams(); if (o.all) s.set('all', '1'); if (o.days === 90) s.set('days', '90'); const t = s.toString(); return `${b}/unsigned${t ? `?${t}` : ''}`; };
+  const groups = new Map();
+  for (const r of rows) {
+    const k = String(r.ProcDate).slice(0, 10);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  }
+  const list = [...groups].map(([day, rs]) => `<h3 class="tdc-gh" data-status="warn"><span>${esc(ymdDate(day))}</span><span class="tdc-gcount">${rs.length}</span></h3>
+<div class="tdc-list">${rs.map((r) => `<div class="tdc-row" data-status="warn">
+  <div class="tdc-row-main">
+    <p class="tdc-row-title">${esc(listName(r))} <span class="tdc-id">#${esc(r.PatNum)}</span></p>
+    <div class="tdc-row-chips">${r.ProcCode === '~GRP~' ? '<span class="tdc-chip">Group note</span>' : `<span class="tdc-chip tdc-mono">${esc(r.ProcCode)}</span>${r.Descript ? `<span class="tdc-chip">${esc(String(r.Descript).slice(0, 60))}</span>` : ''}`}${everyone && r.Provider ? `<span class="tdc-chip">${esc(r.Provider)}</span>` : ''}<span class="tdc-chip" data-status="warn">Unsigned</span></div>
+  </div>
+  <div class="tdc-row-side"><div class="tdc-mono">${esc(age(String(r.ProcDate).slice(0, 10)))}</div></div>
+</div>`).join('\n')}</div>`).join('\n');
+
+  // Segmented controls as the Daysheet does them (DESIGN §5 Group by): GET buttons with aria-pressed.
+  const seg = (label, name, keep, items) => `<form method="get" action="${b}/unsigned" style="display:contents">${keep}<span class="tdc-seg-label">${label}</span><div class="tdc-seg" role="group" aria-label="${label}">${items.map(([text, value, on]) => `<button type="submit" name="${name}" value="${value}" aria-pressed="${on}">${text}</button>`).join('')}</div></form>`;
+  const keepDays = days === 90 ? '<input type="hidden" name="days" value="90">' : '';
+  const keepAll = everyone && canEveryone ? '<input type="hidden" name="all" value="1">' : '';
+  const segs = [
+    canEveryone ? seg('Show', 'all', keepDays, [['Mine', '', !everyone], ['Everyone', '1', everyone]]) : '',
+    notLinked ? '' : seg('Last', 'days', keepAll, [['30 days', '30', days !== 90], ['90 days', '90', days === 90]]),
+  ].filter(Boolean);
+  const controls = segs.length ? `<div class="tdc-groupby tdc-unsigned-controls">${segs.join('')}</div>` : '';
+  const whose = everyone ? 'Everyone' : linked.length ? linked.map((p) => p.abbr || p.name).join(', ') : '';
+
+  let body;
+  if (notLinked) {
+    body = `<div class="tdc-empty"><p>Your login isn't linked to an Open Dental provider yet</p>${isOwner ? `Link it in <a href="${b}/settings#providers">Settings › Smart Notes → Who is which provider</a>.` : 'Ask the owner to link it in Dashboard → Settings → Smart Notes → Who is which provider. Then your unsigned notes show here.'}</div>`;
+  } else if (!rows.length) {
+    body = `<div class="tdc-empty"><p>All signed</p>No unsigned notes in the last ${days} days.</div>`;
+  } else {
+    body = `${callout('info', 'Sign these in Open Dental for now', 'Open the patient\'s chart in Open Dental, open the note and sign it. Signing here, on your own tap after you read the final text, comes in a later version.')}
+${truncated ? callout('warn', 'Not all shown', 'There are more than 300. The oldest are listed first.') : ''}
+<section aria-label="Unsigned notes">${list}</section>`;
+  }
+  return layout(who, { title: 'Unsigned notes', current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Unsigned notes', count: notLinked ? '' : `${plural(rows.length, 'note')}${whose ? ` · ${whose}` : ''}`, help: 'Notes in Open Dental that aren\'t signed yet: completed procedures and group notes, oldest first. Each provider sees their own. Nothing here changes Open Dental.' })}
+${controls}
+${body}`);
+}
+
 // ---------------------------------------------------------------- history
 function historyPage(who, opts, { entries, nameOf, all }) {
   const b = esc(who.base);
@@ -403,7 +453,24 @@ function micText(m) {
   return `Not working: ${m.error}`;
 }
 
-function settingsPage(who, opts, { mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' } }) {
+/** Settings: link each Open Dental provider to the Dashboard login(s) of that person. */
+function providersCard(b, providers, links) {
+  const body = providers === null
+    ? '<p class="tdc-muted">Open Dental\'s provider list can\'t be read right now. Try again once Smart Notes isn\'t paused.</p>'
+    : providers.length
+      ? `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Providers and logins"><table class="tdc-table"><thead><tr><th scope="col">Provider</th><th scope="col">Login name(s) in the Dashboard</th></tr></thead><tbody>
+${providers.map((p) => `<tr><td><strong class="tdc-mono">${esc(p.abbr)}</strong> ${esc(p.name)}${p.hidden ? ' <span class="tdc-chip">Hidden in Open Dental</span>' : ''}</td><td><input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}"></td></tr>`).join('\n')}
+</tbody></table></div>
+  <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="providers">Save providers</button></div>`
+      : '<p class="tdc-muted">Open Dental lists no providers.</p>';
+  return `<form class="tdc-card tdc-form" method="post" action="${b}/settings" id="providers">
+  <h3>Who is which provider</h3>
+  <p class="tdc-muted">Type each provider's login name from Dashboard → Settings → Staff. It decides whose unsigned notes each person sees, and later who may sign which notes. Leave a provider empty if they don't use Smart Notes. Several logins: separate them with commas.</p>
+  ${body}
+</form>`;
+}
+
+function settingsPage(who, opts, { mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {} }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
@@ -442,6 +509,7 @@ ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude w
   <p class="tdc-muted">The condition codes to chart for findings such as decay. Findings are charted as conditions on the tooth, never planned and never on a treatment plan.</p>
   <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
 </form>
+${providersCard(b, providers, providerLogins)}
 ${mic && mic.status === 'ready' ? `<form class="tdc-card tdc-form" method="post" action="${b}/settings">
   <h3>Test the office mic</h3>
   <p class="tdc-muted">Turns a built-in 11-second recording (a public sample, no patient audio) into text and shows how long it took.</p>
@@ -493,4 +561,4 @@ ${callout(status, title, `${esc(text)}`)}
 <div class="tdc-btn-row"><a class="tdc-btn" href="${esc(who.base)}/">New dictation</a></div>`);
 }
 
-module.exports = { layout, homePage, draftPage, donePage, historyPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, setTimeZone, getTimeZone, setNumbering };
+module.exports = { layout, homePage, draftPage, donePage, historyPage, unsignedPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, ymdDate, setTimeZone, getTimeZone, setNumbering };

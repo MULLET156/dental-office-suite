@@ -9,7 +9,20 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 5. **Before you Confirm** shows what the Oregon Board of Dentistry and insurers expect but the note doesn't have yet: anesthetic name, amount and strength; consent; reasons for a crown, buildup or extraction; pocket depths for SRP. These are reminders, not blocks.
 6. A doctor, hygienist or owner taps **Confirm**: the note is written as the visit's **group note** in Open Dental and read back.
 
-**Coming next:** the unsigned-notes to-do list and **Sign** on the provider's own tap (needs a new Open Dental tool from the Connector, plan issue #399), completeness checks editable in Settings, and notes for comprehensive exams that use Treatment Planner's findings and options.
+7. **Unsigned notes** (new in 0.2.0): each doctor and hygienist sees their own unsigned notes in Open Dental, oldest first, on the **Unsigned notes** page and on their Home tile. The owner can also look at everyone's. For now you sign them in Open Dental; signing in Smart Notes comes next (below).
+
+**Coming next:** **Sign** on the provider's own tap, after reading the final text (waits for the Connector's signing tool, `sign_note`, to pass its test on the test patient), completeness checks editable in Settings, and notes for comprehensive exams that use Treatment Planner's findings and options.
+
+## Set up once: who is which provider
+
+Smart Notes needs to know which Open Dental provider each person is, because the Dashboard only tells it their login name.
+
+1. In the Dashboard, open **Settings** (the gear) → **Apps** → **Smart Notes**.
+2. Find **Who is which provider**. Each Open Dental provider has a box.
+3. Type that person's **login name** from Dashboard → Settings → Staff (for example `rmillet`) next to their provider. Leave a box empty for anyone who doesn't use Smart Notes.
+4. Tap **Save providers**.
+
+Only the owner or an admin can change this, so nobody can make themselves someone else's provider. A login can belong to one provider only.
 
 ## Safety
 
@@ -23,7 +36,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 1. Install Node.js 22 from nodejs.org.
 2. Download this repo (Code → Download ZIP) and unzip it.
 3. Open the folder, type `cmd` in the address bar, press Enter, then run `npm test`. Every test should pass. The tests use made-up patients only.
-4. In the office it runs in Docker as part of the one-file install (`tdc-office.yaml` from the office installer repo), as module `notes` on port 3109. The Dashboard passes its pages through at `/m/notes/`.
+4. To try the **Unsigned notes** page against the demo Open Dental: in opendental-claude, double-click `start-demo.cmd`; then in this folder run `set NOTES_DEMO_GATEWAY=http://127.0.0.1:8787` and `node --test test\demo.test.js`. All three demo tests should pass.
+5. In the office it runs in Docker as part of the one-file install (`tdc-office.yaml` from the office installer repo), as module `notes` on port 3109. The Dashboard passes its pages through at `/m/notes/`.
 
 ## The office mic
 

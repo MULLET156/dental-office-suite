@@ -53,3 +53,24 @@ test('demo Open Dental: default notes and Auto Notes for notes; a note from an A
     assert.ok(JSON.stringify(notes.results || notes).includes(text.slice(-20)), 'note read back');
   } finally { await t.close(); }
 });
+
+test('demo Open Dental: the notes key reads providers and unsigned notes per provider', { skip }, async () => {
+  const od = demoOd();
+  const { providerList } = require('../lib/providers');
+  const provs = providerList((await od.read('od_list_providers', {})).results);
+  assert.ok(provs.length >= 1, 'the demo has providers');
+  const all = await od.report('unsigned_notes', { days: 3650, limit: 50 });
+  const one = await od.report('unsigned_notes', { days: 3650, limit: 50, provider: provs[0].provNum });
+  assert.ok(one.rows.every((r) => r.Provider === provs[0].abbr), 'only that provider');
+  assert.ok(one.rows.length <= all.rows.length);
+  const t = await startApp({ od, demoOnly: true, today: localToday });
+  try {
+    const s = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'providers', [`prov.${provs[0].provNum}`]: 'drsmith' } });
+    assert.equal(s.status, 200);
+    const r = await t.request('GET', '/unsigned?days=90', t.as.doctor);
+    assert.equal(r.status, 200);
+    assert.match(r.text, /Unsigned notes/);
+    const tile = (await t.request('GET', '/tiles/unsigned', t.as.doctor)).json();
+    assert.ok(/^\d+$/.test(tile.value), JSON.stringify(tile));
+  } finally { await t.close(); }
+});

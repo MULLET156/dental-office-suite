@@ -14,6 +14,8 @@ const READ_TOOLS = new Set([
   'od_search_patients', 'od_get_patient', 'od_get_procedures', 'od_get_treatment_plans',
   'od_lookup_procedure_code', 'od_list_treatment_priorities', 'od_get_procedure_notes',
   'od_get_appointments',
+  // Settings → Who is which provider (never offered to Claude).
+  'od_list_providers',
 ]);
 // Writing tools. Only writer.js uses these, and only after Confirm. Never given to Claude.
 // Smart Notes writes clinical notes only (CONTRACT §4): the visit's group note, or a line added

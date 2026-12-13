@@ -58,6 +58,16 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { ProcNum: 902, PatNum: 8133, CodeNum: 5, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '30', Surf: 'O', Priority: 0, ProcFee: 150 },
     ],
     notes: [],
+    providers: [
+      { ProvNum: 1, Abbr: 'DOC', FName: 'Dee', LName: 'Octor', IsHidden: false },
+      { ProvNum: 2, Abbr: 'HYG', FName: 'Hy', LName: 'Gienist', IsHidden: false },
+      { ProvNum: 3, Abbr: 'OLD', FName: 'Ole', LName: 'Retired', IsHidden: true },
+    ],
+    // Made-up rows like the unsigned_notes report.
+    unsigned: [
+      { ProcNum: 900, PatNum: 101, LName: 'Applewood', FName: 'Dana', ProcDate: TODAY, ProcCode: 'D2391', ProvNum: 1, Provider: 'DOC' },
+      { ProcNum: 950, PatNum: 102, LName: 'Applegate', FName: 'Sam', ProcDate: '2026-11-10', ProcCode: '~GRP~', ProvNum: 2, Provider: 'HYG' },
+    ],
     plans: [{ TreatPlanNum: 1, PatNum: 101, Heading: 'Active Treatment Plan', TPStatus: 'Active' }],
     attaches: [],
     calls: [], // every call: { method, path }
@@ -85,7 +95,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     if ((m = u.pathname.match(/^\/v1\/reports\/(\w+)$/))) {
       const p = body.params || {};
       if (m[1] !== 'unsigned_notes') return jsonResponse(403, { error: { message: 'not allowed' } });
-      const rows = [{ ProcNum: 900, PatNum: 101, LName: 'Applewood', FName: 'Dana', ProcDate: TODAY, ProcCode: 'D2391', Provider: 'DOC' }];
+      const rows = o.unsigned.filter((r) => !p.provider || r.ProvNum === Number(p.provider));
       return jsonResponse(200, { rows: p.count_only === 'true' ? [{ UnsignedNotes: rows.length }] : rows, truncated: false });
     }
     const p = u.pathname.replace(/^\/v1\/od/, '');
@@ -103,6 +113,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
         && (!q.date || String(a.AptDateTime).slice(0, 10) === q.date) && (!q.dateStart || String(a.AptDateTime).slice(0, 10) >= q.dateStart) && (!q.dateEnd || String(a.AptDateTime).slice(0, 10) <= q.dateEnd)));
     }
     if (p === '/procedurecodes') return jsonResponse(200, o.codes);
+    if (p === '/providers' && method === 'GET') return jsonResponse(200, o.providers);
     if (p === '/autonotes' && method === 'GET') return jsonResponse(200, o.autoNotes);
     if (p === '/autonotecontrols' && method === 'GET') return jsonResponse(200, o.autoNoteControls);
     if (p === '/definitions') return jsonResponse(200, o.defs.filter((d) => !q.Category || String(d.Category) === q.Category));
