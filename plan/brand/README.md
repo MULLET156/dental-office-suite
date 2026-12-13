@@ -1,6 +1,6 @@
 # Brand files
 
-Logos, fonts and reference pictures for every TDC Office page. The Dental Dashboard copies these into `/shared/`. The Lab Tracker, Supply Room and Office Tasks (was Maintenance Tracker), the apps on Hostinger, keep their own exact copies of `tdc-shared.css`, `tdc-shared.js` and `fonts/` (DESIGN.md §9). The full design rules are in [DESIGN.md](../DESIGN.md).
+Logos, fonts and reference pictures for every TDC Office page. The Dental Dashboard copies these into `/shared/`. The Lab Tracker, Supply Room and Office Tasks, the apps on Hostinger, keep their own exact copies of `tdc-shared.css`, `tdc-shared.js` and `fonts/` (DESIGN.md §9). The full design rules are in [DESIGN.md](../DESIGN.md).
 
 ## Logos
 

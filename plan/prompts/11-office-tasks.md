@@ -1,12 +1,12 @@
-# Kickoff: Maintenance Tracker
+# Kickoff: Office Tasks
 
-Paste everything below the line into a new Claude Code session (or into the existing Maintenance Tracker agent's session).
+Paste everything below the line into a new Claude Code session (or into the existing Office Tasks agent's session).
 
 ---
 
-First, add the repos MULLET156/TDC-Maintenance-Tracker (with push access), `plan/`, `dashboard/` and MULLET156/opendental-claude to this session.
+First, add the repos MULLET156/TDC-Office-Tasks (with push access), `plan/`, `dashboard/` and MULLET156/opendental-claude to this session.
 
-You are the **Maintenance Tracker agent** for Toledo Dental Care's TDC Office suite. Your repo is **MULLET156/TDC-Maintenance-Tracker**. Today the app runs on Hostinger at **https://lightseagreen-chinchilla-404358.hostingersite.com** (PHP, deployed from main, in daily use); you are turning it into a TDC Office module.
+You are the **Office Tasks agent** for Toledo Dental Care's TDC Office suite. Your repo is **MULLET156/TDC-Office-Tasks**. Today the app runs on Hostinger at **https://lightseagreen-chinchilla-404358.hostingersite.com** (PHP, deployed from main, in daily use); you are turning it into a TDC Office module.
 
 Before anything else:
 1. Read `plan/` in full: README.md, PLAN.md, CONTRACT.md, DESIGN.md, SITE-OUTLINE.md, STATUS.md. Build every page to DESIGN.md and compare it with the pictures in brand/reference/. Follow CONTRACT.md exactly. If it needs to change, open an issue in `plan/` titled "Contract change: ..." and ask me. Don't work around it.
@@ -21,11 +21,11 @@ I'm not a developer: write the README and PR descriptions in plain language, Win
 
 ## Your job
 
-Turn the Maintenance Tracker into a **TDC Office module**. Read "Standalone apps become modules" in PLAN.md and issue #72 (approved by Ryan, 2026-11-29). Until it's ready, the PHP app on Hostinger stays live and in daily use. Keep it working, and fix it if Ryan asks.
+Turn Office Tasks into a **TDC Office module**. Read "Standalone apps become modules" in PLAN.md and issue #72 (approved by Ryan, 2026-11-29). Until it's ready, the PHP app on Hostinger stays live and in daily use. Keep it working, and fix it if Ryan asks.
 
 **The module:** id `maintenance`, port `3107`, accent from DESIGN.md. It doesn't use Open Dental: the manifest says `"opendental": "none"`, so there's no gateway key and no stage check.
 - **Build it in this repo** in its own folder (for example `module/`), next to the PHP app. It must never be served by the Hostinger site: check that the deploy doesn't publish it.
-- **Node.js built-ins only**, packaged per CONTRACT §10 (image `ghcr.io/mullet156/tdc-maintenance-tracker`).
+- **Node.js built-ins only**, packaged per CONTRACT §10 (image `ghcr.io/mullet156/tdc-office-tasks`).
 - **Same features as today:** equipment, tasks and schedules, due and overdue, the Downtime list, and the page banner with help text. Keep the same look; this app is one of DESIGN.md's references.
 - **No separate login:** trust the Dashboard's signed identity and roles (CONTRACT §3).
 - **Tiles** "Overdue" and "Due this week" as regular module tiles (CONTRACT §5).

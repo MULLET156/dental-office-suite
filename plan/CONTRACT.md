@@ -27,7 +27,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Demo Open Dental (`opendental-demo`) | `127.0.0.1:30223` | Gateway only (when chosen) |
 | Lab Tracker (`lab`) | `127.0.0.1:3105` | Dashboard only |
 | Supply Room (`supply`) | `127.0.0.1:3106` | Dashboard only |
-| Maintenance Tracker (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
+| Office Tasks (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
 | Speech service (`speech`: whisper.cpp, its own part, `services/speech/`; API: `GET /health`, `POST /model`, `POST /transcribe`, `POST /test`) | `127.0.0.1:3110` | Treatment Planner and Smart Notes only |
@@ -35,7 +35,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 
 Modules **must** listen on `127.0.0.1` only (inside their container network on TrueNAS). The port comes from `PORT`, defaulting to the value above.
 
-**Modules without Open Dental** (issue #72): a module whose manifest says `"opendental": "none"` (§4) never calls the gateway. For it, `GATEWAY_URL` and `GATEWAY_KEY` are optional and the demo/real check above is skipped; the gateway gives it no key in the one-file install (§10), and its on/off switch only shows or hides it. Today that's the Supply Room and the Maintenance Tracker.
+**Modules without Open Dental** (issue #72): a module whose manifest says `"opendental": "none"` (§4) never calls the gateway. For it, `GATEWAY_URL` and `GATEWAY_KEY` are optional and the demo/real check above is skipped; the gateway gives it no key in the one-file install (§10), and its on/off switch only shows or hides it. Today that's the Supply Room and the Office Tasks.
 
 ## 2. Pass-through
 
@@ -142,7 +142,7 @@ A tile entry may have `"headline": true` (§5): at most one tile in the suite, t
 
 ## 5b. Tiles from standalone apps
 
-The standalone PHP apps (Lab Tracker, Supply Room, Maintenance Tracker; PLAN.md "Standalone apps") run on their own sites with their own logins, not behind the Dashboard. They serve tiles this way instead of §5's pass-through (Ryan, 2026-11-16, issue #23).
+The standalone PHP apps (Lab Tracker, Supply Room, Office Tasks; PLAN.md "Standalone apps") run on their own sites with their own logins, not behind the Dashboard. They serve tiles this way instead of §5's pass-through (Ryan, 2026-11-16, issue #23).
 
 - **Address:** `GET https://<app site>/tdc/tiles/<id>`. The answer is §5's tile JSON (`title`, `value`, `status`, `items`, `link`, `updated`).
 - **Full links:** `link` and every `items[].href` are full `https://` URLs into the app. The Dashboard opens them as they are; staff sign in to that app as usual.
@@ -158,7 +158,7 @@ The standalone PHP apps (Lab Tracker, Supply Room, Maintenance Tracker; PLAN.md 
 |---|---|
 | Lab Tracker | `due-week`, `late`, `to-check` |
 | Supply Room | `to-order`, `waiting` |
-| Maintenance Tracker | `overdue`, `due-week` |
+| Office Tasks | `overdue`, `due-week` |
 
 ## 6. Shared look
 
@@ -283,7 +283,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 - 2026-11-30: the shared settings folder is renamed **`module-settings`** everywhere (Ryan): on the host `${TDC_DATA}/module-settings` (was `modules`), and inside the Dashboard and gateway containers `/module-settings` (was `/modules`). A module still sees only its own subfolder, at `/config/shared`. Still contract version 1.
 
-- 2026-11-29: the Lab Tracker (`lab`, 3105), Supply Room (`supply`, 3106) and Maintenance Tracker (`maintenance`, 3107) become modules; manifest `"opendental"` (`read`/`write`/`none`), and modules with `"none"` need no gateway key or stage check (§1, §4; issue #72, approved by Ryan). Provider colours: `providers.json` from the gateway, Dashboard → Settings → Providers, `prov` in `X-TDC-Office`, `--tdc-prov-*` tokens (§3, §8; issue #87, approved by Ryan). Still contract version 1: additive.
+- 2026-11-29: the Lab Tracker (`lab`, 3105), Supply Room (`supply`, 3106) and Office Tasks (`maintenance`, 3107) become modules; manifest `"opendental"` (`read`/`write`/`none`), and modules with `"none"` need no gateway key or stage check (§1, §4; issue #72, approved by Ryan). Provider colours: `providers.json` from the gateway, Dashboard → Settings → Providers, `prov` in `X-TDC-Office`, `--tdc-prov-*` tokens (§3, §8; issue #87, approved by Ryan). Still contract version 1: additive.
 
 - 2026-11-29: the Cloudflare Tunnel token is a plain file `/modules/tunnel/token` (was `tunnel.env`), because the official tunnel container has no shell to read an `.env` file (§8; issue #97, approved by Ryan). Still contract version 1.
 
@@ -291,7 +291,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 - 2026-11-29: every key and setting is entered in the Dashboard (§8 Connections, write-only keys, the Open Dental drop box to the gateway, gateway `status.json`) and updates and backup are driven from it (§10 `update.json`/`version.json`, encrypted backup) (issue #70, approved by Ryan). Still contract version 1: additive; `.env` keeps working for laptops and tests.
 
 - 2026-11-27: §3 `X-TDC-Office` header: clinic days, closed dates and time zone are set once in Dashboard → Settings → Office and passed to every module (issue #56, approved by Ryan). Not signed; modules fall back to their own defaults. Still contract version 1: additive.
-- 2026-11-16: new §5b, tiles from the standalone apps (Lab Tracker, Supply Room, Maintenance Tracker): `/tdc/tiles/<id>`, Bearer `TILE_TOKEN`, full links, counts and short labels, no patient names (issue #23, approved by Ryan). Still contract version 1: additive.
+- 2026-11-16: new §5b, tiles from the standalone apps (Lab Tracker, Supply Room, Office Tasks): `/tdc/tiles/<id>`, Bearer `TILE_TOKEN`, full links, counts and short labels, no patient names (issue #23, approved by Ryan). Still contract version 1: additive.
 - 2026-11-16: §6 now points to DESIGN.md, the shared design Ryan approved (warm base from the logo, one accent per module, Archivo/Figtree/JetBrains Mono served by the Dashboard, new list classes, phone layout). Still contract version 1: additive for modules.
 - 2026-11-29: Docker packaging (§10): one image per repo on ghcr.io, a shared data-folder layout, and the one-file install `tdc-office.yaml` with module on/off switches and automatic keys.
 - 2026-11-29: module settings come from the Dashboard's Settings → Modules page through a shared folder on TrueNAS (§8). Ryan pastes only each module's gateway key; the Dashboard makes the module secrets.

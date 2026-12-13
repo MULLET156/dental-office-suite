@@ -48,7 +48,7 @@ https://<office server>:3443/        (later: https://office.toledodentalcare.com
 │   ├── /collections               Patient + insurance
 │   └── /ar                        A/R aging, outstanding and unsent claims
 │
-└── Other apps (new tab, until they become modules):  Lab Tracker · Supply Room · Maintenance Tracker
+└── Other apps (new tab, until they become modules):  Supply Room · Office Tasks
 ```
 
 ## Dashboard home
@@ -60,7 +60,7 @@ https://<office server>:3443/        (later: https://office.toledodentalcare.com
   - Treatment Planner: *My drafts waiting*
   - Smart Notes: *My unsigned notes* (count), *Notes to finish today*
   - Practice Numbers: *Production MTD* (owner and admin only)
-- **Other apps:** link cards for Lab Tracker, Supply Room and Maintenance Tracker.
+- **Other apps:** link cards for the Supply Room and Office Tasks (the Lab Tracker is the `lab` module, Ryan 2026-12-12).
 - If a module is down, its tiles show "Not responding" and the rest of the page still works.
 
 ## Daysheet: Today

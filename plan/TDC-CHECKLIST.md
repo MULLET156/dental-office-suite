@@ -21,7 +21,7 @@ Updated 2026-12-01.
 ## Later
 
 - [x] Start the **Treatment Finder** agent. Running (v0.2.0, 2026-12-01).
-- [ ] As the one-file install settles: start the **Supply Room**, **Maintenance Tracker** and **Lab Tracker** agents (`prompts/9`, `11`, `10`). Lab Tracker goes live after the Daysheet runs in the office. *(Reminder set for Dec 6.)*
+- [ ] As the one-file install settles: start the **Supply Room**, **Office Tasks** and **Lab Tracker** agents (`prompts/9`, `11`, `10`). Lab Tracker goes live after the Daysheet runs in the office. *(Reminder set for Dec 6.)*
 - [ ] For use outside the office: **Tailscale** (decided 2026-12-08, instead of the Cloudflare Tunnel): make the practice's Tailscale account, approve the office server, paste the Dashboard-only access rules, then install Tailscale on each home device and sign in. From home, use **https://remote.toledodentalcare.app:3443** (not the office address; 2026-12-11). Ask your HIPAA adviser to confirm Tailscale's "not a business associate" position.
 - [x] Create the public repo `modules/insurance/` (done 2026-12-01).
 - [x] Start the **Insurance** agent. Running (v0.1.0, 2026-12-01).
@@ -40,7 +40,7 @@ Updated 2026-12-01.
 
 - Everything on GitHub is public: never paste patient details, keys or passwords into an agent chat, an issue or a repo. Keys go into the Dashboard's Settings pages.
 - Anything that writes to Open Dental is tested on **PatNum 8133** first.
-- Hostinger keeps only the Supply Room, Maintenance Tracker and (for now) Lab Tracker. No Open Dental data goes there.
+- Hostinger keeps only the Supply Room, Office Tasks and (for now) Lab Tracker. No Open Dental data goes there.
 
 ## Agents and their kickoffs
 
@@ -56,7 +56,7 @@ Updated 2026-12-01.
 | Shared Design | `plan/` ✎ (design files) and the three standalone apps | `prompts/8-shared-design.md` | Running |
 | Supply Room | TDC-Supply-Room ✎ | `prompts/9-supply-room.md` | Standalone; becomes a module later |
 | Lab Tracker | TDC-Lab-Tracker ✎ | `prompts/10-lab-tracker.md` | Standalone; becomes a module later |
-| Maintenance Tracker | TDC-Maintenance-Tracker ✎ | `prompts/11-maintenance-tracker.md` | Standalone; becomes a module later |
+| Office Tasks | TDC-Office-Tasks ✎ | `prompts/11-office-tasks.md` | Standalone; becomes a module later |
 | Insurance | `modules/insurance/` ✎ | `prompts/12-insurance.md` | Running |
 
 Each kickoff's first line attaches the repos it needs. Other repos are attached read-only, so the agent can look at them without changing them.

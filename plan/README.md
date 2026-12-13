@@ -17,7 +17,7 @@ This repo is the **plan**, not code. Every agent working on any part reads it fi
 | Voice Charting | [`modules/planner/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/planner) | 3103 | Dictate → Claude draft → Confirm → note or plan in Open Dental |
 | Practice Numbers | [`modules/numbers/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/numbers) | 3104 | Production, collections, A/R, per doctor day (owner and admin) |
 | Insurance | [`modules/insurance/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/insurance) | 3108 | Read cards, booklets and EOBs; compare with Open Dental; save after Confirm; patient sheet |
-| Lab Tracker, Supply Room, Maintenance Tracker | lab-tracker, TDC-Supply-Room, TDC-Maintenance-Tracker | — | Standalone apps on Hostinger with Dashboard tiles; become modules at the switch-over (phase 6) |
+| Lab Tracker, Supply Room, Office Tasks | lab-tracker, TDC-Supply-Room, TDC-Office-Tasks | — | Standalone apps on Hostinger with Dashboard tiles; become modules at the switch-over (phase 6) |
 
 ## The files
 

@@ -5,7 +5,7 @@ Every TDC Office page looks like one family: the Dental Dashboard, every module 
 **Who builds what**
 - The **Dental Dashboard** owns the shared pieces: `/shared/tdc.css`, `/shared/shell.js`, the fonts and the logos. It turns this file into CSS variables and classes.
 - **Modules** use those classes and variables. They don't ship their own fonts, colours or header.
-- The **standalone apps** (Lab Tracker, Supply Room, and Office Tasks, was Maintenance Tracker) are separate PHP apps on Hostinger with their own CSS. The Lab Tracker also has a suite module (`modules/lab/`) that looks the same; the Hostinger app stays in use alongside it (Ryan, 2026-12-12). They follow this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
+- The **standalone apps** (Lab Tracker, Supply Room, and Office Tasks) are separate PHP apps on Hostinger with their own CSS. The Lab Tracker also has a suite module (`modules/lab/`) that looks the same; the Hostinger app stays in use alongside it (Ryan, 2026-12-12). They follow this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
 - The **Shared Design** agent keeps this file, `brand/` and the reference pictures up to date. Design changes go through it (or Ryan), not through individual modules.
 
 Pictures of the finished design are in [`brand/reference/`](brand/reference/). Look at them before building a page.
@@ -54,7 +54,7 @@ The accent is the app's main colour: the "+ New" button, focus rings, and the de
 | App | Accent / soft (light) | Accent / soft (dark) | Dark text colour | Notes |
 |---|---|---|---|---|
 | Dental Dashboard | `#23333D` / `#E1E6EA` | `#93B4FF` / `#2E3E50` | same | Logo navy |
-| Office Tasks (was Maintenance Tracker) | `#0E6B73` / `#DCEFEF` | `#149AA5` / `#173940` | `#17AFBC` | Teal |
+| Office Tasks | `#0E6B73` / `#DCEFEF` | `#149AA5` / `#173940` | `#17AFBC` | Teal |
 | Lab Tracker | `#4E5833` / `#E5E9D8` | `#A8B680` / `#323E39` | same | Olive |
 | Supply Room | `#1C3466` / `#DFE6F4` | `#698CD6` / `#273749` | `#85A1DE` | Navy |
 | Dental Daysheet | `#2B5FAE` / `#E0E9F7` | `#5A8BD6` / `#243749` | `#7BA2DE` | Blue |
@@ -351,7 +351,7 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 | `chart` | Practice Numbers, goals |
 | `flask` | Lab cases, Lab Tracker |
 | `box` | Supplies, Supply Room |
-| `checklist` | Office Tasks (was Maintenance Tracker; ticked boxes, so it isn't mistaken for Treatment Planner's `clipboard`) |
+| `checklist` | Office Tasks (ticked boxes, so it isn't mistaken for Treatment Planner's `clipboard`) |
 | `wrench` | Kept for the future equipment-maintenance app (Ryan, 2026-12-12); until then, equipment in Office Tasks |
 | `dollar` | Treatment planned but not scheduled (and its value). Never a patient's balance |
 | `xray` | X-rays due or to take |
@@ -534,7 +534,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
-- 2026-12-12: the Maintenance Tracker is **Office Tasks** (Ryan): same teal, new icon `checklist`; `wrench` is kept for a future equipment-maintenance app. (Corrected the same evening: the Lab Tracker's Hostinger app is still in use next to its module, so the standalone apps are the Lab Tracker, Supply Room and Office Tasks.)
+- 2026-12-12: the maintenance app is renamed **Office Tasks** (Ryan): same teal, new icon `checklist`; `wrench` is kept for a future equipment-maintenance app. (Corrected the same evening: the Lab Tracker's Hostinger app is still in use next to its module, so the standalone apps are the Lab Tracker, Supply Room and Office Tasks.)
 - 2026-12-12: **Calm home** (Ryan): compact tiles (number + label, 3 lines, +N more), content height, red/amber first, one All clear line, Needs-you as links, per-role defaults and Customize my home, no names on Home by default, a one-line start. §5 "Home tiles".
 - 2026-12-12: **One Settings door** (Ryan): the Dashboard's gear is the only Settings button; each app's own settings are a tile in a new **Apps** group (CONTRACT §4 manifest `settings`), and the app's page is titled "Settings › <app>" with a "← Settings" back link. Modules drop their own Settings buttons.
 - 2026-12-12: Voice Charting splits into **Treatment Planner** (keeps magenta, icon `clipboard`) and **Smart Notes** (new ink indigo, icon `note`); `mic` now means dictation; module order and Alt numbers (#398).
@@ -561,7 +561,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 - 2026-11-30: Settings with many tabs (grouped; a list page on phones), step bar `.tdc-steps` for the setup wizard, provider chip classes in the class table (issue #105). Modules keep their own copies of the shared files (§9).
 - 2026-11-29: provider colours (six, §2; #54). Form fields 44px on touch screens (#44). Group headings may use a `.tdc-gicon` icon chip in place of the dot. Dark header-button colours in §2 confirmed (apps change to match).
 - 2026-11-16: shared files `tdc-shared.css` and `tdc-shared.js` (§9) with a design check in every app; group headings above their card with a fold arrow in all apps; touch sizes and iPhone/iPad/Android rules (§10); toasts, dialogs, form fields and printing (§11); fonts served by each app (no Google); the three apps switched to the dark-mode values of §2.
-- 2026-11-16 (issue #18): done-green is `#2C7638` and Tool cyan `#067590`/`#077D9A` so text passes 4.5:1; dark-mode values for status colours, accents and header buttons; phone "initials ▾" opens the More sheet. Lab Tracker, Supply Room and Maintenance Tracker use the new light values.
-- 2026-11-16: page banners get an (i) info button that shows and hides the page's help line (from the Maintenance Tracker), now in all three apps.
+- 2026-11-16 (issue #18): done-green is `#2C7638` and Tool cyan `#067590`/`#077D9A` so text passes 4.5:1; dark-mode values for status colours, accents and header buttons; phone "initials ▾" opens the More sheet. Lab Tracker, Supply Room and Office Tasks use the new light values.
+- 2026-11-16: page banners get an (i) info button that shows and hides the page's help line (from Office Tasks), now in all three apps.
 - 2026-11-16: the line under the header and the page banner follow the current page's colour; exactly one 4px line; plain page background (no tint). Search boxes and filter dropdowns use `--tdc-sunk`.
-- 2026-11-16: first version, from the shared look Ryan approved for Lab Tracker, Supply Room and Maintenance Tracker.
+- 2026-11-16: first version, from the shared look Ryan approved for Lab Tracker, Supply Room and Office Tasks.
