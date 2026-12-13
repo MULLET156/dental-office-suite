@@ -29,23 +29,25 @@ The one-file install for **Dental Office Suite** (called TDC Office at Toledo De
 
 The Lab Tracker starts switched off: turn it on in Dashboard → Settings → Modules. Supply Room and Office Tasks (id `maintenance`) stay standalone apps for now and join later.
 
-Treatment Planner, Insurance and the Daysheet's Plan BWX/FMX may save to any patient after Confirm (`WRITE_PATNUMS: "all"` in the file; a practice that wants to test first can put a test patient's number there).
+Treatment Planner, Insurance and the Daysheet's Plan BWX/FMX may save to any patient after Confirm (`WRITE_PATNUMS: "all"` in the file); Smart Notes does too by default. A practice that wants to test first can put a test patient's number there (`WRITE_PATNUMS: "8133"` under that part).
+
+Treatment Planner, Smart Notes and Insurance use Claude: add the Anthropic key in **Settings → Connections**. The office mic (speech service) stays off until it's switched on in Treatment Planner's or Smart Notes' own Settings; it then downloads its speech model once.
 
 ## Status
 
-**In use at Toledo Dental Care** since 2026-12-01, installed with this file on its TrueNAS. If a part doesn't start, its log (Apps → dental-office-suite → Logs) and TROUBLESHOOTING.md are the place to start.
+**In use at Toledo Dental Care** since 2026-12-01, installed with this file on its TrueNAS (all parts on the one-repo images since 2026-12-12). If a part doesn't start, its log (Apps → dental-office-suite → Logs) and TROUBLESHOOTING.md are the place to start.
 
-Every change to this repo, and every night, GitHub runs a complete first install on the demo Open Dental: each part answering, the setup wizard, every module opening through the Dashboard with its own keys, an AI key reaching only the modules that use AI, and a settings backup restored onto a fresh install.
+This folder is `installer/` in [MULLET156/dental-office-suite](https://github.com/MULLET156/dental-office-suite), one repo for the whole suite. Every change to this folder, and every night, GitHub runs a complete first install on the demo Open Dental: each part answering, the setup wizard, every module opening through the Dashboard with its own keys, an AI key reaching only the modules that use AI, and a settings backup restored onto a fresh install.
 
 ## How to test (on a computer with Docker)
 
 The test runs the whole file against the **demo Open Dental** only (invented patients), with every module set to refuse anything but demo data (`TDC_DEMO_ONLY=on`). It goes through the setup wizard like a person would, then opens every module through the Dashboard.
 
 1. Install Docker (on Windows: Docker Desktop, then use its WSL terminal for these commands) and Node.js 22.
-2. Get this repo:
+2. Get the repo and go to this folder:
    ```
-   git clone https://github.com/MULLET156/dental-office-suite/tree/main/installer
-   cd `installer/`
+   git clone https://github.com/MULLET156/dental-office-suite
+   cd dental-office-suite/installer
    ```
 3. Check the file: `npm test`. Every line should say `ok`.
 4. Start it on the demo Open Dental:

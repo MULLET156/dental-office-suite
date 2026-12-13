@@ -35,6 +35,10 @@ _After switching between the demo and your real Open Dental (Settings → Connec
 | A module's tile says **Not responding** | **Settings → Status**: is its light red? Restart the app. If it stays red, check that module's **Logs**. |
 | A module is missing from the menu | It's switched off: **Settings → Modules**, turn it on. It gets its key and starts within a minute. |
 | A module says **Not set up** | It hasn't got its key yet. Wait a minute after turning it on; if it stays, turn it off and on again in **Settings → Modules**. |
+| Treatment Planner, Smart Notes or Insurance: **Draft** shows an error about Claude | The Anthropic key is missing or wrong: **Settings → Connections**, enter it and press **Test**. |
+| The mic button does nothing, or says speech is off | The office mic is switched off: turn it on in that module's own **Settings**. The first time, the speech service downloads its model; give it a few minutes. |
+| Patient pages say **paused** for a few minutes after a restart | The module started before the gateway was ready. It checks again on its own and clears; if it stays, check **Settings → Status** for Open Dental. |
+| Supply Room or Office Tasks tiles are missing | They're separate apps on Hostinger: **Settings → Other apps**, check their address and tile token. |
 
 ## Updates and backups
 
