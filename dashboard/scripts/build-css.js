@@ -33,7 +33,7 @@ const DARK = {
 const ACCENTS = {
   //            light accent, soft,     dark accent, dark soft, dark text-on-soft
   dashboard:   ['#23333D', '#E1E6EA', '#93B4FF', '#2E3E50', '#93B4FF'],
-  maintenance: ['#0E6B73', '#DCEFEF', '#149AA5', '#173940', '#17AFBC'],
+  tasks: ['#0E6B73', '#DCEFEF', '#149AA5', '#173940', '#17AFBC'],
   lab:         ['#4E5833', '#E5E9D8', '#A8B680', '#323E39', '#A8B680'],
   supply:      ['#1C3466', '#DFE6F4', '#698CD6', '#273749', '#85A1DE'],
   daysheet:    ['#2B5FAE', '#E0E9F7', '#5A8BD6', '#243749', '#7BA2DE'],

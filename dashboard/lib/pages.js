@@ -420,7 +420,7 @@ ${suite}
 <label>Module id <span class="tdc-hint">short, lowercase, e.g. daysheet</span><input name="id" required maxlength="31" autocapitalize="none"></label>
 <label>Name<input name="name" maxlength="60" placeholder="Dental Daysheet"></label>
 </div>
-<label>Address <span class="tdc-hint">Leave empty for daysheet, finder, planner, notes, numbers, lab, supply, maintenance or insurance: the Dashboard fills it in.</span><input type="url" name="baseUrl" placeholder="${esc(example)}"></label>
+<label>Address <span class="tdc-hint">Leave empty for daysheet, finder, planner, notes, numbers, lab, supply, tasks or insurance: the Dashboard fills it in.</span><input type="url" name="baseUrl" placeholder="${esc(example)}"></label>
 ${shared ? '<p class="tdc-muted">The Dashboard makes the module\'s secret and writes it to the module\'s settings file. Nothing to copy.</p>' : '<label>Secret <span class="tdc-hint">Leave empty and the Dashboard makes one for you to copy into the module\'s .env</span><input type="password" name="secret" autocomplete="off"></label>'}
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Add module</button></div>
 </form>

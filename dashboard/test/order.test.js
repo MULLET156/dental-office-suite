@@ -13,7 +13,7 @@ test('standard order, Move up / Move down, history, nav order, reset', async (t)
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const nav = async () => JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).order;
-  assert.deepEqual(await nav(), ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'maintenance']);
+  assert.deepEqual(await nav(), ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks']);
   let page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   assert.match(page, /Home<\/span><kbd>Alt \+ 1<\/kbd>/);
   assert.match(page, /data-order="lab"[\s\S]*?<kbd>Alt \+ 8<\/kbd>/);
@@ -50,7 +50,7 @@ test('shell: Alt numbers come from the saved order, not from which modules are o
   assert.match(shell, /var order = nav\.order \|\| ORDER;/);
   assert.match(shell, /m\.alt = r >= 0 && r < 9 \? r \+ 1 : 0;/);
   assert.match(shell, /return x\.alt === Number\(d\[1\]\);/);
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'app.js'), 'utf8'), /LINK_ICONS = \{ supply: 'box', maintenance: 'checklist' \}/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'app.js'), 'utf8'), /LINK_ICONS = \{ supply: 'box', tasks: 'checklist' \}/);
 });
 
 test('Smart Notes (notes, 3109) is a known module with the note icon (#398, issue #3)', async (t) => {

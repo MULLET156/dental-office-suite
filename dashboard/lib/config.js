@@ -11,10 +11,10 @@ const MODULE_ID_RE = /^[a-z][a-z0-9-]{1,30}$/;
 // CONTRACT §5b: tiles the standalone apps serve at /tdc/tiles/<id>.
 const APP_TILES = {
   supply: [{ id: 'to-order', title: 'To order' }, { id: 'waiting', title: 'Waiting to arrive' }],
-  maintenance: [{ id: 'overdue', title: 'Overdue' }, { id: 'due-week', title: 'Due this week' }],
+  tasks: [{ id: 'overdue', title: 'Overdue' }, { id: 'due-week', title: 'Due this week' }],
 };
 const TOKEN_RE = /^[0-9a-f]{64,256}$/;
-// supply/maintenance (Office Tasks) may become modules, as lab did (CONTRACT §1, issue #72): a module with
+// supply and tasks (Office Tasks) may become modules, as lab did (CONTRACT §1, issue #72): a module with
 // that id, switched on, takes over the standalone app's card and tiles.
 const RESERVED_IDS = new Set(['api', 'shared', 'settings', 'login', 'logout', 'setup', 'lock', 'account', 'dashboard']);
 
@@ -24,7 +24,7 @@ function defaults() {
     modules: [],
     links: [
       { id: 'supply', name: 'Supply Room', url: '', icon: 'box' },
-      { id: 'maintenance', name: 'Office Tasks', url: '', icon: 'checklist' }, // id kept from before the rename, so saved tile codes still work
+      { id: 'tasks', name: 'Office Tasks', url: '', icon: 'checklist' },
     ],
     hiddenTiles: [],
     // Calm home (Ryan, 2026-12-12): which roles see each tile by default ("<module>/<tile>" →
@@ -110,8 +110,9 @@ class Config {
     for (const l of d.links) {
       if (!Array.isArray(l.roles)) l.roles = [...ROLES];
       if (typeof l.token !== 'string') l.token = '';
-      if (l.id === 'maintenance' && l.name === 'Maintenance Tracker') l.name = 'Office Tasks'; // saved under its old name
-      if (l.id === 'maintenance' && l.icon === 'wrench') l.icon = 'checklist'; // DESIGN.md #64
+      // Office Tasks saved under its old id, name or icon (lib/rename.js moves the id at start).
+      if ((l.id === 'maintenance' || l.id === 'tasks') && l.name === 'Maintenance Tracker') l.name = 'Office Tasks';
+      if ((l.id === 'maintenance' || l.id === 'tasks') && l.icon === 'wrench') l.icon = 'checklist';
     }
     return d;
   }
@@ -241,7 +242,7 @@ class Config {
   // Alt + number (Home is always 1). Saved as one list of ids; anything not in it follows, in the
   // standard order. Switched-off modules keep their place.
   moduleOrder(ids) {
-    const STANDARD = ['daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'maintenance'];
+    const STANDARD = ['daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks'];
     const want = new Set(ids);
     const saved = (Array.isArray(this.data.moduleOrder) ? this.data.moduleOrder : []).filter((id) => want.has(id));
     const rest = [...STANDARD.filter((id) => want.has(id)), ...ids.filter((id) => !STANDARD.includes(id))];

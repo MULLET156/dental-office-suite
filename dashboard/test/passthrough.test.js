@@ -186,14 +186,14 @@ test('/api/nav lists modules and links for the user; settings only for owner/adm
   const ctx = await startAll();
   t.after(() => ctx.close());
   const owner = await setupOwner(ctx);
-  await ctx.post('/settings/links', { supply: 'https://supply.example.com', maintenance: 'https://tasks.example.com' }, { cookie: owner });
+  await ctx.post('/settings/links', { supply: 'https://supply.example.com', tasks: 'https://tasks.example.com' }, { cookie: owner });
   const nav = (await ctx.req('GET', '/api/nav', { cookie: owner })).json;
   assert.equal(nav.settings, true);
   assert.equal(nav.canLock, true);
   assert.equal(nav.modules[0].id, 'hello');
   assert.deepEqual(nav.modules[0].nav.map((n) => n.href), ['/m/hello/', '/m/hello/kit', '/m/hello/echo', '/m/hello/owners']);
   assert.deepEqual(nav.links.map((l) => l.name), ['Supply Room', 'Office Tasks']);
-  assert.deepEqual(nav.links.map((l) => [l.id, l.icon]), [['supply', 'box'], ['maintenance', 'checklist']], 'id picks the app accent');
+  assert.deepEqual(nav.links.map((l) => [l.id, l.icon]), [['supply', 'box'], ['tasks', 'checklist']], 'id picks the app accent');
 
   await addUser(ctx, owner, { username: 'fd', roles: ['front'] });
   const { cookie } = await login(ctx, 'fd', 'staff-password-1');
@@ -240,19 +240,47 @@ test('#66: the microphone is allowed on the suite\'s own pages (Voice Charting s
   assert.match(r.headers['content-security-policy'], /media-src 'self' blob:/);
 });
 
-test('Office Tasks: a link saved under its old name shows as Office Tasks, id and tile code kept; a saved Lab Tracker link is dropped', () => {
+test('Office Tasks: maintenance → tasks at start (#102): link keeps address, tile token, roles; module, order, tiles and settings folder move; Lab link dropped', () => {
   const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
   const { Config } = require('../lib/config');
+  const { renameModules } = require('../lib/rename');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tdc-tasks-'));
   try {
     const file = path.join(dir, 'config.json');
-    fs.writeFileSync(file, JSON.stringify({ version: 1, modules: [], links: [{ id: 'lab', name: 'Lab Tracker', url: 'https://lab.example.com', icon: 'tooth', roles: ['owner'] }, { id: 'maintenance', name: 'Maintenance Tracker', url: 'https://tasks.example.com', icon: 'wrench', token: 'a'.repeat(64), roles: ['owner'] }] }));
+    const modulesDir = path.join(dir, 'module-settings');
+    fs.mkdirSync(path.join(modulesDir, 'maintenance'), { recursive: true });
+    fs.writeFileSync(path.join(modulesDir, 'maintenance', 'module.env'), 'MODULE_SECRET=x\n');
+    fs.writeFileSync(file, JSON.stringify({
+      version: 1,
+      modules: [{ id: 'maintenance', name: 'Maintenance Tracker', baseUrl: 'http://127.0.0.1:3107', enabled: false }],
+      moduleOrder: ['daysheet', 'maintenance', 'supply'],
+      tileRoles: { 'maintenance/overdue': ['owner'] },
+      hiddenTiles: ['maintenance/due-week'],
+      links: [
+        { id: 'lab', name: 'Lab Tracker', url: 'https://lab.example.com', icon: 'tooth', roles: ['owner'] },
+        { id: 'maintenance', name: 'Maintenance Tracker', url: 'https://tasks.example.com', icon: 'wrench', token: 'a'.repeat(64), roles: ['owner'] },
+      ],
+    }));
     const cfg = new Config(file);
+    const people = [{ username: 'amy', home: { order: ['maintenance/overdue', 'daysheet/today'], hidden: [] } }];
+    const users = { list: () => people, update: (u, ch) => Object.assign(people.find((p) => p.username === u), ch) };
+    renameModules({ config: cfg, users, modulesDir });
     assert.equal(cfg.link('lab'), null, 'the Lab Tracker is a module now, not an other app');
-    const l = cfg.link('maintenance');
+    assert.equal(cfg.link('maintenance'), null);
+    const l = cfg.link('tasks');
     assert.equal(l.name, 'Office Tasks');
     assert.equal(l.icon, 'checklist', 'the new icon (DESIGN.md #64)');
-    assert.equal(l.token, 'a'.repeat(64));
+    assert.equal(l.token, 'a'.repeat(64), 'the tile token is kept');
     assert.equal(l.url, 'https://tasks.example.com');
+    assert.deepEqual(l.roles, ['owner']);
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(d.modules.map((m) => [m.id, m.name]), [['tasks', 'Office Tasks']]);
+    assert.deepEqual(d.moduleOrder, ['daysheet', 'tasks', 'supply']);
+    assert.deepEqual(d.tileRoles, { 'tasks/overdue': ['owner'] });
+    assert.deepEqual(d.hiddenTiles, ['tasks/due-week']);
+    assert.deepEqual(people[0].home.order, ['tasks/overdue', 'daysheet/today']);
+    assert.ok(fs.existsSync(path.join(modulesDir, 'tasks', 'module.env')) && !fs.existsSync(path.join(modulesDir, 'maintenance')));
+    // A second start changes nothing.
+    assert.deepEqual(renameModules({ config: new Config(file), users, modulesDir }), []);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
