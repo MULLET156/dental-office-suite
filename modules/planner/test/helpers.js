@@ -45,6 +45,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { CodeNum: 5, ProcCode: 'D2391', Descript: 'resin-based composite - one surface, posterior', TreatArea: 'Surf', Fee: 150, DefaultNote: 'Composite placed. Shade ___. Occlusion checked.' },
       { CodeNum: 9, ProcCode: '~GRP~', Descript: 'Group Note', TreatArea: 'None', Fee: 0 },
       { CodeNum: 10, ProcCode: 'N4119', Descript: 'All Cer Crn Seat', TreatArea: 'Tooth', Fee: 0 },
+      { CodeNum: 13, ProcCode: 'N2740', Descript: 'Crown Seat - Porcelain/Ceramic', TreatArea: 'Tooth', Fee: 0 },
       { CodeNum: 11, ProcCode: '15105', Descript: 'Caries/decay', TreatArea: 'Surf', Fee: 0 },
       { CodeNum: 12, ProcCode: 'D2392', Descript: 'resin-based composite - two surfaces, posterior', TreatArea: 'Surf', Fee: 200 },
     ],
@@ -86,6 +87,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     let m;
     if ((m = u.pathname.match(/^\/v1\/reports\/(\w+)$/))) {
       const p = body.params || {};
+      if (m[1] === 'procedure_buttons') return jsonResponse(200, { rows: o.buttons || [], truncated: false });
       if (m[1] !== 'unsigned_notes') return jsonResponse(403, { error: { message: 'not allowed' } });
       const rows = [{ ProcNum: 900, PatNum: 101, LName: 'Applewood', FName: 'Dana', ProcDate: TODAY, ProcCode: 'D2391', Provider: 'DOC' }];
       return jsonResponse(200, { rows: p.count_only === 'true' ? [{ UnsignedNotes: rows.length }] : rows, truncated: false });

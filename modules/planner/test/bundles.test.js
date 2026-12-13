@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp, makeDraft, editForm, fakeGateway, fakeClaude, GW_KEY } = require('./helpers');
-const { parseBundles } = require('../lib/bundles');
+const { parseBundles, bundlesFromButtons, mergeBundles, buttonsText } = require('../lib/bundles');
 const { sameSurfaces } = require('../lib/drafting');
 const { createOd } = require('../lib/od');
 
@@ -84,9 +84,48 @@ test('codes added in Open Dental later are found: the client is rebuilt every 15
   const g = fakeGateway();
   let t = 0;
   const od = createSwitchableOd({ getUrl: () => 'http://127.0.0.1:8787', getKey: () => GW_KEY, fetch: g.fetch, now: () => t });
-  assert.equal(await od.lookupCode('N2740'), null);
-  g.codes.push({ CodeNum: 99, ProcCode: 'N2740', Descript: 'Crown Seat - Porcelain/Ceramic', TreatArea: 'Tooth', Fee: 0 });
-  assert.equal(await od.lookupCode('N2740'), null, 'still remembered within 15 minutes');
+  assert.equal(await od.lookupCode('N9740'), null);
+  g.codes.push({ CodeNum: 99, ProcCode: 'N9740', Descript: 'Crown Seat - Porcelain/Ceramic', TreatArea: 'Tooth', Fee: 0 });
+  assert.equal(await od.lookupCode('N9740'), null, 'still remembered within 15 minutes');
   t += 16 * 60 * 1000;
-  assert.equal((await od.lookupCode('N2740')).ProcCode, 'N2740');
+  assert.equal((await od.lookupCode('N9740')).ProcCode, 'N9740');
+});
+
+// Made-up buttons shaped like the Connector's procedure_buttons report.
+const BUTTONS = [
+  { Category: 'Restorative', Description: 'Composite', Codes: [], AutoCodes: [{ Description: 'Composite', Codes: ['D2391', 'D2392', 'D2393', 'D2394'] }] },
+  { Category: 'Restorative', Description: '+ Crown + buildup', Codes: ['D2740', 'D2950', 'N2740'], AutoCodes: [] },
+  { Category: 'Implants', Description: '+ Delayed implant', Codes: ['D6010', 'D6011', 'D6057', 'D6058', 'N6057', 'N6058'], AutoCodes: [] },
+  { Category: 'Home care', Description: '+ Night guard', Codes: ['D9944', 'D9982'], AutoCodes: [] },
+];
+
+test('procedure buttons: seat codes become bundles; packages are listed for Claude', () => {
+  assert.deepEqual(bundlesFromButtons(BUTTONS), [
+    { code: 'D2740', add: ['N2740'] }, { code: 'D6057', add: ['N6057'] }, { code: 'D6058', add: ['N6058'] },
+  ], 'only D<x> + N<x> pairs; the night guard stays in Settings');
+  assert.deepEqual(mergeBundles([{ code: 'D9944', add: ['D9982'] }, { code: 'D2740', add: ['N2740'] }], bundlesFromButtons(BUTTONS)).map((b) => b.code), ['D9944', 'D2740', 'D6057', 'D6058']);
+  const text = buttonsText(BUTTONS);
+  assert.match(text, /Restorative:\n- Composite: Composite \(one of D2391 D2392 D2393 D2394/);
+  assert.match(text, /- \+ Crown \+ buildup: D2740 \+ D2950 \+ N2740/);
+});
+
+test("procedure buttons: a crown gets the office's seat code with no Settings, and Claude sees the packages", async () => {
+  let system = '';
+  const claude = fakeClaude((kind, req) => { system = req.system; return { draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' }], warnings: [] } }; });
+  const t = await startApp({ claude });
+  try {
+    t.gateway.buttons = BUTTONS;
+    const id = await makeDraft(t, { who: t.as.doctor });
+    assert.match(system, /\+ Delayed implant: D6010/);
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Crown Seat - Porcelain\/Ceramic/);
+    assert.match(page.text, /code bundle/);
+    const settings = await t.request('GET', '/settings', t.as.owner);
+    assert.match(settings.text, /4 buttons read from Open Dental/);
+    // Settings off: no buttons for Claude, no seat code.
+    await t.request('POST', '/settings', { ...t.as.owner, body: { bundles: '' } });
+    const id2 = await makeDraft(t, { who: t.as.doctor });
+    assert.doesNotMatch(system, /Delayed implant/);
+    assert.doesNotMatch((await t.request('GET', `/draft/${id2}`, t.as.doctor)).text, /Crown Seat - Porcelain/);
+  } finally { await t.close(); }
 });

@@ -121,6 +121,18 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
 
   async function diagnoses() { await priorities(); return pri.dx; }
 
+  // The office's procedure buttons (Connector report `procedure_buttons`), kept 15 minutes.
+  // Office settings only. Empty when the gateway can't give them (older gateway, demo).
+  let btn = { at: 0, list: [] };
+  async function procedureButtons() {
+    if (!btn.at || now() - btn.at > 15 * 60 * 1000) {
+      let list = [];
+      try { const r = await client.runReport('procedure_buttons', {}); list = Array.isArray(r.rows) ? r.rows : []; } catch { list = []; }
+      btn = { at: now(), list };
+    }
+    return btn.list;
+  }
+
   /** Exact procedure code lookup: { ProcCode, Descript, TreatArea } or null. */
   async function lookupCode(code) {
     const c = String(code || '').trim().toUpperCase();
@@ -160,7 +172,7 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
   }
 
   function reset() { names.clear(); pri = null; autos = null; defaults = null; }
-  return { client, read, write, getPatient, searchPatients, priorities, diagnoses, lookupCode, report, autoNotes, defaultNotes, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
+  return { client, read, write, getPatient, searchPatients, priorities, diagnoses, procedureButtons, lookupCode, report, autoNotes, defaultNotes, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
 }
 
 /**
@@ -209,7 +221,7 @@ function createSwitchableOd({ getUrl, getKey, fetch, now, refreshMs = REFRESH_MS
   };
   return {
     read: call('read'), write: call('write'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
-    priorities: call('priorities'), diagnoses: call('diagnoses'), lookupCode: call('lookupCode'), report: call('report'), autoNotes: call('autoNotes'), defaultNotes: call('defaultNotes'), health: call('health'), checkStage: call('checkStage'),
+    priorities: call('priorities'), diagnoses: call('diagnoses'), procedureButtons: call('procedureButtons'), lookupCode: call('lookupCode'), report: call('report'), autoNotes: call('autoNotes'), defaultNotes: call('defaultNotes'), health: call('health'), checkStage: call('checkStage'),
     cachedName: (n) => (inner ? inner.cachedName(n) : null),
     /** Forget everything remembered from Open Dental (names, codes, priorities). */
     reset() { inner = null; builtFor = ''; },
