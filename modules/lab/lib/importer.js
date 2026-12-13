@@ -35,7 +35,7 @@ function parseBackup(buf) {
   const t = d.types || {};
   const lists = d.lists || {};
   const settings = {};
-  if (Array.isArray(t.types) && t.types.length) settings.types = t.types.filter((x) => x && typeof x.id === 'string' && Array.isArray(x.steps)).map((x) => ({ id: x.id.slice(0, 40), name: String(x.name || x.id).slice(0, 80), group: String(x.group || 'Other').slice(0, 40), fields: (x.fields || []).filter((f) => typeof f === 'string').slice(0, 20), steps: x.steps.map((s) => String(s).slice(0, 120)).slice(0, 40) }));
+  if (Array.isArray(t.types) && t.types.length) settings.types = t.types.filter((x) => x && typeof x.id === 'string' && Array.isArray(x.steps)).map((x) => ({ id: x.id.slice(0, 40), name: String(x.name || x.id).slice(0, 80), group: String(x.group || 'Other').slice(0, 40), fields: (x.fields || []).filter((f) => typeof f === 'string').slice(0, 20), steps: x.steps.map((s) => String(s).slice(0, 120)).slice(0, 40), ...(Array.isArray(x.matCats) ? { matCats: x.matCats.filter((c) => typeof c === 'string').map((c) => c.slice(0, 40)).slice(0, 20) } : {}), ...(typeof x.defMaterial === 'string' ? { defMaterial: x.defMaterial.slice(0, 120) } : {}) }));
   // Open Dental keeps sent, received and checked: those outside-lab steps aren't copied.
   if (Array.isArray(t.outSteps)) settings.outSteps = t.outSteps.map((s) => String(s).slice(0, 120)).filter((s) => !/shipped|back in office|checked/i.test(s)).slice(0, 40);
   if (t.fieldDefs && typeof t.fieldDefs === 'object') settings.fieldDefs = t.fieldDefs;

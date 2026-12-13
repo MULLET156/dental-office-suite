@@ -10,7 +10,9 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.27.1)
+## What it does (0.28.0)
+
+0.28.0: **each case type has its own materials and default material**, as in the Hostinger app. In Settings → Lab Tracker → Case types, open a type: **Materials** has a tick for each material list (CEREC blocks, 3D printing resin, Milled temporary) and a **Default material**, filled in on new cases of that type (staff can change it). Until a type is changed, it keeps the built-in lists and default it always had (for example Printed model → SprintRay Die and Model 2 – Tan). The Hostinger import brings each type's materials and default too. Settings now says "the office's own list" (not "imported") for case types, and the last import shows how many cases it brought ("case types and lists only, no cases" when none).
 
 0.27.1: the shared Open Dental code is 0.41.1. With the office gateway on 0.41.1 or later, the board gets every case's instructions in one report, so it no longer reads cases one by one to sort them. The README has the switch-day steps (below).
 
