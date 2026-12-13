@@ -347,7 +347,7 @@ One format in every module, on every screen:
 - The full name ("Jane Smith") appears only where one patient is open: the patient panel's title, a printed sheet for that patient.
 - Never "Smith, J." or "SMITH, JANE" on screen. Sorting by last name is fine; showing it first is not.
 - CSV exports keep separate Last name and First name columns.
-- **Never in the page title** (`<title>`, what the browser tab and its history show) or the address. Browsers keep titles in their history, on shared office computers too. Use the page's name: "Lab case · Lab Tracker", "Review draft · Treatment Planner".
+- **Never in the page title** (`<title>`, what the browser tab and its history show) or the address. Browsers keep titles in their history, on shared office computers too. Where one patient is open, the title uses the **Open Dental patient number** instead (Ryan, 2026-12-13): "Pt #8133 · Lab Tracker", "Pt #8133 · Insurance". Pages without one patient use the page's name ("Review draft · Treatment Planner").
 
 ### Icons (issue #224)
 
@@ -551,7 +551,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
-- 2026-12-13: Names of people: never a patient's name in the page title (browser history) or the address.
+- 2026-12-13: Names of people: never a patient's name in the page title (browser history) or the address; one-patient pages use the patient number, "Pt #8133 · Lab Tracker" (Ryan).
 - 2026-12-12: **suite header on one line** (Ryan): page buttons that don't fit go into More ▾; Settings, dark mode and Log out move into the initials ▾ menu; Lock stays visible. Hostinger apps unchanged.
 - 2026-12-12: the maintenance app is renamed **Office Tasks** (Ryan): same teal, new icon `checklist`; `wrench` is kept for a future equipment-maintenance app. The Lab Tracker's Hostinger app is retired (Ryan, 2026-12-12); the standalone apps are Supply Room and Office Tasks, and the Lab Tracker is the module only.
 - 2026-12-12: **Calm home** (Ryan): compact tiles (number + label, 3 lines, +N more), content height, red/amber first, one All clear line, Needs-you as links, per-role defaults and Customize my home, no names on Home by default, a one-line start. §5 "Home tiles".
