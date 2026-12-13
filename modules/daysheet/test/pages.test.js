@@ -336,3 +336,10 @@ test('To do (idea D): a list per role, the person\'s own first; ticks are memory
   assert.ok(!gw.calls.slice(before).some((c) => c.action), 'no gateway action for a tick');
   assert.ok((await call(mod.port, 'GET', '/manifest.json')).json.nav.some((n) => n.path === '/todo'));
 });
+
+test('lab cases link to the Lab Tracker module (lab, 2026-12-12)', async () => {
+  const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
+  assert.match(h.text, /<a href="\/m\/lab\/case\/\d+">Open in Lab Tracker<\/a>/);
+  const d = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(d.text, /<a href="\/m\/lab\/case\/\d+">Open in Lab Tracker<\/a>/, 'in the patient panel');
+});
