@@ -101,6 +101,8 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
       priorityDefNum: 0,
       dxDefNum: 0,
       note: String(raw.note ?? '').trim().slice(0, 2001),
+      visit: Math.max(0, Math.min(20, Math.trunc(Number(raw.visit) || 0))),
+      reason: String(raw.reason ?? '').replace(/\s+/g, ' ').trim().slice(0, 200),
       kind: raw.kind === FINDING ? FINDING : PLAN,
       bundleOf: /^[A-Z0-9.\-]{1,15}$/.test(String(raw.bundleOf || '')) ? String(raw.bundleOf) : '',
       trying: raw.trying === true,
@@ -174,6 +176,9 @@ This is a TREATMENT PLAN. Make one line per procedure.
 - Only fill plan_heading if they asked for a new named plan (for example "new plan, option B implant"). Otherwise leave it empty.
 - A short per-line note only if one was dictated for that procedure.
 - DIAGNOSIS: give every planned line the office diagnosis it treats, using the exact names from the office's diagnosis list (given with the priorities below), for example Caries for a filling on decay, Cracked Tooth for a crown on a cracked tooth, Irrevers. Pulp. or Abscess for an extraction or endo referral. Take it from what was said (the findings); if nothing said fits, leave it empty and add a warning, never guess.
+- ORDER AND VISITS: suggest an order of treatment and group it into visits. Urgent first (pain, infection, fractures, extractions), then disease control (caries, SRP), then restorative grouped by quadrant (several fillings in one quadrant in one visit; a buildup with its crown on the same tooth), then prosthetic and implant work, then elective. Give each line a visit number (1 = first) and its office priority to match. Keep visits a sensible length; follow the dictation when it states the order.
+- REASON per line in a few words, from what was said (the finding or diagnosis). Empty if nothing was said.
+- SUMMARY: a short plan summary for the plan note: the main findings and diagnoses, the suggested order and why, options discussed (for example implant versus bridge) and the patient's decision only if it was said.
 - FINDINGS: what the dentist saw, such as decay, a fracture, a missing filling or a cracked tooth ("decay on four DO", "fractured cusp on nineteen"), go in findings, one per tooth, with the office's condition code (see the finding codes below, or lookup_procedure_code; never invent one) and the surfaces if said. A finding is charted as a condition, not planned. If they also say what to do about it ("decay on four, plan a DO composite"), make both a finding and an item. Don't turn a planned procedure into a finding unless a finding was said.
 - Some offices add extra codes to certain procedures automatically (for example a seat code with a crown). Treatment Planner adds those itself after your draft: don't add them, and don't warn that they are missing.`;
   const note = `
@@ -237,6 +242,8 @@ function claudeTools(kind, { noteStart = 'dictation' } = {}) {
             tooth_range: { type: 'string', description: 'Comma-separated teeth for bridges and partials.' },
             priority: { type: 'string', description: 'Exact office priority name, or empty.' },
             diagnosis: { type: 'string', description: 'Exact office diagnosis name (list_priorities gives them), or empty if none fits.' },
+            visit: { type: 'integer', description: 'Suggested visit number, 1 = first. 0 if not suggested.' },
+            reason: { type: 'string', description: 'Why this procedure, in a few words, from the findings said (e.g. "fractured MO cusp"). Empty if not said.' },
             note: { type: 'string' },
           }, ['proc_code']),
         },
@@ -247,6 +254,7 @@ function claudeTools(kind, { noteStart = 'dictation' } = {}) {
             note: { type: 'string' },
           }, ['proc_code']),
         },
+        summary: { type: 'string', description: 'Plan summary for the plan note: findings and diagnoses in short, the suggested order and why, the options discussed and the patient\'s choice if said. Plain sentences, no more than 1200 characters. Never invent what the patient said.' },
         warnings,
       }, ['items']),
     });
@@ -425,7 +433,7 @@ async function applyBundles(od, items, bundles, priorities, newId) {
     for (const code of byCode.get(line.procCode) || []) {
       if (has(code, line)) continue;
       const info = await od.lookupCode(code);
-      const raw = { procCode: code, tooth: line.tooth, toothRange: line.toothRange, priorityDefNum: line.priorityDefNum, dxDefNum: line.dxDefNum, bundleOf: line.procCode };
+      const raw = { procCode: code, tooth: line.tooth, toothRange: line.toothRange, priorityDefNum: line.priorityDefNum, dxDefNum: line.dxDefNum, visit: line.visit, bundleOf: line.procCode };
       if (info && String(info.TreatArea).toLowerCase() === 'surf') raw.surfaces = line.surfaces;
       if (info && ['mouth', 'none'].includes(String(info.TreatArea).toLowerCase())) { raw.tooth = ''; raw.toothRange = ''; }
       out.push(...await normalizeLines(od, [raw], priorities, newId, { from: 'stored' }));
@@ -472,6 +480,7 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
     const found = (Array.isArray(answer.findings) ? answer.findings : []).slice(0, 20).map((f) => ({ ...f, kind: FINDING }));
     const findingLines = await normalizeLines(od, found, priorities, store.newId, { from: numbering, system: numbering });
     draft.plan = {
+      summary: String(answer.summary || '').trim().slice(0, 1500),
       target: heading ? { type: 'new', heading } : { type: 'none' },
       items: [...findingLines, ...await applyBundles(od, items, mergeBundles(parseBundles(settings.bundles).bundles, bundlesFromButtons(buttonList)), priorities, store.newId)].slice(0, 40),
     };
@@ -542,4 +551,27 @@ async function composeAutoNote(od, answer, warnings) {
   return text;
 }
 
-module.exports = { applyBundles, sameSurfaces, FINDING, SURF_ORDER, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
+/**
+ * The plan note for a new named plan: Claude's summary (edited on the draft), then the
+ * suggested visits from the final lines. Smart Notes reads this note for the exam note.
+ * Plain text, at most 5000 characters (Open Dental's limit in the core tool).
+ */
+function planNote(plan, describe = (l) => l.procCode) {
+  const parts = [];
+  const summary = String(plan.summary || '').trim();
+  if (summary) parts.push(summary);
+  const lines = (plan.items || []).filter((l) => l.kind !== FINDING && l.procCode);
+  const visits = [...new Set(lines.map((l) => l.visit || 0))].sort((a, b) => (a || 99) - (b || 99));
+  if (lines.some((l) => l.visit)) {
+    const out = ['Suggested visits:'];
+    for (const v of visits) {
+      const ls = lines.filter((l) => (l.visit || 0) === v);
+      out.push(`${v ? `Visit ${v}` : 'Not grouped'}: ${ls.map((l) => `${describe(l)}${l.reason ? ` (${l.reason})` : ''}`).join('; ')}`);
+    }
+    parts.push(out.join('\n'));
+  }
+  if (parts.length) parts.push('Drafted with Treatment Planner; reviewed and confirmed by the provider.');
+  return parts.join('\n\n').slice(0, 5000);
+}
+
+module.exports = { planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };

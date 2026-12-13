@@ -4,7 +4,7 @@
 // never sign, and read back what they wrote), then reads the result back again
 // for the person who confirmed. Progress is saved after every step so a retry
 // never writes the same line twice.
-const { normalizeLines, sameSurfaces, PLAN, NOTE, FINDING } = require('./drafting');
+const { normalizeLines, sameSurfaces, planNote, PLAN, NOTE, FINDING } = require('./drafting');
 
 const CONFIRM_ROLES = ['owner', 'doctor', 'hygienist'];
 
@@ -69,7 +69,9 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
   } else if (t.type === 'new') {
     if (draft.plan.writtenPlanNum) planNum = draft.plan.writtenPlanNum;
     else {
-      const r = await od.write('od_create_treatment_plan', { pat_num: patNum, heading: t.heading });
+      // A new named plan carries the plan summary and suggested visits in its note (Smart Notes reads it).
+      const note = planNote(draft.plan, (l) => `${l.procCode}${l.tooth ? ` #${l.tooth}` : ''}${l.surfaces ? ` ${l.surfaces}` : ''}${l.toothRange ? ` #${l.toothRange}` : ''}`);
+      const r = await od.write('od_create_treatment_plan', { pat_num: patNum, heading: t.heading, ...(note ? { note } : {}) });
       planNum = Number(r.results && r.results.TreatPlanNum);
       if (!planNum) throw new ConfirmError('Open Dental did not return the new treatment plan. Check the chart before trying again.');
       draft.plan.writtenPlanNum = planNum;
