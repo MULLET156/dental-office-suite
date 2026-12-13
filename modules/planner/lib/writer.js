@@ -58,6 +58,8 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
   // Check everything again against Open Dental before writing anything.
   // Teeth in the draft are already Universal ("stored"), which is what Open Dental takes.
   draft.plan.items = await normalizeLines(od, draft.plan.items, priorities, () => Math.random().toString(36).slice(2, 10), { from: 'stored', system: numbering, requireDx });
+  // Unticked extras (e.g. "Add buildup" unticked) are left out of the plan altogether.
+  draft.plan.items = draft.plan.items.filter((l) => l.written || !(l.optional && l.off));
   const blocked = draft.plan.items.filter((l) => !l.written && l.problems.length);
   if (blocked.length) throw new ConfirmError(`Fix ${blocked.length === 1 ? 'the line' : `${blocked.length} lines`} marked in red first. Nothing was written.`);
   if (!draft.plan.items.some((l) => !l.written)) throw new ConfirmError('There are no lines left to write.');

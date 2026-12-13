@@ -276,7 +276,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const prev = byId.get(id);
         if (prev && prev.written) { raw.push(prev); continue; }
         // Kind, bundle and "was being written" come from the stored line, never from the form.
-        raw.push({ id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, dxDefNum: form.get(`l${i}.dxDefNum`) || 0, visit: form.get(`l${i}.visit`) || 0, reason: form.get(`l${i}.reason`) || '', note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', trying: prev ? prev.trying : false });
+        raw.push({ id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, dxDefNum: form.get(`l${i}.dxDefNum`) || 0, visit: form.get(`l${i}.visit`) || 0, reason: form.get(`l${i}.reason`) || '', note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', optional: prev ? prev.optional === true : false, off: prev && prev.optional ? form.get(`l${i}.on`) !== '1' : false, trying: prev ? prev.trying : false });
       }
       // Written lines are never dropped, even if the form lost them.
       for (const l of draft.plan.items) if (l.written && !raw.some((r) => r.id === l.id)) raw.push(l);

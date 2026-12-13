@@ -46,6 +46,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { CodeNum: 9, ProcCode: '~GRP~', Descript: 'Group Note', TreatArea: 'None', Fee: 0 },
       { CodeNum: 10, ProcCode: 'N4119', Descript: 'All Cer Crn Seat', TreatArea: 'Tooth', Fee: 0 },
       { CodeNum: 13, ProcCode: 'N2740', Descript: 'Crown Seat - Porcelain/Ceramic', TreatArea: 'Tooth', Fee: 0 },
+      { CodeNum: 14, ProcCode: 'D2950', Descript: 'core buildup, including any pins when required', TreatArea: 'Tooth', Fee: 300 },
       { CodeNum: 11, ProcCode: '15105', Descript: 'Caries/decay', TreatArea: 'Surf', Fee: 0 },
       { CodeNum: 12, ProcCode: 'D2392', Descript: 'resin-based composite - two surfaces, posterior', TreatArea: 'Surf', Fee: 200 },
     ],
@@ -249,6 +250,7 @@ function editForm(html, extra = {}) {
     const dx = html.match(new RegExp(`name="l${i}\\.dxDefNum"[^>]*>([\\s\\S]*?)</select>`));
     const dxHidden = html.match(new RegExp(`name="l${i}\\.dxDefNum" value="(\\d+)"`));
     if (dx) { const s = dx[1].match(/value="(\d+)" selected/); f.set(`l${i}.dxDefNum`, s ? s[1] : '0'); } else if (dxHidden) f.set(`l${i}.dxDefNum`, dxHidden[1]);
+    if (new RegExp(`name="l${i}\\.on" value="1" checked`).test(html)) f.set(`l${i}.on`, '1');
   }
   f.set('target', 'none');
   for (const [k, v] of Object.entries(extra)) f.set(k, v);

@@ -84,3 +84,7 @@
 /* Office mic level, next to the button (layout only). */
 #mic-level { width: 6rem; vertical-align: middle; }
 #mic-level[hidden] { display: none; }
+
+/* Combo-button extra (e.g. "Add buildup"): the checkbox sits above the line. */
+.tdc-line-extra { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; margin-bottom: 0.25rem; }
+.tdc-line-extra input { width: 1.25rem; height: 1.25rem; }

@@ -143,11 +143,12 @@ Treatment Planner reads the office's procedure buttons from Open Dental (visible
 
 - **Packages:** Claude sees every button and plans all of a button's codes when the dictation names it ("crown and buildup", "delayed implant", "ext and graft"), and picks the right code of an auto code (composites by surfaces).
 - **Seat and delivery codes:** when a button adds both a procedure and its N-code (D2740 + N2740, D6058 + N6058), planning the procedure also plans the N-code on the same tooth, priority and diagnosis, shown as "With D2740 (code bundle)".
+- **Combo buttons come with checkboxes:** when a button's first code is the procedure ("+ Crown + buildup" = D2740 D2950 N2740), planning a crown also adds the buildup as a line with an **Add buildup** checkbox, ticked by default. Untick it to leave it out; it stays on the draft (marked "left out") so you can tick it again. Saying "crown only" or "no buildup" starts it unticked. Unticked lines are never written.
 - Settings shows how many buttons were read and which seat codes are added. Turn it off there; the typed code bundles below still apply.
 
 ## Code bundles and findings (Settings page)
 
-- **Code bundles:** one per line, `main code -> added codes`, for example `D2740 -> N4119` or `D6010 -> D6056, D6058`. When the main code is planned, the added codes go on the same tooth with the same priority. They show in the draft as "With D2740 (code bundle)" so you can remove one before Confirm. Codes are checked against Open Dental when you save.
+- **Code bundles:** one per line, `main code -> added codes`, for example `D2740 -> N4119` or `D6010 -> D6056, D6058`. Put `?` after a code to make it a checkbox on the draft, ticked by default (`D9944 -> D9982?`). When the main code is planned, the added codes go on the same tooth with the same priority. They show in the draft as "With D2740 (code bundle)" so you can remove one before Confirm. Codes are checked against Open Dental when you save.
 - **Finding codes:** one per line, for example `decay = 15105`. When the dictation names a finding ("decay on four, DO"), Claude charts it with that condition code. Findings never go on a treatment plan. **Add a finding** on the draft adds one by hand.
 - Surfaces are put in Open Dental's own order (DO is sent as OD).
 
