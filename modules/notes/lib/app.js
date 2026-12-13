@@ -15,6 +15,13 @@ const { MIC_CHOICES, THREAD_CHOICES, MAX_AUDIO_BYTES } = require('./whisper');
 const { shortName } = require('./od');
 const { linksFromForm, provsFor, providerList } = require('./providers');
 const UNSIGNED_DAYS = 30;
+// Earlier days (Ryan, 2026-12-12): the home list can go back this many days, to write a note for
+// a visit after the day. A note for an earlier day goes on that day's completed procedures.
+const MAX_BACK_DAYS = 30;
+// Confirm for an earlier day is a new kind of write: only these patients until it has been
+// tested on the test patient in the real Open Dental (any patient on the demo Open Dental).
+const PAST_DAY_PATNUMS = [8133];
+const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const { cleanNoteStart, noteBlanks, NOTE_STARTS } = require('./templates');
 const { textHash } = require('./drafting');
 const teeth = require('./teeth');
@@ -199,6 +206,32 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     return a.ok ? '' : a.why.replace(', so nothing was written', '').replace(' Make a draft for the test patient to try Confirm.', ' Confirm is turned off for this patient.');
   }
 
+  // ------------------------------------------------------------ earlier days
+  /** A day asked for (YYYY-MM-DD), kept between MAX_BACK_DAYS ago and today; else today. */
+  function pickDay(raw) {
+    const t = today();
+    const d = String(raw || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(`${d}T12:00:00Z`))) return t;
+    if (d > t) return t;
+    const min = addDays(t, -MAX_BACK_DAYS);
+    return d < min ? min : d;
+  }
+  /** The visit day a draft is for (drafts made before 0.4.0 are for the day they were made: today). */
+  const visitDay = (draft) => draft.visitDate || today();
+  /** Why Confirm can't write this earlier-day note yet, or ''. */
+  function pastDayProblem(draft) {
+    if (visitDay(draft) === today() || draft.note.type === 'addendum') return '';
+    const pol = policy();
+    const demo = pol.openDental === 'demo' || (pol.openDental === undefined && pol.gatewayFake === true);
+    if (demo || PAST_DAY_PATNUMS.includes(Number(draft.patNum))) return '';
+    return `Confirm for an earlier day (${pages.ymdDate(visitDay(draft))}) works only for the test patient (PatNum ${PAST_DAY_PATNUMS.join(', ')}) until it has been tested. Copy the note into Open Dental for now, or use “Add to an earlier procedure's note”.`;
+  }
+  /** Notes already written in Smart Notes for that day (from History: patient numbers only). */
+  function writtenOn(day) {
+    const fmt = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: pages.getTimeZone() });
+    return new Set(store.listHistory().filter((e) => e.result === 'written' && (e.visitDate || fmt(e.time)) === day).map((e) => Number(e.patNum)));
+  }
+
   // ------------------------------------------------------------ tiles (CONTRACT §5)
   function draftsTile(who, names = false) {
     const all = store.listDrafts();
@@ -323,6 +356,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   function historyEntry(draft, result, extra) {
     return {
       time: new Date(now()).toISOString(), draftId: draft.id, kind: draft.kind, patNum: draft.patNum, result,
+      visitDate: draft.visitDate,
       dictatedBy: draft.dictatedBy,
       draftSeconds: draft.draftSeconds,
       textSource: draft.textSource,
@@ -343,16 +377,16 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const error = flashes.get(flashKey) || '';
     flashes.delete(flashKey);
     const patient = await od.getPatient(draft.patNum).catch(() => null);
-    const todayProcs = await todaysCompleted(od, draft.patNum, today());
+    const todayProcs = await todaysCompleted(od, draft.patNum, visitDay(draft));
     const r = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'C', max_rows: 200 });
     const recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
     let checks = [];
     if (!draft.note.written) {
-      const visit = await todaysVisit(od, draft.patNum, today());
+      const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
       const codes = [...todayProcs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
       checks = checkNote(codes, draft.note.text, store.getSettings().checks);
     }
-    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks }));
+    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', pastDayNote: draft.note.written ? '' : pastDayProblem(draft) }));
   }
 
   async function homeData(who, url) {
@@ -361,23 +395,23 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     return { drafts, nameOf, canConfirm: canConfirm(who), noteStart: cleanNoteStart(store.getSettings().noteStart), micReady: !!mic && mic.status().status === 'ready' };
   }
 
-  /** Today's appointments (everyone's), soonest first, with any note draft already started. */
-  async function todaysPatients(drafts) {
+  /** That day's appointments (everyone's), soonest first, with any note draft already started. */
+  async function todaysPatients(drafts, day = today()) {
     try {
-      const day = today();
+      const written = writtenOn(day);
       const r = await od.read('od_get_appointments', { date_start: day, date_end: day });
       const rows = (r.results || [])
         .filter((a) => String(a.AptDateTime || '').slice(0, 10) === day && !/broken|unsched|planned/i.test(String(a.AptStatus || '')))
         .sort((a, b) => String(a.AptDateTime).localeCompare(String(b.AptDateTime)))
         .slice(0, 80)
         .map((a) => {
-          const d = drafts.find((x) => x.patNum === Number(a.PatNum));
-          return { patNum: Number(a.PatNum), time: String(a.AptDateTime).slice(11, 16), procedures: a.ProcDescript || '', status: a.AptStatus === 'Complete' ? 'Complete' : '', draftId: d ? d.id : '' };
+          const d = drafts.find((x) => x.patNum === Number(a.PatNum) && visitDay(x) === day);
+          return { patNum: Number(a.PatNum), time: String(a.AptDateTime).slice(11, 16), procedures: a.ProcDescript || '', status: a.AptStatus === 'Complete' ? 'Complete' : '', draftId: d ? d.id : '', written: written.has(Number(a.PatNum)) };
         });
       await warmNames(rows.map((x) => x.patNum)).catch(() => {});
       return { rows };
     } catch (e) {
-      return { error: `Today's schedule couldn't be read (${String(e.message || 'error').slice(0, 120)}). Find the patient below.` };
+      return { error: `The schedule couldn't be read (${String(e.message || 'error').slice(0, 120)}). Find the patient below.` };
     }
   }
 
@@ -564,11 +598,16 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const pat = url.searchParams.get('pat');
       const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
       let patient = null; let results = null; let todayData = null;
+      const day = pickDay(url.searchParams.get('day'));
       if (pat && /^\d{1,9}$/.test(pat)) patient = await od.getPatient(Number(pat)).catch(() => null);
       else if (q) results = await od.searchPatients(q);
-      else todayData = await todaysPatients(data.drafts);
+      else {
+        todayData = await todaysPatients(data.drafts, day);
+        const t = today();
+        Object.assign(todayData, { day, today: t, prev: day > addDays(t, -MAX_BACK_DAYS) ? addDays(day, -1) : '', next: day < t ? addDays(day, 1) : '', min: addDays(t, -MAX_BACK_DAYS) });
+      }
       const notice = url.searchParams.get('discarded') ? 'Draft discarded. Lines already written (if any) stay in Open Dental.' : '';
-      return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice, today: todayData }));
+      return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice, today: todayData, day: day === today() ? '' : day }));
     }
 
     if (p === '/draft' && M === 'POST') {
@@ -576,12 +615,15 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const patNum = Number(form.get('pat'));
       const noteStart = cleanNoteStart(form.get('noteStart'), cleanNoteStart(store.getSettings().noteStart));
       const dictation = String(form.get('dictation') || '');
+      const visitDate = pickDay(form.get('day'));
       const patient = Number.isInteger(patNum) && patNum > 0 ? await od.getPatient(patNum).catch(() => null) : null;
       try {
         if (!patient) throw new Error('Pick the patient first.');
-        const draft = await makeDraft({ claude, od, store, patNum, dictation, who, today: today(), settings: store.getSettings(), numbering: nb.system, noteStart });
+        const draft = await makeDraft({ claude, od, store, patNum, dictation, who, today: visitDate, settings: store.getSettings(), numbering: nb.system, noteStart });
         // Office mic trial (#28): where the text came from, and whether the mic's text was changed
         // before Draft. No audio, no text.
+        draft.visitDate = visitDate;
+        if (visitDate !== today()) draft.earlierDay = true;
         draft.textSource = form.get('source') === 'mic' ? 'mic' : 'typed';
         if (draft.textSource === 'mic') {
           draft.micEdited = form.get('micEdited') === '1';
@@ -593,7 +635,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       } catch (e) {
         // Show the page again with the dictation still in the box, so nothing is lost.
         const data = await homeData(who, url);
-        return send(res, 422, pages.homePage(who, pageOpts(who), { ...data, noteStart, patient, search: '', results: null, dictation, error: e.message, notice: '' }));
+        return send(res, 422, pages.homePage(who, pageOpts(who), { ...data, noteStart, patient, search: '', results: null, dictation, error: e.message, notice: '', day: visitDate === today() ? '' : visitDate }));
       }
     }
 
@@ -637,12 +679,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
 
       // ---- Confirm: the only path that writes to Open Dental.
       if (!canConfirm(who)) { flashes.set(flashKey, 'Only a doctor, hygienist or owner can Confirm.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
-      const pp = noteProblem(draft);
+      const pp = noteProblem(draft) || pastDayProblem(draft);
       if (pp) { flashes.set(flashKey, pp); return redirect(res, `${who.base}/draft/${draft.id}`); }
       writing.add(draft.id);
       try {
         const save = async (d) => { store.saveDraft(d); };
-        const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: today() });
+        const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: visitDay(draft) });
         store.deleteDraft(draft.id);
         store.addHistory(historyEntry(draft, 'written', { confirmedBy: { user: who.user, name: who.name }, readBackOk: result.allOk }));
         const rid = crypto.randomBytes(9).toString('base64url');
