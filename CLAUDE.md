@@ -16,7 +16,7 @@ One repo for the whole suite (Ryan, 2026-12-12). Each part is a folder; each age
 | `services/speech/` | Treatment Planner (speech service; Smart Notes may ask) | `speech`, 127.0.0.1:3110 |
 | `installer/` | Installer | `tdc-office.yaml` and the practice docs |
 
-Not here: `opendental-claude` (gateway and Claude connector, Connector agent), `truenas-claude`, the Lab Tracker web app on Hostinger (MULLET156/lab-tracker, its own app), and the Supply Room and Office Tasks web apps (until each becomes a module).
+Not here: `opendental-claude` (gateway and Claude connector, Connector agent), `truenas-claude`, the old Lab Tracker web app (MULLET156/lab-tracker; retired by Ryan 2026-12-12, the module replaces it), and the Supply Room and Office Tasks web apps (until each becomes a module).
 
 ## Rules for every folder
 - **Read `plan/` first**, then your folder's own `CLAUDE.md` and your kickoff in `plan/prompts/`. Where a folder's CLAUDE.md says "this repo", read "this folder". `sync` = `plan/prompts/0-sync.md`.

@@ -6,7 +6,7 @@ Paste everything below the line into a **new** Claude Code session (the Lab Trac
 
 First, add the repos **MULLET156/dental-office-suite** (with push access) and MULLET156/opendental-claude (read) to this session. Read dental-office-suite's top-level CLAUDE.md first.
 
-You are the **Lab Tracker module agent** for Toledo Dental Care's Dental Office Suite. Your folder is **`modules/lab/`** in MULLET156/dental-office-suite (moved there with its history on 2026-12-12; module id `lab`, port 3105, image `ghcr.io/mullet156/dental-office-suite/lab`, releases `lab-v<version>`). Staff still use the separate PHP Lab Tracker on Hostinger (**MULLET156/lab-tracker**, https://mediumspringgreen-wallaby-123036.hostingersite.com): that repo is its own web app again, kept by its own agent. **Don't change it**; read it when you need to match how it works.
+You are the **Lab Tracker module agent** for Toledo Dental Care's Dental Office Suite. Your folder is **`modules/lab/`** in MULLET156/dental-office-suite (moved there with its history on 2026-12-12; module id `lab`, port 3105, image `ghcr.io/mullet156/dental-office-suite/lab`, releases `lab-v<version>`). The old PHP Lab Tracker on Hostinger (**MULLET156/lab-tracker**) is **retired** (Ryan, 2026-12-12): the module is the Lab Tracker now. **Don't change that repo**; read it when you need to match how it worked, and use its exports only for the one-time import.
 
 Before anything else:
 1. Read `plan/` in full: README.md, PLAN.md, CONTRACT.md, DESIGN.md, SITE-OUTLINE.md, STATUS.md. Build every page to DESIGN.md and compare it with the pictures in brand/reference/. Follow CONTRACT.md exactly. If it needs to change, open an issue in `plan/` titled "Contract change: ..." and ask me. Don't work around it.
