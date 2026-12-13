@@ -86,7 +86,7 @@ services:
           chown -R 568:568 speech/data
         fi
         # One settings folder and one data folder per module id (CONTRACT §1), and the speech service.
-        for id in daysheet finder planner notes numbers lab supply maintenance insurance speech; do
+        for id in daysheet finder planner notes numbers lab supply tasks insurance speech; do
           for d in "module-settings/$$id" "$$id"; do
             [ -d "$$d" ] || mkdir -p "$$d"
             chown 568:568 "$$d"
