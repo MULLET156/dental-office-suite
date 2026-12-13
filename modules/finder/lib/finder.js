@@ -84,7 +84,7 @@ const COMMON = [
   { id: 'benefits', label: 'Use benefits before they reset', hint: 'treatment planned in the last year and $300+ of insurance left', query: 'planned=1&within=12&benefits_min=300&sort=benefits&dir=desc' },
   { id: 'large', label: 'Large cases', hint: '$5,000+ planned in the last year', query: 'min=5000&within=12&sort=planned&dir=desc' },
   { id: 'nightguard', label: 'Night guards', hint: 'D9944, planned in the last year', query: 'codes=D9944&within=12' },
-  { id: 'never', label: 'Never came in', hint: 'in Open Dental, never seen, no appointment', query: 'never=1' },
+  { id: 'checkup', label: 'Due for a checkup, treatment waiting', hint: 'recall overdue, with treatment planned in the last year', query: 'recall=1&within=12&sort=planned&dir=desc' },
 ];
 
 /** URLSearchParams -> filters (anything invalid is dropped). */
@@ -207,7 +207,9 @@ function plannedFromByPatient(rows) {
  * -> { map, truncated }
  */
 async function plannedPatients(data, f, extra = {}) {
-  const base = { ...(f.codes && f.codes.length ? { codes: f.codes } : {}), ...(f.prov ? { provider: f.prov } : {}), ...extra };
+  // Codes typed in are counted even when the gateway treats them as hygiene (D4341/D4342 scaling
+  // and root planing): only those codes come back, so no cleanings sneak in.
+  const base = { ...(f.codes && f.codes.length ? { codes: f.codes, include_hygiene: 'true' } : {}), ...(f.prov ? { provider: f.prov } : {}), ...extra };
   const byPat = await data.report('unscheduled_by_patient', { ...base, ...(!f.cat && f.minPlanned !== null && f.minPlanned !== undefined ? { min_total: f.minPlanned } : {}), limit: BIG }, { optional: true });
   if (!byPat) { // older gateway
     const r = await data.report('unscheduled_treatment', { ...base, limit: BIG });

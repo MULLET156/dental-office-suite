@@ -328,3 +328,10 @@ test('back on hygiene: from hygiene_lapsed; an older gateway says so and finds n
 test('every category uses code beginnings the gateway accepts (a letter, then up to 3 digits)', () => {
   for (const c of F.CATEGORIES) for (const p of c.prefixes) assert.match(p, /^[A-Z][0-9]{0,3}$/, `${c.id}: ${p}`);
 });
+
+test('typed-in codes count even when the gateway calls them hygiene (scaling and root planing)', async () => {
+  await withGw({ srp: true }, async (data) => {
+    assert.deepEqual(await found(data, common('perio')), [9004]);
+    assert.equal((await found(data, 'planned=1')).includes(9004), false, 'plain "planned treatment" still leaves hygiene out');
+  });
+});
