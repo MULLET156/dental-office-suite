@@ -1,6 +1,6 @@
 # For agents working on the Lab Tracker
 
-This folder (`modules/lab/` in **MULLET156/dental-office-suite**) is the **Lab Tracker module** of the Dental Office Suite (phase 6, Ryan, 2026-12-05; moved here 2026-12-12). Read the repo's top-level CLAUDE.md and `plan/` first (README, PLAN, CONTRACT, DESIGN, STATUS), and your kickoff `plan/prompts/10-lab-tracker.md`. The Hostinger web app staff use today stays in **MULLET156/lab-tracker** as its own app: never change it from here.
+This folder (`modules/lab/` in **MULLET156/dental-office-suite**) is the **Lab Tracker module** of the Dental Office Suite (phase 6, Ryan, 2026-12-05; moved here 2026-12-12). Read the repo's top-level CLAUDE.md and `plan/` first (README, PLAN, CONTRACT, DESIGN, STATUS), and your kickoff `plan/prompts/10-lab-tracker.md`. The old Hostinger web app (**MULLET156/lab-tracker**) is retired (Ryan, 2026-12-12): staff use this module. Never change that repo from here; read it only to match how something worked.
 
 ## The module
 
