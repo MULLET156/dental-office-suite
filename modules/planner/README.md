@@ -17,8 +17,8 @@ Nothing is ever signed. Sign notes and plans in Open Dental as usual.
 
 **Switching between the demo and your Open Dental** needs no restart: when you switch in Dashboard → Settings → Connections, Treatment Planner forgets everything it remembered from the old database and checks the new one within 30 seconds.
 
-**Office mic (speech to text on the office server):** besides Wispr Flow, Treatment Planner has its own mic button. Speech is turned into text by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) running inside the Treatment Planner container, so **no audio leaves the building**, and the recording and text are never saved or logged.
-1. Treatment Planner → **Settings → Office mic**: choose **Fast** (60 MB download, quickest) or **Accurate** (190 MB, better with dental words), then **Save**. The model downloads once into Treatment Planner's data folder and is checked before use.
+**Office mic (speech to text on the office server):** besides Wispr Flow, Treatment Planner has its own mic button. Speech is turned into text by [whisper.cpp](https://github.com/ggml-org/whisper.cpp) running in the suite's speech service on the office server (`services/speech/`, shared with Smart Notes), so **no audio leaves the building**, and the recording and text are never saved or logged.
+1. Treatment Planner → **Settings → Office mic**: choose **Fast** (60 MB download, quickest) or **Accurate** (190 MB, better with dental words), then **Save**. The model downloads once into the speech service's data folder and is checked before use.
 2. On the dictation page, tap **Office mic**, speak, tap **Stop**. The text appears in the box; check it, then tap **Draft**.
 3. The browser asks once to use the microphone: allow it.
 While it listens it shows a timer and a level meter; each recording can be up to 3 minutes, and two can be turned into text at once. Office words from Settings and the dental word list help it spell dental terms.

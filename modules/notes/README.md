@@ -55,4 +55,4 @@ Only the owner or an admin can change this, so nobody can make themselves someon
 
 ## The office mic
 
-Smart Notes uses the suite's shared speech service on the office server (`127.0.0.1:3110`). Until that is its own part of the suite, it runs inside Treatment Planner (Voice Charting): switch the office mic on there first, then in Smart Notes → Settings. Audio and text are never stored or logged. Never the browser's built-in speech (it sends audio to Google).
+Smart Notes uses the suite's shared speech service on the office server (`127.0.0.1:3110`). It is its own part of the suite (`services/speech/`). The owner picks Fast or Accurate in Treatment Planner → Settings → Office mic, then switches the mic on in Smart Notes → Settings. Audio and text are never stored or logged. Never the browser's built-in speech (it sends audio to Google).
