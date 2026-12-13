@@ -14,6 +14,7 @@ const { DEFAULT_MODEL } = require('./claude');
 const WORDS = require('./words');
 const { MIC_CHOICES, THREAD_CHOICES, MAX_AUDIO_BYTES } = require('./whisper');
 const { shortName } = require('./od');
+const { linksFromForm, provsFor, providerList } = require('./providers');
 const UNSIGNED_DAYS = 30;
 const { cleanNoteStart, noteBlanks, NOTE_STARTS } = require('./templates');
 const { textHash } = require('./drafting');
@@ -41,6 +42,7 @@ const MANIFEST = {
   roles: VIEW_ROLES,
   nav: [
     { label: 'Today', path: '/' },
+    { label: 'Unsigned notes', path: '/unsigned' },
     { label: 'History', path: '/history' },
   ],
   // One Settings door (CONTRACT §4): shown in Dashboard → Settings → Apps.
@@ -223,48 +225,81 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     };
   }
 
-  let unsignedPending = null;
-  async function unsignedTile(names = false) {
-    const hit = tileCache.get('unsigned');
+  // ------------------------------------------------------------ who is which provider
+  // Open Dental's providers (staff, not patients), memory only for 10 minutes.
+  let provCache = { at: 0, list: null };
+  async function providers() {
+    if (!provCache.list || now() - provCache.at > 10 * 60 * 1000) {
+      const r = await od.read('od_list_providers', {});
+      provCache = { at: now(), list: providerList(r.results) };
+    }
+    return provCache.list;
+  }
+  /** Whose unsigned notes this person sees: their own provider(s); the owner, if not a provider, everyone (null). */
+  function unsignedScope(who) {
+    const mine = provsFor(store.getSettings().providerLogins, who.user);
+    if (mine.length) return { provs: mine, all: false };
+    if (hasRole(who, ['owner'])) return { provs: null, all: true };
+    return { provs: [], all: false }; // not linked yet
+  }
+
+  /** unsigned_notes for the given providers (null = everyone), oldest first. */
+  async function unsignedRows(provs, { days, limit, countOnly = false }) {
+    const ask = (provider) => od.report('unsigned_notes', { days, ...(provider ? { provider } : {}), ...(countOnly ? { count_only: 'true' } : { limit }) });
+    const answers = await Promise.all(provs === null ? [ask(null)] : provs.map(ask));
+    if (countOnly) return answers.reduce((n, a) => n + Number(a.rows[0]?.UnsignedNotes || 0), 0);
+    return {
+      rows: answers.flatMap((a) => a.rows).sort((a, b) => String(a.ProcDate).localeCompare(String(b.ProcDate)) || Number(a.ProcNum) - Number(b.ProcNum)),
+      truncated: answers.some((a) => a.truncated),
+    };
+  }
+
+  const unsignedPending = new Map(); // scope key -> promise
+  async function unsignedTile(who) {
+    const scope = unsignedScope(who);
+    const base = { title: 'Unsigned notes', link: '/unsigned', updated: new Date(now()).toISOString() };
+    if (!scope.all && !scope.provs.length) {
+      return { ...base, value: '', status: 'ok', items: [{ text: 'Not linked to an Open Dental provider yet', href: '/unsigned' }] };
+    }
+    const key = `unsigned:${scope.all ? 'all' : scope.provs.join(',')}`;
+    const hit = tileCache.get(key);
     if (hit && now() - hit.at < 120 * 1000) return hit.tile;
-    if (!(await ensureStage())) return { title: 'Unsigned notes', value: 'Paused', status: 'alert', items: [{ text: 'Smart Notes is paused (Open Dental check).' }], link: '/', updated: new Date(now()).toISOString() };
+    if (!(await ensureStage())) return { ...base, value: 'Paused', status: 'alert', items: [{ text: 'Smart Notes is paused (Open Dental check).' }] };
     // A slow report keeps running after the 2.5 s tile budget and fills the cache when it
     // lands, so the next look is instant instead of waiting 2.5 s again.
-    if (!unsignedPending) {
-      unsignedPending = Promise.all([
+    if (!unsignedPending.has(key)) {
+      const p = Promise.all([
         // Last 30 days only, so older unsigned notes don't keep the tile yellow forever (#15).
-        od.report('unsigned_notes', { days: UNSIGNED_DAYS, count_only: 'true' }),
-        od.report('unsigned_notes', { days: UNSIGNED_DAYS, limit: 8 }),
-      ]).then((r) => buildUnsigned(r)).finally(() => { unsignedPending = null; });
-      unsignedPending.catch(() => {});
+        unsignedRows(scope.provs, { days: UNSIGNED_DAYS, countOnly: true }),
+        unsignedRows(scope.provs, { days: UNSIGNED_DAYS, limit: 8 }),
+      ]).then(([n, list]) => buildUnsigned(key, scope, n, list.rows)).finally(() => unsignedPending.delete(key));
+      p.catch(() => {});
+      unsignedPending.set(key, p);
     }
     try {
-      return await withTimeout(unsignedPending, 2500);
+      return await withTimeout(unsignedPending.get(key), 2500);
     } catch (e) {
       if (hit) return hit.tile;
-      const tile = { title: 'Unsigned notes', value: '—', status: 'warn', items: [{ text: e.code === 'timeout' ? 'Open Dental is slow to answer; try again shortly.' : 'Couldn\'t read unsigned notes right now.' }], link: '/', updated: new Date(now()).toISOString() };
+      const tile = { ...base, value: '—', status: 'warn', items: [{ text: e.code === 'timeout' ? 'Open Dental is slow to answer; try again shortly.' : 'Couldn\'t read unsigned notes right now.' }] };
       // Remember the failure for a minute so every Dashboard look doesn't wait again.
-      tileCache.set('unsigned', { at: now() - 60 * 1000, tile });
+      tileCache.set(key, { at: now() - 60 * 1000, tile });
       return tile;
     }
   }
 
-  function buildUnsigned([count, list]) {
-    {
-      const n = Number(count.rows[0]?.UnsignedNotes ?? list.rows.length);
-      const tile = {
-        title: 'Unsigned notes',
-        value: String(n),
-        label: `unsigned notes, ${UNSIGNED_DAYS} days`,
-        status: n ? 'warn' : 'ok',
-        // Without names (names=0, the default); withNames() puts "J. Smith" first when names are on.
-        items: list.rows.slice(0, 8).map((r) => ({ text: `${pages.rowDate(`${String(r.ProcDate).slice(0, 10)}T20:00:00Z`)} · ${r.ProcCode === "~GRP~" ? "Group note" : r.ProcCode}${r.Provider ? ` · ${r.Provider}` : ''}`, name: shortName(r) })),
-        link: '/',
-        updated: new Date(now()).toISOString(),
-      };
-      tileCache.set('unsigned', { at: now(), tile });
-      return tile;
-    }
+  function buildUnsigned(key, scope, n, rows) {
+    const tile = {
+      title: 'Unsigned notes',
+      value: String(n),
+      label: `${n === 1 ? 'unsigned note' : 'unsigned notes'}, ${UNSIGNED_DAYS} days${scope.all ? ', everyone' : ''}`,
+      status: n ? 'warn' : 'ok',
+      // Without names (names=0, the default); the route puts "J. Smith" first when names are on.
+      items: rows.slice(0, 8).map((r) => ({ text: `${pages.ymdDate(String(r.ProcDate).slice(0, 10))} · ${r.ProcCode === '~GRP~' ? 'Group note' : r.ProcCode}${scope.all && r.Provider ? ` · ${r.Provider}` : ''}`, name: shortName(r), href: '/unsigned' })),
+      link: '/unsigned',
+      updated: new Date(now()).toISOString(),
+    };
+    tileCache.set(key, { at: now(), tile });
+    return tile;
   }
 
   // ------------------------------------------------------------ draft form -> draft
@@ -451,7 +486,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (p === '/tiles/unsigned' && M === 'GET') {
       if (!hasRole(who, CONFIRM_ROLES)) return json(res, 403, { error: 'Not allowed' });
       const names = officeFromHeaders(req).names;
-      const tile = await unsignedTile();
+      const tile = await unsignedTile(who);
       return json(res, 200, { ...tile, items: (tile.items || []).map(({ name, text, href }) => ({ text: (names && name ? `${name} · ${text}` : text).slice(0, 60), ...(href ? { href } : {}) })) });
     }
 
@@ -469,6 +504,17 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           micTest = { ok: true, text: `Turned ${r.audioSeconds} s of speech into text in ${r.seconds} s (${mic.status().model}, ${mic.status().threads} threads): "${r.text.slice(0, 120)}"` };
           log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'mic-test', seconds: r.seconds, threads: mic.status().threads, model: mic.status().model }));
         } catch (e) { micTest = { ok: false, text: String(e.message || 'The test failed.').slice(0, 300) }; }
+      }
+      else if (form && form.get('action') === 'providers') {
+        // Who is which provider: decides whose unsigned notes a person sees (and later, who may Sign).
+        if (await ensureStage()) {
+          const { links, problems } = linksFromForm(form, await providers());
+          if (problems.length) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Providers not saved', text: `${problems.join(' ')} Nothing was saved; go back and fix it.` }));
+          store.saveSettings({ providerLogins: links });
+          tileCache.clear();
+          log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'provider-links-saved', user: who.user, providers: Object.keys(links).length }));
+          saved = true;
+        } else return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
       }
       else if (form && form.get('action') !== 'test-mic') {
         const model = String(form.get('model') || '').trim();
@@ -496,7 +542,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       }
       if (M !== 'GET' && M !== 'POST') return send(res, 405, 'Method not allowed', 'text/plain');
       const nb = state.paused ? { system: 'universal', source: 'fallback', note: 'Checked once Open Dental can be reached.' } : await numbering();
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES }));
+      let provList = null;
+      if (!state.paused) { try { provList = await withTimeout(providers(), 5000); } catch { provList = null; } }
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES, providers: provList, providerLogins: store.getSettings().providerLogins || {} }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Smart Notes is for doctors, hygienists, assistants and the owner.' }));
@@ -533,6 +581,26 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (!(await ensureStage())) return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
     const nb = await numbering();
     pages.setNumbering(nb.system);
+
+    // Unsigned notes: the logged-in provider's own (the owner may look at everyone's).
+    // Reading only. Signing waits for the Connector's sign_note (#5); until then, in Open Dental.
+    if (p === '/unsigned' && M === 'GET') {
+      if (!canConfirm(who)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Unsigned notes are for doctors, hygienists and the owner.' }));
+      const own = unsignedScope(who);
+      const everyone = hasRole(who, ['owner']) && (url.searchParams.get('all') === '1' || own.all);
+      const scope = everyone ? { provs: null, all: true } : own;
+      const days = url.searchParams.get('days') === '90' ? 90 : UNSIGNED_DAYS;
+      let list = { rows: [], truncated: false };
+      let provs = [];
+      if (scope.all || scope.provs.length) {
+        [list, provs] = await Promise.all([unsignedRows(scope.provs, { days, limit: 300 }), providers().catch(() => [])]);
+      }
+      const linked = own.provs && own.provs.length ? provs.filter((x) => own.provs.includes(x.provNum)) : [];
+      return send(res, 200, pages.unsignedPage(who, pageOpts(who), {
+        rows: list.rows, truncated: list.truncated, days, everyone: scope.all, canEveryone: hasRole(who, ['owner']) && !own.all,
+        notLinked: !scope.all && !scope.provs.length, linked, isOwner: hasRole(who, ['owner']), today: today(),
+      }));
+    }
 
     if (p === '/' && M === 'GET') {
       const data = await homeData(who, url);
@@ -689,6 +757,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (od.reset) od.reset();
       tileCache.clear();
       odNumbering = { at: 0, value: null };
+      provCache = { at: 0, list: null };
       state.openDental = null;
       await checkStage();
     },
