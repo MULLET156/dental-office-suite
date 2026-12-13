@@ -248,3 +248,41 @@ test('#15: the tile answers from its last good answer at once, top patients foll
   assert.doesNotMatch(JSON.stringify(noNames.json.items), /Testerson|Sampleton|A\. /, 'names=0: no names on Home (CONTRACT §5)');
   assert.equal(again.json.at, undefined, 'internal time not sent');
 }));
+
+test('common searches: on Find patients and the Saved searches page; one opens with its own title', () => withModule(async ({ port }) => {
+  const find = await call(port, 'GET', '/');
+  assert.match(find.text, /aria-label="Common searches"/);
+  assert.match(find.text, /Full mouth clearance/);
+  const list = await call(port, 'GET', '/searches');
+  assert.match(list.text, /Common searches/);
+  assert.match(list.text, /Back on hygiene/);
+  const crowns = await call(port, 'GET', '/?cat=crown&within=12&sort=planned&dir=desc');
+  assert.equal(crowns.status, 200);
+  assert.match(crowns.text, /<title>Crowns planned/);
+  assert.match(crowns.text, /aria-current="page"[^>]*>Crowns planned|Crowns planned<\/a>/);
+}));
+
+test('call lists: a patient who books an appointment after the list was made is marked Scheduled by itself', () => withModule(async ({ port, listsDir }) => {
+  const save = await call(port, 'POST', '/lists', { form: { q: 'planned=1', name: 'Auto test' } });
+  const id = save.headers.location.match(/\/lists\/([0-9a-f]{12})/)[1];
+  const page = await call(port, 'GET', `/lists/${id}`);
+  assert.match(page.text, /Scheduled by Open Dental/, '9001 booked after the list was made');
+  const onDisk = JSON.parse(fs.readFileSync(path.join(listsDir, 'lists.json'), 'utf8')).lists.find((l) => l.id === id);
+  const st = Object.fromEntries(onDisk.patients.map((p) => [p.patNum, p.status]));
+  assert.equal(st[9001], 'scheduled');
+  assert.equal(st[9002], '', 'an appointment booked before the list was made doesn’t count');
+}, { gateway: { finderPatients: (params) => [
+  { PatNum: 9001, LName: 'Testerson', FName: 'Alex', Age: 40, PriProv: 1, Provider: 'DOC', LastVisit: '2026-09-01', NextVisit: '2099-01-10', NextVisitBooked: '2099-01-01' },
+  { PatNum: 9002, LName: 'Sampleton', FName: 'Bea', Age: 50, PriProv: 1, Provider: 'DOC', LastVisit: '2025-06-01', NextVisit: '2099-02-10', NextVisitBooked: '2020-01-01' },
+].filter((r) => !params.patients || params.patients.map(Number).includes(r.PatNum)) } }));
+
+test('call lists: a results line (reached, scheduled, $ now booked, call notes)', () => withModule(async ({ port }) => {
+  const save = await call(port, 'POST', '/lists', { form: { q: 'planned=1', name: 'Results test' } });
+  const id = save.headers.location.match(/\/lists\/([0-9a-f]{12})/)[1];
+  const before = await call(port, 'GET', `/lists/${id}`);
+  assert.doesNotMatch(before.text, /aria-label="Results"/, 'nothing to show before the first call');
+  await call(port, 'POST', `/lists/${id}/status`, { form: { patient: '9001', status: 'scheduled' } });
+  await call(port, 'POST', `/lists/${id}/status`, { form: { patient: '9002', status: 'called' } });
+  const page = await call(port, 'GET', `/lists/${id}`);
+  assert.match(page.text, /Results: <strong>2 patients<\/strong> reached · <strong>1<\/strong> scheduled \(50%\) · <strong>\$1,500<\/strong> of planned treatment now booked/);
+}, { gateway: { booked: true } }));

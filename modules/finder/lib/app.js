@@ -341,6 +341,16 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
       if (m[2] && !canExport) return send(res, 403, 'Your role can’t export lists.', 'text/plain; charset=utf-8');
       return guarded(res, who, 'lists', async () => {
         const d = await F.details(data, list.patients.map((x) => x.patNum));
+        // Auto-mark Scheduled: a patient with a next appointment booked on or after the day the
+        // list was made (finder_patients NextVisitBooked; an older gateway marks nothing).
+        const madeOn = officeToday(new Date(list.createdAt), office.tz);
+        const bookedSince = d.rows.filter((r) => r.nextBooked && r.nextBooked >= madeOn).map((r) => r.patNum);
+        const autoN = bookedSince.length ? lists.autoScheduled(list.id, bookedSince) : 0;
+        if (autoN) {
+          const fresh = lists.get(list.id);
+          list.patients = fresh.patients; list.counts = fresh.counts;
+          log({ time: new Date().toISOString(), event: 'auto_scheduled', count: autoN });
+        }
         if (m[2]) {
           const statuses = new Map(list.patients.map((x) => [x.patNum, x]));
           const order = new Map(list.patients.map((x, i) => [x.patNum, i]));
@@ -349,9 +359,16 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
           const name = list.name.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'list';
           return send(res, 200, R.csv(rows, { statuses }), 'text/csv; charset=utf-8', { 'Content-Disposition': `attachment; filename="${name}-${today}.csv"` });
         }
+        // Results: planned treatment now on appointments for the patients marked Scheduled.
+        const sched = list.patients.filter((x) => x.status === 'scheduled').map((x) => x.patNum);
+        let booked = null;
+        if (sched.length) {
+          const r = await data.byPatients('booked_by_patient', sched, {}, { optional: true }).catch(() => null);
+          if (r) booked = { total: Math.round(r.rows.reduce((a, x) => a + (Number(x.Total) || 0), 0) * 100) / 100 };
+        }
         const show = ['tocall', 'called', 'scheduled', 'declined'].includes(q.get('show')) ? q.get('show') : 'all';
         const canDelete = hasRole(who, LIST_ADMIN_ROLES) || (list.createdBy && list.createdBy === who.user);
-        return send(res, 200, R.listPage({ base: who.base, list, rows: d.rows, show, today, canExport, canDelete, partial: d.partial, low: data.settings.insuranceLow, flash: flashFrom(q) }));
+        return send(res, 200, R.listPage({ base: who.base, list, rows: d.rows, show, today, canExport, canDelete, partial: d.partial, low: data.settings.insuranceLow, flash: flashFrom(q), booked }));
       });
     }
 

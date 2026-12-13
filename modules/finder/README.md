@@ -13,7 +13,9 @@ Part of the TDC Office suite (Dental Office Suite). The Treatment Finder helps t
   - provider, age range
 - **Results table** you can sort: patient, planned $, benefits left, last visit, next appointment. Tap a row (or its **Phone** button) to see that patient's phone number. Numbers are never shown in the list itself.
 - **Saved searches**: keep a set of filters under a name (for example "Crowns $500+, not booked") and open it again any day. It always finds who matches **today**, so the list stays up to date by itself. They show as buttons above the filters and on the Saved searches page, with how many patients match now.
-- **Call lists**: keep today's patients from a search, then mark each one **Called**, **Scheduled** or **Declined**. Everyone sees the same lists.
+- **Common searches**, ready-made for everyone: Full mouth clearance (6+ extractions and a denture or partial), Crowns planned, A few extractions, A few fillings, Back on hygiene (steady with hygiene before, not on the schedule now), Implants planned, Scaling and root planing, Use benefits before they reset, Large cases ($5,000+), Night guards, Never came in. Planned treatment counts only if it was **planned in the last 12 months** (older plans are often out of date). They're buttons above the filters (4 on a phone, then "All") and a list on the Saved searches page.
+- **New filters**: how many procedures (for example 1 to 3 extractions), **Also planned** (another kind of treatment the patient must also have planned), **Planned within** (the last 3, 6, 12 or 24 months), and **Back on hygiene**. New categories: Fillings, Crowns, Extractions.
+- **Call lists**: keep today's patients from a search, then mark each one **Called**, **Scheduled** or **Declined**. Everyone sees the same lists. A patient who books an appointment after the list was made is marked **Scheduled by Open Dental** by itself. Once someone is reached, a **Results** line shows how many were reached and scheduled (and what share), the planned treatment now booked for them, and the call notes.
 - **Call notes** on a call list: tap **Call notes** under a patient to see their latest notes from Open Dental, type a note (or tap a quick phrase like "Left voicemail"), tap **Add to Open Dental**, check it, then **Confirm**. It's saved in the patient's commlog as "Treatment Finder call (by <your login>): …", and read back to make sure it's there.
 - **Export CSV** of a search or a call list (owner, admin and front desk only). The CSV has no phone numbers.
 - Dashboard tile **Unscheduled treatment**: the $ total, how many patients, and the 3 largest amounts (with procedure codes; patient names only if the office shows names on Home).
@@ -70,6 +72,9 @@ With the demo running (steps above), logged in to the Dashboard as an owner:
 11. Go to **Call lists**: your list shows "2/… done". Open it and tap **Delete list**.
 12. Log in as a staff member with only the **assistant** role: the Treatment Finder says "Not allowed". As **doctor**, there's no Export CSV button.
 13. Open the Dashboard home: the **Unscheduled treatment** tile shows the $ total and patient count.
+14. On Find patients tap **Full mouth clearance** under "Common": the title changes to Full mouth clearance and the filters show Extractions, 6 or more, Also planned Dentures and partials, Planned within the last 12 months. Try **A few extractions** and **Back on hygiene** too. (Back on hygiene, "planned within" and the automatic Scheduled need gateway reports from opendental-claude #122; with an older gateway the page says so.)
+15. Open **Saved searches**: the Common searches list is under your own saved searches, each with an Open button.
+16. On a call list, mark one patient **Scheduled** and one **Called**: a Results line appears ("2 patients reached · 1 scheduled (50%) …").
 
 On real data in the office, check only totals (for example, that the Unscheduled treatment total looks like Open Dental's own report), or look up the test patient **Ryan A. Millet (PatNum 8133)**.
 

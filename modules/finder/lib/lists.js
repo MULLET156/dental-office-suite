@@ -84,10 +84,29 @@ function createLists(dir) {
       if (!l) return null;
       const p = l.patients.find((x) => x.patNum === Number(patNum));
       if (!p) return null;
-      p.status = status; p.by = status ? cleanUser(user) : ''; p.at = status ? new Date().toISOString() : '';
+      p.status = status; p.by = status ? cleanUser(user) : ''; p.at = status ? new Date().toISOString() : ''; delete p.auto;
       l.updatedAt = new Date().toISOString();
       save();
       return { ...p };
+    },
+    /**
+     * Mark patients Scheduled because Open Dental shows a new appointment for them (they had one
+     * booked on or after the list was made). Only patients still to call or called; a status a
+     * person chose last is never changed back. -> how many changed.
+     */
+    autoScheduled(id, patNums) {
+      const l = load().lists.find((x) => x.id === id);
+      if (!l) return 0;
+      const want = new Set(patNums.map(Number));
+      let n = 0;
+      const at = new Date().toISOString();
+      for (const p of l.patients) {
+        if (!want.has(p.patNum) || !(p.status === '' || p.status === 'called')) continue;
+        p.status = 'scheduled'; p.by = 'Open Dental'; p.at = at; p.auto = true;
+        n += 1;
+      }
+      if (n) { l.updatedAt = at; save(); }
+      return n;
     },
     /** Record that a call note went to Open Dental (no text). */
     noteAdded(id, patNum, { by, commlogNum }) {
