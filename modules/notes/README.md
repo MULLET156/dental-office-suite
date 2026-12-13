@@ -15,7 +15,9 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 9. **How fast notes get done** (new in 0.4.1): Settings shows, for the last 30 days, the middle time from tapping Start note to Confirm and how many words of Claude's draft were changed. Only those numbers are kept, never the text.
 
-**Coming next:** **Sign** on the provider's own tap, after reading the final text. The Connector's signing tool (`sign_note`, gateway 0.42.0) is in the office now; Sign shows for the test patient (PatNum 8133) first, and for everyone once that first signature checks out. Then notes for comprehensive exams from Treatment Planner's plan note, and the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
+9. **Sign** (new in 0.5.0): on **Unsigned notes**, tap **Review** to read a note exactly as it is in Open Dental. If it's your note, tap **Sign as …**: Smart Notes adds the line *Reviewed and signed by Dr. …, date and time (Smart Notes, signed in as your login)* and signs it in Open Dental, then reads it back. Only the note's own provider can sign, only the text they just read, and never twice. Smart Notes keeps a signing record (who, when, which note, a fingerprint of the text; no note text). **For now only on the test patient (PatNum 8133)**, until the first real signature has been checked; sign the others in Open Dental.
+
+**Coming next:** Sign for every patient once the first signature on 8133 checks out; notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm
 

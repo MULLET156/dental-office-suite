@@ -323,6 +323,7 @@ function unsignedPage(who, opts, { rows, truncated, days, everyone, canEveryone,
     <div class="tdc-row-chips">${r.ProcCode === '~GRP~' ? '<span class="tdc-chip">Group note</span>' : `<span class="tdc-chip tdc-mono">${esc(r.ProcCode)}</span>${r.Descript ? `<span class="tdc-chip">${esc(String(r.Descript).slice(0, 60))}</span>` : ''}`}${everyone && r.Provider ? `<span class="tdc-chip">${esc(r.Provider)}</span>` : ''}<span class="tdc-chip" data-status="warn">Unsigned</span></div>
   </div>
   <div class="tdc-row-side"><div class="tdc-mono">${esc(age(String(r.ProcDate).slice(0, 10)))}</div></div>
+  <div class="tdc-row-act"><a class="tdc-btn" href="${b}/unsigned/${esc(r.ProcNum)}?pat=${esc(r.PatNum)}">${everyone ? 'Read' : 'Review'}</a></div>
 </div>`).join('\n')}</div>`).join('\n');
 
   // Segmented controls as the Daysheet does them (DESIGN §5 Group by): GET buttons with aria-pressed.
@@ -342,13 +343,48 @@ function unsignedPage(who, opts, { rows, truncated, days, everyone, canEveryone,
   } else if (!rows.length) {
     body = `<div class="tdc-empty"><p>All signed</p>No unsigned notes in the last ${days} days.</div>`;
   } else {
-    body = `${callout('info', 'Sign these in Open Dental for now', 'Open the patient\'s chart in Open Dental, open the note and sign it. Signing here, on your own tap after you read the final text, comes in a later version.')}
+    body = `${callout('info', 'Review, then sign', 'Tap Review to read a note in full. Signing it here, on your own tap, is on for the test patient first; sign the others in Open Dental until it has been checked.')}
 ${truncated ? callout('warn', 'Not all shown', 'There are more than 300. The oldest are listed first.') : ''}
 <section aria-label="Unsigned notes">${list}</section>`;
   }
   return layout(who, { title: 'Unsigned notes', current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Unsigned notes', count: notLinked ? '' : `${plural(rows.length, 'note')}${whose ? ` · ${whose}` : ''}`, help: 'Notes in Open Dental that aren\'t signed yet: completed procedures and group notes, oldest first. Each provider sees their own. Nothing here changes Open Dental.' })}
 ${controls}
 ${body}`);
+}
+
+
+/** One unsigned note in full, with Sign for its own provider (dental-office-suite#5). */
+function signPage(who, opts, v) {
+  const b = esc(who.base);
+  const name = v.patient ? patientName(v.patient) : `Patient #${v.patNum}`;
+  const what = `${v.code === '~GRP~' ? 'Group note' : v.code}${v.tooth ? ` #${T(v.tooth)}` : ''}${v.surf ? ` ${v.surf}` : ''}`;
+  const blanks = noteBlanks(v.text);
+  const can = !v.signBlocked && !blanks.length;
+  return layout(who, { title: 'Review note', current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Review note', count: `${esc(name)} · ${esc(ymdDate(v.date))}`, help: 'Read the note exactly as it is in Open Dental. Sign adds a line saying you reviewed and signed it, with the time and your login, and signs it in Open Dental. Nothing else changes.' })}
+${v.error ? callout('alert', 'Not signed', esc(v.error)) : ''}
+<section class="tdc-card" aria-label="The note">
+  <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span></div>
+  ${v.text ? `<pre class="tdc-note-text">${esc(v.text)}</pre>` : '<p class="tdc-muted">No note on this procedure.</p>'}
+</section>
+${blanks.length ? callout('warn', 'Blanks left', ` Fill these in Open Dental before signing: ${esc(blanks.join(' · '))}.`) : ''}
+${!v.error && v.signBlocked ? callout('info', 'Sign in Open Dental', esc(v.signBlocked)) : ''}
+<div class="tdc-btn-row">
+${can ? `<form method="post" action="${b}/unsigned/${esc(v.procNum)}" style="display:contents"><input type="hidden" name="pat" value="${esc(v.patNum)}"><input type="hidden" name="h" value="${esc(v.hash)}"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="sign"><span data-icon="check"></span> Sign as ${esc(who.name || who.user)}</button></form>` : ''}
+<a class="tdc-btn" href="${b}/unsigned">Back to Unsigned notes</a>
+</div>
+${can ? '<p class="tdc-muted">By signing you confirm you read this note and it is correct. If the note changes in Open Dental before you tap, nothing is signed and you\'ll see the new text.</p>' : ''}`);
+}
+
+/** After Sign: what Open Dental now holds. */
+function signedPage(who, opts, v) {
+  const b = esc(who.base);
+  const name = v.patient ? patientName(v.patient) : `Patient #${v.patNum}`;
+  return layout(who, { title: 'Signed', current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Signed', count: `${esc(name)} · ${esc(ymdDate(v.date))}` })}
+${callout('ok', 'Signed in Open Dental', 'Read back from Open Dental: the note is signed, with the line below at the end.')}
+<section class="tdc-card" aria-label="Signed note">
+  <pre class="tdc-note-text">${esc((v.signed && v.signed.note) || '')}</pre>
+</section>
+<div class="tdc-btn-row"><a class="tdc-btn tdc-btn-primary" href="${b}/unsigned">Back to Unsigned notes</a></div>`);
 }
 
 // ---------------------------------------------------------------- history
@@ -537,4 +573,4 @@ ${callout(status, title, `${esc(text)}`)}
 <div class="tdc-btn-row"><a class="tdc-btn" href="${esc(who.base)}/">Today's patients</a></div>`);
 }
 
-module.exports = { layout, homePage, draftPage, donePage, historyPage, unsignedPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, ymdDate, setTimeZone, getTimeZone, setNumbering };
+module.exports = { layout, homePage, draftPage, donePage, historyPage, unsignedPage, signPage, signedPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, ymdDate, setTimeZone, getTimeZone, setNumbering };

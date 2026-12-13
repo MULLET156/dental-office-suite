@@ -96,3 +96,6 @@
 .tdc-daynav-pick { display: flex; gap: 8px; align-items: center; }
 .tdc-daynav-pick input[type="date"] { width: auto; }
 .tdc-daynav [aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+/* Review note: the note as it is in Open Dental (layout only). */
+.tdc-note-text { white-space: pre-wrap; font: inherit; margin: 12px 0 0; }

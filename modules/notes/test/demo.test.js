@@ -74,3 +74,30 @@ test('demo Open Dental: the notes key reads providers and unsigned notes per pro
     assert.ok(/^\d+$/.test(tile.value), JSON.stringify(tile));
   } finally { await t.close(); }
 });
+
+test('demo Open Dental: Sign on the provider\'s tap signs the note through the real gateway (sign_note)', { skip }, async () => {
+  const od = demoOd();
+  const { providerList } = require('../lib/providers');
+  const provs = providerList((await od.read('od_list_providers', {})).results);
+  const row = (await od.report('unsigned_notes', { days: 3650, limit: 50 })).rows[0];
+  assert.ok(row, 'the demo has an unsigned note');
+  const prov = provs.find((p) => p.abbr === row.Provider);
+  assert.ok(prov);
+  const t = await startApp({ od, demoOnly: true, today: localToday });
+  try {
+    await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'providers', [`prov.${prov.provNum}`]: 'drsmith' } });
+    let r = await t.request('GET', `/unsigned/${row.ProcNum}?pat=${row.PatNum}`, t.as.doctor);
+    assert.equal(r.status, 200);
+    const h = (/name="h" value="([0-9a-f]{64})"/.exec(r.text) || [])[1];
+    assert.ok(h, 'Sign shows for the note\'s own provider');
+    r = await t.request('POST', `/unsigned/${row.ProcNum}`, { ...t.as.doctor, body: { pat: String(row.PatNum), h, action: 'sign' } });
+    assert.equal(r.status, 200, r.text.slice(0, 2000));
+    assert.match(r.text, /Reviewed and signed by .*signed in as drsmith/);
+    const notes = (await od.read('od_get_procedure_notes', { pat_num: row.PatNum, proc_num: row.ProcNum })).results;
+    const latest = notes.filter((n) => Number(n.ProcNum) === Number(row.ProcNum)).sort((a, b) => Number(b.ProcNoteNum) - Number(a.ProcNoteNum))[0];
+    assert.equal(String(latest.isSigned), 'true');
+    // A second tap signs nothing.
+    r = await t.request('POST', `/unsigned/${row.ProcNum}`, { ...t.as.doctor, body: { pat: String(row.PatNum), h, action: 'sign' } });
+    assert.equal(r.status, 403);
+  } finally { await t.close(); }
+});
