@@ -89,7 +89,7 @@ In the office, the suite uses the practice's **real Open Dental, with full patie
 | `${TDC_DATA}/module-settings/<id>` | That module's `module.env` (keys), `update.json`, `version.json` | that module (`/config/shared`) |
 | `${TDC_DATA}/<id>` | That module's own data | that module (`/config`) |
 
-Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder), `planner` (Treatment Planner; `voice` until the switch), `notes` (Smart Notes), `speech` (the shared office mic), `numbers` (Practice Numbers), `lab`, `supply`, `maintenance`.
+Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder), `planner` (Treatment Planner, was `voice`), `notes` (Smart Notes), `speech` (the shared office mic), `numbers` (Practice Numbers), `lab`, `supply`, `tasks` (Office Tasks, was `maintenance`).
 
 **At Toledo Dental Care**, `${TDC_DATA}` is **`/mnt/<pool>/dental-office-suite`**: its own TrueNAS dataset named `dental-office-suite`, preset **Apps**, with **Encryption: Key** (see issue #70). For example, the Daysheet's own data is `/mnt/<pool>/dental-office-suite/daysheet` and its keys are in `/mnt/<pool>/dental-office-suite/module-settings/daysheet/module.env`. A gateway installed earlier in another folder moves its `/config` into `dental-office-suite/gateway` once. The Connector's guide gives the steps.
 
@@ -142,7 +142,7 @@ The **Lab Tracker**, **Supply Room** and **Office Tasks** are working PHP apps o
 |---|---|---|---|
 | Lab Tracker | `lab` | 3105 | Lab cases through the gateway |
 | Supply Room | `supply` | 3106 | None |
-| Office Tasks | `maintenance` | 3107 | None |
+| Office Tasks | `tasks` | 3107 | None |
 
 - **Rebuilt as Node.js modules** (built-ins only, like every module) by each app's own agent (`prompts/9`, `10`, `11`), **in its existing repo**. Staff keep using the Hostinger site until the module is ready. The PHP apps are not packaged as they are, because that would add PHP and MySQL to the install and to the later Windows install.
 - **No second login:** the module trusts the Dashboard's signed identity (CONTRACT §3) and uses the Dashboard's roles.
