@@ -324,3 +324,7 @@ test('back on hygiene: from hygiene_lapsed; an older gateway says so and finds n
     assert.ok(r.notes.some((n) => /hygiene_lapsed/.test(n)));
   });
 });
+
+test('every category uses code beginnings the gateway accepts (a letter, then up to 3 digits)', () => {
+  for (const c of F.CATEGORIES) for (const p of c.prefixes) assert.match(p, /^[A-Z][0-9]{0,3}$/, `${c.id}: ${p}`);
+});

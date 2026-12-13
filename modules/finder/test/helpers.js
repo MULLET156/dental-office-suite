@@ -42,6 +42,10 @@ function fakeRows(name, params) {
         rows.push(...['D7140', 'D7140', 'D7210', 'D7210', 'D7140', 'D7250', 'D7140'].map((c, i) => ({ ...who(9005), ProcNum: 10 + i, ProcCode: c, Fee: 200, DateTP: '2026-08-01', Priority: '' })),
           { ...who(9005), ProcNum: 20, ProcCode: 'D5110', Fee: 1800, DateTP: '2026-08-01', Priority: '' });
       }
+      if (params.code_prefixes) { // the gateway's rule (opendental-claude core/reports.js): a letter, then up to 3 digits
+        const bad = String(params.code_prefixes).split(',').find((c) => !/^[A-Z][0-9]{0,3}$/.test(c.trim()));
+        if (bad) { const e = new Error(`"${bad}" is not the start of a procedure code`); e.status = 400; e.code = 'bad_input'; throw e; }
+      }
       if (params.planned_from !== undefined) {
         if (!fakeRows.plannedFrom) { const e = new Error('unknown parameter planned_from'); e.status = 400; e.code = 'bad_input'; throw e; }
         rows = rows.filter((r) => r.DateTP >= params.planned_from);
