@@ -12,8 +12,8 @@ test('the shield icon (CONTRACT §4, #206): accepted from manifests and drawn by
   assert.match(src('public/shared/shell.js'), /\n    shield: '<path d="M12 3 5 6v5c0 4\.4 3 8\.3 7 9\.5 4-1\.2 7-5\.1 7-9\.5V6l-7-3Z"\/>',/);
   assert.match(src('public/shared/shell.js'), /\n    'shield-check': '<path d="M12 3 5 6v5c0 4\.4 3 8\.3 7 9\.5 4-1\.2 7-5\.1 7-9\.5V6l-7-3Z"\/><path d="m9 12 2 2 4-4"\/>',/);
   // CONTRACT §4 lists shield-check too (TDC-Office-Plan #237, approved by Ryan).
-  assert.match(src('lib/modules.js'), /'shield', 'shield-check'\]/);
-  assert.match(src('scripts/check-module.js'), /'shield', 'shield-check'\]/);
+  assert.match(src('lib/modules.js'), /'shield', 'shield-check', 'clipboard', 'note', 'checklist'\]/);
+  assert.match(src('scripts/check-module.js'), /'shield', 'shield-check', 'clipboard', 'note', 'checklist'\]/);
   // Every icon the contract lists is drawn.
   const shell = src('public/shared/shell.js');
   for (const name of ['calendar', 'search', 'mic', 'chart', 'flask', 'box', 'wrench', 'home', 'settings', 'shield', 'shield-check', 'checklist', 'clipboard', 'note']) assert.match(shell, new RegExp(`\\n    '?${name}'?: '`), name);
@@ -28,4 +28,14 @@ test('#46: Insurance\'s aubergine accent is in tdc.css', () => {
 test('#47: the phone user button\'s accessible name starts with the visible initials', () => {
   const shell = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'shared', 'shell.js'), 'utf8');
   assert.match(shell, /setAttribute\('aria-label', initials\(me\.name\) \+ ', menu for ' \+ me\.name\)/);
+});
+
+test('manifests may use clipboard, note and checklist (CONTRACT §4, #65)', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const { cleanManifest, ICONS } = require('../lib/modules');
+  for (const icon of ['clipboard', 'note', 'checklist']) {
+    assert.ok(ICONS.includes(icon), icon);
+    assert.equal(cleanManifest('planner', { id: 'planner', name: 'Treatment Planner', version: '1.0.0', contract: 1, icon }).icon, icon);
+  }
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'check-module.js'), 'utf8'), /'clipboard', 'note', 'checklist'\]/);
 });
