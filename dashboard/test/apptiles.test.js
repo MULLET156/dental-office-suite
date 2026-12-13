@@ -110,10 +110,10 @@ test('Settings: make a token (shown once), paste one, turn tiles off; roles save
   await ctx.post('/settings/links/supply/token-clear', {}, { cookie: owner });
   assert.equal(ctx.app.config.link('supply').token, '');
 
-  const form = new URLSearchParams([['supply', 'https://supply.example.com'], ['maintenance', ''], ['apps', 'supply'], ['apps', 'maintenance'], ['roles_supply', 'owner'], ['roles_supply', 'doctor']]);
+  const form = new URLSearchParams([['supply', 'https://supply.example.com'], ['tasks', ''], ['apps', 'supply'], ['apps', 'tasks'], ['roles_supply', 'owner'], ['roles_supply', 'doctor']]);
   await ctx.req('POST', '/settings/links', { cookie: owner, headers: { origin: ctx.origin, 'content-type': 'application/x-www-form-urlencoded' }, body: form.toString() });
   assert.deepEqual(ctx.app.config.link('supply').roles, ['owner', 'doctor']);
-  assert.deepEqual(ctx.app.config.link('maintenance').roles, []);
+  assert.deepEqual(ctx.app.config.link('tasks').roles, []);
   assert.equal(ctx.app.config.link('supply').url, 'https://supply.example.com');
 
   await addUser(ctx, owner, { username: 'fd', roles: ['front'] });
@@ -121,7 +121,7 @@ test('Settings: make a token (shown once), paste one, turn tiles off; roles save
   assert.equal((await ctx.post('/settings/links/supply/token-new', {}, { cookie })).status, 403, 'front desk cannot');
 });
 
-test('a supply/maintenance module, switched on, takes over the app\'s card and tiles (CONTRACT §1, #72)', async (t) => {
+test('a supply/tasks module, switched on, takes over the app\'s card and tiles (CONTRACT §1, #72)', async (t) => {
   const ctx = await startAll({ hello: false });
   t.after(() => ctx.close());
   const owner = await setupOwner(ctx);
@@ -142,13 +142,13 @@ test('a supply/maintenance module, switched on, takes over the app\'s card and t
   assert.ok(off.json.links.some((l) => l.id === 'supply'), 'the app card is back');
 });
 
-test('known ports for the three apps; supply and maintenance need no gateway key', async (t) => {
+test('known ports for the three apps; supply and tasks need no gateway key', async (t) => {
   const ctx = await startAll({ hello: false, shared: true, stage: 'live' });
   t.after(() => ctx.close());
   const owner = await setupOwner(ctx);
-  for (const id of ['lab', 'supply', 'maintenance']) await ctx.post('/settings/modules/add', { id }, { cookie: owner });
+  for (const id of ['lab', 'supply', 'tasks']) await ctx.post('/settings/modules/add', { id }, { cookie: owner });
   const urls = Object.fromEntries(ctx.app.config.modules().map((m) => [m.id, m.baseUrl]));
-  assert.deepEqual(urls, { lab: 'http://127.0.0.1:3105', supply: 'http://127.0.0.1:3106', maintenance: 'http://127.0.0.1:3107' });
+  assert.deepEqual(urls, { lab: 'http://127.0.0.1:3105', supply: 'http://127.0.0.1:3106', tasks: 'http://127.0.0.1:3107' });
   const page = (await ctx.req('GET', '/settings/modules', { cookie: owner })).text;
   assert.equal((page.match(/Waiting for its gateway key/g) || []).length, 1, 'only the Lab Tracker needs one');
   assert.equal((page.match(/needs no gateway key/g) || []).length, 2);

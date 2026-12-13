@@ -44,7 +44,7 @@ test('every class from DESIGN.md §8 is styled', () => {
 });
 
 test('every app accent from DESIGN.md is set, light and dark', () => {
-  const light = { dashboard: '#23333D', maintenance: '#0E6B73', lab: '#4E5833', supply: '#1C3466', daysheet: '#2B5FAE', finder: '#6A3FC4', voice: '#A02A72', numbers: '#7A4E1C' };
+  const light = { dashboard: '#23333D', tasks: '#0E6B73', lab: '#4E5833', supply: '#1C3466', daysheet: '#2B5FAE', finder: '#6A3FC4', voice: '#A02A72', numbers: '#7A4E1C' };
   for (const [id, hex] of Object.entries(light)) {
     assert.ok(css.includes(`[data-module="${id}"] { --tdc-accent: ${hex};`), id);
     assert.ok(css.includes(`:root[data-theme="dark"] [data-module="${id}"]`), `${id} dark`);

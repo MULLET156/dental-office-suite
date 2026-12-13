@@ -11,7 +11,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const RENAMES = [{ from: 'voice', to: 'planner', oldName: 'Voice Charting', name: 'Treatment Planner' }];
+const RENAMES = [
+  { from: 'voice', to: 'planner', oldName: 'Voice Charting', name: 'Treatment Planner' },
+  // Office Tasks (Ryan, 2026-12-12, #56/#102): the module and its standalone-app link. The link
+  // keeps its address, tile token and roles; the app's tiles keep who sees them.
+  { from: 'maintenance', to: 'tasks', oldName: 'Maintenance Tracker', name: 'Office Tasks' },
+];
 
 function renameKey(k, from, to) { return k.startsWith(`${from}/`) ? `${to}/${k.slice(from.length + 1)}` : k; }
 
@@ -25,6 +30,11 @@ function renameModules({ config, users, modulesDir, log = () => {} }) {
       m.id = to;
       if (!m.name || m.name === oldName) m.name = name;
       changed = true;
+    }
+    const l = (d.links || []).find((x) => x.id === from);
+    if (l) {
+      if (d.links.some((x) => x.id === to)) d.links = d.links.filter((x) => x.id !== to || x.url || x.token); // the empty default made for the new id
+      if (!d.links.some((x) => x.id === to)) { l.id = to; if (!l.name || l.name === oldName) l.name = name; changed = true; }
     }
     if (Array.isArray(d.moduleOrder) && d.moduleOrder.includes(from)) {
       d.moduleOrder = d.moduleOrder.includes(to) ? d.moduleOrder.filter((x) => x !== from) : d.moduleOrder.map((x) => (x === from ? to : x));

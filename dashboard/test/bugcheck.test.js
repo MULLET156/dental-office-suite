@@ -14,7 +14,7 @@ test('Coming soon: the wizard greys out modules that aren\'t installed, and won\
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const page = (await ctx.req('GET', '/settings/wizard/modules', { cookie })).text;
-  for (const id of ['finder', 'lab', 'supply', 'maintenance']) {
+  for (const id of ['finder', 'lab', 'supply', 'tasks']) {
     assert.match(page, new RegExp(`data-module="${id}"><input type="checkbox" name="on" value="${id}" disabled[^>]*>[^<]*(<span[^>]*>[^<]*</span>)? <span class="tdc-badge" id="soon-${id}">Coming soon`), id);
   }
   for (const id of ['daysheet', 'voice', 'numbers']) assert.ok(!new RegExp(`value="${id}"[^>]* disabled`).test(page), id);

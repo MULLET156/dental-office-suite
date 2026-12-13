@@ -151,7 +151,7 @@ module.exports = `
   <header class="tdc-pagehead" data-module="numbers"><h2>Practice Numbers</h2><span class="tdc-count">bronze</span></header>
   <header class="tdc-pagehead" data-module="lab"><h2>Lab Tracker</h2><span class="tdc-count">olive</span></header>
   <header class="tdc-pagehead" data-module="supply"><h2>Supply Room</h2><span class="tdc-count">navy</span></header>
-  <header class="tdc-pagehead" data-module="maintenance"><h2>Maintenance</h2><span class="tdc-count">teal</span></header>
+  <header class="tdc-pagehead" data-module="tasks"><h2>Office Tasks</h2><span class="tdc-count">teal</span></header>
 </div>
 
 <h2 class="tdc-section-title">Cards, buttons, form, table</h2>
