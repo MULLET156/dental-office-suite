@@ -269,3 +269,58 @@ test('#87: quick-pick counts come from finder_counts when the gateway has it (no
     for (const r of ['no_future_appointment', 'recall_overdue', 'insurance_remaining']) assert.equal(gw.calls.includes(r), false, r);
   } finally { await close(gw); }
 });
+
+// ---- Common searches (Ryan, 2026-12-12; opendental-claude #122)
+
+async function withGw(opts, fn) {
+  const gw = await startFakeGateway({ newReports: true, ...opts });
+  try { return await fn(createData({ gatewayUrl: `http://127.0.0.1:${gw.address().port}`, gatewayKey: KEY, demoOnly: true }), gw); } finally { await close(gw); }
+}
+const found = async (data, query) => (await F.find(data, q(query), { today: TODAY, settings })).rows.map((r) => r.patNum).sort();
+const common = (id) => F.COMMON.find((c) => c.id === id).query;
+
+test('common searches: every one is a valid search that reads back the same', () => {
+  assert.ok(F.COMMON.length >= 8);
+  for (const c of F.COMMON) {
+    const f = q(c.query);
+    assert.ok(F.anyFilter(f), c.id);
+    assert.equal(F.toQuery(q(F.toQuery(f))), F.toQuery(f), c.id);
+    assert.ok(F.describe(f).length, c.id);
+  }
+  assert.match(F.describe(q(common('clearance'))).join(' '), /Extractions.*6\+ procedures.*with Dentures.*last 12 months/);
+});
+
+test('full mouth clearance: 6+ extractions and a denture planned in the last year', async () => {
+  await withGw({ clearance: true }, async (data) => {
+    assert.deepEqual(await found(data, common('clearance')), [9005]);
+    assert.deepEqual(await found(data, 'cat=extraction&count_min=6'), [9005], 'the count is of extractions only');
+  });
+});
+
+test('a few extractions / crowns: counts and "planned in the last 12 months"', async () => {
+  await withGw({ clearance: true }, async (data) => {
+    assert.deepEqual(await found(data, 'cat=extraction&count_min=1&count_max=3'), [9002], '1 extraction, planned 2025');
+    assert.deepEqual(await found(data, common('few-ext')), [], 'that one was planned over a year ago');
+    assert.deepEqual(await found(data, common('crowns')), [9001]);
+    assert.deepEqual(await found(data, 'cat=filling&count_min=1&count_max=4'), [9002]);
+  });
+});
+
+test('"planned in the last N months" on an older gateway: everything, with a note', async () => {
+  await withGw({ plannedFrom: false }, async (data) => {
+    const r = await F.find(data, q('cat=extraction&within=12'), { today: TODAY, settings });
+    assert.deepEqual(r.rows.map((x) => x.patNum), [9002]);
+    assert.ok(r.notes.some((n) => /newer Open Dental gateway/.test(n)));
+  });
+});
+
+test('back on hygiene: from hygiene_lapsed; an older gateway says so and finds no one', async () => {
+  await withGw({ hygiene: true }, async (data) => {
+    assert.deepEqual(await found(data, common('hygiene')), [9003]);
+  });
+  await withGw({ hygiene: false }, async (data) => {
+    const r = await F.find(data, q('hyg_lapsed=1'), { today: TODAY, settings });
+    assert.equal(r.total, 0);
+    assert.ok(r.notes.some((n) => /hygiene_lapsed/.test(n)));
+  });
+});

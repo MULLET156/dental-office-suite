@@ -74,3 +74,8 @@
 .fi-pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin: 12px 0 0; }
 .fi-pager .tdc-muted { margin-right: auto; font-size: 14px; }
 #fi-searching { margin: 0 0 12px; }
+
+/* A call list's results line. */
+.fi-results { padding: 10px 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+.fi-phone-only { display: none; }
+@media (max-width: 640px) { .fi-common .fi-wide-only { display: none; } .fi-common .fi-phone-only { display: inline-flex; } }

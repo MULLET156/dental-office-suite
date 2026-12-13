@@ -38,6 +38,14 @@ function fakeRows(name, params) {
         { ...who(9002), ProcNum: 3, ProcCode: 'D2392', Fee: 240, DateTP: '2025-06-01', Priority: '' },
         { ...who(9002), ProcNum: 4, ProcCode: 'D7210', Fee: 400, DateTP: '2025-06-01', Priority: '' },
       ];
+      if (fakeRows.clearance) { // 9005: 7 extractions and a denture (a full mouth clearance)
+        rows.push(...['D7140', 'D7140', 'D7210', 'D7210', 'D7140', 'D7250', 'D7140'].map((c, i) => ({ ...who(9005), ProcNum: 10 + i, ProcCode: c, Fee: 200, DateTP: '2026-08-01', Priority: '' })),
+          { ...who(9005), ProcNum: 20, ProcCode: 'D5110', Fee: 1800, DateTP: '2026-08-01', Priority: '' });
+      }
+      if (params.planned_from !== undefined) {
+        if (!fakeRows.plannedFrom) { const e = new Error('unknown parameter planned_from'); e.status = 400; e.code = 'bad_input'; throw e; }
+        rows = rows.filter((r) => r.DateTP >= params.planned_from);
+      }
       if (params.codes) rows = rows.filter((r) => params.codes.includes(r.ProcCode));
       if (params.code_prefixes) rows = rows.filter((r) => params.code_prefixes.some((x) => r.ProcCode.startsWith(x)));
       return only(rows, params);
@@ -70,6 +78,10 @@ function fakeRows(name, params) {
       }
       return [...by.values()].filter((x) => params.min_total === undefined || x.Total >= params.min_total);
     }
+    case 'booked_by_patient':
+      return fakeRows.booked ? only([{ PatNum: 9001, Procedures: 2, Total: 1500, AsOf: TODAY }, { PatNum: 9002, Procedures: 1, Total: 240, AsOf: TODAY }], params) : null;
+    case 'hygiene_lapsed':
+      return fakeRows.hygiene ? [{ ...who(9003), HygieneVisits: 6, LastHygiene: '2025-10-01', AsOf: TODAY }] : null;
     case 'finder_counts':
       return fakeRows.finderCounts ? [{ NoFuture: 3, RecallOverdue: 2, BenefitsLeft: 4, AsOf: TODAY }] : null;
     case 'unscheduled_totals': {
@@ -83,9 +95,10 @@ function fakeRows(name, params) {
 }
 
 /** A pretend gateway. opendental: what /health reports ("demo" | "real" | "not-set"). */
-function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs = true, newReports = true, limitHit = [], slowMs = 0, finderCounts = false } = {}) {
+function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs = true, newReports = true, limitHit = [], slowMs = 0, finderCounts = false, clearance = false, plannedFrom = true, hygiene = false, booked = false } = {}) {
   fakeRows.newReports = newReports;
   fakeRows.finderCounts = finderCounts;
+  Object.assign(fakeRows, { clearance, plannedFrom, hygiene, booked });
   const calls = [];
   const notes = [];
   const server = http.createServer((req, res) => {
@@ -118,7 +131,8 @@ function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs
       if (slowMs && m[1] !== 'unscheduled_totals') return setTimeout(() => send(200, { report: m[1], count: 0, truncated: false, rows: [] }), slowMs);
       const params = (body && JSON.parse(body).params) || {};
       calls.push(m[1]);
-      const rows = m[1] === 'finder_patients' && finderPatients ? finderPatients(params) : fakeRows(m[1], params);
+      let rows;
+      try { rows = m[1] === 'finder_patients' && finderPatients ? finderPatients(params) : fakeRows(m[1], params); } catch (e) { return send(e.status || 500, { error: { code: e.code || 'error', message: e.message } }); }
       if (!rows) return send(404, { error: { message: 'Unknown report' } });
       return send(200, { report: m[1], count: rows.length, truncated: limitHit.includes(m[1]), rows });
     });

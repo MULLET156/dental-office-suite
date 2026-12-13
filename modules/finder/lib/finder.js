@@ -23,12 +23,15 @@ const CATEGORIES = [
   { id: 'diagnostic', label: 'Diagnostic (D0)', prefixes: ['D0'], test: (c) => /^D0/.test(c) },
   { id: 'preventive', label: 'Preventive (D1)', prefixes: ['D1'], test: (c) => /^D1/.test(c) },
   { id: 'restorative', label: 'Restorative (D2)', prefixes: ['D2'], test: (c) => /^D2/.test(c) },
+  { id: 'filling', label: 'Fillings (D2140–D2394)', prefixes: ['D21', 'D23'], test: (c) => /^D2[13]\d\d/.test(c) },
+  { id: 'crown', label: 'Crowns (D2710–D2799)', prefixes: ['D27'], test: (c) => /^D27\d\d/.test(c) },
   { id: 'endo', label: 'Endodontics (D3)', prefixes: ['D3'], test: (c) => /^D3/.test(c) },
   { id: 'perio', label: 'Periodontics (D4)', prefixes: ['D4'], test: (c) => /^D4/.test(c) },
   { id: 'removable', label: 'Dentures and partials (D5)', prefixes: ['D5'], test: (c) => /^D5/.test(c) },
   { id: 'implant', label: 'Implants (D6000–D6199)', prefixes: ['D60', 'D61'], test: (c) => /^D6[01]\d\d/.test(c) },
   { id: 'fixed', label: 'Bridges (D6200–D6999)', prefixes: ['D62', 'D63', 'D64', 'D65', 'D66', 'D67', 'D68', 'D69'], test: (c) => /^D6[2-9]\d\d/.test(c) },
   { id: 'surgery', label: 'Oral surgery (D7)', prefixes: ['D7'], test: (c) => /^D7/.test(c) },
+  { id: 'extraction', label: 'Extractions (D7111–D7250)', prefixes: ['D7111', 'D7140', 'D721', 'D722', 'D723', 'D724', 'D725'], test: (c) => /^D7(111|140|2[1-5]\d)/.test(c) },
   { id: 'ortho', label: 'Orthodontics (D8)', prefixes: ['D8'], test: (c) => /^D8/.test(c) },
   { id: 'other', label: 'Other (D9)', prefixes: ['D9'], test: (c) => /^D9/.test(c) },
 ];
@@ -67,6 +70,23 @@ function parseCodes(v) {
   return [...new Set(String(v || '').toUpperCase().split(/[\s,;]+/).map((c) => c.trim()).filter((c) => /^[A-Z0-9.\-]{1,15}$/.test(c)))].slice(0, 50);
 }
 
+// Common searches (Ryan, 2026-12-12): ready-made lists, run fresh like saved searches. Planned
+// treatment counts only if planned in the last 12 months ("otherwise it's likely out of date").
+// Generic CDT codes only (plan item 6).
+const COMMON = [
+  { id: 'clearance', label: 'Full mouth clearance', hint: '6+ extractions and a denture or partial, planned in the last year', query: 'cat=extraction&count_min=6&with=removable&within=12&sort=planned&dir=desc' },
+  { id: 'crowns', label: 'Crowns planned', hint: 'one or more, planned in the last year', query: 'cat=crown&within=12&sort=planned&dir=desc' },
+  { id: 'few-ext', label: 'A few extractions', hint: '1 to 3, planned in the last year', query: 'cat=extraction&count_min=1&count_max=3&within=12' },
+  { id: 'few-fill', label: 'A few fillings', hint: '1 to 4, planned in the last year', query: 'cat=filling&count_min=1&count_max=4&within=12' },
+  { id: 'hygiene', label: 'Back on hygiene', hint: 'steady with hygiene before, not on the schedule now', query: 'hyg_lapsed=1&sort=last&dir=desc' },
+  { id: 'implants', label: 'Implants planned', hint: 'planned in the last year', query: 'cat=implant&within=12&sort=planned&dir=desc' },
+  { id: 'perio', label: 'Scaling and root planing', hint: 'D4341 or D4342, planned in the last year', query: 'codes=D4341,D4342&within=12' },
+  { id: 'benefits', label: 'Use benefits before they reset', hint: 'treatment planned in the last year and $300+ of insurance left', query: 'planned=1&within=12&benefits_min=300&sort=benefits&dir=desc' },
+  { id: 'large', label: 'Large cases', hint: '$5,000+ planned in the last year', query: 'min=5000&within=12&sort=planned&dir=desc' },
+  { id: 'nightguard', label: 'Night guards', hint: 'D9944, planned in the last year', query: 'codes=D9944&within=12' },
+  { id: 'never', label: 'Never came in', hint: 'in Open Dental, never seen, no appointment', query: 'never=1' },
+];
+
 /** URLSearchParams -> filters (anything invalid is dropped). */
 function parseFilters(q) {
   const g = (k) => q.get(k);
@@ -75,6 +95,10 @@ function parseFilters(q) {
     codes: parseCodes(g('codes')),
     cat: CATEGORIES.some((c) => c.id === g('cat')) ? g('cat') : '',
     minPlanned: money(g('min')),
+    countMin: int(g('count_min'), 1, 99),
+    countMax: int(g('count_max'), 1, 99),
+    withCat: CATEGORIES.some((c) => c.id === g('with')) ? g('with') : '',
+    within: int(g('within'), 1, 60),
     noFuture: on(g('nofuture')),
     neverSeen: on(g('never')),
     seenAfter: parseDate(g('seen_after')),
@@ -83,6 +107,7 @@ function parseFilters(q) {
     minBenefits: money(g('benefits_min')),
     xray: XRAY[g('xray')] ? g('xray') : '',
     recall: on(g('recall')),
+    hygLapsed: on(g('hyg_lapsed')),
     prov: id(g('prov')),
     ageMin: int(g('age_min'), 0, 120),
     ageMax: int(g('age_max'), 0, 120),
@@ -92,7 +117,8 @@ function parseFilters(q) {
   // "Benefits left" quick pick: anyone with something left.
   if (on(g('benefits')) && f.minBenefits === null) f.minBenefits = 1;
   // Codes, a category or a minimum only make sense with planned treatment.
-  if (f.codes.length || f.cat || f.minPlanned !== null) f.planned = true;
+  if (f.codes.length || f.cat || f.minPlanned !== null || f.countMin !== null || f.countMax !== null || f.withCat || f.within !== null) f.planned = true;
+  if (f.countMin !== null && f.countMax !== null && f.countMin > f.countMax) [f.countMin, f.countMax] = [f.countMax, f.countMin];
   if (f.neverSeen) f.noFuture = true;
   if (f.ageMin !== null && f.ageMax !== null && f.ageMin > f.ageMax) [f.ageMin, f.ageMax] = [f.ageMax, f.ageMin];
   return f;
@@ -105,6 +131,10 @@ function toQuery(f, { sort = true, extra = {} } = {}) {
   if (f.codes.length) q.set('codes', f.codes.join(','));
   if (f.cat) q.set('cat', f.cat);
   if (f.minPlanned !== null) q.set('min', String(f.minPlanned));
+  if (f.countMin !== null) q.set('count_min', String(f.countMin));
+  if (f.countMax !== null) q.set('count_max', String(f.countMax));
+  if (f.withCat) q.set('with', f.withCat);
+  if (f.within !== null) q.set('within', String(f.within));
   if (f.noFuture) q.set('nofuture', '1');
   if (f.neverSeen) q.set('never', '1');
   if (f.seenAfter) q.set('seen_after', f.seenAfter);
@@ -113,6 +143,7 @@ function toQuery(f, { sort = true, extra = {} } = {}) {
   if (f.minBenefits !== null) q.set('benefits_min', String(f.minBenefits));
   if (f.xray) q.set('xray', f.xray);
   if (f.recall) q.set('recall', '1');
+  if (f.hygLapsed) q.set('hyg_lapsed', '1');
   if (f.prov) q.set('prov', String(f.prov));
   if (f.ageMin !== null) q.set('age_min', String(f.ageMin));
   if (f.ageMax !== null) q.set('age_max', String(f.ageMax));
@@ -122,7 +153,7 @@ function toQuery(f, { sort = true, extra = {} } = {}) {
   return q.toString();
 }
 
-const anyFilter = (f) => Boolean(f.planned || f.noFuture || f.seenAfter || f.seenBefore || f.carrier || f.minBenefits !== null || f.xray || f.recall || f.prov || f.ageMin !== null || f.ageMax !== null);
+const anyFilter = (f) => Boolean(f.planned || f.noFuture || f.seenAfter || f.seenBefore || f.carrier || f.minBenefits !== null || f.xray || f.recall || f.hygLapsed || f.prov || f.ageMin !== null || f.ageMax !== null);
 
 /** Which quick pick (if any) these filters are exactly. */
 function presetOf(f) {
@@ -246,7 +277,7 @@ async function collect(data, f, { today, settings }) {
   let partial = false;
   const took = (r) => { if (r && r.truncated) partial = true; return r; };
   const sources = []; // Maps PatNum -> row
-  const facts = { planned: null, ins: null, nofuture: null, recall: null, fp: null };
+  const facts = { planned: null, ins: null, nofuture: null, recall: null, fp: null, hyg: null };
 
   const wantFp = f.ageMin !== null || f.ageMax !== null || (f.prov && !f.planned && !f.noFuture) || ((f.seenAfter || f.seenBefore) && !f.noFuture);
   let fpOk = null;
@@ -269,10 +300,33 @@ async function collect(data, f, { today, settings }) {
 
   const tasks = [];
   if (f.planned) {
-    tasks.push(plannedPatients(data, f).then((r) => {
+    tasks.push((async () => {
+      // "Planned in the last N months" (opendental-claude #122: planned_from). An older gateway: all of it, said so.
+      let extra = {};
+      if (f.within !== null) {
+        const from = addMonths(today, -f.within);
+        if (await data.memo('can planned_from', () => data.report('unscheduled_totals', { planned_from: from }).then(() => true, (e) => { if (e && (e.status === 400 || e.code === 'bad_input')) return false; throw e; }))) extra = { planned_from: from };
+        else notes.push(`“Planned in the last ${f.within} months” needs a newer Open Dental gateway, so older plans are included too.`);
+      }
+      const r = await plannedPatients(data, f, extra);
       if (r.truncated) partial = true;
-      facts.planned = r.map;
+      let map = r.map;
+      if (f.countMin !== null || f.countMax !== null) {
+        map = new Map([...map].filter(([, p]) => (f.countMin === null || p.count >= f.countMin) && (f.countMax === null || p.count <= f.countMax)));
+      }
+      if (f.withCat) { // also has this kind of treatment planned (e.g. a denture with the extractions)
+        const w = await plannedPatients(data, { codes: [], cat: f.withCat, minPlanned: null, prov: f.prov }, extra);
+        if (w.truncated) partial = true;
+        map = new Map([...map].filter(([n]) => w.map.has(n)));
+      }
+      facts.planned = map;
       sources.push(facts.planned);
+    })());
+  }
+  if (f.hygLapsed) {
+    tasks.push(data.report('hygiene_lapsed', { limit: BIG }, { optional: true }).then((r) => {
+      if (!r) { notes.push('“Back on hygiene” needs a newer Open Dental gateway (report hygiene_lapsed). Ask for the update, or use “Recall overdue” for now.'); sources.push(new Map()); return; }
+      took(r); facts.hyg = byNum(r.rows); sources.push(facts.hyg);
     }));
   }
   const seenOnNoFuture = (f.seenAfter || f.seenBefore) && (f.noFuture || fpOk === false);
@@ -440,6 +494,8 @@ async function details(data, pats, { facts = {}, xr = new Map(), fpOk = null, f 
       lastVisit: x ? x.LastVisit || null : nf ? nf.LastVisit || null : null,
       // a date, 'none', or 'booked' (has one; the date needs finder_patients)
       nextVisit: x ? x.NextVisit || 'none' : nofutureAll ? (nf ? 'none' : 'booked') : null,
+      // when that next appointment was made (finder_patients NextVisitBooked, opendental-claude #122)
+      nextBooked: x && x.NextVisit && x.NextVisitBooked ? String(x.NextVisitBooked).slice(0, 10) : null,
       age: x && x.Age !== undefined && x.Age !== null ? Number(x.Age) : null,
       provider: x ? x.Provider || '' : '',
       recallDue: rc ? rc.DateDue || null : null,
@@ -490,7 +546,8 @@ function describe(f, { providers = [], carriers = [] } = {}) {
   const money = (n) => '$' + Number(n).toLocaleString('en-US');
   const out = [];
   if (f.planned) {
-    const bits = [f.cat ? CATEGORIES.find((c) => c.id === f.cat).label : '', f.codes.length ? f.codes.join(', ') : '', f.minPlanned !== null ? `${money(f.minPlanned)}+` : ''].filter(Boolean);
+    const count = f.countMin !== null && f.countMax !== null ? (f.countMin === f.countMax ? `${f.countMin}` : `${f.countMin}–${f.countMax}`) : f.countMin !== null ? `${f.countMin}+` : f.countMax !== null ? `up to ${f.countMax}` : '';
+    const bits = [f.cat ? CATEGORIES.find((c) => c.id === f.cat).label : '', f.codes.length ? f.codes.join(', ') : '', count ? `${count} procedures` : '', f.minPlanned !== null ? `${money(f.minPlanned)}+` : '', f.withCat ? `with ${CATEGORIES.find((c) => c.id === f.withCat).label}` : '', f.within !== null ? `planned in the last ${f.within} ${f.within === 1 ? 'month' : 'months'}` : ''].filter(Boolean);
     out.push(`Planned treatment${bits.length ? ': ' + bits.join(', ') : ''}`);
   }
   if (f.noFuture) out.push(f.neverSeen ? 'No future appointment (incl. never seen)' : 'No future appointment');
@@ -500,6 +557,7 @@ function describe(f, { providers = [], carriers = [] } = {}) {
   if (f.minBenefits !== null) out.push(f.minBenefits <= 1 ? 'Benefits left' : `Benefits left ${money(f.minBenefits)}+`);
   if (f.xray) out.push(`X-rays due: ${XRAY[f.xray].label}`);
   if (f.recall) out.push('Recall overdue');
+  if (f.hygLapsed) out.push('Back on hygiene (steady before, not scheduled now)');
   if (f.prov) { const p = providers.find((x) => x.provNum === f.prov); out.push(`Provider: ${p ? p.abbr : '#' + f.prov}`); }
   if (f.ageMin !== null || f.ageMax !== null) out.push(f.ageMin !== null && f.ageMax !== null ? `Age ${f.ageMin}–${f.ageMax}` : f.ageMin !== null ? `Age ${f.ageMin}+` : `Age up to ${f.ageMax}`);
   return out;
@@ -552,6 +610,7 @@ async function unscheduledSummary(data, { background = false } = {}) {
 }
 
 module.exports = {
+  COMMON,
   CATEGORIES, XRAY, SORTS, PRESETS, CAP_CANDIDATES, CAP_SHOWN,
   parseFilters, toQuery, anyFilter, presetOf, parseCodes, describe,
   plannedByPatient, plannedFromByPatient, plannedPatients, xrayDue, intersect, find, collect, details, presetCounts, sortRows, PAGE, sortKey, unscheduledSummary,

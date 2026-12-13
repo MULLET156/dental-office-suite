@@ -112,7 +112,7 @@ function filterForm(b, f, { providers, carriers, finderPatients }) {
   const date = (name, label, v) => `<label>${esc(label)}<input type="date" name="${name}" value="${esc(v || '')}"></label>`;
   const waiting = finderPatients === false;
   const waitNote = waiting ? '<span class="tdc-hint">Waiting for a new Open Dental report (finder_patients).</span>' : '';
-  const on = [f.planned, f.noFuture, f.seenAfter || f.seenBefore, f.carrier || f.minBenefits !== null, f.recall, f.xray, f.prov, f.ageMin !== null || f.ageMax !== null].filter(Boolean).length;
+  const on = [f.planned, f.noFuture, f.seenAfter || f.seenBefore, f.carrier || f.minBenefits !== null, f.recall, f.hygLapsed, f.xray, f.prov, f.ageMin !== null || f.ageMax !== null].filter(Boolean).length;
   return `<details class="fi-filters" id="fi-filters"${F.anyFilter(f) ? ' data-has="1"' : ''} open>
 <summary class="tdc-btn"><span data-icon="filter"></span> Filters${on ? ` <span class="tdc-mono">· ${on} on</span>` : ''}</summary>
 <form class="tdc-card tdc-form fi-form" method="get" action="${b}/" role="search" aria-label="Filters">
@@ -123,6 +123,9 @@ function filterForm(b, f, { providers, carriers, finderPatients }) {
   <label>Category<select name="cat">${opt('', 'Any category', !f.cat)}${F.CATEGORIES.map((c) => opt(c.id, c.label, f.cat === c.id)).join('')}</select></label>
   <label>Procedure codes<input type="text" name="codes" value="${esc(f.codes.join(', '))}" placeholder="e.g. D2740, D2950" autocomplete="off" spellcheck="false"><span class="tdc-hint">Hygiene codes are never counted.</span></label>
   ${num('min', 'Planned at least ($)', f.minPlanned)}
+  <div class="fi-pair">${num('count_min', 'How many, from', f.countMin, ' max="99" step="1"')}${num('count_max', 'to', f.countMax, ' max="99" step="1"')}</div>
+  <label>Also planned<select name="with">${opt('', 'Nothing else needed', !f.withCat)}${F.CATEGORIES.map((c) => opt(c.id, c.label, f.withCat === c.id)).join('')}</select></label>
+  <label>Planned within<select name="within">${opt('', 'Any time', f.within === null)}${[3, 6, 12, 24].map((m) => opt(String(m), `The last ${m} months`, f.within === m)).join('')}</select><span class="tdc-hint">Older plans are often out of date.</span></label>
 </fieldset>
 <fieldset>
   <legend>Appointments</legend>
@@ -130,6 +133,7 @@ function filterForm(b, f, { providers, carriers, finderPatients }) {
   ${check('never', 'Include patients never seen', f.neverSeen)}
   <div class="fi-pair">${date('seen_after', 'Last visit after', f.seenAfter)}${date('seen_before', 'Last visit before', f.seenBefore)}</div>
   ${check('recall', 'Recall overdue (not scheduled)', f.recall)}
+  ${check('hyg_lapsed', 'Back on hygiene: steady before, not scheduled now', f.hygLapsed)}
 </fieldset>
 <fieldset>
   <legend>Insurance and x-rays</legend>
@@ -216,7 +220,11 @@ ${F.PRESETS.map((p) => statLink({ href: `${b}/?${p.query}`, status: 'info', icon
 </div>`;
   const help = 'Pick filters, then Find. Every filter that’s on must match. Tap a patient’s Phone button to see their number. Save search keeps the filters to run again any day; Save as call list keeps today’s patients to mark who you called. Benefits left: estimate from Open Dental’s claims and the plan’s annual maximum, not a live check with the insurer.';
   const savedRow = searches.length ? `<nav class="fi-saved" aria-label="Saved searches"><span class="tdc-muted">Saved:</span>${searches.slice(0, 12).map((x) => `<a class="tdc-btn" href="${b}/?${esc(x.query)}"${saved && saved.id === x.id ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}${searches.length > 12 ? `<a class="tdc-btn" href="${b}/searches">All ${searches.length}</a>` : ''}</nav>` : '';
-  const title = saved ? saved.name : presetInfo ? presetInfo.label : 'Find patients';
+  const qSorted = F.toQuery(f);
+  const commonNow = !saved ? F.COMMON.find((c) => F.toQuery(F.parseFilters(new URLSearchParams(c.query))) === qSorted) : null;
+  // Phones show the first 4 (and the one open now) plus "All", so the results stay near the top.
+  const commonRow = `<nav class="fi-saved fi-common" aria-label="Common searches"><span class="tdc-muted">Common:</span>${F.COMMON.map((c, i) => `<a class="tdc-btn${i >= 4 && !(commonNow && commonNow.id === c.id) ? ' fi-wide-only' : ''}" href="${b}/?${esc(c.query)}" title="${esc(c.hint)}"${commonNow && commonNow.id === c.id ? ' aria-current="page"' : ''}>${esc(c.label)}</a>`).join('')}<a class="tdc-btn fi-phone-only" href="${b}/searches">All ${F.COMMON.length}</a></nav>`;
+  const title = saved ? saved.name : commonNow ? commonNow.label : presetInfo ? presetInfo.label : 'Find patients';
   const q = F.toQuery(f);
   const exportHref = canExport && result && result.total ? `/export.csv?${q}` : '';
   let resultsHtml = '';
@@ -251,6 +259,7 @@ ${pager}`;
   return page({
     base, title, current: 'find', exportHref,
     body: `${tiles}
+${commonRow}
 ${savedRow}
 ${banner(saved ? 'filter' : presetInfo ? presetInfo.icon : 'search', title, count, help)}
 ${flash ? callout(flash.status, flash.status === 'ok' ? 'check' : 'alert', flash.heading, flash.text || '') : ''}
@@ -291,7 +300,7 @@ ${lists.length ? `<section class="tdc-list" aria-label="Call lists">\n${rows}\n<
   });
 }
 
-function listPage({ base, list, rows, show, today, canExport, canDelete, partial, low = 500, flash }) {
+function listPage({ base, list, rows, show, today, canExport, canDelete, partial, low = 500, flash, booked = null }) {
   const b = esc(base);
   const id = esc(list.id);
   const byNum = new Map(rows.map((r) => [r.patNum, r]));
@@ -333,6 +342,7 @@ ${tabs.map(([k, s, icon, label, n]) => statLink({ href: `${b}/lists/${id}${k ===
 ${banner('list', list.name, `${done}/${list.size} done`, 'Tap Phone to see a number, then mark what happened. Everyone using the Treatment Finder sees the same list.')}
 ${flash ? callout(flash.status, flash.status === 'ok' ? 'check' : 'alert', flash.heading, flash.text || '') : ''}
 ${partial ? callout('warn', 'alert', 'Some details may be missing.', 'Open Dental returned the most rows it allows.') : ''}
+${listResults(list, booked)}
 <div class="tdc-btn-row" style="margin:0 0 12px">
   ${list.query ? `<a class="tdc-btn" href="${b}/?${esc(list.query)}"><span data-icon="search"></span> Run the search again</a>` : ''}
   ${canExport ? `<a class="tdc-btn" href="${b}/lists/${id}/export.csv" download><span data-icon="down"></span> Export CSV</a>` : ''}
@@ -341,6 +351,26 @@ ${partial ? callout('warn', 'alert', 'Some details may be missing.', 'Open Denta
 ${filtered.length ? `<section class="tdc-list" aria-label="Patients">\n${filtered.map(rowHtml).join('\n')}\n</section>` : '<div class="tdc-empty"><p>Nobody here</p>No patients with this status.</div>'}
 <p class="tdc-muted" style="font-size:13px;margin-top:12px">Made by ${esc(list.createdBy || 'someone')} on <span class="tdc-mono">${esc(shortDate(String(list.createdAt).slice(0, 10), today))}</span>.</p>`,
   });
+}
+
+/**
+ * The list's results in one line: reached (called, scheduled or declined), scheduled and the
+ * share of those reached, call notes, and the planned treatment now on appointments for the
+ * scheduled patients (booked_by_patient, opendental-claude #122; left out on an older gateway).
+ */
+function listResults(list, booked) {
+  const c = list.counts;
+  const reached = c.called + c.scheduled + c.declined;
+  if (!reached) return '';
+  const notes = list.patients.reduce((a, p) => a + (Array.isArray(p.notes) ? p.notes.length : 0), 0);
+  const auto = list.patients.filter((p) => p.auto).length;
+  const bits = [
+    `<strong>${plural(reached, 'patient')}</strong> reached`,
+    `<strong>${c.scheduled}</strong> scheduled${reached ? ` (${Math.round((c.scheduled / reached) * 100)}%)` : ''}${auto ? `, ${auto} marked by Open Dental` : ''}`,
+    ...(booked && booked.total > 0 ? [`<strong>${esc(money(booked.total))}</strong> of planned treatment now booked`] : []),
+    ...(notes ? [plural(notes, 'call note')] : []),
+  ];
+  return `<p class="tdc-card fi-results" aria-label="Results">Results: ${bits.join(' · ')}</p>`;
 }
 
 // ---------- Call note: confirm (used when the page script isn't running) ----------
@@ -383,7 +413,17 @@ function searchesPage({ base, items, today, flash }) {
     base, title: 'Saved searches', current: 'searches',
     body: `${banner('filter', 'Saved searches', plural(items.length, 'search', 'searches'), 'Filters kept to run again. Opening one always finds who matches today, so the list stays up to date. The counts are as of now.')}
 ${flash ? callout(flash.status, flash.status === 'ok' ? 'check' : 'alert', flash.heading, flash.text || '') : ''}
-${items.length ? `<section class="tdc-list" aria-label="Saved searches">\n${rows}\n</section>` : `<div class="tdc-empty"><p>No saved searches yet</p>Pick filters on Find patients, tap Find, then Save search. <a href="${b}/">Find patients</a></div>`}`,
+${items.length ? `<section class="tdc-list" aria-label="Saved searches">\n${rows}\n</section>` : `<div class="tdc-empty"><p>No saved searches yet</p>Pick filters on Find patients, tap Find, then Save search. <a href="${b}/">Find patients</a></div>`}
+<h2 class="tdc-gh" data-gk="common"><span>Common searches</span><span class="tdc-gcount">${F.COMMON.length}</span></h2>
+<section class="tdc-list" aria-label="Common searches">
+${F.COMMON.map((c) => `<div class="tdc-row" data-status="info">
+  <div class="tdc-row-main">
+    <p class="tdc-row-title"><a href="${b}/?${esc(c.query)}">${esc(c.label)}</a></p>
+    <p class="tdc-muted" style="font-size:13px;margin:2px 0 0">${esc(c.hint)}</p>
+  </div>
+  <div class="tdc-row-side fi-row-side"><a class="tdc-btn tdc-btn-primary" href="${b}/?${esc(c.query)}"><span data-icon="search"></span> Open</a></div>
+</div>`).join('\n')}
+</section>`,
   });
 }
 
