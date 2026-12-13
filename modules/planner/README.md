@@ -137,6 +137,10 @@ Visit 2: D2393 #3 MOD (MOD caries)
 
 Smart Notes reads that note for the exam note. An existing plan's note is never changed.
 
+## How fast plans get done (0.12.1)
+
+Settings shows, for the last 30 days, the middle time from opening the patient to Confirm and how much of Claude's draft was changed (plan lines: code, tooth, surfaces, diagnosis). Only those numbers are kept.
+
 ## The office's procedure buttons
 
 Treatment Planner reads the office's procedure buttons from Open Dental (visible categories only) every 15 minutes:
