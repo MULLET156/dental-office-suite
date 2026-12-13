@@ -10,7 +10,9 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.27.0)
+## What it does (0.27.1)
+
+0.27.1: the shared Open Dental code is 0.41.1. With the office gateway on 0.41.1 or later, the board gets every case's instructions in one report, so it no longer reads cases one by one to sort them. The README has the switch-day steps (below).
 
 0.27.0 (Ryan, 2026-12-12): **Open Dental shows how a case is doing.** Turn on **Settings → Open Dental instructions** (owners and admins; it shows an example and asks first). From then on, every change to a case here (a step, Case details, hold, delivered, Mark it ready) rewrites that case's instructions in Open Dental as a tidy block, and reads it back:
 
@@ -82,6 +84,35 @@ Nothing from Open Dental is written to disk: lab cases are asked for when a page
 ## The Hostinger app
 
 The PHP Lab Tracker staff use today is its own app in [MULLET156/lab-tracker](https://github.com/MULLET156/lab-tracker). After the switch it gives two exports for this module's Import (Settings → Import from the Hostinger app) and is then retired.
+
+## Switch day: from the Hostinger app to this module (once)
+
+Do it on an evening or a day the office is closed, from a PC in the office. About 30 minutes. Nothing here connects to Hostinger's database: the data moves as two files.
+
+**1. Get the two files from the Hostinger app** (sign in there as usual):
+1. **Setup → Backup, import & export → Full backup (.json)**. Save it to the Desktop.
+2. **Setup → Backup, import & export → Photos for the new Lab Tracker**. It saves one or more `.json` files of about 20 MB each. Save them to the Desktop too.
+3. From now on, tell staff not to change anything in the Hostinger app.
+
+**2. Turn the module on and import** (owner or admin). For the best matches, the suite gateway should have the old lab sync's secret during the import (opendental-claude [docs/lab-tracker-sync.md](https://github.com/MULLET156/opendental-claude/blob/main/docs/lab-tracker-sync.md), "switch day", step 1); without it, cases are matched by patient number, lab and dates, and the preview shows any that didn't match.
+1. **Dashboard → Settings → Modules → Lab Tracker**: switch it on. (Its Settings tile appears only while it's on.)
+2. **Dashboard → Settings → Apps → Lab Tracker → Import from the Hostinger app**: choose the full backup. Look at the preview: matched cases, open cases with no match, and what stays behind. Then **Import**.
+3. **Photos from the Hostinger app** (same page): choose each photos file, one at a time. Importing a file twice adds nothing.
+4. Open three or four cases you know and check their type, steps, notes and photos.
+
+**3. Turn on the extras you want** (optional): **Settings → Open Dental instructions** (each case's instructions in Open Dental show how it's doing).
+
+**4. Staff use the module.** The Lab Tracker tile and link in the Dashboard now open the module. Remove the Hostinger app's tile code from **Dashboard → Settings → Other apps → Lab Tracker** (Turn off), so its old tiles go away.
+
+**5. After a week with no problems, delete the patient information from Hostinger completely.** In this order:
+1. **The files on your Desktop:** delete the full backup and the photos files, then empty the Recycle Bin. They hold patient names and the labs' website passwords. Delete any copy in Downloads too.
+2. **The database** (this is where every case, photo and lab login is): Hostinger hPanel → **Websites → Manage → Databases → Management**. Find the Lab Tracker's database (its name is in `config.php`, `DB_NAME`), open **⋮ → Delete**, and confirm. Deleting the database removes all its tables at once.
+3. **The website files:** hPanel → **Websites → Manage → Advanced → GIT**: delete the repository link (so it can't redeploy). Then **Files → File Manager**: delete everything in the site's folder (`public_html` of that site), including `config.php` (it holds the database password and the sync code).
+4. **The website itself:** hPanel → **Websites** → the Lab Tracker site (mediumspringgreen-wallaby-123036.hostingersite.com) → **⋮ → Delete website**.
+5. **Hostinger's own backups:** Hostinger keeps automatic backups of the site and database for a while. hPanel → **Websites → Manage → Files → Backups** shows them. Ask Hostinger support (live chat) to delete every backup of that site and its database, and keep their answer.
+6. **Browsers:** nothing to clear. The Hostinger app keeps no patient information in the browser (only the Group by choice).
+
+The module keeps only its own fields (no names) in the office server's `lab` folder; patient names come from Open Dental when a page is open.
 
 ## License
 

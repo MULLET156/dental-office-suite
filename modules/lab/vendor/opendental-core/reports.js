@@ -442,6 +442,35 @@ WHERE pl.ProcStatus = 2 AND pl.ProcDate BETWEEN ${p.from} AND ${p.to}
 GROUP BY pc.ProcCode, pc.Descript ORDER BY Production DESC LIMIT ${Math.min(Math.max(Number(p.limit), 1), 500)}`,
   },
 
+  // #111: Practice Numbers' health scorecard, collection rate by month and rolling 90 days.
+  net_production_by_month: {
+    category: "production",
+    description:
+      "Per month (yyyy-MM) from 'from' to 'to' (at most 36 months): Gross production (completed procedures), Adjustments (discounts negative, by adjustment date), WriteOffs (insurance write-offs by procedure date, as writeoffs_by_provider) and Net = Gross + Adjustments - WriteOffs. Every month in the range gets a row (zeros when nothing happened). Totals only.",
+    params: { from: { type: "date", required: true }, to: { type: "date", required: true } },
+    columns: ["Month", "Gross", "Adjustments", "WriteOffs", "Net"],
+    check: (p) => {
+      const [fy, fm] = unq(p.from).split("-").map(Number), [ty, tm] = unq(p.to).split("-").map(Number);
+      if ((ty - fy) * 12 + (tm - fm) + 1 > 36) throw new Error("at most 36 months");
+    },
+    sql: (p) => `SELECT m.Month, ROUND(SUM(m.G), 2) AS Gross, ROUND(SUM(m.A), 2) AS Adjustments, ROUND(SUM(m.W), 2) AS WriteOffs
+FROM (SELECT DATE_FORMAT(pl.ProcDate, '%Y-%m') AS Month, SUM(${PROD}) AS G, 0 AS A, 0 AS W FROM procedurelog pl
+    WHERE pl.ProcStatus = 2 AND pl.ProcDate BETWEEN ${p.from} AND ${p.to} GROUP BY DATE_FORMAT(pl.ProcDate, '%Y-%m')
+  UNION ALL SELECT DATE_FORMAT(a.AdjDate, '%Y-%m'), 0, SUM(a.AdjAmt), 0 FROM adjustment a
+    WHERE a.AdjDate BETWEEN ${p.from} AND ${p.to} GROUP BY DATE_FORMAT(a.AdjDate, '%Y-%m')
+  UNION ALL SELECT DATE_FORMAT(cp.ProcDate, '%Y-%m'), 0, 0, SUM(cp.WriteOff) FROM claimproc cp
+    WHERE cp.Status IN (1, 4, 7) AND cp.ProcDate BETWEEN ${p.from} AND ${p.to} GROUP BY DATE_FORMAT(cp.ProcDate, '%Y-%m')) m
+GROUP BY m.Month ORDER BY m.Month`,
+    post: (rows, p) => {
+      const got = new Map(rows.map((r) => [String(r.Month), r]));
+      return monthsBetween(p.from, p.to).map((ms) => {
+        const r = got.get(ms.slice(0, 7)) || {};
+        const g = round2(Number(r.Gross || 0)), a = round2(Number(r.Adjustments || 0)), w = round2(Number(r.WriteOffs || 0));
+        return { Month: ms.slice(0, 7), Gross: g, Adjustments: a, WriteOffs: w, Net: round2(g + a - w) };
+      });
+    },
+  },
+
   production_by_month: {
     category: "production",
     description: "Gross production per month (yyyy-MM) and provider, for trend charts. Covers whole days from 'from' to 'to'.",
@@ -656,21 +685,25 @@ FROM (SELECT r.PatNum, MIN(r.DateDue) AS Due,
     category: "patients",
     description:
       "Hygiene visits completed from 'from' to 'to' (a patient's day with D1110, D1120, D4346 or D4910 complete) and how many of those patients left with a future hygiene appointment: one made by the end of that visit day, after it, with one of those codes on it. Counts only.",
-    params: { from: { type: "date", required: true }, to: { type: "date", required: true } },
+    // #111: by=month gives one row per month of hygiene visits (Month instead of From/To).
+    params: { from: { type: "date", required: true }, to: { type: "date", required: true }, by: { type: enumType("total", "month"), default: "total" } },
     columns: ["From", "To", "HygieneVisits", "Reappointed", "ReappointmentRate"],
-    sql: (p) => `SELECT ${p.from} AS FromDate, ${p.to} AS ToDate, COUNT(*) AS HygieneVisits,
+    columnsFor: (p) => (p.by === "month" ? ["Month", "HygieneVisits", "Reappointed", "ReappointmentRate"] : null),
+    sql: (p) => `SELECT ${p.by === "month" ? "DATE_FORMAT(v.D, '%Y-%m') AS Month" : `${p.from} AS FromDate, ${p.to} AS ToDate`}, COUNT(*) AS HygieneVisits,
   SUM(EXISTS(SELECT 1 FROM appointment a JOIN procedurelog pl2 ON pl2.AptNum = a.AptNum
       JOIN procedurecode pc2 ON pc2.CodeNum = pl2.CodeNum AND pc2.ProcCode IN (${REAPPOINT_CODES})
     WHERE a.PatNum = v.PatNum AND a.AptStatus IN (1, 2, 3, 5) AND a.AptDateTime >= DATE_ADD(v.D, INTERVAL 1 DAY)
       AND a.SecDateTEntry < DATE_ADD(v.D, INTERVAL 1 DAY))) AS Reappointed
 FROM (SELECT DISTINCT pl.PatNum, pl.ProcDate AS D FROM procedurelog pl
   JOIN procedurecode pc ON pc.CodeNum = pl.CodeNum
-  WHERE pl.ProcStatus = 2 AND pl.ProcDate BETWEEN ${p.from} AND ${p.to} AND pc.ProcCode IN (${REAPPOINT_CODES})) v`,
-    post: (rows) =>
+  WHERE pl.ProcStatus = 2 AND pl.ProcDate BETWEEN ${p.from} AND ${p.to} AND pc.ProcCode IN (${REAPPOINT_CODES})) v${p.by === "month" ? "\nGROUP BY DATE_FORMAT(v.D, '%Y-%m') ORDER BY Month" : ""}`,
+    post: (rows, p) =>
       rows.map((r) => {
         const visits = Number(r.HygieneVisits || 0);
         const back = Number(r.Reappointed || 0);
-        return { From: dateOnly(r.FromDate), To: dateOnly(r.ToDate), HygieneVisits: visits, Reappointed: back, ReappointmentRate: visits ? Math.round((back / visits) * 1000) / 10 : null };
+        const rate = visits ? Math.round((back / visits) * 1000) / 10 : null;
+        if (p && p.by === "month") return { Month: String(r.Month), HygieneVisits: visits, Reappointed: back, ReappointmentRate: rate };
+        return { From: dateOnly(r.FromDate), To: dateOnly(r.ToDate), HygieneVisits: visits, Reappointed: back, ReappointmentRate: rate };
       }),
   },
 
@@ -766,13 +799,14 @@ ORDER BY a.AptDateTime, lc.LabCaseNum LIMIT ${Math.min(Math.max(Number(p.limit),
   lab_cases_for_sync: {
     category: "lab",
     description:
-      "Lab cases for the lab-tracker sync and the Lab module's board: created on or after 'since', still open or checked within the last keep_days days. Cancelled = 1 when the instructions start with CANCELLED. Returns the patient's first initial, last name and PatNum (the PatNum goes to the tracker only when sendPatNum is on), never DOB or chart number.",
+      "Lab cases for the lab-tracker sync and the Lab module's board: created on or after 'since', still open or checked within the last keep_days days. Cancelled = 1 when the instructions start with CANCELLED. Instructions: the case's instructions text (first 2,000 characters). Returns the patient's first initial, last name and PatNum (the PatNum goes to the tracker only when sendPatNum is on), never DOB or chart number.",
     params: { since: { type: "date", required: true }, keep_days: { type: "int", default: 30 }, limit: { type: "int", default: 2000 } },
     sql: (p) => `SELECT lc.LabCaseNum, lc.PatNum, LEFT(TRIM(p.FName), 1) AS FirstInitial, TRIM(p.LName) AS LastName,
   lc.LaboratoryNum, l.Description AS Lab, pr.Abbr AS Provider,
   lc.DateTimeCreated, lc.DateTimeSent, lc.DateTimeDue, lc.DateTimeRecd, lc.DateTimeChecked,
   lc.AptNum, a.AptDateTime AS SeatAppt, a.AptStatus AS SeatStatus,
-  (LEFT(LTRIM(lc.Instructions), 9) = 'CANCELLED') AS Cancelled
+  (LEFT(LTRIM(lc.Instructions), 9) = 'CANCELLED') AS Cancelled,
+  LEFT(lc.Instructions, 2000) AS Instructions
 FROM labcase lc
 JOIN patient p ON p.PatNum = lc.PatNum
 LEFT JOIN laboratory l ON l.LaboratoryNum = lc.LaboratoryNum
@@ -782,8 +816,10 @@ WHERE lc.DateTimeCreated >= ${p.since}
   AND (lc.DateTimeChecked < '1880-01-01' OR lc.DateTimeChecked >= DATE_SUB(CURDATE(), INTERVAL ${Math.min(Math.max(Number(p.keep_days), 0), 365)} DAY))
 ORDER BY lc.DateTimeCreated, lc.LabCaseNum LIMIT ${Math.min(Math.max(Number(p.limit), 1), 5000)}`,
     // #105: Cancelled is 1 when the instructions start with "CANCELLED" (how the Lab module and
-    // staff cancel a case; Open Dental never deletes one). No instructions text in the report.
-    post: (rows) => rows.map((r) => ({ ...r, Cancelled: Number(r.Cancelled) === 1 ? 1 : 0 })),
+    // staff cancel a case; Open Dental never deletes one).
+    // #119: Instructions (first 2,000 characters): staff type the case type there ("crown #3 A2
+    // emax") and the Lab module sorts cases by it. The Hostinger sync never sends it.
+    post: (rows) => rows.map((r) => ({ ...r, Cancelled: Number(r.Cancelled) === 1 ? 1 : 0, Instructions: r.Instructions == null ? "" : String(r.Instructions) })),
   },
 
   // #100: the gateway's lab_sync_keys action pages through these to match the old lab sync's
@@ -1378,15 +1414,23 @@ ORDER BY Hours DESC, e.EmployeeNum`,
       to: { type: "date", required: true },
       providers: { type: "ids" },
       hygiene_codes: { type: "codes", default: DEFAULT_HYGIENE_CODES },
+      // #111: only patients whose plan total in the range (non-hygiene, all providers) is at
+      // least this much; and one row per month planned (Month first, no provider columns).
+      min_amount: { type: "money" },
+      by: { type: enumType("provider", "month"), default: "provider" },
     },
+    columnsFor: (p) =>
+      p.by === "month"
+        ? ["Month", "Planned", "PlannedAmount", "Completed", "CompletedAmount", "SameDay", "SameDayAmount", "Scheduled", "ScheduledAmount", "Unscheduled", "UnscheduledAmount", "UnscheduledSchedule", "UnscheduledDiscuss"]
+        : null,
     columns: ["ProvNum", "Provider", "Planned", "PlannedAmount", "Completed", "CompletedAmount", "SameDay", "SameDayAmount", "Scheduled", "ScheduledAmount", "Unscheduled", "UnscheduledAmount", "UnscheduledSchedule", "UnscheduledDiscuss"],
-    sql: (p) => `SELECT x.ProvNum, pr.Abbr AS Provider, COUNT(*) AS Planned, ROUND(SUM(x.Fee), 2) AS PlannedAmount,
+    sql: (p) => `SELECT ${p.by === "month" ? "x.Month" : "x.ProvNum, pr.Abbr AS Provider"}, COUNT(*) AS Planned, ROUND(SUM(x.Fee), 2) AS PlannedAmount,
   SUM(x.St = 'C') AS Completed, ROUND(SUM(IF(x.St = 'C', x.Fee, 0)), 2) AS CompletedAmount,
   SUM(x.St = 'C' AND x.SameDay) AS SameDay, ROUND(SUM(IF(x.St = 'C' AND x.SameDay, x.Fee, 0)), 2) AS SameDayAmount,
   SUM(x.St = 'S') AS Scheduled, ROUND(SUM(IF(x.St = 'S', x.Fee, 0)), 2) AS ScheduledAmount,
   SUM(x.St = 'U') AS Unscheduled, ROUND(SUM(IF(x.St = 'U', x.Fee, 0)), 2) AS UnscheduledAmount,
   SUM(x.St = 'U' AND x.Presented) AS UnscheduledSchedule, SUM(x.St = 'U' AND NOT x.Presented) AS UnscheduledDiscuss
-FROM (SELECT pl.ProvNum, ${PROD} AS Fee, (pl.ProcStatus = 2 AND pl.ProcDate = pl.DateTP) AS SameDay,
+FROM (SELECT pl.ProvNum, DATE_FORMAT(pl.DateTP, '%Y-%m') AS Month, ${PROD} AS Fee, (pl.ProcStatus = 2 AND pl.ProcDate = pl.DateTP) AS SameDay,
     CASE WHEN pl.ProcStatus = 2 THEN 'C' WHEN a.AptNum IS NOT NULL THEN 'S' ELSE 'U' END AS St,
     (lv.LastVisit IS NOT NULL AND pl.DateTP < lv.LastVisit) AS Presented
   FROM procedurelog pl
@@ -1398,16 +1442,20 @@ FROM (SELECT pl.ProvNum, ${PROD} AS Fee, (pl.ProcStatus = 2 AND pl.ProcDate = pl
       AND v.PatNum IN (SELECT w.PatNum FROM procedurelog w WHERE w.DateTP BETWEEN ${p.from} AND ${p.to})
     GROUP BY v.PatNum) lv ON lv.PatNum = pl.PatNum
   WHERE pl.DateTP BETWEEN ${p.from} AND ${p.to} AND pl.ProcStatus IN (1, 2)
-    AND pc.ProcCode NOT IN (${p.hygiene_codes})${and(p.providers && `pl.ProvNum IN (${p.providers})`)}) x
-LEFT JOIN provider pr ON pr.ProvNum = x.ProvNum
-GROUP BY x.ProvNum, pr.Abbr
-ORDER BY PlannedAmount DESC`,
-    post: (rows) =>
+    AND pc.ProcCode NOT IN (${p.hygiene_codes})${and(p.providers && `pl.ProvNum IN (${p.providers})`)}${and(
+      p.min_amount != null &&
+        `pl.PatNum IN (SELECT t.PatNum FROM (SELECT pl3.PatNum FROM procedurelog pl3 JOIN procedurecode pc3 ON pc3.CodeNum = pl3.CodeNum
+      WHERE pl3.DateTP BETWEEN ${p.from} AND ${p.to} AND pl3.ProcStatus IN (1, 2) AND pc3.ProcCode NOT IN (${p.hygiene_codes})
+      GROUP BY pl3.PatNum HAVING SUM(pl3.ProcFee * (pl3.UnitQty + pl3.BaseUnits)) >= ${p.min_amount}) t)`
+    )}) x
+${p.by === "month" ? "GROUP BY x.Month\nORDER BY x.Month" : "LEFT JOIN provider pr ON pr.ProvNum = x.ProvNum\nGROUP BY x.ProvNum, pr.Abbr\nORDER BY PlannedAmount DESC"}`,
+    post: (rows, p) =>
       rows.map((r) => {
-        const o = { ProvNum: Number(r.ProvNum), Provider: r.Provider };
+        const head = p && p.by === "month" ? ["Month"] : ["ProvNum", "Provider"];
+        const o = p && p.by === "month" ? { Month: String(r.Month) } : { ProvNum: Number(r.ProvNum), Provider: r.Provider };
         for (const k of ["Planned", "Completed", "SameDay", "Scheduled", "Unscheduled", "UnscheduledSchedule", "UnscheduledDiscuss"]) o[k] = Number(r[k] || 0);
         for (const k of ["PlannedAmount", "CompletedAmount", "SameDayAmount", "ScheduledAmount", "UnscheduledAmount"]) o[k] = round2(Number(r[k] || 0));
-        return Object.fromEntries(["ProvNum", "Provider", "Planned", "PlannedAmount", "Completed", "CompletedAmount", "SameDay", "SameDayAmount", "Scheduled", "ScheduledAmount", "Unscheduled", "UnscheduledAmount", "UnscheduledSchedule", "UnscheduledDiscuss"].map((k) => [k, o[k]]));
+        return Object.fromEntries([...head, "Planned", "PlannedAmount", "Completed", "CompletedAmount", "SameDay", "SameDayAmount", "Scheduled", "ScheduledAmount", "Unscheduled", "UnscheduledAmount", "UnscheduledSchedule", "UnscheduledDiscuss"].map((k) => [k, o[k]]));
       }),
   },
 
@@ -1640,6 +1688,81 @@ ORDER BY pl.ProcDate, pl.ProcNum LIMIT ${cap(p.limit)}`;
       p.count_only === "true"
         ? rows.map((r) => ({ UnsignedNotes: Number(r.UnsignedNotes || 0) }))
         : rows.map((r) => ({ ...r, ProcDate: dateOnly(r.ProcDate), NoteEntered: String(r.NoteEntered || "").replace("T", " ").slice(0, 19) })),
+  },
+
+  // Code cleanup: treatment-planned procedures with given codes, for od_swap_planned_codes /
+  // od_remove_planned_procedure. Numbers and codes only (no names).
+  planned_procs_with_codes: {
+    category: "chart",
+    description:
+      "Cleanup list: treatment-planned (TP) procedures with any of the given codes. Optional from_date / before limit the procedure date; appointment = future (on a scheduled appointment today or later), none (not on an appointment), other (on a past, broken or unscheduled appointment) or any. Each row shows the other planned codes and the codes completed on the same tooth since then, to help decide what is stale. Use count_only for totals per code.",
+    params: {
+      codes: { type: "codes", required: true },
+      from_date: { type: "date" },
+      before: { type: "date" },
+      appointment: { type: enumType("any", "future", "none", "other"), default: "any" },
+      count_only: { type: enumType("true", "false"), default: "false" },
+      limit: { type: "int", default: 1000 },
+    },
+    sql: (p) => {
+      const future = "(a.AptNum IS NOT NULL AND a.AptStatus = 1 AND a.AptDateTime >= CURDATE())";
+      const apptFilter = { any: "", future, none: "pl.AptNum = 0", other: `pl.AptNum > 0 AND NOT ${future}` }[p.appointment] || "";
+      const from = `FROM procedurelog pl
+JOIN procedurecode pc ON pc.CodeNum = pl.CodeNum
+LEFT JOIN appointment a ON a.AptNum = pl.AptNum AND pl.AptNum > 0
+WHERE pl.ProcStatus = 1 AND pc.ProcCode IN (${p.codes})${and(p.from_date && `pl.ProcDate >= ${p.from_date}`)}${and(p.before && `pl.ProcDate < ${p.before}`)}${and(apptFilter)}`;
+      if (p.count_only === "true") {
+        return `SELECT pc.ProcCode, COUNT(*) AS Planned, COUNT(DISTINCT pl.PatNum) AS Patients,
+  SUM(${future}) AS OnFutureAppt, SUM(pl.AptNum = 0) AS NoAppt, SUM(pl.AptNum > 0 AND NOT ${future}) AS OtherAppt,
+  MIN(pl.ProcDate) AS Earliest, MAX(pl.ProcDate) AS Latest
+${from}
+GROUP BY pc.ProcCode ORDER BY pc.ProcCode`;
+      }
+      return `SELECT pl.ProcNum, pl.PatNum, pc.ProcCode, pl.ProcDate, pl.ToothNum, pl.Surf, pl.ToothRange, pl.ProcFee,
+  pl.AptNum, a.AptDateTime, a.AptStatus,
+  (SELECT GROUP_CONCAT(DISTINCT c2.ProcCode) FROM procedurelog o JOIN procedurecode c2 ON c2.CodeNum = o.CodeNum
+    WHERE o.PatNum = pl.PatNum AND o.ProcStatus = 1 AND o.ProcNum <> pl.ProcNum AND pl.ToothNum <> '' AND o.ToothNum = pl.ToothNum) AS OtherPlannedOnTooth,
+  (SELECT GROUP_CONCAT(DISTINCT c3.ProcCode) FROM procedurelog d JOIN procedurecode c3 ON c3.CodeNum = d.CodeNum
+    WHERE d.PatNum = pl.PatNum AND d.ProcStatus = 2 AND d.ProcDate >= pl.ProcDate AND pl.ToothNum <> '' AND d.ToothNum = pl.ToothNum) AS DoneOnToothSince
+${from}
+ORDER BY pl.ProcDate, pl.ProcNum LIMIT ${Math.min(Math.max(Number(p.limit), 1), 5000)}`;
+    },
+  },
+
+  // dental-office-suite#6: Treatment Planner's packages and code bundles, from the buttons
+  // the office set up in Open Dental's Chart module. Office settings only, no patient data.
+  procedure_buttons: {
+    category: "chart",
+    description:
+      "The office's visible procedure buttons (Chart module), in order: Category, Description, Codes (the procedure codes the button adds, in order) and AutoCodes (each auto code on the button with its codes; Open Dental picks one by tooth and surfaces). Hidden categories and hidden auto codes are left out. Office settings only.",
+    params: {},
+    columns: ["Category", "Description", "Codes", "AutoCodes"],
+    sql: () => `SELECT d.ItemName AS Category, d.ItemOrder AS CatOrder, pb.ProcButtonNum, pb.Description, pb.ItemOrder AS BtnOrder,
+  pbi.ItemOrder AS ItemOrder, pbi.ProcButtonItemNum, pc.ProcCode, ac.AutoCodeNum, ac.Description AS AutoCode, aci.AutoCodeItemNum, pc2.ProcCode AS AutoProcCode
+FROM procbutton pb
+JOIN definition d ON d.DefNum = pb.Category AND d.Category = 26 AND d.IsHidden = 0
+LEFT JOIN procbuttonitem pbi ON pbi.ProcButtonNum = pb.ProcButtonNum
+LEFT JOIN procedurecode pc ON pbi.CodeNum > 0 AND pc.CodeNum = pbi.CodeNum
+LEFT JOIN autocode ac ON pbi.AutoCodeNum > 0 AND ac.AutoCodeNum = pbi.AutoCodeNum AND ac.IsHidden = 0
+LEFT JOIN autocodeitem aci ON aci.AutoCodeNum = ac.AutoCodeNum
+LEFT JOIN procedurecode pc2 ON pc2.CodeNum = aci.CodeNum
+ORDER BY d.ItemOrder, d.ItemName, pb.ItemOrder, pb.ProcButtonNum, pbi.ItemOrder, pbi.ProcButtonItemNum, aci.AutoCodeItemNum`,
+    post: (rows) => {
+      const buttons = new Map();
+      for (const r of rows) {
+        const k = Number(r.ProcButtonNum);
+        if (!buttons.has(k)) buttons.set(k, { Category: r.Category, Description: r.Description, Codes: [], AutoCodes: [], _auto: new Map() });
+        const b = buttons.get(k);
+        if (r.ProcCode && !b.Codes.includes(r.ProcCode)) b.Codes.push(r.ProcCode);
+        if (r.AutoCodeNum && Number(r.AutoCodeNum) > 0) {
+          const a = Number(r.AutoCodeNum);
+          if (!b._auto.has(a)) b._auto.set(a, { Description: r.AutoCode, Codes: [] });
+          const ac = b._auto.get(a);
+          if (r.AutoProcCode && !ac.Codes.includes(r.AutoProcCode)) ac.Codes.push(r.AutoProcCode);
+        }
+      }
+      return [...buttons.values()].map(({ _auto, ...b }) => ({ ...b, AutoCodes: [..._auto.values()] }));
+    },
   },
 
   tooth_numbering: {
