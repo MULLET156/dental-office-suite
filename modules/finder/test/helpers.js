@@ -42,6 +42,8 @@ function fakeRows(name, params) {
         rows.push(...['D7140', 'D7140', 'D7210', 'D7210', 'D7140', 'D7250', 'D7140'].map((c, i) => ({ ...who(9005), ProcNum: 10 + i, ProcCode: c, Fee: 200, DateTP: '2026-08-01', Priority: '' })),
           { ...who(9005), ProcNum: 20, ProcCode: 'D5110', Fee: 1800, DateTP: '2026-08-01', Priority: '' });
       }
+      if (fakeRows.srp) rows.push({ ...who(9004), ProcNum: 30, ProcCode: 'D4341', Fee: 250, DateTP: '2026-10-01', Priority: '' });
+      if (params.include_hygiene !== 'true') rows = rows.filter((r) => !/^D(1110|1120|4341|4342|4346|4355|4910)$/.test(r.ProcCode)); // as the gateway does
       if (params.code_prefixes) { // the gateway's rule (opendental-claude core/reports.js): a letter, then up to 3 digits
         const bad = String(params.code_prefixes).split(',').find((c) => !/^[A-Z][0-9]{0,3}$/.test(c.trim()));
         if (bad) { const e = new Error(`"${bad}" is not the start of a procedure code`); e.status = 400; e.code = 'bad_input'; throw e; }
@@ -99,10 +101,10 @@ function fakeRows(name, params) {
 }
 
 /** A pretend gateway. opendental: what /health reports ("demo" | "real" | "not-set"). */
-function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs = true, newReports = true, limitHit = [], slowMs = 0, finderCounts = false, clearance = false, plannedFrom = true, hygiene = false, booked = false } = {}) {
+function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs = true, newReports = true, limitHit = [], slowMs = 0, finderCounts = false, clearance = false, plannedFrom = true, hygiene = false, booked = false, srp = false } = {}) {
   fakeRows.newReports = newReports;
   fakeRows.finderCounts = finderCounts;
-  Object.assign(fakeRows, { clearance, plannedFrom, hygiene, booked });
+  Object.assign(fakeRows, { clearance, plannedFrom, hygiene, booked, srp });
   const calls = [];
   const notes = [];
   const server = http.createServer((req, res) => {
