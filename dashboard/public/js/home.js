@@ -284,7 +284,7 @@
   var nav;
   window.TDC.ready.then(function (ctx) {
     nav = ctx.nav;
-    // Office apps: Lab Tracker, Supply Room, Office Tasks (open in a new tab).
+    // Office apps: Supply Room, Office Tasks (open in a new tab).
     var links = document.getElementById('links');
     nav.links.forEach(function (l) {
       var card = el('section', { 'class': 'tdc-card tdc-tile tdc-link-card', 'data-module': l.id || '', 'aria-label': l.name });

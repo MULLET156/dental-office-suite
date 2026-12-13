@@ -46,11 +46,11 @@ test('staff without Settings can\'t change the order', async (t) => {
   assert.equal(order.indexOf('lab') + 1, 8);
 });
 
-test('shell: Alt numbers come from the saved order, not from which modules are on; Lab is flask', () => {
+test('shell: Alt numbers come from the saved order, not from which modules are on; Supply is box', () => {
   assert.match(shell, /var order = nav\.order \|\| ORDER;/);
   assert.match(shell, /m\.alt = r >= 0 && r < 9 \? r \+ 1 : 0;/);
   assert.match(shell, /return x\.alt === Number\(d\[1\]\);/);
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'app.js'), 'utf8'), /LINK_ICONS = \{ lab: 'flask'/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'app.js'), 'utf8'), /LINK_ICONS = \{ supply: 'box', maintenance: 'checklist' \}/);
 });
 
 test('Smart Notes (notes, 3109) is a known module with the note icon (#398, issue #3)', async (t) => {

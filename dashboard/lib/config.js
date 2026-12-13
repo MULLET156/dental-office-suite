@@ -10,12 +10,11 @@ const MODULE_ID_RE = /^[a-z][a-z0-9-]{1,30}$/;
 
 // CONTRACT §5b: tiles the standalone apps serve at /tdc/tiles/<id>.
 const APP_TILES = {
-  lab: [{ id: 'due-week', title: 'Due this week' }, { id: 'late', title: 'Late' }, { id: 'to-check', title: 'To check' }],
   supply: [{ id: 'to-order', title: 'To order' }, { id: 'waiting', title: 'Waiting to arrive' }],
   maintenance: [{ id: 'overdue', title: 'Overdue' }, { id: 'due-week', title: 'Due this week' }],
 };
 const TOKEN_RE = /^[0-9a-f]{64,256}$/;
-// lab/supply/maintenance (Office Tasks) may be modules (CONTRACT §1, issue #72): a module with
+// supply/maintenance (Office Tasks) may become modules, as lab did (CONTRACT §1, issue #72): a module with
 // that id, switched on, takes over the standalone app's card and tiles.
 const RESERVED_IDS = new Set(['api', 'shared', 'settings', 'login', 'logout', 'setup', 'lock', 'account', 'dashboard']);
 
@@ -24,9 +23,8 @@ function defaults() {
     version: 1,
     modules: [],
     links: [
-      { id: 'lab', name: 'Lab Tracker', url: '', icon: 'tooth' },
       { id: 'supply', name: 'Supply Room', url: '', icon: 'box' },
-      { id: 'maintenance', name: 'Office Tasks', url: '', icon: 'checklist' }, // was Maintenance Tracker (Ryan, 2026-12-12, #55); id kept for saved tile codes
+      { id: 'maintenance', name: 'Office Tasks', url: '', icon: 'checklist' }, // id kept from before the rename, so saved tile codes still work
     ],
     hiddenTiles: [],
     // Calm home (Ryan, 2026-12-12): which roles see each tile by default ("<module>/<tile>" →
@@ -107,10 +105,12 @@ class Config {
     const d = this.store.load();
     const def = defaults();
     for (const k of Object.keys(def)) if (d[k] === undefined) d[k] = def[k];
+    // The Lab Tracker is a module now, not one of the other apps (Ryan, 2026-12-12).
+    if (d.links.some((l) => l.id === 'lab')) d.links = d.links.filter((l) => l.id !== 'lab');
     for (const l of d.links) {
       if (!Array.isArray(l.roles)) l.roles = [...ROLES];
       if (typeof l.token !== 'string') l.token = '';
-      if (l.id === 'maintenance' && l.name === 'Maintenance Tracker') l.name = 'Office Tasks'; // #55
+      if (l.id === 'maintenance' && l.name === 'Maintenance Tracker') l.name = 'Office Tasks'; // saved under its old name
       if (l.id === 'maintenance' && l.icon === 'wrench') l.icon = 'checklist'; // DESIGN.md #64
     }
     return d;

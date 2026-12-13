@@ -70,7 +70,7 @@ Leave that black window open (closing it stops the Dashboard).
 | Log out, log in as that person | No **Settings** in the header; the "Owner-only tile" isn't on their home page; **Owners only** page says "Not allowed" |
 | Type a wrong password 5 times | "Too many wrong tries. Please wait 15 minutes…". Then as owner: **Settings → Staff**, tap the person, **Clear lockout** |
 | If you set a PIN: click **Lock** | Lock screen. Enter the PIN to come back |
-| **Settings → Other apps**: add the Lab Tracker address | A **Lab Tracker** card under "Other apps" on the home page |
+| **Settings → Other apps**: add the Supply Room address | A **Supply Room** card under "Other apps" on the home page |
 | **Settings → Tiles**: untick "Hello tile", Save | That tile disappears from the home page |
 | Close the black window, then reload the page | The page can't load. Start `start.cmd` again and reload: you're still logged in (unless you were away longer than the idle time) |
 
@@ -196,9 +196,9 @@ The suite's shared files `public/shared/tdc-shared.css` and `tdc-shared.js` are 
 
 `public/shared/tdc.css` is generated: change `scripts/build-css.js` (colours) or `scripts/tdc-css-components.css` (everything else), then run `node scripts/build-css.js`. A test fails if you forget.
 
-## Counts from the Lab Tracker, Supply Room and Office Tasks
+## Counts from the Supply Room and Office Tasks
 
-These three apps run on their own sites (the Lab Tracker is also a module now, `lab` on 3105; once it's switched on, it replaces the Lab Tracker link), but they can show their counts on the Dashboard home page ("Late: 2", "To order: 10", "Overdue: 3"). They show counts only, never patient names. Each app needs a **tile token**: a long secret that only that app and the Dashboard know.
+These two apps run on their own sites, but they can show their counts on the Dashboard home page ("To order: 10", "Overdue: 3"). The Lab Tracker is a module now (`lab`, port 3105, Settings → Modules), not one of these. They show counts only, never patient names. Each app needs a **tile token**: a long secret that only that app and the Dashboard know.
 
 1. In the Dashboard: **Settings → Other apps**. Check each app's address, and tick who should see its counts.
 2. Under **Tile tokens**, open the app and click **Make a new token**. Copy the token it shows (it is shown only once).
