@@ -31,7 +31,7 @@ const CATEGORIES = [
   { id: 'implant', label: 'Implants (D6000–D6199)', prefixes: ['D60', 'D61'], test: (c) => /^D6[01]\d\d/.test(c) },
   { id: 'fixed', label: 'Bridges (D6200–D6999)', prefixes: ['D62', 'D63', 'D64', 'D65', 'D66', 'D67', 'D68', 'D69'], test: (c) => /^D6[2-9]\d\d/.test(c) },
   { id: 'surgery', label: 'Oral surgery (D7)', prefixes: ['D7'], test: (c) => /^D7/.test(c) },
-  { id: 'extraction', label: 'Extractions (D7111–D7250)', prefixes: ['D7111', 'D7140', 'D721', 'D722', 'D723', 'D724', 'D725'], test: (c) => /^D7(111|140|2[1-5]\d)/.test(c) },
+  { id: 'extraction', label: 'Extractions (D7111–D7250)', prefixes: ['D711', 'D714', 'D721', 'D722', 'D723', 'D724', 'D725'], test: (c) => /^D7(111|140|2[1-5]\d)/.test(c) },
   { id: 'ortho', label: 'Orthodontics (D8)', prefixes: ['D8'], test: (c) => /^D8/.test(c) },
   { id: 'other', label: 'Other (D9)', prefixes: ['D9'], test: (c) => /^D9/.test(c) },
 ];
