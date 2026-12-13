@@ -21,36 +21,18 @@ I'm not a developer: write the README and PR descriptions in plain language, Win
 
 ## Your job
 
-**Ryan started phase 6 for the Lab Tracker on 2026-12-05.** The module is built (v0.25.1, see STATUS.md and `modules/lab/README.md`); it isn't in daily use yet. Pick up from STATUS.md's Lab Tracker row and the open `lab:` issues.
+**Ryan started phase 6 for the Lab Tracker on 2026-12-05.** The module is built and installed in the office (v0.25.1, switched off until the switch from Hostinger); it isn't in daily use yet. Pick up from STATUS.md's Lab Tracker row, `modules/lab/README.md` and the open `lab:` issues. Read "Standalone apps become modules" in PLAN.md: this is the most important one to finish, because the Hostinger app holds patient information and Hostinger has no BAA.
 
-Turn the Lab Tracker into a **TDC Office module**. Read "Standalone apps become modules" in PLAN.md and issue #72 (approved by Ryan, 2026-11-29). This is the most important of the three to move, because the Hostinger app holds patient information and Hostinger has no BAA.
-
-**Until the module is ready:**
-- The PHP app on Hostinger stays live and in daily use. Keep it working.
-- **Add no new patient fields**, show the minimum, and never put patient details in logs, emails or URLs.
-
-**Order:**
-1. Plan and build against the demo Open Dental now (its lab cases, with writes).
-2. Go live in the office: the Dental Daysheet already runs there (since 2026-12-01), so this can happen as soon as the module is ready. Ask the **Installer agent** (issue in `installer/`) to add `tdc-lab` to `tdc-office.yaml` once your image exists.
-
-**The module:** id `lab`, port `3105`, accent from DESIGN.md. It **uses Open Dental through the gateway** (manifest `"opendental": "read"` plus lab-case writes) with its own key and allow list.
-- **Build it in this repo** in its own folder (for example `module/`), next to the PHP app. It must never be served by the Hostinger site: check that the deploy doesn't publish it.
-- **Node.js built-ins only**, packaged per CONTRACT §10 (image `ghcr.io/mullet156/tdc-lab-tracker`).
-- **Case data comes from Open Dental's lab cases** through the gateway and the shared `core/` lab tools. Only the Lab Tracker's own extra fields (checks, notes, materials, settings) live in its `data/` folder.
-- **Writes to Open Dental** (status, received, ready):
-  - a clear confirm step;
-  - a read-back after each write;
-  - tested on PatNum 8133 before merging.
-- **Same features as today:** the board (sent, due back, late, received, to check, seated), case details and office settings (materials, implant default, default doctor). Keep the same look; this app is one of DESIGN.md's references. As a module, pages use the Dashboard's `/shared/tdc.css` and `/shared/shell.js` (like the Daysheet); `module/public/lab.css` is layout only.
-- **No separate login:** trust the Dashboard's signed identity and roles (CONTRACT §3).
-- **Tiles** "Due back this week", "Late" and "Received, not checked" as regular module tiles (CONTRACT §5).
+**The module:** id `lab`, port `3105`, accent from DESIGN.md. Open Dental only through the gateway (the `lab` preset) with its own key and `vendor/opendental-core/`.
+- **Case data comes from Open Dental's lab cases.** Only the Lab Tracker's own extra fields (checks, notes, materials, settings) live in its `data/` folder, keyed by LabCaseNum: no patient names or details there, nor in logs, URLs or tests.
+- **Writes to Open Dental** (status, received, ready): a clear confirm step, a read-back after each write, tested on PatNum 8133 before merging. Never create test appointments on 8133.
+- **Same features as the Hostinger app**, the same look (it's one of DESIGN.md's references), pages on the Dashboard's `/shared/tdc.css` and `/shared/shell.js`; `public/lab.css` is layout only. No separate login: the Dashboard's signed identity and roles (CONTRACT §3).
+- **Tiles** per CONTRACT §5 and the calm home (DESIGN.md §5): a number and a label, 3 lines, no names unless the Dashboard leaves out `names=0`.
+- `npm test` and `dashboard/scripts/check-module.js` before each merge. A new version in `modules/lab/package.json` makes release `lab-v<version>`, which the office installs at night.
 
 **The lab sync:** today, opendental-claude's lab sync on TrueNAS connects Open Dental and the Hostinger Lab Tracker. When the module takes over, that sync is replaced. Agree how with the **Connector agent** in an opendental-claude issue before changing anything, and keep the sync running until the switch.
 
-**Moving the data, once:**
-- Add an admin-only **export** of the Lab Tracker's own fields to the PHP app.
-- Add an **import** in the module's Settings, matched to Open Dental lab cases.
-- Never connect to Hostinger's database directly.
+**The switch from Hostinger, once:**
+- The Hostinger app's admin **export** of the tracker's own fields (ask the lab-tracker web app agent with an issue in MULLET156/lab-tracker; don't change that repo yourself) and the module's **import** in Settings, matched to Open Dental lab cases. Never connect to Hostinger's database directly.
+- Ryan switches the module on in the Dashboard; staff move over.
 - After the switch, tell Ryan how to delete the patient data from Hostinger completely.
-
-Start from the Dashboard's sample module (examples/hello-module). Run `scripts/check-module.js` before each merge.
