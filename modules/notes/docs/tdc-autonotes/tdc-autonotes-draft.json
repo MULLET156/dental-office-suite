@@ -1,0 +1,1638 @@
+{
+ "version": "draft-2026-12-13",
+ "office": "Toledo Dental Care",
+ "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
+ "prompts": [
+  {
+   "Descript": "TDC Med Hx",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Health history today",
+   "ControlOptions": "Health history reviewed with patient; no changes\r\nHealth history reviewed and updated in Open Dental\r\nNew health history completed by patient and reviewed",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Med Hx Notes",
+   "ControlType": "Text",
+   "ControlLabel": "Relevant medical history / changes (or none)",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Premed",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Antibiotic premedication",
+   "ControlOptions": "Premedication not indicated\r\nPremedication taken as prescribed before the visit\r\nPremedication indicated but not taken (see note)",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Vitals",
+   "ControlType": "Text",
+   "ControlLabel": "BP and pulse",
+   "ControlOptions": "BP ___/___ mmHg, pulse ___",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC CC",
+   "ControlType": "Text",
+   "ControlLabel": "Chief complaint in the patient's words",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Consent",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Consent for today's treatment",
+   "ControlOptions": "verbal consent given\r\nwritten consent signed\r\nconsent given by parent or guardian\r\nwritten consent previously signed for this treatment and confirmed today",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Tolerance",
+   "ControlType": "OneResponse",
+   "ControlLabel": "How the patient tolerated treatment",
+   "ControlOptions": "Patient tolerated the procedure well.\r\nPatient tolerated the procedure with mild discomfort.\r\nPatient was anxious; treatment completed with breaks.",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Complications",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Complications",
+   "ControlOptions": "No complications.\r\nComplication noted (see below).",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Complication Detail",
+   "ControlType": "Text",
+   "ControlLabel": "Complication: what happened and what was done",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC POI",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Post-op instructions",
+   "ControlOptions": "Verbal and written post-op instructions given.\r\nVerbal post-op instructions given.",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Rx",
+   "ControlType": "Text",
+   "ControlLabel": "Prescription: drug, strength, quantity, directions",
+   "ControlOptions": "None",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC NV",
+   "ControlType": "Text",
+   "ControlLabel": "Next visit",
+   "ControlOptions": "",
+   "fill": "chart"
+  },
+  {
+   "Descript": "TDC Provider",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Provider",
+   "ControlOptions": "Ryan Millet, DDS",
+   "fill": "chart"
+  },
+  {
+   "Descript": "TDC Assistant",
+   "ControlType": "Text",
+   "ControlLabel": "Assisted by",
+   "ControlOptions": "",
+   "fill": "chart"
+  },
+  {
+   "Descript": "TDC Hygienist",
+   "ControlType": "Text",
+   "ControlLabel": "Hygienist",
+   "ControlOptions": "",
+   "fill": "chart"
+  },
+  {
+   "Descript": "TDC Topical",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Topical anesthetic",
+   "ControlOptions": "compounded topical (lidocaine 10%, prilocaine 10%, tetracaine 4%)\r\n20% benzocaine\r\nnone",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Anesthetic",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Local anesthetic (name and strength)",
+   "ControlOptions": "articaine 4% with epinephrine 1:100,000 (Septocaine)\r\narticaine 4% with epinephrine 1:200,000\r\nlidocaine 2% with epinephrine 1:100,000\r\nmepivacaine 3% plain (Carbocaine)\r\nprilocaine 4% plain (Citanest)\r\nno local anesthetic (patient declined)",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Carpules",
+   "ControlType": "Text",
+   "ControlLabel": "Number of carpules",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Injection",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Injection sites",
+   "ControlOptions": "buccal infiltration\r\npalatal infiltration\r\nlingual infiltration\r\ninferior alveolar nerve block\r\nlong buccal block\r\nmental/incisive block\r\nPSA\r\nMSA\r\nASA\r\ngreater palatine\r\nnasopalatine\r\nPDL injection\r\nintraosseous",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Side",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Side",
+   "ControlOptions": "right\r\nleft\r\nbilateral",
+   "fill": "proc"
+  },
+  {
+   "Descript": "TDC Tooth",
+   "ControlType": "Text",
+   "ControlLabel": "Tooth number(s)",
+   "ControlOptions": "",
+   "fill": "proc"
+  },
+  {
+   "Descript": "TDC Surfaces",
+   "ControlType": "Text",
+   "ControlLabel": "Surfaces",
+   "ControlOptions": "",
+   "fill": "proc"
+  },
+  {
+   "Descript": "TDC Quadrant",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Quadrant(s)",
+   "ControlOptions": "UR\r\nUL\r\nLL\r\nLR",
+   "fill": "proc"
+  },
+  {
+   "Descript": "TDC Dx Filling",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Reason for the filling",
+   "ControlOptions": "caries\r\nrecurrent caries\r\nfractured restoration\r\nfractured tooth\r\nabfraction/abrasion lesion\r\nerosion\r\nreplacement of a failing restoration",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Caries Depth",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Depth of caries",
+   "ControlOptions": "into dentin\r\ndeep dentin, close to the pulp (no exposure)\r\nenamel only",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Dx Crown",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Reason for the crown",
+   "ControlOptions": "fractured cusp\r\ncracked tooth\r\nlarge failing restoration\r\nrecurrent caries under an existing restoration\r\nextensive caries\r\nendodontically treated tooth needing cuspal coverage\r\nreplacement of a failing crown",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Tooth Structure",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Remaining tooth structure",
+   "ControlOptions": "less than half of the coronal tooth structure remains\r\nmore than half of the coronal tooth structure remains, cusps undermined",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Dx Buildup",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Why the buildup is needed",
+   "ControlOptions": "not enough tooth structure remains to retain the crown without it\r\nlarge existing restoration removed; buildup needed for retention and resistance form\r\nendodontically treated tooth; buildup needed to retain the crown",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Dx Ext",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Reason for the extraction",
+   "ControlOptions": "non-restorable caries\r\nvertical root fracture\r\nfractured tooth, non-restorable\r\nperiapical abscess\r\nadvanced periodontal disease with mobility\r\nimpacted / partially erupted\r\npericoronitis\r\northodontic\r\npatient chose extraction over restoration",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Tooth Loss",
+   "ControlType": "Text",
+   "ControlLabel": "When and why the tooth was lost",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Isolation",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Isolation",
+   "ControlOptions": "rubber dam\r\nIsolite / Isodry\r\ncotton rolls and dry angles",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Liner",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Liner",
+   "ControlOptions": "no liner\r\nTheraCal LC",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Matrix",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Matrix and wedge",
+   "ControlOptions": "Garrison sectional matrix\r\nTofflemire\r\nanterior Garrison\r\nMylar strip\r\nOmni-Matrix\r\nwedge\r\nno matrix",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Composite",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Composite",
+   "ControlOptions": "G-aenial Universal Injectable\r\nG-aenial Bulk Fill\r\nFiltek Supreme Ultra\r\nSureFil\r\nOmnichroma",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Shade",
+   "ControlType": "Text",
+   "ControlLabel": "Shade",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Cement",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Cement",
+   "ControlOptions": "RelyX Luting Plus\r\nRelyX Universal\r\nPremier Implant Cement\r\nTempBond NE",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Block",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Milling block",
+   "ControlOptions": "CEREC MTL Zirconia\r\nKATANA STML zirconia\r\nCercon 4D\r\nCEREC C\r\nIPS e.max CAD\r\nTelio CAD (provisional)",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Retraction",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Tissue retraction",
+   "ControlOptions": "#00 cord with Hemodent\r\n#1 cord with Hemodent\r\n#2 cord with Hemodent\r\nViscostat\r\nretraction paste",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Impression",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Final impression",
+   "ControlOptions": "Primescan digital scan\r\nPVS impression",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Provisional",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Provisional",
+   "ControlOptions": "printed provisional (SprintRay)\r\nmilled provisional (Telio CAD)\r\nLuxatemp with matrix\r\nProtemp with matrix",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Lab",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Lab",
+   "ControlOptions": "O'Brien Dental Lab\r\nin-house lab",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Crown Material",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Crown material (lab)",
+   "ControlOptions": "zirconia\r\nlithium disilicate (e.max)\r\nfull-cast gold",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Flap",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Flap",
+   "ControlOptions": "no flap\r\nenvelope flap\r\nflap with vertical release",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Bone Removal",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Bone removal",
+   "ControlOptions": "none\r\nbuccal bone removed with a bur under irrigation",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Sectioning",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Sectioning",
+   "ControlOptions": "none\r\ntooth sectioned with a bur under irrigation",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Socket",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Socket care and closure",
+   "ControlOptions": "socket curetted\r\nirrigated with sterile saline\r\ncollagen plug placed\r\ngelfoam placed\r\n4-0 chromic gut sutures\r\nno sutures needed",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Graft",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Graft material",
+   "ControlOptions": "Raptos cortico-cancellous blend\r\nCerasorb M\r\nOsteoGen plug",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Membrane",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Membrane",
+   "ControlOptions": "collagen membrane\r\nno membrane",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Hemostasis",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Hemostasis",
+   "ControlOptions": "Hemostasis achieved with gauze pressure\r\nHemostasis achieved with gauze pressure and a hemostatic agent",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Preop ABX",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Antibiotic before surgery",
+   "ControlOptions": "amoxicillin 2 g by mouth 1 hour before\r\nclindamycin 600 mg by mouth 1 hour before\r\nnone",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Implant",
+   "ControlType": "Text",
+   "ControlLabel": "Implant: system, diameter x length, lot",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Guide",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Surgical guide",
+   "ControlOptions": "in-house printed surgical guide\r\nlab-made surgical guide\r\nfreehand",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Torque",
+   "ControlType": "Text",
+   "ControlLabel": "Insertion torque (N·cm)",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC ISQ",
+   "ControlType": "Text",
+   "ControlLabel": "Stability (ISQ / ImplanTest)",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Healing",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Cover",
+   "ControlOptions": "cover screw\r\nhealing abutment\r\ncustom healing abutment\r\nimmediate provisional",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Abutment",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Abutment",
+   "ControlOptions": "TiBase with CEREC crown (screw-retained)\r\ncustom abutment from lab\r\nstock abutment",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Screw Torque",
+   "ControlType": "Text",
+   "ControlLabel": "Screw torque (N·cm)",
+   "ControlOptions": "35",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Xrays",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Images taken today",
+   "ControlOptions": "FMX\r\n4 BWX\r\n2 BWX\r\nPA\r\nadditional PA\r\npanoramic\r\nCBCT (both jaws)\r\nintraoral scan\r\nintraoral photos\r\nnone",
+   "fill": "chart"
+  },
+  {
+   "Descript": "TDC Xray Reason",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Why the images were taken",
+   "ControlOptions": "routine, at the recommended interval\r\ndiagnostic, for the chief complaint\r\ntreatment planning\r\npre-operative\r\npost-operative / verification\r\nimplant planning",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Xray Findings",
+   "ControlType": "Text",
+   "ControlLabel": "Radiographic findings",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC EO",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Extraoral exam",
+   "ControlOptions": "within normal limits\r\nfinding (see note)",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC IO",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Intraoral soft tissue",
+   "ControlOptions": "within normal limits\r\nfinding (see note)",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC OCS",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Oral cancer screening",
+   "ControlOptions": "negative; no suspicious lesions\r\nlesion noted; follow-up planned (see note)",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC TMJ",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "TMJ",
+   "ControlOptions": "within normal limits\r\nclicking\r\npopping\r\ndeviation on opening\r\npain on palpation\r\nlimited opening",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Occlusion",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Occlusion",
+   "ControlOptions": "Class I\r\nClass II\r\nClass III\r\ncrossbite\r\nwear facets\r\nopen bite",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC ASA",
+   "ControlType": "OneResponse",
+   "ControlLabel": "ASA class",
+   "ControlOptions": "ASA I\r\nASA II\r\nASA III\r\nASA IV",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Tobacco",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Tobacco",
+   "ControlOptions": "none\r\nformer\r\ncurrent smoker\r\nsmokeless tobacco\r\nvaping",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Caries Risk",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Caries risk",
+   "ControlOptions": "low\r\nmoderate\r\nhigh\r\nextreme",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Perio Dx",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Periodontal diagnosis (AAP 2017)",
+   "ControlOptions": "periodontal health\r\ngingivitis, localized\r\ngingivitis, generalized\r\nperiodontitis Stage I\r\nperiodontitis Stage II\r\nperiodontitis Stage III\r\nperiodontitis Stage IV\r\nperiodontal health on a reduced periodontium",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Perio Extent",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Extent",
+   "ControlOptions": "localized\r\ngeneralized\r\nmolar/incisor pattern",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Perio Grade",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Grade",
+   "ControlOptions": "Grade A\r\nGrade B\r\nGrade C\r\nnot applicable",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Findings",
+   "ControlType": "Text",
+   "ControlLabel": "Findings (teeth and conditions)",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Assessment",
+   "ControlType": "Text",
+   "ControlLabel": "Diagnosis",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Tx Plan",
+   "ControlType": "Text",
+   "ControlLabel": "Treatment recommended",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Discussed",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Discussed with the patient",
+   "ControlOptions": "findings, treatment options, risks, benefits and fees discussed; patient wants to proceed\r\nfindings, treatment options, risks, benefits and fees discussed; patient will consider\r\nfindings discussed; no treatment needed",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Watch",
+   "ControlType": "Text",
+   "ControlLabel": "Watch areas",
+   "ControlOptions": "none",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Plaque",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Plaque",
+   "ControlOptions": "none\r\nlight\r\nmoderate\r\nheavy",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Calculus",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Calculus",
+   "ControlOptions": "none\r\nlight\r\nmoderate\r\nheavy",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Calc Where",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Calculus location",
+   "ControlOptions": "supragingival\r\nsubgingival\r\nlocalized\r\ngeneralized\r\nlower anterior linguals\r\nmaxillary molar buccals",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Bleeding",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Bleeding on probing",
+   "ControlOptions": "none\r\nlocalized\r\ngeneralized",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Gingiva",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Gingival description",
+   "ControlOptions": "pink and firm\r\nmarginal erythema\r\nedematous\r\nrolled margins\r\nblunted papillae\r\nfibrotic\r\nrecession",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Stain",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Stain",
+   "ControlOptions": "none\r\nlight\r\nmoderate\r\nheavy",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Pockets",
+   "ControlType": "Text",
+   "ControlLabel": "Pocket depths (gen 2-3 mm, loc 4-5 mm #3)",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Perio Chart",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Perio charting",
+   "ControlOptions": "full-mouth perio charting completed today\r\nperio charting current (see chart date)\r\nlocalized perio charting completed today",
+   "fill": "chart"
+  },
+  {
+   "Descript": "TDC Instruments",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Instruments",
+   "ControlOptions": "ultrasonic and hand instruments\r\nhand instruments only\r\nair polishing\r\nrubber cup polish with prophy paste\r\nfloss",
+   "fill": "usual"
+  },
+  {
+   "Descript": "TDC Home Care",
+   "ControlType": "Text",
+   "ControlLabel": "Current home care",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC OHI",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Oral hygiene instruction",
+   "ControlOptions": "brushing technique reviewed\r\nflossing technique reviewed\r\nwater flosser recommended\r\ninterdental brushes recommended\r\nelectric toothbrush recommended\r\ndietary sugar and acid reviewed",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Fluoride",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Fluoride",
+   "ControlOptions": "5% sodium fluoride varnish applied; post-varnish instructions given\r\nfluoride recommended; patient declined\r\nfluoride not indicated today",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Dispensed",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Products dispensed",
+   "ControlOptions": "toothbrush and floss\r\nFluorimax 5000\r\nCariFree Maintenance Rinse\r\nCariFree Treatment Rinse\r\nCariFree dry mouth spray\r\nCloSYS rinse\r\nCocoFloss\r\nwater flosser\r\nOral-B electric toothbrush\r\nnone",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Recare",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Recare interval",
+   "ControlOptions": "3 months\r\n4 months\r\n6 months\r\n12 months",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Laser",
+   "ControlType": "Text",
+   "ControlLabel": "Laser: procedure, sites, settings, time",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Sedative",
+   "ControlType": "Text",
+   "ControlLabel": "Sedative: drug, strength, dose, time taken",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC SpO2",
+   "ControlType": "Text",
+   "ControlLabel": "SpO2 / vitals during and after",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC N2O Percent",
+   "ControlType": "Text",
+   "ControlLabel": "Maximum N2O %",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC N2O Flow",
+   "ControlType": "Text",
+   "ControlLabel": "Total flow (L/min)",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC N2O Minutes",
+   "ControlType": "Text",
+   "ControlLabel": "Minutes of N2O",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Bruxism Signs",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Signs of bruxism",
+   "ControlOptions": "occlusal wear facets\r\nenamel fractures / craze lines\r\nmorning jaw soreness\r\nmasseter hypertrophy\r\nreported grinding or clenching\r\nsensitivity from wear",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Appliance",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Appliance",
+   "ControlOptions": "hard full-arch night guard, maxillary\r\nhard full-arch night guard, mandibular",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Referral",
+   "ControlType": "Text",
+   "ControlLabel": "Referred to (specialist) and why",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Post-op Check",
+   "ControlType": "Text",
+   "ControlLabel": "Post-op findings",
+   "ControlOptions": "",
+   "fill": "visit"
+  }
+ ],
+ "autonotes": [
+  {
+   "key": "open_dr",
+   "AutoNoteName": "TDC 1 Open - Doctor visit",
+   "folder": "TDC 1 Open and close",
+   "MainText": "Health history: [Prompt:\"TDC Med Hx\"]. [Prompt:\"TDC Med Hx Notes\"]\r\nPremedication: [Prompt:\"TDC Premed\"]\r\nVitals: [Prompt:\"TDC Vitals\"]\r\nChief complaint: [Prompt:\"TDC CC\"]\r\nPARQ for today's treatment (procedure, alternatives, risks and questions) reviewed with the patient; [Prompt:\"TDC Consent\"].",
+   "codes": [],
+   "board": [
+    "health history",
+    "informed consent with date"
+   ],
+   "insurance": [],
+   "note": "Date is the note date. Vitals and premedication are asked every visit; say \"none\" or \"not indicated\" when that is the case."
+  },
+  {
+   "key": "open_hyg",
+   "AutoNoteName": "TDC 1 Open - Hygiene visit",
+   "folder": "TDC 1 Open and close",
+   "MainText": "Health history: [Prompt:\"TDC Med Hx\"]. [Prompt:\"TDC Med Hx Notes\"]\r\nPremedication: [Prompt:\"TDC Premed\"]\r\nVitals: [Prompt:\"TDC Vitals\"]\r\nChief complaint: [Prompt:\"TDC CC\"]\r\nHome care: [Prompt:\"TDC Home Care\"]\r\nPARQ for today's treatment reviewed with the patient; [Prompt:\"TDC Consent\"]. Protective eyewear provided and worn.",
+   "codes": [
+    "D1110",
+    "D1120",
+    "D4910",
+    "D4341",
+    "D4342",
+    "D4346"
+   ],
+   "board": [
+    "health history",
+    "informed consent with date"
+   ],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "la",
+   "AutoNoteName": "TDC 2 Local anesthesia",
+   "folder": "TDC 2 Anesthesia and sedation",
+   "MainText": "Topical: [Prompt:\"TDC Topical\"].\r\nLocal anesthetic: [Prompt:\"TDC Carpules\"] carpule(s) of [Prompt:\"TDC Anesthetic\"], [Prompt:\"TDC Injection\"], [Prompt:\"TDC Side\"]. Aspiration negative; anesthesia adequate before treatment.",
+   "codes": [
+    "D2330",
+    "D2331",
+    "D2332",
+    "D2335",
+    "D2391",
+    "D2392",
+    "D2393",
+    "D2394",
+    "D2740",
+    "D2950",
+    "D2954",
+    "D6740",
+    "D7140",
+    "D7210",
+    "D7220",
+    "D7230",
+    "D7240",
+    "D7953",
+    "D6010",
+    "D6011",
+    "D4341",
+    "D4342"
+   ],
+   "board": [
+    "drug name, quantity and strength"
+   ],
+   "insurance": [],
+   "note": "Smart Notes adds mL from the carpules (1.7 mL each). Used once per visit; for two areas, the injection line repeats with each area."
+  },
+  {
+   "key": "n2o",
+   "AutoNoteName": "TDC 2 Nitrous oxide",
+   "folder": "TDC 2 Anesthesia and sedation",
+   "MainText": "Nitrous oxide/oxygen for dental anxiety; consent for nitrous given.\r\nTitrated to a maximum of [Prompt:\"TDC N2O Percent\"]% N2O at [Prompt:\"TDC N2O Flow\"] L/min total flow for [Prompt:\"TDC N2O Minutes\"] minutes; patient monitored throughout (color, respiration, response to voice).\r\n100% oxygen for 5 minutes at the end. Patient alert, oriented and walking unassisted before dismissal.",
+   "codes": [
+    "D9230"
+   ],
+   "board": [
+    "drug name, quantity and strength",
+    "complications discussed"
+   ],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "sedation",
+   "AutoNoteName": "TDC 2 Minimal oral sedation",
+   "folder": "TDC 2 Anesthesia and sedation",
+   "MainText": "Minimal oral sedation: [Prompt:\"TDC Sedative\"]. Sedation consent signed and the sedation record scanned to the chart.\r\nMonitoring: pulse oximetry throughout; [Prompt:\"TDC SpO2\"].\r\nDischarge criteria met; patient left in the care of a responsible adult.",
+   "codes": [
+    "D9244",
+    "D9248"
+   ],
+   "board": [
+    "drug name, quantity and strength",
+    "informed consent with date"
+   ],
+   "insurance": [],
+   "note": "Office has D9244 and D9248 both in use in the last year; one block for either."
+  },
+  {
+   "key": "exam_comp",
+   "AutoNoteName": "TDC 3 Exam - Comprehensive",
+   "folder": "TDC 3 Exams and imaging",
+   "MainText": "COMPREHENSIVE EXAM\r\nASA: [Prompt:\"TDC ASA\"]. Tobacco: [Prompt:\"TDC Tobacco\"].\r\nExtraoral: [Prompt:\"TDC EO\"]. TMJ: [Prompt:\"TDC TMJ\"]. Intraoral soft tissue: [Prompt:\"TDC IO\"]. Oral cancer screening: [Prompt:\"TDC OCS\"].\r\nOcclusion: [Prompt:\"TDC Occlusion\"].\r\nPeriodontal: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"]. Pockets: [Prompt:\"TDC Pockets\"].\r\nCaries risk: [Prompt:\"TDC Caries Risk\"].\r\nFindings: [Prompt:\"TDC Findings\"]\r\nWatch: [Prompt:\"TDC Watch\"]\r\nTreatment recommended: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"].",
+   "codes": [
+    "D0150"
+   ],
+   "board": [
+    "exam and diagnosis",
+    "complications discussed"
+   ],
+   "insurance": [],
+   "note": "On a Treatment Planner visit, Smart Notes fills Findings and Treatment recommended from the plan Treatment Planner wrote (summary and Suggested visits)."
+  },
+  {
+   "key": "exam_periodic",
+   "AutoNoteName": "TDC 3 Exam - Periodic (doctor)",
+   "folder": "TDC 3 Exams and imaging",
+   "MainText": "PERIODIC EXAM (doctor)\r\nExtraoral: [Prompt:\"TDC EO\"]. Intraoral soft tissue: [Prompt:\"TDC IO\"]. Oral cancer screening: [Prompt:\"TDC OCS\"].\r\nPeriodontal: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"].\r\nCaries risk: [Prompt:\"TDC Caries Risk\"].\r\nFindings: [Prompt:\"TDC Findings\"]\r\nWatch: [Prompt:\"TDC Watch\"]\r\nTreatment recommended: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"]. Exam by [Prompt:\"TDC Provider\"].",
+   "codes": [
+    "D0120"
+   ],
+   "board": [
+    "exam and diagnosis"
+   ],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "exam_limited",
+   "AutoNoteName": "TDC 3 Exam - Limited (SOAP)",
+   "folder": "TDC 3 Exams and imaging",
+   "MainText": "LIMITED EXAM\r\nS: [Prompt:\"TDC CC\"]\r\nO: Area [Prompt:\"TDC Tooth\"]. Findings: [Prompt:\"TDC Findings\"]\r\nA: [Prompt:\"TDC Assessment\"]\r\nP: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"].",
+   "codes": [
+    "D0140"
+   ],
+   "board": [
+    "exam and diagnosis"
+   ],
+   "insurance": [],
+   "note": "S repeats the chief complaint from Open; Smart Notes leaves it out of Open when this block is used."
+  },
+  {
+   "key": "consult",
+   "AutoNoteName": "TDC 3 Consult",
+   "folder": "TDC 3 Exams and imaging",
+   "MainText": "CONSULT\r\nReason: [Prompt:\"TDC CC\"]\r\nFindings: [Prompt:\"TDC Findings\"]\r\nOptions discussed: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"].",
+   "codes": [
+    "D9310",
+    "D6010.1",
+    "D9248.1",
+    "D9998"
+   ],
+   "board": [
+    "exam and diagnosis",
+    "complications discussed"
+   ],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "imaging",
+   "AutoNoteName": "TDC 3 Radiographs and imaging",
+   "folder": "TDC 3 Exams and imaging",
+   "MainText": "Images: [Prompt:\"TDC Xrays\"]; [Prompt:\"TDC Xray Reason\"]. Read by the dentist.\r\nRadiographic findings: [Prompt:\"TDC Xray Findings\"]",
+   "codes": [
+    "D0210",
+    "D0274",
+    "D0272",
+    "D0270",
+    "D0220",
+    "D0230",
+    "D0330",
+    "D0367",
+    "D0364",
+    "D0801",
+    "D0470"
+   ],
+   "board": [
+    "radiographs: date and description"
+   ],
+   "insurance": [
+    "reason for images outside the usual interval"
+   ],
+   "note": ""
+  },
+  {
+   "key": "perio_chart",
+   "AutoNoteName": "TDC 3 Perio charting",
+   "folder": "TDC 3 Exams and imaging",
+   "MainText": "[Prompt:\"TDC Perio Chart\"]. Pocket depths: [Prompt:\"TDC Pockets\"]. Bleeding on probing: [Prompt:\"TDC Bleeding\"].",
+   "codes": [
+    "N0012",
+    "D0180"
+   ],
+   "board": [
+    "periodontal charting: date and description"
+   ],
+   "insurance": [
+    "SRP needs pockets 4 mm or more and a chart within 12 months"
+   ],
+   "note": ""
+  },
+  {
+   "key": "prophy",
+   "AutoNoteName": "TDC 3 Prophy - Adult",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "ADULT PROPHYLAXIS\r\nPlaque [Prompt:\"TDC Plaque\"]; calculus [Prompt:\"TDC Calculus\"] ([Prompt:\"TDC Calc Where\"]); stain [Prompt:\"TDC Stain\"]; bleeding [Prompt:\"TDC Bleeding\"].\r\nGingiva: [Prompt:\"TDC Gingiva\"]. Periodontal diagnosis: [Prompt:\"TDC Perio Dx\"].\r\nFull-mouth scaling and polish with [Prompt:\"TDC Instruments\"].",
+   "codes": [
+    "D1110"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "prophy_child",
+   "AutoNoteName": "TDC 3 Prophy - Child",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "CHILD PROPHYLAXIS\r\nPlaque [Prompt:\"TDC Plaque\"]; calculus [Prompt:\"TDC Calculus\"]; bleeding [Prompt:\"TDC Bleeding\"]. Gingiva: [Prompt:\"TDC Gingiva\"].\r\nScaling as needed and polish with [Prompt:\"TDC Instruments\"]. Parent/guardian present for the review of findings.",
+   "codes": [
+    "D1120"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "perio_maint",
+   "AutoNoteName": "TDC 3 Perio maintenance",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "PERIODONTAL MAINTENANCE (history of periodontal therapy)\r\nPeriodontal diagnosis: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"].\r\nPockets: [Prompt:\"TDC Pockets\"]. Bleeding [Prompt:\"TDC Bleeding\"]; plaque [Prompt:\"TDC Plaque\"]; calculus [Prompt:\"TDC Calculus\"] ([Prompt:\"TDC Calc Where\"]).\r\nFull-mouth supra- and subgingival scaling and root debridement with [Prompt:\"TDC Instruments\"]; polish.",
+   "codes": [
+    "D4910"
+   ],
+   "board": [],
+   "insurance": [
+    "history of SRP or periodontal surgery"
+   ],
+   "note": ""
+  },
+  {
+   "key": "srp",
+   "AutoNoteName": "TDC 3 SRP (per quadrant)",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "SCALING AND ROOT PLANING, [Prompt:\"TDC Quadrant\"] ([Prompt:\"TDC Tooth\"])\r\nPeriodontal diagnosis: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"].\r\nPockets in this quadrant: [Prompt:\"TDC Pockets\"]; bleeding [Prompt:\"TDC Bleeding\"]; subgingival calculus present. Radiographic bone loss: [Prompt:\"TDC Xray Findings\"].\r\n[Prompt:\"TDC Perio Chart\"].\r\nScaling and root planing to a smooth root surface with [Prompt:\"TDC Instruments\"]; irrigated.",
+   "codes": [
+    "D4341",
+    "D4342"
+   ],
+   "board": [],
+   "insurance": [
+    "pockets 4 mm or more on the teeth treated",
+    "perio chart within 12 months",
+    "radiographic bone loss"
+   ],
+   "note": "One block per quadrant done; D4341 = 4+ teeth, D4342 = 1-3 teeth (Smart Notes takes the teeth from the procedure)."
+  },
+  {
+   "key": "ging_scaling",
+   "AutoNoteName": "TDC 3 Scaling with inflammation (D4346)",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "FULL-MOUTH SCALING IN THE PRESENCE OF GENERALIZED MODERATE/SEVERE GINGIVAL INFLAMMATION (after oral evaluation)\r\nGingiva: [Prompt:\"TDC Gingiva\"]; bleeding [Prompt:\"TDC Bleeding\"]. Pockets: [Prompt:\"TDC Pockets\"]; no attachment loss to justify SRP.\r\nFull-mouth scaling with [Prompt:\"TDC Instruments\"]; polish.",
+   "codes": [
+    "D4346"
+   ],
+   "board": [],
+   "insurance": [
+    "generalized moderate or severe inflammation",
+    "oral evaluation the same day or before"
+   ],
+   "note": ""
+  },
+  {
+   "key": "fluoride",
+   "AutoNoteName": "TDC 3 Fluoride varnish",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "[Prompt:\"TDC Fluoride\"] Caries risk: [Prompt:\"TDC Caries Risk\"].",
+   "codes": [
+    "D1206"
+   ],
+   "board": [],
+   "insurance": [
+    "caries risk (many plans cover adult fluoride only for moderate/high risk)"
+   ],
+   "note": "Replaces the D1206 default note in Open Dental (5% NaF Ultradent Enamelast; may not be covered by insurance)."
+  },
+  {
+   "key": "sealant",
+   "AutoNoteName": "TDC 3 Sealants",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "SEALANTS #[Prompt:\"TDC Tooth\"]: pits and fissures caries-free. Cleaned, isolated with [Prompt:\"TDC Isolation\"], etched with 35% phosphoric acid, rinsed and dried, sealant placed and light-cured 20 seconds. Occlusion checked; sealants intact.",
+   "codes": [
+    "D1351"
+   ],
+   "board": [],
+   "insurance": [
+    "teeth caries-free, occlusal surfaces"
+   ],
+   "note": ""
+  },
+  {
+   "key": "sdf",
+   "AutoNoteName": "TDC 3 SDF",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "SILVER DIAMINE FLUORIDE #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"] to arrest caries. Patient/guardian told the lesions will stain dark.\r\nIsolated and dried; 38% SDF applied with a microbrush (floss for proximal surfaces) for 60 seconds. [Prompt:\"TDC Fluoride\"]\r\nTo be re-checked at the next visit.",
+   "codes": [
+    "D1354"
+   ],
+   "board": [
+    "informed consent with date"
+   ],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "hydroxyapatite",
+   "AutoNoteName": "TDC 3 Hydroxyapatite (D2991)",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "Hydroxyapatite remineralizing medicament applied to #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"] for [Prompt:\"TDC Findings\"].",
+   "codes": [
+    "D2991"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "laser",
+   "AutoNoteName": "TDC 3 Laser (hygiene)",
+   "folder": "TDC 4 Hygiene",
+   "MainText": "LASER: Brasseler NV PRO3 diode. [Prompt:\"TDC Laser\"]. Laser safety glasses worn by patient and clinician.\r\nAvoid acidic or spicy food for 48 hours; brush and floss gently tonight.",
+   "codes": [
+    "D4999.0",
+    "D4999.1"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "composite",
+   "AutoNoteName": "TDC 3 Composite",
+   "folder": "TDC 5 Restorative",
+   "MainText": "COMPOSITE #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"]\r\nDx: [Prompt:\"TDC Dx Filling\"], [Prompt:\"TDC Caries Depth\"].\r\nIsolation [Prompt:\"TDC Isolation\"]. Caries removed; preparation refined for retention and resistance form. Liner: [Prompt:\"TDC Liner\"]. Matrix: [Prompt:\"TDC Matrix\"].\r\nUltra-Etch, OptiBond Solo; [Prompt:\"TDC Composite\"] shade [Prompt:\"TDC Shade\"], placed in increments and light-cured. Contacts flossed, occlusion checked and adjusted, polished.",
+   "codes": [
+    "D2330",
+    "D2331",
+    "D2332",
+    "D2335",
+    "D2391",
+    "D2392",
+    "D2393",
+    "D2394"
+   ],
+   "board": [
+    "treatment: date and description"
+   ],
+   "insurance": [],
+   "note": "One block per tooth. Smart Notes fills tooth and surfaces from the completed procedure."
+  },
+  {
+   "key": "crown_cerec",
+   "AutoNoteName": "TDC 3 Crown - CEREC same day",
+   "folder": "TDC 5 Restorative",
+   "MainText": "CROWN #[Prompt:\"TDC Tooth\"], CEREC same day\r\nDx: [Prompt:\"TDC Dx Crown\"]; [Prompt:\"TDC Tooth Structure\"].\r\nPreparation with adequate occlusal and axial reduction; caries removed; margins verified. Retraction: [Prompt:\"TDC Retraction\"]. Digital impression (Primescan).\r\nCrown designed and milled in office from [Prompt:\"TDC Block\"], shade [Prompt:\"TDC Shade\"]; sintered/glazed and polished, intaglio prepared.\r\nTry-in: margins, contacts and occlusion verified; cleaned (Katana Cleaner). Cemented with [Prompt:\"TDC Cement\"]; excess removed, contacts flossed. Post-cementation BWX taken. Occlusion adjusted and polished.\r\nPatient approved fit, shade and bite.",
+   "codes": [
+    "D2740"
+   ],
+   "board": [
+    "treatment: date and description",
+    "radiographs: date and description"
+   ],
+   "insurance": [
+    "reason for the crown, not a filling",
+    "pre-op radiograph"
+   ],
+   "note": "Used when the crown is seated the same day. A same-day seat needs no separate seat code note."
+  },
+  {
+   "key": "crown_prep_lab",
+   "AutoNoteName": "TDC 3 Crown - Prep (lab)",
+   "folder": "TDC 5 Restorative",
+   "MainText": "CROWN PREP #[Prompt:\"TDC Tooth\"], lab crown\r\nDx: [Prompt:\"TDC Dx Crown\"]; [Prompt:\"TDC Tooth Structure\"].\r\nPreparation with adequate occlusal and axial reduction; caries removed; margins verified. Retraction: [Prompt:\"TDC Retraction\"]. Final impression: [Prompt:\"TDC Impression\"].\r\nMaterial [Prompt:\"TDC Crown Material\"], shade [Prompt:\"TDC Shade\"], to [Prompt:\"TDC Lab\"].\r\nProvisional: [Prompt:\"TDC Provisional\"], cemented with TempBond NE; margins, contacts and occlusion checked.",
+   "codes": [
+    "D2740",
+    "D6740",
+    "D6245"
+   ],
+   "board": [
+    "treatment: date and description"
+   ],
+   "insurance": [
+    "reason for the crown, not a filling",
+    "pre-op radiograph"
+   ],
+   "note": "Bridge: one block per abutment; pontics D6245 add \"pontic #__\" to the line."
+  },
+  {
+   "key": "crown_seat",
+   "AutoNoteName": "TDC 3 Crown - Seat",
+   "folder": "TDC 5 Restorative",
+   "MainText": "CROWN SEAT #[Prompt:\"TDC Tooth\"]\r\nProvisional removed; preparation cleaned; tissue healthy. Gluma applied.\r\nTry-in: margins, contacts and occlusion verified. Cemented with [Prompt:\"TDC Cement\"]; excess removed, contacts flossed. Post-cementation BWX taken. Occlusion adjusted and polished.\r\nPatient approved fit, shade and bite.",
+   "codes": [
+    "N4119",
+    "N4127",
+    "D9981"
+   ],
+   "board": [
+    "treatment: date and description"
+   ],
+   "insurance": [],
+   "note": "Ryan prefers the N seat codes (N4119, N4127) over D9981."
+  },
+  {
+   "key": "buildup",
+   "AutoNoteName": "TDC 3 Core buildup",
+   "folder": "TDC 5 Restorative",
+   "MainText": "CORE BUILDUP #[Prompt:\"TDC Tooth\"]: [Prompt:\"TDC Dx Buildup\"]. Bonded composite core placed and light-cured before final preparation.",
+   "codes": [
+    "D2950"
+   ],
+   "board": [],
+   "insurance": [
+    "buildup needed to retain the crown (not just to fill undercuts)"
+   ],
+   "note": ""
+  },
+  {
+   "key": "post_core",
+   "AutoNoteName": "TDC 3 Post and core",
+   "folder": "TDC 5 Restorative",
+   "MainText": "PREFABRICATED POST AND CORE #[Prompt:\"TDC Tooth\"] (endodontically treated): post space prepared, post cemented, composite core placed.",
+   "codes": [
+    "D2954"
+   ],
+   "board": [],
+   "insurance": [
+    "completed RCT date",
+    "buildup needed to retain the crown"
+   ],
+   "note": ""
+  },
+  {
+   "key": "recement",
+   "AutoNoteName": "TDC 3 Re-cement crown",
+   "folder": "TDC 5 Restorative",
+   "MainText": "RE-CEMENT CROWN #[Prompt:\"TDC Tooth\"]: crown and tooth cleaned; no recurrent caries found; crown fits. Re-cemented with [Prompt:\"TDC Cement\"]; excess removed, occlusion checked.",
+   "codes": [
+    "D2920"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "ext_simple",
+   "AutoNoteName": "TDC 3 Extraction - Simple",
+   "folder": "TDC 6 Surgery",
+   "MainText": "EXTRACTION #[Prompt:\"TDC Tooth\"] (erupted)\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, damage to nearby teeth.\r\nPDL released; elevated and removed with forceps. Socket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
+   "codes": [
+    "D7140"
+   ],
+   "board": [
+    "complications discussed",
+    "treatment: date and description"
+   ],
+   "insurance": [
+    "reason for the extraction"
+   ],
+   "note": ""
+  },
+  {
+   "key": "ext_surgical",
+   "AutoNoteName": "TDC 3 Extraction - Surgical",
+   "folder": "TDC 6 Surgery",
+   "MainText": "SURGICAL EXTRACTION #[Prompt:\"TDC Tooth\"]\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury (lower), sinus exposure (upper), root fracture.\r\nFlap: [Prompt:\"TDC Flap\"]. Bone removal: [Prompt:\"TDC Bone Removal\"]. Sectioning: [Prompt:\"TDC Sectioning\"]. Tooth removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
+   "codes": [
+    "D7210"
+   ],
+   "board": [
+    "complications discussed"
+   ],
+   "insurance": [
+    "why bone removal or sectioning was needed",
+    "reason for the extraction"
+   ],
+   "note": ""
+  },
+  {
+   "key": "ext_impacted",
+   "AutoNoteName": "TDC 3 Extraction - Impacted",
+   "folder": "TDC 6 Surgery",
+   "MainText": "REMOVAL OF IMPACTED TOOTH #[Prompt:\"TDC Tooth\"] (soft tissue / partial bony / full bony as coded)\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury with numbness, sinus exposure, jaw fracture.\r\nFlap: [Prompt:\"TDC Flap\"]. Bone removal: [Prompt:\"TDC Bone Removal\"]. Sectioning: [Prompt:\"TDC Sectioning\"]. Tooth removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
+   "codes": [
+    "D7220",
+    "D7230",
+    "D7240"
+   ],
+   "board": [
+    "complications discussed"
+   ],
+   "insurance": [
+    "impaction type matches the radiograph"
+   ],
+   "note": ""
+  },
+  {
+   "key": "ridge_graft",
+   "AutoNoteName": "TDC 3 Socket graft",
+   "folder": "TDC 6 Surgery",
+   "MainText": "RIDGE PRESERVATION GRAFT #[Prompt:\"TDC Tooth\"] to keep bone for a future implant: [Prompt:\"TDC Graft\"] placed; [Prompt:\"TDC Membrane\"].",
+   "codes": [
+    "D7953"
+   ],
+   "board": [],
+   "insurance": [
+    "site prepared for a planned implant"
+   ],
+   "note": ""
+  },
+  {
+   "key": "referral",
+   "AutoNoteName": "TDC 3 Referral",
+   "folder": "TDC 6 Surgery",
+   "MainText": "REFERRAL: [Prompt:\"TDC Referral\"]. Records sent; patient to schedule with the specialist.",
+   "codes": [
+    "00000",
+    "refendo"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "implant_place",
+   "AutoNoteName": "TDC 3 Implant - Placement",
+   "folder": "TDC 7 Implants",
+   "MainText": "IMPLANT PLACEMENT #[Prompt:\"TDC Tooth\"]\r\nDx: missing tooth; [Prompt:\"TDC Tooth Loss\"]. Written implant consent signed.\r\nRisks discussed: pain, swelling, infection, nerve injury with numbness (lower), sinus involvement (upper), implant failure.\r\nPreop antibiotic: [Prompt:\"TDC Preop ABX\"].\r\nFlap: [Prompt:\"TDC Flap\"]. Guide: [Prompt:\"TDC Guide\"]. Osteotomy to final drill; implant placed: [Prompt:\"TDC Implant\"].\r\nInsertion torque [Prompt:\"TDC Torque\"] N·cm; stability [Prompt:\"TDC ISQ\"]. Cover: [Prompt:\"TDC Healing\"]. Socket/site: [Prompt:\"TDC Socket\"].",
+   "codes": [
+    "D6010"
+   ],
+   "board": [
+    "complications discussed",
+    "drug name, quantity and strength"
+   ],
+   "insurance": [
+    "date and reason the tooth was lost",
+    "implant system and lot"
+   ],
+   "note": "Graft at placement (D6104) adds: \"Bone graft at placement: [TDC Graft].\""
+  },
+  {
+   "key": "implant_uncover",
+   "AutoNoteName": "TDC 3 Implant - Uncover",
+   "folder": "TDC 7 Implants",
+   "MainText": "IMPLANT UNCOVER #[Prompt:\"TDC Tooth\"]: implant uncovered with the soft-tissue laser; cover screw removed. Stability [Prompt:\"TDC ISQ\"]. Healing abutment placed: [Prompt:\"TDC Healing\"].",
+   "codes": [
+    "D6011"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "implant_prov",
+   "AutoNoteName": "TDC 3 Implant - Provisional",
+   "folder": "TDC 7 Implants",
+   "MainText": "IMPLANT PROVISIONAL #[Prompt:\"TDC Tooth\"]: [Prompt:\"TDC Provisional\"] on [Prompt:\"TDC Abutment\"]. Seated; PA confirms full seating. Screw torqued to 30 N·cm; access sealed with PTFE tape and composite. Contacts and occlusion adjusted (light/out of function).",
+   "codes": [
+    "D6085"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "implant_crown",
+   "AutoNoteName": "TDC 3 Implant - Crown seat",
+   "folder": "TDC 7 Implants",
+   "MainText": "IMPLANT CROWN #[Prompt:\"TDC Tooth\"]: healing abutment removed; [Prompt:\"TDC Abutment\"], [Prompt:\"TDC Block\"] shade [Prompt:\"TDC Shade\"]. PA confirms full seating.\r\nScrew torqued to [Prompt:\"TDC Screw Torque\"] N·cm and re-torqued after 10 minutes; access sealed with PTFE tape and composite. Contacts and occlusion adjusted. Patient approved fit, shade and bite.",
+   "codes": [
+    "D6058",
+    "D6065",
+    "D6057",
+    "D6056"
+   ],
+   "board": [
+    "treatment: date and description"
+   ],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "implant_check",
+   "AutoNoteName": "TDC 3 Implant - Integration check",
+   "folder": "TDC 7 Implants",
+   "MainText": "IMPLANT INTEGRATION CHECK #[Prompt:\"TDC Tooth\"]: tissue [Prompt:\"TDC Post-op Check\"]. Stability [Prompt:\"TDC ISQ\"]. PA taken: [Prompt:\"TDC Xray Findings\"]",
+   "codes": [
+    "D6011.1",
+    "6011.1"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "nightguard_scan",
+   "AutoNoteName": "TDC 3 Night guard - Records",
+   "folder": "TDC 8 Other",
+   "MainText": "NIGHT GUARD: [Prompt:\"TDC Bruxism Signs\"]. [Prompt:\"TDC Appliance\"] recommended to protect the teeth. Intraoral scan taken; appliance made in the in-house lab.",
+   "codes": [
+    "D9944"
+   ],
+   "board": [],
+   "insurance": [
+    "signs of bruxism"
+   ],
+   "note": ""
+  },
+  {
+   "key": "nightguard_deliver",
+   "AutoNoteName": "TDC 3 Night guard - Delivery",
+   "folder": "TDC 8 Other",
+   "MainText": "NIGHT GUARD DELIVERY: appliance tried in, adjusted for even contact and comfortable fit. Care and cleaning instructions given; patient to call if sore.",
+   "codes": [
+    "D9982"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "postop",
+   "AutoNoteName": "TDC 3 Post-op check",
+   "folder": "TDC 8 Other",
+   "MainText": "POST-OP CHECK #[Prompt:\"TDC Tooth\"]: [Prompt:\"TDC Post-op Check\"]",
+   "codes": [
+    "N4101"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "close_dr",
+   "AutoNoteName": "TDC 4 Close - Doctor visit",
+   "folder": "TDC 1 Open and close",
+   "MainText": "[Prompt:\"TDC Tolerance\"] [Prompt:\"TDC Complications\"] [Prompt:\"TDC Complication Detail\"]\r\n[Prompt:\"TDC POI\"] Patient told to call with pain that gets worse, swelling, bleeding that won't stop, or a bite that feels high.\r\nRx: [Prompt:\"TDC Rx\"]\r\nNV: [Prompt:\"TDC NV\"]\r\n[Prompt:\"TDC Provider\"]; assisted by [Prompt:\"TDC Assistant\"]",
+   "codes": [],
+   "board": [
+    "complications",
+    "drug name, quantity and strength"
+   ],
+   "insurance": [],
+   "note": ""
+  },
+  {
+   "key": "close_hyg",
+   "AutoNoteName": "TDC 4 Close - Hygiene visit",
+   "folder": "TDC 1 Open and close",
+   "MainText": "OHI: [Prompt:\"TDC OHI\"]. Dispensed: [Prompt:\"TDC Dispensed\"].\r\n[Prompt:\"TDC Tolerance\"] [Prompt:\"TDC Complications\"]\r\nRecare: [Prompt:\"TDC Recare\"]. NV: [Prompt:\"TDC NV\"]\r\n[Prompt:\"TDC Hygienist\"]",
+   "codes": [
+    "D1110",
+    "D1120",
+    "D4910",
+    "D4341",
+    "D4342",
+    "D4346"
+   ],
+   "board": [
+    "complications"
+   ],
+   "insurance": [],
+   "note": ""
+  }
+ ],
+ "code_map": {
+  "D1110": [
+   "open_hyg",
+   "prophy",
+   "close_hyg"
+  ],
+  "D1120": [
+   "open_hyg",
+   "prophy_child",
+   "close_hyg"
+  ],
+  "D4910": [
+   "open_hyg",
+   "perio_maint",
+   "close_hyg"
+  ],
+  "D4341": [
+   "open_hyg",
+   "la",
+   "srp",
+   "close_hyg"
+  ],
+  "D4342": [
+   "open_hyg",
+   "la",
+   "srp",
+   "close_hyg"
+  ],
+  "D4346": [
+   "open_hyg",
+   "ging_scaling",
+   "close_hyg"
+  ],
+  "D2330": [
+   "la",
+   "composite"
+  ],
+  "D2331": [
+   "la",
+   "composite"
+  ],
+  "D2332": [
+   "la",
+   "composite"
+  ],
+  "D2335": [
+   "la",
+   "composite"
+  ],
+  "D2391": [
+   "la",
+   "composite"
+  ],
+  "D2392": [
+   "la",
+   "composite"
+  ],
+  "D2393": [
+   "la",
+   "composite"
+  ],
+  "D2394": [
+   "la",
+   "composite"
+  ],
+  "D2740": [
+   "la",
+   "crown_cerec",
+   "crown_prep_lab"
+  ],
+  "D2950": [
+   "la",
+   "buildup"
+  ],
+  "D2954": [
+   "la",
+   "post_core"
+  ],
+  "D6740": [
+   "la",
+   "crown_prep_lab"
+  ],
+  "D7140": [
+   "la",
+   "ext_simple"
+  ],
+  "D7210": [
+   "la",
+   "ext_surgical"
+  ],
+  "D7220": [
+   "la",
+   "ext_impacted"
+  ],
+  "D7230": [
+   "la",
+   "ext_impacted"
+  ],
+  "D7240": [
+   "la",
+   "ext_impacted"
+  ],
+  "D7953": [
+   "la",
+   "ridge_graft"
+  ],
+  "D6010": [
+   "la",
+   "implant_place"
+  ],
+  "D6011": [
+   "la",
+   "implant_uncover"
+  ],
+  "D9230": [
+   "n2o"
+  ],
+  "D9244": [
+   "sedation"
+  ],
+  "D9248": [
+   "sedation"
+  ],
+  "D0150": [
+   "exam_comp"
+  ],
+  "D0120": [
+   "exam_periodic"
+  ],
+  "D0140": [
+   "exam_limited"
+  ],
+  "D9310": [
+   "consult"
+  ],
+  "D6010.1": [
+   "consult"
+  ],
+  "D9248.1": [
+   "consult"
+  ],
+  "D9998": [
+   "consult"
+  ],
+  "D0210": [
+   "imaging"
+  ],
+  "D0274": [
+   "imaging"
+  ],
+  "D0272": [
+   "imaging"
+  ],
+  "D0270": [
+   "imaging"
+  ],
+  "D0220": [
+   "imaging"
+  ],
+  "D0230": [
+   "imaging"
+  ],
+  "D0330": [
+   "imaging"
+  ],
+  "D0367": [
+   "imaging"
+  ],
+  "D0364": [
+   "imaging"
+  ],
+  "D0801": [
+   "imaging"
+  ],
+  "D0470": [
+   "imaging"
+  ],
+  "N0012": [
+   "perio_chart"
+  ],
+  "D0180": [
+   "perio_chart"
+  ],
+  "D1206": [
+   "fluoride"
+  ],
+  "D1351": [
+   "sealant"
+  ],
+  "D1354": [
+   "sdf"
+  ],
+  "D2991": [
+   "hydroxyapatite"
+  ],
+  "D4999.0": [
+   "laser"
+  ],
+  "D4999.1": [
+   "laser"
+  ],
+  "D6245": [
+   "crown_prep_lab"
+  ],
+  "N4119": [
+   "crown_seat"
+  ],
+  "N4127": [
+   "crown_seat"
+  ],
+  "D9981": [
+   "crown_seat"
+  ],
+  "D2920": [
+   "recement"
+  ],
+  "00000": [
+   "referral"
+  ],
+  "refendo": [
+   "referral"
+  ],
+  "D6085": [
+   "implant_prov"
+  ],
+  "D6058": [
+   "implant_crown"
+  ],
+  "D6065": [
+   "implant_crown"
+  ],
+  "D6057": [
+   "implant_crown"
+  ],
+  "D6056": [
+   "implant_crown"
+  ],
+  "D6011.1": [
+   "implant_check"
+  ],
+  "6011.1": [
+   "implant_check"
+  ],
+  "D9944": [
+   "nightguard_scan"
+  ],
+  "D9982": [
+   "nightguard_deliver"
+  ],
+  "N4101": [
+   "postop"
+  ]
+ }
+}
