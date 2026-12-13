@@ -6,9 +6,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
-const { makeDraft, normalizeLines, reviseNote, todaysVisit, PLAN, NOTE, FINDING } = require('./drafting');
+const { makeDraft, reviseNote, todaysVisit, NOTE } = require('./drafting');
 const { checkNote } = require('./checks');
-const { parseBundles, unknownCodes, MAX_TEXT: BUNDLES_MAX } = require('./bundles');
 const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
 const { DEFAULT_MODEL } = require('./claude');
 const WORDS = require('./words');
@@ -303,50 +302,20 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
 
   // ------------------------------------------------------------ draft form -> draft
-  async function applyEdits(draft, form, who, system = 'universal') {
-    if (draft.kind === PLAN) {
-      const byId = new Map(draft.plan.items.map((l) => [l.id, l]));
-      const raw = [];
-      for (let i = 0; i < 40; i++) {
-        const id = form.get(`l${i}.id`);
-        if (id === null) continue;
-        const prev = byId.get(id);
-        if (prev && prev.written) { raw.push(prev); continue; }
-        // Kind, bundle and "was being written" come from the stored line, never from the form.
-        raw.push({ id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', trying: prev ? prev.trying : false });
-      }
-      // Written lines are never dropped, even if the form lost them.
-      for (const l of draft.plan.items) if (l.written && !raw.some((r) => r.id === l.id)) raw.push(l);
-      // Typed teeth are in the office's numbering; lines already written stay as stored.
-      draft.plan.items = await normalizeLines(od, raw, await od.priorities(), store.newId, { from: system, system });
-      const target = String(form.get('target') || 'none');
-      if (!draft.plan.writtenPlanNum) {
-        if (target === 'new') draft.plan.target = { type: 'new', heading: String(form.get('heading') || '').trim().slice(0, 200) };
-        else if (/^plan:\d+$/.test(target)) draft.plan.target = { type: 'existing', treatPlanNum: Number(target.slice(5)) };
-        else draft.plan.target = { type: 'none' };
-      }
-    } else {
-      draft.note.text = String(form.get('noteText') ?? draft.note.text).slice(0, 20000);
-      draft.note.type = form.get('noteType') === 'addendum' ? 'addendum' : 'group';
-      draft.note.procNums = form.getAll('proc').map(Number).filter((n) => Number.isInteger(n) && n > 0);
-      draft.note.procNum = Number(form.get('addendumProc')) || null;
-    }
+  function applyEdits(draft, form, who) {
+    draft.note.text = String(form.get('noteText') ?? draft.note.text).slice(0, 20000);
+    draft.note.type = form.get('noteType') === 'addendum' ? 'addendum' : 'group';
+    draft.note.procNums = form.getAll('proc').map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    draft.note.procNum = Number(form.get('addendumProc')) || null;
     draft.version += 1;
     draft.updatedAt = new Date(now()).toISOString();
     draft.editedBy = { user: who.user, name: who.name };
     return draft;
   }
 
-  function planProblem(draft) {
-    if (draft.kind !== PLAN) return '';
-    const t = draft.plan.target;
-    if (t.type === 'new' && !t.heading && !draft.plan.writtenPlanNum) return 'Give the new plan a name, or choose the Active plan.';
-    return '';
-  }
-
   /** A note with blanks left from its template can't be confirmed. */
   function noteProblem(draft) {
-    if (draft.kind !== NOTE || draft.note.written) return '';
+    if (draft.note.written) return '';
     const blanks = noteBlanks(draft.note.text);
     return blanks.length ? `Fill in or delete these in the note first: ${blanks.join(', ')}.` : '';
   }
@@ -360,11 +329,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       micEdited: draft.micEdited,
       micSeconds: draft.micSeconds,
       claudeCalls: draft.claudeCalls,
-      lines: draft.kind === PLAN ? draft.plan.items.filter((l) => l.written).map((l) => ({ procNum: l.written.procNum, procCode: l.procCode, tooth: l.tooth, surfaces: l.surfaces })) : undefined,
-      noteProcNum: draft.kind === NOTE && draft.note.written ? draft.note.written.procNum : undefined,
+      noteProcNum: draft.note.written ? draft.note.written.procNum : undefined,
       // Which template the note started from, and whether the reviewer changed Claude's text. No note text.
-      noteSource: draft.kind === NOTE && draft.note.source ? { type: draft.note.source.type, names: draft.note.source.names } : undefined,
-      noteEdited: draft.kind === NOTE && draft.note.draftedHash ? textHash(draft.note.text) !== draft.note.draftedHash : undefined,
+      noteSource: draft.note.source ? { type: draft.note.source.type, names: draft.note.source.names } : undefined,
+      noteEdited: draft.note.draftedHash ? textHash(draft.note.text) !== draft.note.draftedHash : undefined,
       ...extra,
     };
   }
@@ -375,29 +343,22 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const error = flashes.get(flashKey) || '';
     flashes.delete(flashKey);
     const patient = await od.getPatient(draft.patNum).catch(() => null);
-    let priorities = []; let plans = []; let todayProcs = []; let recentProcs = [];
-    if (draft.kind === PLAN) {
-      priorities = await od.priorities();
-      plans = (await od.read('od_get_treatment_plans', { pat_num: draft.patNum, include_items: false })).results || [];
-    } else {
-      todayProcs = await todaysCompleted(od, draft.patNum, today());
-      const r = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'C', max_rows: 200 });
-      recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
-    }
+    const todayProcs = await todaysCompleted(od, draft.patNum, today());
+    const r = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'C', max_rows: 200 });
+    const recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
     let checks = [];
-    if (draft.kind === NOTE && !draft.note.written) {
+    if (!draft.note.written) {
       const visit = await todaysVisit(od, draft.patNum, today());
       const codes = [...todayProcs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
       checks = checkNote(codes, draft.note.text);
     }
-    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, priorities, plans, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks }));
+    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks }));
   }
 
   async function homeData(who, url) {
     const drafts = visibleDrafts(who);
     await warmNames(drafts.map((d) => d.patNum)).catch(() => {});
-    const kind = NOTE; // Smart Notes makes notes only
-    return { drafts, nameOf, canConfirm: canConfirm(who), kind, noteStart: cleanNoteStart(store.getSettings().noteStart), micReady: !!mic && mic.status().status === 'ready' };
+    return { drafts, nameOf, canConfirm: canConfirm(who), noteStart: cleanNoteStart(store.getSettings().noteStart), micReady: !!mic && mic.status().status === 'ready' };
   }
 
   /** Today's appointments (everyone's), soonest first, with any note draft already started. */
@@ -410,7 +371,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         .sort((a, b) => String(a.AptDateTime).localeCompare(String(b.AptDateTime)))
         .slice(0, 80)
         .map((a) => {
-          const d = drafts.find((x) => x.patNum === Number(a.PatNum) && x.kind === NOTE);
+          const d = drafts.find((x) => x.patNum === Number(a.PatNum));
           return { patNum: Number(a.PatNum), time: String(a.AptDateTime).slice(11, 16), procedures: a.ProcDescript || '', status: a.AptStatus === 'Complete' ? 'Complete' : '', draftId: d ? d.id : '' };
         });
       await warmNames(rows.map((x) => x.patNum)).catch(() => {});
@@ -457,7 +418,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const since = new Date(now() - 90 * 86400000).toISOString();
     const out = {};
     for (const e of store.listHistory({ limit: 100000 })) {
-      if (e.kind !== NOTE || !e.noteSource || e.time < since) continue;
+      if (!e.noteSource || e.time < since) continue;
       const k = e.noteSource.type;
       const r = out[k] || (out[k] = { written: 0, asDrafted: 0, discarded: 0 });
       if (e.result === 'discarded') r.discarded++;
@@ -523,18 +484,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const micChoice = MIC_CHOICES.includes(form.get('mic')) ? form.get('mic') : (store.getSettings().mic || 'off');
         const micThreads = THREAD_CHOICES.includes(Number(form.get('micThreads'))) ? Number(form.get('micThreads')) : (store.getSettings().micThreads || null);
         const micChanged = micChoice !== (store.getSettings().mic || 'off') || micThreads !== (store.getSettings().micThreads || null);
-        const bundlesText = String(form.get('bundles') || '').slice(0, BUNDLES_MAX);
-        const parsed = parseBundles(bundlesText);
-        let missing = [];
-        if (!parsed.problems.length && parsed.bundles.length && !state.paused) {
-          if (od.reset) od.reset(); // read the office's codes fresh: codes added in Open Dental since start-up count
-          try { missing = await unknownCodes(od, parsed.bundles); } catch { missing = []; }
-        }
-        if (parsed.problems.length || missing.length) {
-          const text = parsed.problems.length ? parsed.problems.join(' ') : `Open Dental doesn't have ${missing.length === 1 ? 'the code' : 'these codes'}: ${missing.join(', ')}.`;
-          return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Code bundles not saved', text: `${text} Nothing was saved; go back and fix the bundle.` }));
-        }
-        store.saveSettings({ bundles: bundlesText, findings: String(form.get('findings') || '').slice(0, 2000) });
         store.saveSettings({ model, words: String(form.get('words') || '').slice(0, 3000), numbering: numberingPref, noteStart: cleanNoteStart(form.get('noteStart')), mic: micChoice, micThreads });
         if (mic && (micChanged || mic.status().status === 'error')) mic.apply(micChoice, { threads: micThreads }); // runs in the background (download, start)
         odNumbering = { at: 0, value: null };
@@ -617,13 +566,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (p === '/draft' && M === 'POST') {
       const form = new URLSearchParams(await readBody(req, 64 * 1024));
       const patNum = Number(form.get('pat'));
-      const kind = NOTE; // Smart Notes makes notes only
       const noteStart = cleanNoteStart(form.get('noteStart'), cleanNoteStart(store.getSettings().noteStart));
       const dictation = String(form.get('dictation') || '');
       const patient = Number.isInteger(patNum) && patNum > 0 ? await od.getPatient(patNum).catch(() => null) : null;
       try {
         if (!patient) throw new Error('Pick the patient first.');
-        const draft = await makeDraft({ claude, od, store, kind, patNum, dictation, who, today: today(), settings: store.getSettings(), numbering: nb.system, noteStart });
+        const draft = await makeDraft({ claude, od, store, patNum, dictation, who, today: today(), settings: store.getSettings(), numbering: nb.system, noteStart });
         // Office mic trial (#28): where the text came from, and whether the mic's text was changed
         // before Draft. No audio, no text.
         draft.textSource = form.get('source') === 'mic' ? 'mic' : 'typed';
@@ -637,7 +585,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       } catch (e) {
         // Show the page again with the dictation still in the box, so nothing is lost.
         const data = await homeData(who, url);
-        return send(res, 422, pages.homePage(who, pageOpts(who), { ...data, kind, noteStart, patient, search: '', results: null, dictation, error: e.message, notice: '' }));
+        return send(res, 422, pages.homePage(who, pageOpts(who), { ...data, noteStart, patient, search: '', results: null, dictation, error: e.message, notice: '' }));
       }
     }
 
@@ -664,8 +612,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         return redirect(res, `${who.base}/?discarded=1`);
       }
 
-      await applyEdits(draft, form, who, nb.system);
-      if (action === 'revise' && draft.kind === NOTE && !draft.note.written) {
+      applyEdits(draft, form, who);
+      if (action === 'revise' && !draft.note.written) {
         try {
           const s = store.getSettings();
           const out = await reviseNote({ claude, note: draft.note.text, additions: form.get('additions'), model: s.model || undefined, words: s.words });
@@ -676,23 +624,17 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         store.saveDraft(draft);
         return redirect(res, `${who.base}/draft/${draft.id}#note-text`);
       }
-      if ((action === 'add' || action === 'add-finding') && draft.kind === PLAN) {
-        if (draft.plan.items.length < 40) draft.plan.items.push(...(await normalizeLines(od, [action === 'add-finding' ? { kind: FINDING } : {}], await od.priorities(), store.newId)));
-      } else if (action.startsWith('remove:') && draft.kind === PLAN) {
-        const id = action.slice(7);
-        draft.plan.items = draft.plan.items.filter((l) => l.id !== id || l.written);
-      }
       store.saveDraft(draft);
-      if (action !== 'confirm') return redirect(res, `${who.base}/draft/${draft.id}${action.startsWith('add') ? '#draft-form' : ''}`);
+      if (action !== 'confirm') return redirect(res, `${who.base}/draft/${draft.id}`);
 
       // ---- Confirm: the only path that writes to Open Dental.
       if (!canConfirm(who)) { flashes.set(flashKey, 'Only a doctor, hygienist or owner can Confirm.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
-      const pp = planProblem(draft) || noteProblem(draft);
+      const pp = noteProblem(draft);
       if (pp) { flashes.set(flashKey, pp); return redirect(res, `${who.base}/draft/${draft.id}`); }
       writing.add(draft.id);
       try {
         const save = async (d) => { store.saveDraft(d); };
-        const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: today(), numbering: nb.system });
+        const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: today() });
         store.deleteDraft(draft.id);
         store.addHistory(historyEntry(draft, 'written', { confirmedBy: { user: who.user, name: who.name }, readBackOk: result.allOk }));
         const rid = crypto.randomBytes(9).toString('base64url');

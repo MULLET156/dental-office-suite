@@ -12,13 +12,14 @@ test('patient search finds by last name, "Last, First" and number', async () => 
   const t = await startApp();
   try {
     let r = await t.request('GET', '/?q=Apple', t.as.doctor);
-    assert.match(r.text, /Applewood, Dana/);
-    assert.match(r.text, /Applegate, Sam/);
+    assert.match(r.text, /D\. Applewood/); // DESIGN §5: "J. Smith" in lists
+    assert.match(r.text, /S\. Applegate/);
     r = await t.request('GET', `/?q=${encodeURIComponent('Applegate, S')}`, t.as.doctor);
     assert.ok(!r.text.includes('Applewood'));
     r = await t.request('GET', '/?q=8133', t.as.doctor);
-    assert.match(r.text, /Testpatient, Rae/);
+    assert.match(r.text, /R\. Testpatient/);
     r = await t.request('GET', '/?pat=8133', t.as.doctor);
+    assert.match(r.text, /Rae Testpatient/, "the one open patient: full name (DESIGN §5)");
     assert.match(r.text, /id="dictation"[^>]*autofocus/);
     assert.match(r.text, /Tap here and dictate with Wispr Flow, or type/);
   } finally { await t.close(); }

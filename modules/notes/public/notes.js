@@ -20,23 +20,6 @@
   var box = document.getElementById('dictation');
   var form = document.getElementById('dictate-form');
 
-  // ---- Plan / Note switch
-  var seg = document.getElementById('kind-seg');
-  var kindInput = document.getElementById('kind-input');
-  var hint = document.getElementById('dictation-hint');
-  if (seg && kindInput) {
-    seg.querySelectorAll('button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        kindInput.value = b.getAttribute('data-kind');
-        seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-        if (hint) hint.textContent = hint.getAttribute('data-hint-' + kindInput.value) || '';
-        var ns = document.getElementById('note-start');
-        if (ns) ns.hidden = kindInput.value !== 'note';
-        if (box) box.focus();
-      });
-    });
-  }
-
   if (box) {
     // Focus the box so Wispr Flow types straight into it (autofocus can be skipped on some tablets).
     if (document.activeElement !== box) box.focus();
@@ -93,16 +76,6 @@
     function addHidden(v) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'action'; i.value = v; draftForm.appendChild(i); }
 
     // Editing a line after a red problem: let the person save to re-check.
-    if (confirmBtn && confirmBtn.disabled) {
-      draftForm.addEventListener('input', function () { setStatus('confirm-status', 'Tap Save changes to check the lines again.'); });
-    }
-
-    // "New plan name" only when "A new named plan" is chosen.
-    var target = document.getElementById('target-select');
-    var heading = document.getElementById('heading-field');
-    function syncTarget() { if (target && heading) heading.hidden = target.value !== 'new'; }
-    if (target) { target.addEventListener('change', syncTarget); syncTarget(); }
-
     // Note: show the group list or the addendum choice.
     var types = draftForm.querySelectorAll('input[name="noteType"]');
     function syncType() {

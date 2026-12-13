@@ -26,13 +26,13 @@ test('blanks left in a note are found', () => {
 });
 
 test('Claude gets template tools only for the chosen starting point, never write tools', () => {
-  const names = (start) => claudeTools('note', { noteStart: start }).map((t) => t.name).sort();
+  const names = (start) => claudeTools({ noteStart: start }).map((t) => t.name).sort();
   assert.ok(names('autonote').includes('get_auto_note') && !names('autonote').includes('get_default_notes'));
   assert.ok(names('default').includes('get_default_notes') && !names('default').includes('list_auto_notes'));
   assert.ok(names('both').includes('get_auto_note') && names('both').includes('get_default_notes'));
   assert.ok(!names('dictation').some((n) => /auto_note|default_notes/.test(n)));
-  for (const s of ['autonote', 'default', 'both', 'dictation']) assert.ok(!names(s).some((n) => /plan_procedure|group_note|append|create/.test(n)));
-  assert.match(systemPrompt('note', { today: TODAY, noteStart: 'autonote' }), /___\(what it asks\)/);
+  for (const s of ['autonote', 'default', 'both', 'dictation']) assert.ok(!names(s).some((n) => /plan_procedure|group_note|append|create|priorit/.test(n)));
+  assert.match(systemPrompt({ today: TODAY, noteStart: 'autonote' }), /___\(what it asks\)/);
 });
 
 test('template tools read Auto Notes and default notes for today\'s completed procedures', async () => {
@@ -60,7 +60,7 @@ test('a note from an Auto Note: labelled, blanks block Confirm, history keeps on
     assert.ok(claude.requests[0].body.tools.some((x) => x.name === 'get_auto_note'));
     let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /Started from: Auto Note · Crown prep/);
-    assert.match(page.text, /Fill in or delete before Confirm: <strong>Shade<\/strong>/);
+    assert.match(page.text, /Fill in or delete before Confirm: Shade\./);
 
     let { version } = formState(page.text);
     const blocked = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Crown prep #30. Shade ___(Shade). Temp cemented with TempBond.', noteType: 'group', proc: '902', action: 'confirm' }) });
@@ -127,7 +127,7 @@ test('one Auto Note with answers: Smart Notes fills the template, blanks for the
     assert.match(page.text, /Crown prep #30\. Shade ___\(Shade\)\. Temp cemented with TempBond\./);
     assert.match(page.text, /Patient tolerated well\./);
     assert.match(page.text, /Started from: Auto Note · Crown prep/);
-    assert.match(page.text, /Fill in or delete before Confirm: <strong>Shade<\/strong>/);
+    assert.match(page.text, /Fill in or delete before Confirm: Shade\./);
   } finally { await t.close(); }
 });
 

@@ -54,6 +54,6 @@ test('Settings: Universal or FDI chosen by hand wins; "Match Open Dental" falls 
     s = await t.request('GET', '/settings', t.as.owner);
     assert.match(s.text, /<option value="fdi" selected>FDI/);
     const home = await t.request('GET', '/?pat=8133', t.as.doctor);
-    assert.match(home.text, /Crown on three six/);
+    assert.match(home.text, /MOD composite on one six/);
   } finally { await t.close(); }
 });
