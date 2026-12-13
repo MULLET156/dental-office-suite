@@ -21,7 +21,7 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 | Shared Design | `plan/` (DESIGN.md, `brand/`) | Keeps every page in one look: DESIGN.md, logos, fonts, reference pictures; keeps Lab Tracker, Supply Room and Office Tasks in line; reviews the Dashboard's shared look and module pages. | None |
 | Lab Tracker | `modules/lab/` (old app: MULLET156/lab-tracker, retired) | Lab cases: sent, due back, received, checked, seated. A suite module since 2026-12-12; the old PHP app on Hostinger is retired (Ryan). | Read and write lab cases (once it's a module) |
 | Supply Room | `MULLET156/TDC-Supply-Room` | Supply inventory, order list, suppliers, price history, and its Claude connector. PHP app on Hostinger now; becomes a module **later**. | **None** |
-| Office Tasks | `MULLET156/TDC-Office-Tasks` | Equipment and maintenance schedule. PHP app on Hostinger now; becomes a module **later**. | **None** |
+| Office Tasks | `MULLET156/TDC-Office-Tasks` | Recurring office tasks: daily to yearly checklists, subtasks, the Downtime list and a completion log (renamed from Maintenance Tracker, 2026-12-12; an equipment-maintenance log will be its own app later). PHP app on Hostinger now; becomes a module **later**. | **None** |
 | Install | `installer/` | `tdc-office.yaml`, the one file that installs the gateway, the Dashboard and every module with Docker, plus INSTALL/UPDATE/BACKUP docs. Later, the Windows installer. | — |
 
 The Lab Tracker, Supply Room and Office Tasks work well on Hostinger today and **stay as they are for now**. They become modules **in a later stage** (Ryan, 2026-11-29): see "Standalone apps become modules (later)" below. Until then, the Dashboard links to them and shows their tiles.
@@ -184,7 +184,7 @@ Module id `insurance`, port **3108**, repo `modules/insurance/` (Ryan creates it
     ▼      ▼      ▼      ▼      ▼      ▼      ▼
  Daysheet Finder Voice  Numbers  Lab  Supply Maint.   each on 127.0.0.1 only
   :3101   :3102  :3103   :3104  :3105 :3106  :3107
-    └──────┴──────┴──────┴──────┘   (Supply and Maintenance: no Open Dental)
+    └──────┴──────┴──────┴──────┘   (Supply and Office Tasks: no Open Dental)
         │  own Bearer key per module
         ▼
  Gateway 127.0.0.1:8787 ──► the practice's Open Dental API Service :30223
@@ -227,7 +227,7 @@ All three must be true. The planning agent checks them on each sync and tells Ry
 After that Ryan talks to **one agent** for everything; it can still split big jobs into parallel helpers.
 
 **The name (Ryan, 2026-11-30): Dental Office Suite**, repo `dental-office-suite`. It says what it is to anyone who finds it.
-- **GitHub description:** *"Self-hosted office tools for dental practices on Open Dental: dashboard, daysheet, treatment finder, practice numbers, voice charting, lab, supply and maintenance tracking. Runs in Docker."*
+- **GitHub description:** *"Self-hosted office tools for dental practices on Open Dental: dashboard, daysheet, treatment finder, practice numbers, voice charting, lab, supply and office task tracking. Runs in Docker."*
 - **Topics:** `open-dental`, `dental-practice`, `self-hosted`, `docker`.
 - **No "Open Dental" in the product name.** It's Open Dental Software's trademark, so it appears only as "for Open Dental" or "on Open Dental" in descriptions. Check with someone who knows trademarks before publishing widely.
 - **TDC stays as history.** The README opens with "Started at Toledo Dental Care (TDC) in Toledo, Oregon", and Toledo Dental Care's own install can still be called "TDC Office". The old `TDC-…` repos redirect.
@@ -260,7 +260,7 @@ How and when to move (keeping each repo's history, redirecting the old repos, th
 | 3 | **Voice Charting**, with dictation by Wispr Flow | Voice, Connector |
 | 4 | **Practice Numbers** | Numbers |
 | 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, every key and setting in the Dashboard (Connections, Status, Updates, Backup; issue #70), INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
-| 6 | **Standalone apps become modules** (kickoffs ready; Ryan starts the agents as phase 5 nears done): Supply Room and Office Tasks, and Lab Tracker once the Daysheet runs in the office. See "Standalone apps become modules". | Lab, Supply, Maintenance |
+| 6 | **Standalone apps become modules** (kickoffs ready; Ryan starts the agents as phase 5 nears done): Supply Room and Office Tasks, and Lab Tracker once the Daysheet runs in the office. See "Standalone apps become modules". | Lab, Supply, Office Tasks |
 | 7 | **Windows install** for offices without a Docker host: the same apps on a Windows server, after the modules are mostly done | Installer |
 
 Agents merge their own PRs, so several can run at once. Ryan follows along in STATUS.md and the merged PRs.
@@ -324,7 +324,7 @@ Voice Charting becomes two modules (decided 2026-12-12; decisions recorded in ar
 
 ## One repo for the suite (Ryan, 2026-12-12)
 
-Instead of renaming each repo, the suite is now **one repo, MULLET156/dental-office-suite** (public), with each part in its own folder and its full history kept: `plan/`, `dashboard/`, `modules/daysheet`, `modules/finder`, `modules/planner` (Treatment Planner, was Voice Charting), `modules/notes` (Smart Notes), `modules/lab` (Lab Tracker), `services/speech`, `modules/numbers`, `modules/insurance`, `installer/`. The old TDC-… repos are archived (read-only; their issues stay readable). `opendental-claude`, `truenas-claude`, `TDC-Website` and the three Hostinger apps stay separate. The Lab Tracker module moved in as `modules/lab/` (2026-12-12); its Hostinger web app stays in MULLET156/lab-tracker on its own. Supply and Maintenance move in when each becomes a module.
+Instead of renaming each repo, the suite is now **one repo, MULLET156/dental-office-suite** (public), with each part in its own folder and its full history kept: `plan/`, `dashboard/`, `modules/daysheet`, `modules/finder`, `modules/planner` (Treatment Planner, was Voice Charting), `modules/notes` (Smart Notes), `modules/lab` (Lab Tracker), `services/speech`, `modules/numbers`, `modules/insurance`, `installer/`. The old TDC-… repos are archived (read-only; their issues stay readable). `opendental-claude`, `truenas-claude`, `TDC-Website` and the Hostinger apps (Supply Room, Office Tasks) stay separate. The Lab Tracker module moved in as `modules/lab/` (2026-12-12); its old Hostinger web app (MULLET156/lab-tracker) is retired. Supply and Office Tasks move in as `modules/supply/` and `modules/tasks/` when each becomes a module.
 
 - **Tests and releases per folder** (`.github/workflows/<part>-tests.yml` / `<part>-release.yml`). Releases are tagged `<part>-v<version>`; each part's runner looks for its own tag in this repo, so one module's release never touches another.
 - **Images:** `ghcr.io/mullet156/dental-office-suite/<part>`. The old `ghcr.io/mullet156/tdc-…` names are also pushed while offices move over.
