@@ -888,7 +888,7 @@ function overheadSection(oh, who) {
     }[oh.why] || ['QuickBooks isn\'t answering', 'Practice Numbers tries again on the next visit.'];
     return `${head}${emptyCardHtml(t, html)}`;
   }
-  const a = oh.last3; const p3 = oh.prev3; const T = tg(who);
+  const a = oh.year; const l3 = oh.last3; const T = tg(who);
   if (!a) return `${head}${emptyCard('No months in QuickBooks yet', 'Overhead shows once QuickBooks has a full month of expenses.')}`;
   const R = ohRanges(who);
   const share = (x, t) => (t && t.collections > 0 && !t.missingCollections ? x / t.collections : null);
@@ -899,23 +899,24 @@ function overheadSection(oh, who) {
     return [`${esc(g.name)}<br><span class="tdc-muted">${esc(g.note)}</span>`, money(a.groups[g.id]), v === null ? '—' : pct(v), esc(rangeText(lo, hi)), badge(st)];
   });
   const total = a.rate; const tst = total === null ? 'new' : H.band(total, null, T.overheadHigh);
-  const fake = { prev: { short: p3 ? p3.label : '3 months before' }, lastYear: null };
+  const fake = { prev: null, lastYear: null };
+  const recent = (x, f) => (l3 && x !== null && x !== undefined ? ` · last 3 months <span class="pn-num">${f(x)}</span>` : '');
   const cards = [
-    kpi({ label: 'Overhead', icon: 'dollar', value: a.overhead, prev: p3 ? p3.overhead : undefined, goodWhenUp: false, sub: `QuickBooks, ${esc(a.label)}. Everything but the doctor's pay.` }, fake),
-    kpi({ label: 'Overhead ÷ collections', fmt: pct, diffFmt: points, points: true, goodWhenUp: false, value: total, prev: p3 ? p3.rate : undefined, why: 'none',
+    kpi({ label: 'Overhead, last 12 months', icon: 'dollar', value: a.overhead, goodWhenUp: false, sub: `QuickBooks, ${esc(a.label)}. Everything but the doctor's pay${recent(l3 && l3.overhead, money)}.` }, fake),
+    kpi({ label: 'Overhead ÷ collections', fmt: pct, value: total, why: 'none',
       meter: total === null ? undefined : Math.min(total, 1), meterStatus: tst,
-      sub: `Collections <span class="pn-num">${money(a.collections)}</span> (Open Dental)${typical(pctRange(T.overheadLow, T.overheadHigh))}` }, fake),
-    kpi({ label: 'Profit before doctor pay', fmt: pct, diffFmt: points, points: true, value: a.profit, prev: p3 ? p3.profit : undefined, why: 'none',
-      sub: `Income in QuickBooks <span class="pn-num">${money(a.income)}</span> less overhead: <span class="pn-num">${money(a.income - a.overhead)}</span>${typical(`${+((1 - T.overheadHigh) * 100).toFixed(1)}%+`)}` }, fake),
+      sub: `Collections <span class="pn-num">${money(a.collections)}</span> (Open Dental)${recent(l3 && l3.rate, pct)}${typical(pctRange(T.overheadLow, T.overheadHigh))}` }, fake),
+    kpi({ label: 'Profit before doctor pay', fmt: pct, value: a.profit, why: 'none',
+      sub: `Income in QuickBooks <span class="pn-num">${money(a.income)}</span> less overhead: <span class="pn-num">${money(a.income - a.overhead)}</span>${recent(l3 && l3.profit, pct)}${typical(`${+((1 - T.overheadHigh) * 100).toFixed(1)}%+`)}` }, fake),
   ];
-  const guessed = oh.guessed ? `<div class="tdc-callout" data-status="warn"><span data-icon="alert"></span><div><strong>${count(oh.guessed)} account${oh.guessed === 1 ? ' is' : 's are'} sorted by a guess</strong>Check which group each QuickBooks account belongs in on ${set}.</div></div>` : '';
+  const guessed = oh.bigGuesses ? `<div class="tdc-callout" data-status="warn"><span data-icon="alert"></span><div><strong>${count(oh.bigGuesses)} larger account${oh.bigGuesses === 1 ? ' is' : 's are'} sorted by a guess</strong>Check which group each QuickBooks account belongs in on ${set}.</div></div>` : '';
   const months = oh.months.map((m) => [esc(m.label), money(m.overhead), money(m.collections), m.collections > 0 ? pct(m.overhead / m.collections) : '—', money(m.income), m.income > 0 ? pct((m.income - m.overhead) / m.income) : '—']);
   return `${head}${guessed}
 <section class="pn-kpis" aria-label="Overhead">${cards.join('')}</section>
 <section class="pn-figure"><div class="pn-figcap"><span class="pn-figtitle">By group, ${esc(a.label)}</span></div><div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Overhead by group table">${table(['Group', 'Cost', 'Of collections', 'Healthy', 'Status'], rows, { numCols: [1, 2], foot: ['All overhead', money(a.overhead), total === null ? '—' : pct(total), esc(pctRange(T.overheadLow, T.overheadHigh)), badge(tst)] })}</div>
 <p class="pn-note">Not counted as overhead: <span class="pn-num">${money(a.groups.skip)}</span> (doctor pay, loans, depreciation and the like). Net income in the books for these months: <span class="pn-num">${money(a.net)}</span>.</p></section>
 <details class="pn-figure"><summary class="pn-figtitle">Month by month, last 12 months</summary><div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Overhead by month table">${table(['Month', 'Overhead', 'Collections', 'Overhead ÷ collections', 'Income (books)', 'Profit before doctor pay'], months, { numCols: [1, 2, 3, 4, 5] })}</div></details>
-<p class="pn-note">From QuickBooks' Profit and Loss, read only, refreshed hourly. Healthy ranges: ADA and Dental Economics (README). Lab includes milling blocks, as dental CPAs book them.</p>`;
+<p class="pn-note">From QuickBooks' Profit and Loss${oh.basis ? `, ${esc(oh.basis.toLowerCase())} basis` : ''} (cash, to match collections), read only, refreshed hourly. Bills that come quarterly or yearly make single months swing, so the totals use the last 12 months. Healthy ranges: ADA and Dental Economics (README). Lab includes milling blocks, as dental CPAs book them.</p>`;
 }
 
 /** After "Connect QuickBooks": a link to Intuit's sign-in (the Dashboard never redirects off-site). */
@@ -967,11 +968,12 @@ function qboAccounts(oh) {
   if (!list.length) return '<section class="tdc-card"><h2>QuickBooks accounts</h2><p class="tdc-muted">No expenses in the last 12 months.</p></section>';
   const name = (id) => O.GROUPS.find((g) => g.id === id).name;
   const rows = list.map((x) => {
-    const g0 = x.guessed ? x.group : O.guess(x.name);
+    const g0 = x.guessed ? x.group : O.guess(x.name, x.qbGroup);
     const opts = [`<option value=""${x.guessed ? ' selected' : ''}>Guess: ${esc(name(g0))}</option>`, ...O.GROUPS.map((g) => `<option value="${g.id}"${!x.guessed && x.group === g.id ? ' selected' : ''}>${esc(g.name)}</option>`)].join('');
     return `<tr><th scope="row">${esc(x.name)}<br><span class="tdc-muted">${esc(QBO_GROUP_NAMES[x.qbGroup] || x.qbGroup)}</span></th><td class="pn-n">${money(x.total)}</td><td><select name="acct_${esc(x.key)}" aria-label="Group for ${esc(x.name)}">${opts}</select></td></tr>`;
   }).join('');
   return `<section class="tdc-card"><h2>QuickBooks accounts</h2><p class="tdc-muted">Which group each expense account counts in. “Not overhead” is for the doctor's own pay, loan payments and interest, depreciation and owner perks. Milling blocks go in Lab.</p>
+${list.some((x) => x.guessed) ? '<p><button class="tdc-btn" type="submit" name="keep_guesses" value="1">Keep the remaining guesses</button> <span class="tdc-muted">Saves every “Guess” below as your choice.</span></p>' : ''}
 <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="QuickBooks accounts"><table class="tdc-table pn-table"><thead><tr><th scope="col">Account</th><th scope="col" class="pn-n">Last 12 months</th><th scope="col">Group</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 

@@ -199,7 +199,8 @@ function createQbo({ getSetting, file, fetchImpl = globalThis.fetch, now = Date.
     const hit = cache.get(key);
     if (hit && now() - hit.at < CACHE_MS) return hit.v;
     try {
-      const q = new URLSearchParams({ start_date: from, end_date: to, summarize_column_by: 'Month', minorversion: '75' });
+      // Cash basis: dental benchmarks compare overhead with collections, which are cash.
+      const q = new URLSearchParams({ start_date: from, end_date: to, summarize_column_by: 'Month', accounting_method: 'Cash', minorversion: '75' });
       const body = await api(`/v3/company/${saved.realmId}/reports/ProfitAndLoss?${q}`);
       const v = { ok: true, ...parseProfitAndLoss(body) };
       cache.set(key, { at: now(), v });
@@ -258,7 +259,8 @@ function parseProfitAndLoss(body) {
   }
   walk(body && body.Rows && body.Rows.Row, null);
   const zero = months.map(() => 0);
-  return { months, accounts, income: totals.Income || zero, netIncome: totals.NetIncome || zero };
+  const basis = body && body.Header && body.Header.ReportBasis ? String(body.Header.ReportBasis) : null;
+  return { months, accounts, income: totals.Income || zero, netIncome: totals.NetIncome || zero, basis };
 }
 
 module.exports = { createQbo, parseProfitAndLoss, accountKey, URLS, SCOPE };

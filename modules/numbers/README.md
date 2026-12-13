@@ -46,10 +46,10 @@ The owner can change any range in **Settings › Practice Numbers** (Dashboard �
 
 ## Overhead and profit (QuickBooks Online, owner only)
 
-With QuickBooks connected, **At a glance** gets a **Where the money goes** section (last 3 full months), and the scorecard gets **Overhead ÷ collections** and **Profit before doctor pay**. Practice Numbers reads only the monthly **Profit and Loss**; it never changes the books. Admins never see it, and their visits never call QuickBooks.
+With QuickBooks connected, **At a glance** gets a **Where the money goes** section (the last 12 full months, with the last 3 alongside; bills that come quarterly or yearly make shorter windows swing), and the scorecard gets **Overhead ÷ collections** and **Profit before doctor pay**. Practice Numbers reads only the monthly **Profit and Loss**; it never changes the books. Admins never see it, and their visits never call QuickBooks.
 
 - **Overhead** is every cost of running the practice except the doctor's own pay, ÷ Open Dental collections for the same months.
-- Each QuickBooks expense account goes in one group: Staff, Dental supplies, Lab and milling, Facility and equipment, Marketing, Office and other, or **Not overhead** (doctor pay, loan payments and interest, depreciation, owner perks). Practice Numbers guesses from the account name; the owner fixes any guess under **Settings › Practice Numbers → QuickBooks accounts**.
+- Each QuickBooks expense account goes in one group: Staff, Dental supplies, Lab and milling, Facility and equipment, Marketing, Office and other, or **Not overhead** (doctor pay, loan payments and interest, depreciation, owner perks). Practice Numbers guesses from the account name; the owner fixes any guess under **Settings › Practice Numbers → QuickBooks accounts**, or taps **Keep the remaining guesses** to accept the rest. The Profit and Loss is read on a **cash basis**, to match collections.
 
 | Group | Healthy share of collections | Source |
 |---|---|---|
