@@ -62,8 +62,8 @@ const canOpenFinder = (roles) => (roles || []).some((r) => r && r !== 'assistant
 const finderBase = (base) => (base && /\/[^/]+$/.test(base) ? base.replace(/\/[^/]+$/, '/finder') : '/m/finder');
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
 
-function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz), tileMs = TILE_MS, hour: hourIn = null }) {
-  const ticks = createTicks(); // To do ticks: memory only, for the day (lib/todo.js)
+function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz), tileMs = TILE_MS, hour: hourIn = null, tickFile = null }) {
+  const ticks = createTicks({ file: tickFile, log }); // To do ticks (lib/todo.js): saved to tickFile in the suite, else memory
   const today = todayIn;
   // secret: a string (laptops, tests), or a function when the Dashboard manages it
   // (/config/shared/module.env, CONTRACT §8). Until a function returns a good one, signed
