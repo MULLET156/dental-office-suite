@@ -63,6 +63,7 @@ function fakeIntuit() {
     if (/\/companyinfo\//.test(u.pathname)) return res(200, { CompanyInfo: { CompanyName: 'Invented Dental Co' } });
     if (/\/reports\/ProfitAndLoss$/.test(u.pathname)) {
       if (st.apiStatus !== 200) return res(st.apiStatus, {});
+      if (u.searchParams.get('accounting_method') !== 'Cash') return res(400, {});
       return res(200, profitAndLoss(u.searchParams.get('start_date'), u.searchParams.get('end_date')));
     }
     return res(404, {});
@@ -107,6 +108,19 @@ test('overhead: guesses, the owner\'s choices win, doctor pay left out', () => {
   assert.equal(O.guess('Office supplies'), 'other');
   assert.equal(O.guess('Payroll taxes'), 'staff');
   assert.equal(O.guess('Rent'), 'facility');
+  // Learned from the first real books (2026-12-13).
+  assert.equal(O.guess('62950 Worker\'s Compensation'), 'staff');
+  assert.equal(O.guess('62630 Staff Meals (50%)'), 'staff');
+  assert.equal(O.guess('62970 Temporary Labor'), 'staff');
+  assert.equal(O.guess('63900 Taxes - Personal Property'), 'facility');
+  assert.equal(O.guess('60050 Small Dental Equipment'), 'supplies');
+  assert.equal(O.guess('75012 PTE payment', 'OtherExpenses'), 'skip');
+  assert.equal(O.guess('75920 Insurance - Life', 'OtherExpenses'), 'skip');
+  assert.equal(O.guess('Venue Rent'), 'skip');
+  assert.equal(O.guess('75010 Salary', 'OtherExpenses'), 'skip'); // the owner's pay, filed apart
+  assert.equal(O.guess('75020 Payroll Tax', 'OtherExpenses'), 'skip');
+  assert.equal(O.guess('62100 Payroll Taxes - Staff', 'Expenses'), 'staff');
+  assert.equal(O.guess('61401 Salaries / Wages - Hygienist', 'Expenses'), 'staff');
   const pl = parseProfitAndLoss(profitAndLoss('2026-01-01', '2026-06-30'));
   const trend = pl.months.map((m) => ({ from: m.from, collections: 90000 }));
   const a = O.summarize(pl, {}, trend);
@@ -173,6 +187,18 @@ test('QuickBooks: keys first, then connect (owner only), tokens kept in /config,
     assert.match(glance.text, /58\.9%/); // 53,000 ÷ 90,000
     assert.match(glance.text, /sorted by a guess/);
 
+    // Cash basis, to match collections.
+    const plCall = intuit.calls.find((x) => /ProfitAndLoss/.test(x.path));
+    assert.ok(plCall);
+    // "Keep the remaining guesses" saves every guess as a choice.
+    assert.match((await s.req('/settings')).text, /name="keep_guesses"/);
+    assert.equal((await s.req('/settings', { method: 'POST', body: 'keep_guesses=1&acct_73=skip' })).status, 303);
+    const kept = JSON.parse(fs.readFileSync(path.join(dir, 'targets.json'), 'utf8')).accounts;
+    assert.equal(kept['73'], 'skip'); // the owner's own pick wins
+    assert.equal(kept['50'], 'lab');
+    assert.equal(kept['60'], 'staff');
+    assert.doesNotMatch((await s.req('/settings')).text, /name="keep_guesses"/);
+
     // Admins never see it, and their visit doesn't call QuickBooks.
     const before = intuit.calls.length;
     const admin = await s.req('/?_y=1', { roles: 'admin' });
@@ -182,7 +208,10 @@ test('QuickBooks: keys first, then connect (owner only), tokens kept in /config,
     // The owner sorts the accounts; "Guess" goes back to the guess.
     assert.equal((await s.req('/settings', { method: 'POST', body: 'acct_74=skip&acct_73=skip&acct_50=' })).status, 303);
     const t = JSON.parse(fs.readFileSync(path.join(dir, 'targets.json'), 'utf8'));
-    assert.deepEqual(t.accounts, { 73: 'skip', 74: 'skip' });
+    assert.equal(t.accounts['73'], 'skip');
+    assert.equal(t.accounts['74'], 'skip');
+    assert.equal(t.accounts['50'], undefined); // "Guess" again
+    assert.match((await s.req('/?_t=2')).text, /last 3 months/);
 
     // Nothing from the books or the sign-in is logged.
     const logs = s.logs.join('\n');

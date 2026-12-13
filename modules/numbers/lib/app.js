@@ -322,6 +322,10 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
         const raw = await readBody(req, 65536).catch(() => null);
         if (raw === null) return send(res, 413, 'Too large', 'text/plain; charset=utf-8');
         const form = Object.fromEntries(new URLSearchParams(raw));
+        if (form.keep_guesses === '1') { // "Keep the remaining guesses": each guess becomes the owner's choice
+          const oh0 = await O.load(qbo, data, targets.get());
+          if (oh0.ok) for (const a of oh0.accounts) if (a.guessed && !form[`acct_${a.key}`]) form[`acct_${a.key}`] = a.group;
+        }
         const r = targets.save(form);
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'settings_saved', user: who.user, ok: r.ok })); // never the values
         if (!r.ok) return send(res, 400, pages.settingsPage({ who, range: range0, settings: targets.get(), errors: r.errors, employees: await staffList(), qbo: qbo.status(), oh: await O.load(qbo, data, targets.get()) }));

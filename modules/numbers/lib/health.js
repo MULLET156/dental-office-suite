@@ -163,17 +163,18 @@ function vitals(g, T) {
       note: 'Owner only. Hours × your hourly cost per job title.' });
   }
 
-  // 10–11. Overhead and profit from QuickBooks (owner only; last 3 full months).
+  // 10–11. Overhead and profit from QuickBooks (owner only; the last 12 full months, since
+  // bills come quarterly or yearly and 3 months swing a lot; 2026-12-13).
   const oh = g.oh;
   if (oh && (oh.ok || ['qbo_down', 'qbo_reconnect', 'qbo_keys_wrong'].includes(oh.why))) {
-    const a = oh.ok ? oh.last3 : null; const b = oh.ok ? oh.prev3 : null;
+    const a = oh.ok ? oh.year : null; const b = null;
     const lo = T.overheadLow ?? 0.55; const hi = T.overheadHigh ?? 0.65;
     const p2 = (x) => (x * 100).toFixed(0);
-    out.push({ id: 'overhead', label: 'Overhead ÷ collections', href: '/#overhead', fmt: 'pct', lowerIsBetter: true, owner: true, prevName: '3 months before',
+    out.push({ id: 'overhead', label: 'Overhead ÷ collections', href: '/#overhead', fmt: 'pct', lowerIsBetter: true, owner: true, 
       value: a ? a.rate : null, prev: b ? b.rate : null, ly: null, lo: null, hi, range: `${p2(lo)}–${p2(hi)}%`, source: 'industry',
       spark: oh.ok ? oh.spark : null, why: oh.ok ? (a && a.rate === null ? 'none' : null) : oh.why,
       note: a ? `QuickBooks, ${a.label}, ÷ Open Dental collections. Everything but the doctor's pay.` : 'From QuickBooks.' });
-    out.push({ id: 'profit', label: 'Profit before doctor pay', href: '/#overhead', fmt: 'pct', owner: true, prevName: '3 months before',
+    out.push({ id: 'profit', label: 'Profit before doctor pay', href: '/#overhead', fmt: 'pct', owner: true, 
       value: a ? a.profit : null, prev: b ? b.profit : null, ly: null, lo: 1 - hi, hi: null, range: `${p2(1 - hi)}%+`, source: 'industry',
       spark: oh.ok ? oh.profitSpark : null, why: oh.ok ? (a && a.profit === null ? 'none' : null) : oh.why,
       note: 'Income in QuickBooks less overhead, as a share of income: what is left for the doctor.' });

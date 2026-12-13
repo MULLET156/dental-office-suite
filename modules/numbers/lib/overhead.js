@@ -27,9 +27,20 @@ const GROUPS = [
 const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
 const COST_GROUPS = new Set(['COGS', 'Expenses', 'OtherExpenses']);
 
-/** A first guess from the account name; the owner can change it. */
-function guess(name) {
-  const n = String(name).toLowerCase();
+/**
+ * A first guess from the account name (and where QuickBooks files it); the owner can change it.
+ * Learned from the first real books (2026-12-13): the owner's own salary and its payroll tax
+ * are often under "Other expenses"; the PTE-E tax, life insurance, auto and an Augusta-rule
+ * "venue rent" are owner items; worker's comp, staff meals and temporary labor are staff.
+ */
+function guess(name, qbGroup = '') {
+  const n = String(name).toLowerCase().replace(/[’']/g, "'");
+  const other = qbGroup === 'OtherExpenses';
+  if (/worker'?s'? ?comp|staff meal|temporary labor|temp labor|employee/.test(n)) return 'staff';
+  if (/property tax|personal property/.test(n)) return 'facility';
+  if (/dental equip/.test(n)) return 'supplies';
+  if (/\bpte\b|pass.?through|life insurance|insurance - life|auto|vehicle|venue rent|augusta/.test(n)) return 'skip';
+  if (other && /salar|wage|payroll tax|officer/.test(n) && !/staff|hygien|assistant|front|aux/.test(n)) return 'skip'; // the owner's pay
   if (/office suppl|postage|software|subscription|phone|internet/.test(n)) return 'other';
   if (/officer|owner|doctor|dentist|associate|draw|distribution|depreciat|amortiz|interest|loan|principal|guaranteed payment|income tax|charit|donation|personal|meals|travel|entertain/.test(n)) return 'skip';
   if (/payroll|wage|salar|bonus|benefit|401|retire|health ins|workers.?comp|staff|employee|uniform|continuing ed/.test(n)) return 'staff';
@@ -51,7 +62,7 @@ function summarize(pl, map, trend) {
   const coll = new Map(trend.filter((m) => m.collections !== null).map((m) => [m.from.slice(0, 7), m.collections]));
   const accounts = pl.accounts.filter((a) => COST_GROUPS.has(a.group)).map((a) => {
     const chosen = map && GROUP_IDS.has(map[a.key]) ? map[a.key] : null;
-    return { ...a, total: sum(a.values), group: chosen || guess(a.name), guessed: !chosen, qbGroup: a.group };
+    return { ...a, total: sum(a.values), group: chosen || guess(a.name, a.group), guessed: !chosen, qbGroup: a.group };
   });
   const months = pl.months.map((m, i) => {
     const groups = Object.fromEntries(GROUPS.map((g) => [g.id, 0]));
@@ -75,9 +86,13 @@ function summarize(pl, map, trend) {
   const n = months.length;
   return {
     ok: true, months, accounts,
+    year: span(months), // the main window: bills come quarterly or yearly, so 3 months swing a lot
     last3: span(months.slice(Math.max(0, n - 3))),
     prev3: n >= 6 ? span(months.slice(n - 6, n - 3)) : null,
     guessed: accounts.filter((a) => a.guessed && a.total !== 0).length,
+    // Guesses worth a look: at least 1% of the year's costs.
+    bigGuesses: accounts.filter((a) => a.guessed && Math.abs(a.total) >= 0.01 * sum(accounts.map((x) => Math.abs(x.total)))).length,
+    basis: pl.basis || null,
     spark: months.map((m) => (m.collections > 0 ? m.overhead / m.collections : null)),
     profitSpark: months.map((m) => (m.income > 0 ? (m.income - m.overhead) / m.income : null)),
   };
