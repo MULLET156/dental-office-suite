@@ -4,7 +4,7 @@
 
 > **Installing the whole suite for a practice?** Use the one install guide: [installer/INSTALL.md](https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md) in dental-office-suite. This README is for running and developing the Lab Tracker on its own.
 
-Lab cases for the office, inside the Dental Dashboard with one login: every lab case comes straight from Open Dental (through the gateway), with the tracker's own checklist, notes, photos, labels and lab slips on top. It will replace the Lab Tracker website on Hostinger ([MULLET156/lab-tracker](https://github.com/MULLET156/lab-tracker), its own app; staff use it until the switch).
+Lab cases for the office, inside the Dental Dashboard with one login: every lab case comes straight from Open Dental (through the gateway), with the tracker's own checklist, notes, photos, labels and lab slips on top. It replaces the Lab Tracker website on Hostinger ([MULLET156/lab-tracker](https://github.com/MULLET156/lab-tracker)), which Ryan retired on 2026-12-12.
 
 - Module id `lab`, port `3105`, image `ghcr.io/mullet156/dental-office-suite/lab`. Folder `modules/lab/` in dental-office-suite.
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
