@@ -360,9 +360,9 @@ ${lists.join('')}
 }
 
 function materialsFor(settings, t) {
-  const { DEFAULT_MATCATS, DEF_MAT } = require('./library');
+  const { DEFAULT_MATCATS, matCfg } = require('./library');
   const cats = Array.isArray(settings.matcats) && settings.matcats.length ? settings.matcats : DEFAULT_MATCATS;
-  const want = t && DEF_MAT[t.id] ? DEF_MAT[t.id][0] : null;
+  const want = t ? matCfg(t).cats : null;
   return cats.filter((cat) => !want || !want.length || want.includes(cat.id)).flatMap((cat) => cat.items);
 }
 
@@ -645,14 +645,26 @@ function newConfirmPage(who, pat, form, labName, docName, appt, typeName, today)
 
 // ---------- Settings → Import from the Hostinger app (owner and admin) ----------
 
-function typeForm(b, t, add) {
+function typeForm(b, t, add, matcats = []) {
   const fieldBoxes = Object.entries(FIELDS).map(([k, f]) => `<label class="tdc-check"><input type="checkbox" name="f_${k}"${t && t.fields.includes(k) ? ' checked' : ''}> ${esc(f.label)}</label>`).join('');
   return `<form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="${add ? 'addtype' : 'type'}">${t && !add ? `<input type="hidden" name="id" value="${esc(t.id)}">` : ''}
 <div class="lab-grid"><div class="tdc-field"><label>Name<input name="name" value="${esc(t ? t.name : '')}" maxlength="80" required autocomplete="off"></label></div>
 <div class="tdc-field"><label>Group<select name="group">${GROUPS.map((g) => `<option${t && t.group === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></label></div></div>
 <div class="tdc-field"><label>Steps, one per line (in-house cases)<textarea name="steps" rows="${Math.max(3, Math.min(10, ((t && t.steps.length) || 3) + 1))}" maxlength="5000">${esc(t ? t.steps.join('\n') : '')}</textarea></label></div>
 <fieldset class="lab-fields"><legend>Details asked for</legend>${fieldBoxes}</fieldset>
+${matFieldset(t, matcats)}
 <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">${add ? 'Add case type' : 'Save'}</button></div></form>${t && !add ? `<form method="post" action="${b}/settings/save"><input type="hidden" name="what" value="deltype"><input type="hidden" name="id" value="${esc(t.id)}"><button class="tdc-btn" type="submit" data-status="alert">Remove ${esc(t.name)}</button></form>` : ''}`;
+}
+
+/** A case type's materials (Ryan, 2026-12-12): the categories it offers and the material new cases start with. */
+function matFieldset(t, matcats) {
+  if (!matcats.length) return '';
+  const { matCfg } = require('./library');
+  const cfg = t ? matCfg(t) : { cats: [], def: '' };
+  const boxes = matcats.map((c) => `<label class="tdc-check"><input type="checkbox" name="mc_${esc(c.id)}"${cfg.cats.includes(c.id) ? ' checked' : ''}> ${esc(c.name)}</label>`).join('');
+  const opts = matcats.filter((c) => c.items.length).map((c) => `<optgroup label="${esc(c.name)}">${c.items.map((i) => `<option${i === cfg.def ? ' selected' : ''}>${esc(i)}</option>`).join('')}</optgroup>`).join('');
+  return `<fieldset class="lab-fields"><legend>Materials</legend><input type="hidden" name="matform" value="1">${boxes}
+<div class="tdc-field"><label>Default material<select name="defMaterial"><option value=""${cfg.def ? '' : ' selected'}>None</option>${opts}</select></label><p class="tdc-help">Filled in on new cases of this type (staff can change it). The ticked lists are the materials offered; none ticked offers them all.</p></div></fieldset>`;
 }
 
 function listsCards(who, st, doctors, odLabs) {
@@ -683,9 +695,9 @@ ${GROUPS.map((g) => {
     const allOff = list.every((t) => t.off);
     const sw = (fields, on, label) => `<form class="tdc-mod-switch" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="typeon">${fields}<input type="hidden" name="on" value="${on ? '1' : '0'}"><button class="tdc-btn${on ? ' tdc-btn-primary' : ''}" type="submit" aria-label="${label}">${on ? 'Turn on' : 'Turn off'}</button></form>`;
     return `<div class="lab-typegroup"><h4>${esc(g)}</h4>${sw(`<input type="hidden" name="group" value="${esc(g)}">`, allOff, `${allOff ? 'Turn on' : 'Turn off'} every ${esc(g)} type`).replace(/>Turn (on|off)</, '>Turn $1 all<')}</div>
-${list.map((t) => `<div class="lab-typerow${t.off ? ' lab-off' : ''}"><details class="lab-type"><summary><strong>${esc(t.name)}</strong> ${t.off ? '<span class="tdc-chip" data-status="new">Off</span> ' : ''}<span class="tdc-help">${t.steps.length} steps</span></summary>${typeForm(b, t)}</details>${sw(`<input type="hidden" name="id" value="${esc(t.id)}">`, Boolean(t.off), `${t.off ? 'Turn on' : 'Turn off'} ${esc(t.name)}`)}</div>`).join('')}`;
+${list.map((t) => `<div class="lab-typerow${t.off ? ' lab-off' : ''}"><details class="lab-type"><summary><strong>${esc(t.name)}</strong> ${t.off ? '<span class="tdc-chip" data-status="new">Off</span> ' : ''}<span class="tdc-help">${t.steps.length} steps</span></summary>${typeForm(b, t, false, cur.matcats)}</details>${sw(`<input type="hidden" name="id" value="${esc(t.id)}">`, Boolean(t.off), `${t.off ? 'Turn on' : 'Turn off'} ${esc(t.name)}`)}</div>`).join('')}`;
   }).join('')}
-<details class="lab-type"><summary><strong>Add a case type</strong></summary>${typeForm(b, null, true)}</details>
+<details class="lab-type"><summary><strong>Add a case type</strong></summary>${typeForm(b, null, true, cur.matcats)}</details>
 ${reset('types', Array.isArray(st.types))}</section>
 <h3 class="tdc-gh"><span>Outside-lab steps</span></h3>
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="outsteps">
@@ -726,7 +738,7 @@ function settingsPage(who, store, job, doctors = [], flash = null, odLabs = []) 
   return page(who, 'Settings', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}<p><a href="/settings">← Settings</a></p><header class="tdc-pagehead"><h2><span data-icon="settings"></span>Settings › Lab Tracker</h2></header>
 <section class="tdc-card"><h3>Import from the Hostinger app</h3>
 <p>Brings the Hostinger Lab Tracker's own fields (case type, teeth, details, checklist, notes, lab messages and history) into this module, matched to Open Dental's lab cases. Names and other patient details aren't copied: they come from Open Dental. Lab website logins aren't copied.</p>
-<dl class="tdc-details"><div><dt>Cases with tracker fields here</dt><dd>${n}</dd></div><div><dt>Case types</dt><dd>${st.types ? `${st.types.length} (imported)` : 'The standard list'}</dd></div>${st.importedAt ? `<div><dt>Last import</dt><dd>${esc(new Date(st.importedAt).toISOString().slice(0, 10))}</dd></div>` : ''}</dl>
+<dl class="tdc-details"><div><dt>Cases with tracker fields here</dt><dd>${n}</dd></div><div><dt>Case types</dt><dd>${st.types ? `${st.types.length} (the office's own list)` : 'The standard list'}</dd></div>${st.importedAt ? `<div><dt>Last import</dt><dd>${esc(new Date(st.importedAt).toISOString().slice(0, 10))}${st.importedCases === 0 ? ' (case types and lists only, no cases)' : Number.isInteger(st.importedCases) ? ` (${st.importedCases} cases)` : ''}</dd></div>` : ''}</dl>
 ${job && job.state !== 'done' ? `<p><a class="tdc-btn tdc-btn-primary" href="${b}/settings/import">See the import in progress</a></p>` : `<ol class="lab-steps-list"><li>In the Hostinger Lab Tracker: <strong>Setup → Backup, import &amp; export → Full backup (.json)</strong>.</li><li>Choose that file here. You'll see what matches before anything is saved.</li></ol>
 <form class="tdc-form" method="post" action="${b}/settings/import" enctype="multipart/form-data">
 <div class="tdc-field"><label for="lab-backup">Backup file (.json)</label><input id="lab-backup" type="file" name="backup" accept=".json,application/json" required></div>
@@ -955,8 +967,8 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
         store.updateCase(num, () => {
           const e = { type: typeId || undefined, teeth, rush: form.get('rush') === 'on' || undefined, log: [{ at, by, what: 'Case made in Open Dental' }] };
           if (type && type.fields.includes('material')) {
-            const { DEF_MAT } = require('./library');
-            if (DEF_MAT[type.id] && DEF_MAT[type.id][1]) e.fields = { material: DEF_MAT[type.id][1] };
+            const def = require('./library').matCfg(type).def;
+            if (def) e.fields = { material: def };
           }
           e.steps = X.stepsFor(e, settings, inHouse);
           return e;
@@ -1094,7 +1106,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
         // Which Hostinger case became which Open Dental case: the photos import uses it. Ids only.
         const ids = {};
         for (const m of job.plan.matched) if (m.tc.id) ids[String(m.tc.id).slice(0, 80)] = m.labCaseNum;
-        store.setSettings((cur) => ({ ...cur, ...imported, importedAt: at, importedIds: { ...(cur.importedIds || {}), ...ids } }));
+        store.setSettings((cur) => ({ ...cur, ...imported, importedAt: at, importedCases: saved, importedIds: { ...(cur.importedIds || {}), ...ids } }));
         job.state = 'done'; job.result = { saved, skipped };
         job.plan.matched = []; // drop the file's contents from memory
         log(JSON.stringify({ time: new Date().toISOString(), event: 'import_saved', saved, skipped }));

@@ -45,4 +45,7 @@ const DEF_MAT={crown:[["ceramic"],"IPS e.max CAD HT"],bridge:[["ceramic"],"Katan
   healret:[["print"],""],nightguard:[["print"],"SprintRay NightGuard Flex 2"],retainer:[["print"],"SprintRay Retainer"],model:[["print"],"SprintRay Die and Model 2 – Tan"],mockup:[["print"],"SprintRay Try-In 2"],other:[[],""]};
 const DEFAULT_OUT=["Rx & scans sent to lab","Shipped / uploaded","Lab confirmed received","Back in office","Checked & ready to deliver"];
 
-module.exports = { SHADES, FIELDS, GROUPS, DEFAULT_TYPES, DEFAULT_MATCATS, DEF_MAT, DEFAULT_OUT };
+/* A case type's material categories and default material: its own (set in Settings, or
+   brought from the Hostinger app as matCats / defMaterial), else the built-in DEF_MAT. */
+function matCfg(t){const d=DEF_MAT[t&&t.id]||[[],""];return {cats:t&&Array.isArray(t.matCats)?t.matCats:d[0],def:t&&typeof t.defMaterial==="string"?t.defMaterial:d[1]}}
+module.exports = { SHADES, FIELDS, GROUPS, DEFAULT_TYPES, DEFAULT_MATCATS, DEF_MAT, DEFAULT_OUT, matCfg };

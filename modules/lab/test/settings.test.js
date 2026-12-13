@@ -141,3 +141,29 @@ test('clean up: old cases never seated are listed first, then marked delivered (
   assert.ok(mod.store.getCase(704).delivered);
   assert.doesNotMatch((await call(mod.port, 'GET', '/')).text, /D\. Dummer/);
 });
+
+test('each case type has its own materials and default material (as in the Hostinger app)', async () => {
+  // The settings page shows the lists and the built-in default.
+  let page = await call(mod.port, 'GET', '/settings', { roles: 'admin' });
+  assert.match(page.text, /<legend>Materials<\/legend>/);
+  assert.match(page.text, /<option selected>SprintRay Die and Model 2 – Tan<\/option>/);
+  // Change Printed model's default; the category of a chosen default is ticked by itself.
+  let r = await save({ what: 'type', id: 'model', name: 'Printed model', group: 'Printed appliances', steps: 'Scan\nPrint', f_arch: 'on', f_material: 'on', matform: '1', defMaterial: 'Telio CAD (PMMA)' });
+  assert.strictEqual(r.status, 303);
+  const t = mod.store.settings().types.find((x) => x.id === 'model');
+  assert.strictEqual(t.defMaterial, 'Telio CAD (PMMA)');
+  assert.deepStrictEqual(t.matCats, ['pmma']);
+  // A case that becomes a printed model starts with that material.
+  await call(mod.port, 'POST', '/case/703/details', { form: { type: 'model' } });
+  assert.strictEqual(mod.store.getCase(703).fields.material, 'Telio CAD (PMMA)');
+  // None: no default, and a made-up material is refused.
+  await save({ what: 'type', id: 'model', name: 'Printed model', group: 'Printed appliances', steps: 'Scan', f_material: 'on', matform: '1', mc_print: 'on', defMaterial: '' });
+  assert.strictEqual(mod.store.settings().types.find((x) => x.id === 'model').defMaterial, '');
+  r = await save({ what: 'type', id: 'model', name: 'Printed model', group: 'Printed appliances', steps: 'Scan', matform: '1', defMaterial: 'Gold foil' });
+  assert.strictEqual(r.status, 400);
+  // An old page without the materials part keeps what the type had.
+  await save({ what: 'type', id: 'crown', name: 'Crown (CEREC)', group: 'Crown & bridge', steps: 'Scan', f_material: 'on' });
+  const c = mod.store.settings().types.find((x) => x.id === 'crown');
+  assert.strictEqual(c.defMaterial, 'IPS e.max CAD HT');
+  assert.deepStrictEqual(c.matCats, ['ceramic']);
+});

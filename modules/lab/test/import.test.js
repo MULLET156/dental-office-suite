@@ -168,3 +168,11 @@ test('the import remembers which Hostinger case became which Open Dental case (i
   const page = await call(mod.port, 'GET', '/settings', { roles: 'admin' });
   assert.match(page.text, /Photos from the Hostinger app/);
 });
+
+test('the import brings each case type\'s materials and default material', () => {
+  const IMP = require('../lib/importer');
+  const b = IMP.parseBackup(JSON.stringify({ app: 'tdc-lab-cases', version: 1, cases: [], labs: [], types: { types: [{ id: 'model', name: 'Printed model', group: 'Printed appliances', fields: ['material'], steps: ['Scan'], matCats: ['print'], defMaterial: 'SprintRay Die and Model 2 – Tan' }, { id: 'x', name: 'X', steps: [] }] } }));
+  assert.deepStrictEqual(b.settings.types[0].matCats, ['print']);
+  assert.strictEqual(b.settings.types[0].defMaterial, 'SprintRay Die and Model 2 – Tan');
+  assert.strictEqual(b.settings.types[1].defMaterial, undefined);
+});

@@ -2,7 +2,7 @@
 // Settings → the office's case types, steps and lists (owners and admins). Checks every
 // change; saved in lib/store.js settings, which override lib/library.js.
 
-const { FIELDS, GROUPS, DEFAULT_TYPES, DEFAULT_MATCATS, SHADES } = require('./library');
+const { FIELDS, GROUPS, DEFAULT_TYPES, DEFAULT_MATCATS, SHADES, matCfg } = require('./library');
 const { OUT_DEFAULT } = require('./extras');
 
 const bad = (m) => Object.assign(new Error(m), { code: 'bad_input' });
@@ -28,6 +28,24 @@ function slug(name, taken) {
   return id;
 }
 
+/**
+ * A case type's materials from its form (Ryan, 2026-12-12, as in the Hostinger app): which
+ * material categories it offers (mc_<id> checkboxes) and its default material (defMaterial,
+ * filled in on new cases). A default from an unticked category ticks that category.
+ * Forms without the materials part (an old page) keep what the type had.
+ */
+function materialsFromForm(form, matcats, prev) {
+  if (!form.has('matform')) return prev ? { matCats: matCfg(prev).cats, defMaterial: matCfg(prev).def } : {};
+  const cats = matcats.filter((c) => form.get('mc_' + c.id) === 'on').map((c) => c.id);
+  const def = clean(form.get('defMaterial'), 120);
+  if (def) {
+    const home = matcats.find((c) => c.items.includes(def));
+    if (!home) throw bad('That default material isn\'t in the material lists. Reload the page.');
+    if (!cats.includes(home.id)) cats.push(home.id);
+  }
+  return { matCats: cats, defMaterial: def };
+}
+
 /** One case type from its form: name, group, steps (one per line), fields (checkboxes). */
 function typeFromForm(form, id) {
   const name = clean(form.get('name'), 80);
@@ -47,14 +65,14 @@ function applySettings(st, what, form, { doctors = [], labs = [] } = {}) {
     const i = cur.types.findIndex((t) => t.id === id);
     if (i < 0) throw bad('That case type is gone. Reload the page.');
     const types = cur.types.slice();
-    types[i] = { ...typeFromForm(form, id), ...(cur.types[i].off ? { off: true } : {}) };
+    types[i] = { ...typeFromForm(form, id), ...materialsFromForm(form, cur.matcats, cur.types[i]), ...(cur.types[i].off ? { off: true } : {}) };
     if (types.some((t, j) => j !== i && t.name.toLowerCase() === types[i].name.toLowerCase())) throw bad('Another case type already has that name.');
     next.types = types;
     return { settings: next, message: `Saved ${types[i].name}.` };
   }
   if (what === 'addtype') {
     const types = cur.types.slice();
-    const t = typeFromForm(form, slug(form.get('name'), new Set(types.map((x) => x.id))));
+    const t = { ...typeFromForm(form, slug(form.get('name'), new Set(types.map((x) => x.id)))), ...materialsFromForm(form, cur.matcats, null) };
     if (types.some((x) => x.name.toLowerCase() === t.name.toLowerCase())) throw bad('A case type already has that name.');
     if (types.length >= 80) throw bad('That is a lot of case types; remove one first.');
     next.types = [...types, t];

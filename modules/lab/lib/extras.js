@@ -4,7 +4,7 @@
 //   type, teeth[], fields{}, steps[{ l, done, by, at }], notes, rush, hold, remake, remakeReason,
 //   labNo, tracking, comms[{ at, by, text }], log[{ at, by, what }]
 
-const { FIELDS, DEFAULT_TYPES, DEFAULT_OUT, DEF_MAT } = require('./library');
+const { FIELDS, DEFAULT_TYPES, DEFAULT_OUT, matCfg } = require('./library');
 const { MAX_TEXT } = require('./store');
 
 // Labs made here, until Settings → Labs made here says otherwise: "In-House", "IN-HOUSE NIGHTGUARD", "TDC IMPLANT CROWN"…
@@ -96,7 +96,7 @@ function applyDetails(extras, form, { settings, inHouse, by, at }) {
     fields[k] = v;
   }
   // A new case type fills in its usual material if none was chosen (as the Hostinger app does).
-  if (typeChanged && t && !fields.material && t.fields.includes('material') && DEF_MAT[t.id] && DEF_MAT[t.id][1]) fields.material = DEF_MAT[t.id][1];
+  if (typeChanged && t && !fields.material && t.fields.includes('material') && matCfg(t).def) fields.material = matCfg(t).def;
   set('fields', fields, 'details');
 
   set('rush', form.get('rush') === 'on' || undefined, 'rush');
