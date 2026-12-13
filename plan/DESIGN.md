@@ -1,6 +1,6 @@
 # TDC Office — shared design
 
-Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, Insurance, Lab Tracker, anything new), and the standalone apps on Hostinger (Lab Tracker, Supply Room, Office Tasks). This file is the rule book. Ryan approved this design on 2026-11-16.
+Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, Insurance, Lab Tracker, anything new), and the standalone apps on Hostinger (Supply Room, Office Tasks). This file is the rule book. Ryan approved this design on 2026-11-16.
 
 **Who builds what**
 - The **Dental Dashboard** owns the shared pieces: `/shared/tdc.css`, `/shared/shell.js`, the fonts and the logos. It turns this file into CSS variables and classes.
