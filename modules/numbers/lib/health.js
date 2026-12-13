@@ -42,14 +42,15 @@ async function gather(data, { owner = false, settings = null } = {}) {
   // Treatment planned 1 to 4 months ago: newer plans haven't had time to be scheduled.
   const ra = window90(t, 30);
   const months = P.trendMonths(t);
-  const [cmp, acc, rc, wd, hy, fl, ar, pm, provs, sc] = await Promise.all([
+  const [cmp, acc, rc, wd, hy, fl, ar, pm, provs, sc, mv, tr] = await Promise.all([
     data.compare(r), data.acceptance(ra), data.recall(r), data.perDay(r, months[0].from), data.hygiene(r),
     data.flow(), data.report('ar_aging_totals', {}),
     data.report('production_by_month', { from: months[0].from, to: t }, { limit: 2000 }),
     data.providers(),
     owner && settings ? data.staffCost(r, settings) : Promise.resolve(null),
+    data.monthlyVitals(months[0].from, t), data.trend(),
   ]);
-  return { t, r, ra, months, cmp, acc, rc, wd, hy, fl, ar, pm, provs, sc, settings };
+  return { t, r, ra, months, cmp, acc, rc, wd, hy, fl, ar, pm, provs, sc, settings, mv, tr };
 }
 
 function band(v, lo, hi) { // inside, near, or outside the healthy range
@@ -63,14 +64,30 @@ function band(v, lo, hi) { // inside, near, or outside the healthy range
 }
 
 /** Build the vital signs from gathered data and the owner's targets. */
+/** One value per month (g.months) from a 'yyyy-MM' map, or null when there's no map. */
+function byMonth(g, map, f) {
+  if (!map) return null;
+  const line = g.months.map((m) => { const v = map.get(m.from.slice(0, 7)); return v === undefined ? null : f(v, m); });
+  return line.some((v) => v !== null) ? line : null;
+}
+
 function vitals(g, T) {
   const out = [];
   const c = g.cmp.cur || {}; const p = g.cmp.prev || {}; const l = g.cmp.ly || {};
 
+  // 12-month lines (opendental-claude #111). Collections come from the trend (collections_by_month).
+  const mv = g.mv || {};
+  const coll = new Map((g.tr || []).filter((m) => m.collections !== null && m.collections !== undefined).map((m) => [m.from.slice(0, 7), m.collections]));
+  const collSpark = byMonth(g, mv.net, (net, m) => { const c0 = coll.get(m.from.slice(0, 7)); return net > 0 && c0 !== undefined ? c0 / net : null; });
+  // Plans need time to be scheduled: months ending less than 30 days ago are left off the line.
+  const settled = P.addDays(g.t, -30);
+  const accSpark = byMonth(g, mv.acc, (x, m) => (m.to <= settled && x.planned > 0 ? x.accepted / x.planned : null));
+  const reapSpark = byMonth(g, mv.reap, (x) => (x.visits > 0 ? x.reappointed / x.visits : null));
+
   // 1. Collections ÷ net production (rolling 90 days)
   out.push({ id: 'collect', label: 'Collections ÷ net production', href: '/collections', fmt: 'pct',
     value: c.rate ?? null, prev: p.rate ?? null, ly: l.rate ?? null, lo: T.collectionRate, hi: null,
-    range: `${(T.collectionRate * 100).toFixed(0)}%+`, source: 'goal',
+    range: `${(T.collectionRate * 100).toFixed(0)}%+`, source: 'goal', spark: collSpark,
     why: c.rate === null || c.rate === undefined ? (c.why && Object.values(c.why)[0]) || 'none' : null,
     note: 'Insurance pays weeks late, so 90 days gives a steadier read than one month.' });
 
@@ -78,7 +95,7 @@ function vitals(g, T) {
   const a = g.acc.cur;
   out.push({ id: 'accept', label: 'Case acceptance (dollars)', href: '/production', fmt: 'pct',
     value: a && a.ok ? a.rate : null, prev: g.acc.prev && g.acc.prev.ok ? g.acc.prev.rate : null, ly: g.acc.ly && g.acc.ly.ok ? g.acc.ly.rate : null,
-    lo: 0.60, hi: null, range: 'solid 60%+ · top practices 75%', source: 'industry', why: a && !a.ok ? a.why : null,
+    lo: 0.60, hi: null, range: 'solid 60%+ · top practices 75%', source: 'industry', spark: accSpark, why: a && !a.ok ? a.why : null,
     note: `Treatment planned ${g.ra.cur.short}: done or scheduled since.` });
 
   // 3. Hygiene share of production, with a 12-month line from production_by_month
@@ -101,7 +118,7 @@ function vitals(g, T) {
   const re = g.rc.reap || {};
   out.push({ id: 'reappoint', label: 'Hygiene reappointment', href: '/hygiene', fmt: 'pct',
     value: re.cur ? re.cur.rate : null, prev: re.prev ? re.prev.rate : null, ly: re.ly ? re.ly.rate : null,
-    lo: 0.90, hi: null, range: '90%+', source: 'industry', why: g.rc.reapOk ? null : g.rc.reapWhy,
+    lo: 0.90, hi: null, range: '90%+', source: 'industry', spark: reapSpark, why: g.rc.reapOk ? null : g.rc.reapWhy,
     note: 'Hygiene patients who left with their next hygiene visit booked.' });
 
   // 5. Production per doctor day, with a 12-month line

@@ -802,6 +802,15 @@ function acceptanceSection(acc, range, who) {
     kpi({ label: 'Planned, not scheduled', icon: 'pending', value: c.unschedAmt, prev: pv(acc.prev, 'unschedAmt'), goodWhenUp: false, ly: acc.ly ? pv(acc.ly, 'unschedAmt') : undefined,
       sub: `<span class="pn-num">${count(c.toSchedule)}</span> ready to schedule · <span class="pn-num">${count(c.toDiscuss)}</span> still to discuss · the Treatment Finder lists them` }, range),
   ];
+  // Bigger cases (opendental-claude #111): patients whose plan in these dates comes to $1,500 or more.
+  const big = acc.big;
+  if (big && big.cur) {
+    const bc = big.cur;
+    cards.push(bc.ok && !(bc.plannedAmt > 0)
+      ? kpi({ label: `Plans of ${money(big.min)}+`, icon: 'check', value: null, why: 'none' }, range)
+      : kpi({ label: `Plans of ${money(big.min)}+ accepted`, icon: 'check', fmt: pct, diffFmt: points, points: true, value: bc.ok ? bc.rate : null, prev: pv(big.prev, 'rate'), why: bc.ok ? 'none' : bc.why,
+        sub: bc.ok ? `<span class="pn-num">${money(bc.acceptedAmt)}</span> of <span class="pn-num">${money(bc.plannedAmt)}</span>, for patients whose plan in these dates is ${money(big.min)} or more` : '' }, range));
+  }
   const colours = provColours(c.provs, who.prov);
   const tbl = c.provs.length > 1 ? `<section class="pn-figure"><div class="pn-figcap"><span class="pn-figtitle">Case acceptance by provider</span></div><div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Case acceptance by provider table">${table(['Provider', 'Planned', 'Done or scheduled', 'Not scheduled', 'Accepted'],
     c.provs.map((x) => [provCell(x, colours), money(x.plannedAmt), money(x.acceptedAmt), money(x.unschedAmt), x.rate === null ? '—' : pct(x.rate)]), { numCols: [1, 2, 3, 4] })}</div></section>` : '';

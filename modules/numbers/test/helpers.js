@@ -10,6 +10,13 @@ const SECRET = 'a1'.repeat(32);
 const NAMES = [['Testerson', 'Zorbelle'], ['Samplefield', 'Quixley']];
 
 /** A fake gateway client with the same interface as core/'s gateway client. */
+/** 'yyyy-MM' for every month from p.from to p.to (the gateway's by-month reports). */
+function monthsOf(p) {
+  const out = []; let [y, m] = String(p.from).split('-').map(Number); const [ty, tm] = String(p.to).split('-').map(Number);
+  while (y < ty || (y === ty && m <= tm)) { out.push(`${y}-${String(m).padStart(2, '0')}`); m += 1; if (m > 12) { m = 1; y += 1; } }
+  return out;
+}
+
 function fakeClient({ stage = 'design', opendental, missing = [], down = false, reports = {} } = {}) {
   const calls = [];
   const err = (status, code) => Object.assign(new Error(code), { status, code });
@@ -48,10 +55,16 @@ function fakeClient({ stage = 'design', opendental, missing = [], down = false, 
           { Date: p.to, ProvNum: 1, Provider: 'DOC', IsHygienist: 0, HourlyGoal: 500, Hours: 8, Goal: 4000, ScheduledProduction: 3500 },
           { Date: p.to, ProvNum: 2, Provider: 'HYG', IsHygienist: 1, HourlyGoal: 150, Hours: 8, Goal: 1200, ScheduledProduction: 900 }] };
         case 'recall_totals': return { rows: [{ AsOf: '2026-11-17', PatientsWithRecall: 400, DueOrOverdue: 120, DueWithAppointment: 50, DueWithoutAppointment: 70, OverdueOver6Months: 30, WithFutureAppointment: 300 }] };
-        case 'reappointment_rate': return { rows: [{ From: p.from, To: p.to, HygieneVisits: 40, Reappointed: 34, ReappointmentRate: 85 }] };
+        case 'net_production_by_month': return { rows: monthsOf(p).map((m, i) => ({ Month: m, Gross: 50000, Adjustments: -1000, WriteOffs: 4000, Net: 45000 + 1000 * (i % 3) })) };
+        case 'reappointment_rate':
+          if (p.by === 'month') return { rows: monthsOf(p).map((m, i) => ({ Month: m, HygieneVisits: 40, Reappointed: 32 + (i % 4), ReappointmentRate: 80 })) };
+          return { rows: [{ From: p.from, To: p.to, HygieneVisits: 40, Reappointed: 34, ReappointmentRate: 85 }] };
         case 'staff_hours': return { rows: [{ Date: p.from, Hours: 8 * days, Employees: 6 }] };
         case 'staff_hours_by_employee': return { rows: [{ EmployeeNum: 11, FName: 'Zorbelle', IsHidden: false, Hours: 6 * days }, { EmployeeNum: 12, FName: 'Quixley', IsHidden: false, Hours: 7 * days }, { EmployeeNum: 13, FName: 'Vantoby', IsHidden: false, Hours: 2 * days }] };
-        case 'case_acceptance': return { rows: [{ ProvNum: 1, Provider: 'DOC', Planned: 10, PlannedAmount: 10000, Completed: 4, CompletedAmount: 3000, SameDay: 1, SameDayAmount: 1000, Scheduled: 3, ScheduledAmount: 4000, Unscheduled: 3, UnscheduledAmount: 3000, UnscheduledSchedule: 2, UnscheduledDiscuss: 1 }] };
+        case 'case_acceptance':
+          if (p.by === 'month') return { rows: monthsOf(p).map((m, i) => ({ Month: m, Planned: 10, PlannedAmount: 10000, Completed: 4, CompletedAmount: 3000 + 200 * (i % 5), SameDay: 1, SameDayAmount: 1000, Scheduled: 3, ScheduledAmount: 3000, Unscheduled: 3, UnscheduledAmount: 4000, UnscheduledSchedule: 2, UnscheduledDiscuss: 1 })) };
+          if (p.min_amount) return { rows: [{ ProvNum: 1, Provider: 'DOC', Planned: 4, PlannedAmount: 8000, Completed: 1, CompletedAmount: 2000, SameDay: 0, SameDayAmount: 0, Scheduled: 2, ScheduledAmount: 2000, Unscheduled: 1, UnscheduledAmount: 4000, UnscheduledSchedule: 1, UnscheduledDiscuss: 0 }] };
+          return { rows: [{ ProvNum: 1, Provider: 'DOC', Planned: 10, PlannedAmount: 10000, Completed: 4, CompletedAmount: 3000, SameDay: 1, SameDayAmount: 1000, Scheduled: 3, ScheduledAmount: 4000, Unscheduled: 3, UnscheduledAmount: 3000, UnscheduledSchedule: 2, UnscheduledDiscuss: 1 }] };
         case 'new_patients_by_source': return { rows: [{ Source: 'Word of mouth', Patients: 5, Production: 2500 }, { Source: 'Unknown', Patients: 2, Production: 400 }, { Source: 'Patient referral', Patients: 3, Production: 1800 }] };
         case 'visit_counts': return { rows: [{ Date: p.from, ProvNum: 0, Provider: 'Office', IsHygienist: false, Visits: 10 * days, Patients: 9 * days }, { Date: p.from, ProvNum: 1, Provider: 'DOC', IsHygienist: false, Visits: 6 * days, Patients: 6 * days }, { Date: p.from, ProvNum: 2, Provider: 'HYG', IsHygienist: true, Visits: 5 * days, Patients: 5 * days }] };
         case 'new_patients_by_month': return { rows: [{ Month: p.from.slice(0, 7), Source: 'Word of mouth', Patients: 4 }, { Month: p.to.slice(0, 7), Source: 'Word of mouth', Patients: 2 }, { Month: p.to.slice(0, 7), Source: 'Unknown', Patients: 1 }] };
