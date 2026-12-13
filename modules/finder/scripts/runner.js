@@ -377,7 +377,10 @@ function createRunner({ configDir, env = process.env, fetchImpl = globalThis.fet
     const request = u && ['update-now', 'roll-back'].includes(u.request) ? u.request : null;
     if (request) {
       const tag = `${Math.round(u.mtimeMs / 1000)}:${request}`; // to the second: file times lose precision on some systems
-      if (readState().handled === tag) return null; // done already (the folder may be read-only)
+      // Done already (the folder may be read-only)? The same request within a second counts:
+      // rounding can land a time on either side of a second (dental-office-suite#150).
+      const [hs, hr] = String(readState().handled || '').split(':');
+      if (hr === request && Math.abs(Number(hs) - Math.round(u.mtimeMs / 1000)) <= 1) return null;
       patchState({ handled: tag });
       // Clear it first, so a restart halfway can't repeat it.
       const { mtimeMs, ...keep } = u;

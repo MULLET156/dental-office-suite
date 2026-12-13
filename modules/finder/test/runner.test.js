@@ -253,3 +253,18 @@ test('a request in a read-only folder is acted on only once', async () => {
   fs.utimesSync(file, st.atime, st.mtime);
   assert.equal(await r.pollUpdateFile(), null);
 });
+
+test('a handled request is still recognised when its file time lands on the next second (#150)', async () => {
+  const dir = tmpDir();
+  const d = shared(dir, { autoUpdate: true, pin: null, request: 'roll-back' });
+  const file = path.join(d, 'update.json');
+  const r = createRunner({ configDir: dir, env: {}, quiet: true });
+  const st = fs.statSync(file);
+  assert.equal(await r.pollUpdateFile(), 'nothing to roll back to');
+  fs.writeFileSync(file, JSON.stringify({ autoUpdate: true, pin: null, request: 'roll-back' }));
+  fs.utimesSync(file, st.atime, new Date(st.mtimeMs + 600)); // rounds to the next second
+  assert.equal(await r.pollUpdateFile(), null);
+  fs.writeFileSync(file, JSON.stringify({ autoUpdate: true, pin: null, request: 'roll-back' }));
+  fs.utimesSync(file, st.atime, new Date(st.mtimeMs + 5000)); // a new request, seconds later
+  assert.equal(await r.pollUpdateFile(), 'nothing to roll back to');
+});
