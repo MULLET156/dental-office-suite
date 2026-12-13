@@ -9,7 +9,8 @@ const { startApp, makeDraft, editForm, fakeClaude } = require('./helpers');
 const { createOd, openDentalKind } = require('../lib/od');
 
 const URL_ = process.env.NOTES_DEMO_GATEWAY;
-const KEY = process.env.VOICE_DEMO_KEY || 'odg_test_voice_key_0003';
+// The gateway's notes preset (notes only), Connector 0.41.
+const KEY = process.env.NOTES_DEMO_KEY || 'odg_test_notes_key_0008';
 const skip = URL_ ? false : 'set NOTES_DEMO_GATEWAY to run against the demo Open Dental';
 const demoOd = () => createOd({ url: URL_, key: KEY, fetch });
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
