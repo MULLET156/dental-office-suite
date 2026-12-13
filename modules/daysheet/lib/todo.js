@@ -1,9 +1,13 @@
 'use strict';
 // To do (Ryan, 2026-12-11, idea D): one short action list for each role, built from the day and
 // its summary. Nothing here writes to Open Dental. When something is fixed in Open Dental
-// (confirmed, verified, x-ray planned) its item drops off by itself. Ticks for the rest are kept
-// in memory for the day only, shared by the whole office (keyed by date and item id, never names).
+// (confirmed, verified, x-ray planned) its item drops off by itself. Ticks for the rest are shared
+// by the whole office for the day, keyed by date and item id (an appointment number), with the
+// staff member who ticked. In the suite they're also saved to /config/data/todo-ticks.json so a
+// restart keeps them (Ryan, 2026-12-12): no patient names or details, past days dropped.
 
+const fs = require('node:fs');
+const path = require('node:path');
 const { unconfirmed, clockText } = require('./huddle');
 
 const ROLES = {
@@ -61,15 +65,42 @@ function buildTodo(d, s, { needsVerify }) {
   return items.sort((a, b) => Object.keys(ROLES).indexOf(a.role) - Object.keys(ROLES).indexOf(b.role) || kinds.indexOf(kind(a)) - kinds.indexOf(kind(b)) || a.at - b.at);
 }
 
-/** Ticks for the day, in memory. */
-function createTicks({ max = 5000 } = {}) {
+/**
+ * Ticks for the day. file: where to keep them (null = memory only: laptops, tests).
+ * Saved after every change (write to a temp file, then rename); read once at start.
+ */
+function createTicks({ max = 5000, file = null, log = () => {} } = {}) {
   const m = new Map();
+  let warned = false;
+  if (file) {
+    try {
+      const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+      for (const [k, v] of Object.entries(saved.ticks || {})) {
+        if (/^\d{4}-\d{2}-\d{2}\|[a-z]+:\d{1,10}(:[A-Z]{2,4})?$/.test(k) && v && typeof v.by === 'string' && m.size < max) m.set(k, { by: v.by.slice(0, 80), at: Number(v.at) || 0 });
+      }
+    } catch (err) {
+      if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') log({ time: new Date().toISOString(), event: 'todo_ticks_unreadable' });
+    }
+  }
+  const save = () => {
+    if (!file) return;
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+      const tmp = `${file}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ version: 1, ticks: Object.fromEntries(m) }), { mode: 0o600 });
+      fs.renameSync(tmp, file);
+    } catch {
+      if (!warned) log({ time: new Date().toISOString(), event: 'todo_ticks_not_saved' }); // memory still works
+      warned = true;
+    }
+  };
   return {
     get(date) { const out = new Map(); for (const [k, v] of m) if (k.startsWith(date + '|')) out.set(k.slice(date.length + 1), v); return out; },
     set(date, id, done, user, today) {
       for (const k of m.keys()) if (k.slice(0, 10) < today) m.delete(k); // yesterday's ticks go
       const key = `${date}|${id}`;
       if (done) { if (m.size < max) m.set(key, { by: user, at: Date.now() }); } else m.delete(key);
+      save();
     },
   };
 }

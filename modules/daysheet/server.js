@@ -52,7 +52,9 @@ const settings = createModuleSettings({
 try {
   data = createData({ gatewayUrl: env.GATEWAY_URL || 'http://127.0.0.1:8787', gatewayKey: settings.gatewayKey(), demoOnly, log });
   // Managed by the Dashboard: the secret may arrive (or change) later, so don't refuse to start.
-  app = createApp({ secret: managed ? settings.secret : settings.secret(), data, log });
+  // To do ticks survive a restart in the suite (TDC_CONFIG = the module's own /config folder).
+  const tickFile = env.TDC_CONFIG ? path.join(env.TDC_CONFIG, 'data', 'todo-ticks.json') : null;
+  app = createApp({ secret: managed ? settings.secret : settings.secret(), data, log, tickFile });
 } catch (err) {
   console.error(`Cannot start: ${err.message}\nCheck .env: MODULE_SECRET comes from Dashboard → Settings → Modules; GATEWAY_URL and GATEWAY_KEY from the gateway.`);
   process.exit(1);
