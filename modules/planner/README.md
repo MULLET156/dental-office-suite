@@ -121,6 +121,14 @@ They land in `module.env` in the module's settings folder (`module-settings/voic
 
 Every planned line needs a diagnosis from the office's Open Dental diagnosis list (Caries, Cracked Tooth, Irreversible Pulpitis, Abscess and so on) before Confirm. Claude picks it from what was said; if nothing fits, the line shows **Needs a diagnosis** and a dropdown. The diagnosis is written to Open Dental with the procedure and read back. The owner can turn the rule off in Settings.
 
+## The office's procedure buttons
+
+Treatment Planner reads the office's procedure buttons from Open Dental (visible categories only) every 15 minutes:
+
+- **Packages:** Claude sees every button and plans all of a button's codes when the dictation names it ("crown and buildup", "delayed implant", "ext and graft"), and picks the right code of an auto code (composites by surfaces).
+- **Seat and delivery codes:** when a button adds both a procedure and its N-code (D2740 + N2740, D6058 + N6058), planning the procedure also plans the N-code on the same tooth, priority and diagnosis, shown as "With D2740 (code bundle)".
+- Settings shows how many buttons were read and which seat codes are added. Turn it off there; the typed code bundles below still apply.
+
 ## Code bundles and findings (Settings page)
 
 - **Code bundles:** one per line, `main code -> added codes`, for example `D2740 -> N4119` or `D6010 -> D6056, D6058`. When the main code is planned, the added codes go on the same tooth with the same priority. They show in the draft as "With D2740 (code bundle)" so you can remove one before Confirm. Codes are checked against Open Dental when you save.

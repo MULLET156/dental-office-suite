@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
 const { makeDraft, normalizeLines, PLAN, NOTE, FINDING } = require('./drafting');
-const { parseBundles, unknownCodes, MAX_TEXT: BUNDLES_MAX } = require('./bundles');
+const { parseBundles, unknownCodes, bundlesFromButtons, MAX_TEXT: BUNDLES_MAX } = require('./bundles');
 const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
 const { DEFAULT_MODEL } = require('./claude');
 const WORDS = require('./words');
@@ -167,7 +167,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       try {
         const r = await withTimeout(od.report('tooth_numbering', {}), 3000);
         const row = r.rows && r.rows[0];
-        value = row ? teeth.fromOpenDental(row.UseInternationalToothNumbers) : null;
+        // The report answers { System, Value } (Connector 0.41); older gateways named the column after the preference.
+        value = row ? teeth.fromOpenDental(row.Value ?? row.UseInternationalToothNumbers) : null;
       } catch { value = null; }
       odNumbering = { at: now(), value };
     }
@@ -471,7 +472,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           const text = parsed.problems.length ? parsed.problems.join(' ') : `Open Dental doesn't have ${missing.length === 1 ? 'the code' : 'these codes'}: ${missing.join(', ')}.`;
           return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Code bundles not saved', text: `${text} Nothing was saved; go back and fix the bundle.` }));
         }
-        store.saveSettings({ bundles: bundlesText, findings: String(form.get('findings') || '').slice(0, 2000), requireDx: form.get('requireDx') === '1' });
+        store.saveSettings({ bundles: bundlesText, findings: String(form.get('findings') || '').slice(0, 2000), requireDx: form.get('requireDx') === '1', useButtons: form.get('useButtons') === '1' });
         store.saveSettings({ model, words: String(form.get('words') || '').slice(0, 3000), numbering: numberingPref, noteStart: cleanNoteStart(form.get('noteStart')), mic: micChoice, micThreads });
         if (mic && (micChanged || mic.status().status === 'error')) mic.apply(micChoice, { threads: micThreads }); // runs in the background (download, start)
         odNumbering = { at: 0, value: null };
@@ -479,7 +480,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       }
       if (M !== 'GET' && M !== 'POST') return send(res, 405, 'Method not allowed', 'text/plain');
       const nb = state.paused ? { system: 'universal', source: 'fallback', note: 'Checked once Open Dental can be reached.' } : await numbering();
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES }));
+      let buttons = null;
+      if (!state.paused) {
+        const list = await withTimeout(od.procedureButtons(), 5000).catch(() => []);
+        buttons = { count: list.length, bundles: bundlesFromButtons(list) };
+      }
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { buttons, settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Treatment Planner is for doctors, hygienists, assistants and the owner.' }));

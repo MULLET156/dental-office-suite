@@ -30,6 +30,55 @@ function parseBundles(text) {
   return { bundles: bundles.slice(0, 50), problems };
 }
 
+/**
+ * Code bundles from the office's procedure buttons (Connector report `procedure_buttons`).
+ * The office's seat and delivery codes are N-codes named after their procedure
+ * (N2740 = Crown Seat for D2740, N6058 for D6058, N5225 for D5225). When a button adds both
+ * D<x> and N<x>, planning D<x> also plans N<x>. Other pairs stay in Settings.
+ */
+function bundlesFromButtons(buttons) {
+  const out = new Map();
+  for (const b of Array.isArray(buttons) ? buttons : []) {
+    const codes = (b.Codes || []).map((c) => String(c).toUpperCase());
+    for (const n of codes) {
+      const m = n.match(/^N(\d{4})$/);
+      if (!m || !codes.includes(`D${m[1]}`)) continue;
+      const main = `D${m[1]}`;
+      if (!out.has(main)) out.set(main, new Set());
+      out.get(main).add(n);
+    }
+  }
+  return [...out].map(([code, add]) => ({ code, add: [...add] }));
+}
+
+/** Two bundle lists as one (Settings first, then buttons), no repeats. */
+function mergeBundles(...lists) {
+  const m = new Map();
+  for (const l of lists) for (const b of l || []) {
+    if (!m.has(b.code)) m.set(b.code, []);
+    for (const a of b.add) if (!m.get(b.code).includes(a)) m.get(b.code).push(a);
+  }
+  return [...m].map(([code, add]) => ({ code, add: add.slice(0, 6) }));
+}
+
+/**
+ * The buttons as short text for Claude: the office's packages (what each button plans).
+ * Auto codes are named with their codes; Open Dental picks one by tooth and surfaces.
+ */
+function buttonsText(buttons, max = 6000) {
+  const lines = [];
+  let cat = null;
+  for (const b of Array.isArray(buttons) ? buttons : []) {
+    if (b.Category !== cat) { cat = b.Category; lines.push(`${cat}:`); }
+    const auto = (b.AutoCodes || []).map((a) => `${a.Description} (one of ${(a.Codes || []).join(' ')}, by tooth and surfaces)`);
+    const what = [...(b.Codes || []), ...auto].join(' + ');
+    if (what) lines.push(`- ${b.Description}: ${what}`);
+  }
+  let text = lines.join('\n');
+  if (text.length > max) text = `${text.slice(0, max)}\n…`;
+  return text;
+}
+
 /** Codes in the bundles that the office's Open Dental doesn't have. */
 async function unknownCodes(od, bundles) {
   const all = [...new Set(bundles.flatMap((b) => [b.code, ...b.add]))];
@@ -38,4 +87,4 @@ async function unknownCodes(od, bundles) {
   return missing;
 }
 
-module.exports = { parseBundles, unknownCodes, MAX_TEXT };
+module.exports = { parseBundles, unknownCodes, bundlesFromButtons, mergeBundles, buttonsText, MAX_TEXT };

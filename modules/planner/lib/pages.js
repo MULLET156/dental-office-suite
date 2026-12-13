@@ -407,7 +407,7 @@ function micText(m) {
   return `Not working: ${m.error}`;
 }
 
-function settingsPage(who, opts, { mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' } }) {
+function settingsPage(who, opts, { buttons = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' } }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
@@ -440,6 +440,8 @@ ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude w
   <p class="tdc-muted">Leave empty for the default (${esc(defaultModel)}).</p>
   <label>Office words<textarea name="words" rows="10" maxlength="3000" placeholder="One per line, e.g. &#10;Blue Sky Bio = implant brand&#10;KATANA = zirconia block">${esc(settings.words)}</textarea></label>
   <p class="tdc-muted">Claude reads these with every dictation. Add brand names, shorthand and anything it keeps getting wrong.</p>
+  <label class="tdc-check"><input type="checkbox" name="useButtons" value="1"${settings.useButtons === false ? '' : ' checked'}> Use the office's procedure buttons from Open Dental (packages, and seat codes added with their procedure)</label>
+  <p class="tdc-muted">${buttons ? (buttons.count ? `${buttons.count} buttons read from Open Dental. Seat and delivery codes added automatically: ${buttons.bundles.length ? buttons.bundles.map((b) => `<span class="tdc-mono">${esc(b.code)} → ${esc(b.add.join(', '))}</span>`).join(', ') : 'none'}.` : 'Open Dental\'s procedure buttons can\'t be read right now; the code bundles below still work.') : ''}</p>
   <label class="tdc-check"><input type="checkbox" name="requireDx" value="1"${settings.requireDx === false ? '' : ' checked'}> Require a diagnosis on every planned line (from the office's Open Dental diagnosis list)</label>
   <label>Code bundles<textarea name="bundles" rows="6" maxlength="3000" class="tdc-mono" placeholder="One per line, e.g.&#10;D2740 -> N4119&#10;D6010 -> D6056, D6058">${esc(settings.bundles || '')}</textarea></label>
   <p class="tdc-muted">When the main code is planned, Treatment Planner adds these codes on the same tooth with the same priority. They show in the draft marked “with D2740” (for example), so they can be removed before Confirm. Codes are checked against Open Dental when you save.</p>
