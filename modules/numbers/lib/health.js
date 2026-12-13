@@ -16,6 +16,7 @@
  *  - Overhead (QuickBooks, owner only): 55–65% of collections (ADA average 60–65%; Dental
  *    Economics CPA 60%); profit before the doctor's pay is what's left, 35%+.
  */
+const LINES_WAIT_MS = 10 * 1000;
 const P = require('./periods');
 const W = require('./workdays');
 
@@ -48,7 +49,10 @@ async function gather(data, { owner = false, settings = null } = {}) {
     data.report('production_by_month', { from: months[0].from, to: t }, { limit: 2000 }),
     data.providers(),
     owner && settings ? data.staffCost(r, settings) : Promise.resolve(null),
-    data.monthlyVitals(months[0].from, t), data.trend(),
+    // The 12-month lines are a nice-to-have: if they're slow they come on the next visit,
+    // and never hold up the page (the reports go on and fill the cache).
+    Promise.race([data.monthlyVitals(months[0].from, t), new Promise((r) => { const x = setTimeout(() => r({}), LINES_WAIT_MS); if (x.unref) x.unref(); })]),
+    data.trend(),
   ]);
   return { t, r, ra, months, cmp, acc, rc, wd, hy, fl, ar, pm, provs, sc, settings, mv, tr };
 }
