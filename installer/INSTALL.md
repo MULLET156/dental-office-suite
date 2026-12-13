@@ -46,11 +46,12 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
      - **Try it with the demo database:** a pretend practice with invented patients, already on the server. No keys needed: just your password. Every page then shows a **Demo data** badge, and nothing reaches a real chart. Good for a first look or for training. **Reset demo data** in **Settings → Connections** puts it back to the start.
      - **Connect to my Open Dental:** your password again, the two Open Dental keys, and the Open Dental API address if you use the API Service on the office server (e.g. `http://192.168.1.201:30223/api/v1`; leave it empty for Open Dental's cloud). The gateway tests them; **Settings → Status** shows a green light. Skip it if your gateway already has its keys.
      You can switch between them any time in **Settings → Connections**.
-   - **Modules:** tick the ones to turn on (Daysheet, Treatment Finder, Practice Numbers, Treatment Planner, Insurance). Each gets its keys within a minute.
+   - **Modules:** tick the ones to turn on (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, Insurance, Lab Tracker). Each gets its keys within a minute. You can turn more on later in **Settings → Modules**.
    - **Staff:** add the rest of the team and their roles.
-   - **HTTPS:** a proper certificate later (optional; the office's own one works meanwhile).
-5. For Treatment Planner and Insurance, add the **Anthropic key** in **Settings → Connections**.
-6. Done. Staff log in at the same address.
+   - **HTTPS:** a proper certificate later (optional; the office's own one works meanwhile). **Settings → Office address** gives the Dashboard its own web address with a certificate every device already trusts.
+5. For Treatment Planner, Smart Notes and Insurance, add the **Anthropic key** in **Settings → Connections**.
+6. To dictate with the office mic, switch it on in Treatment Planner's or Smart Notes' own **Settings**. The speech service then downloads its speech model once (a few minutes).
+7. Done. Staff log in at the same address.
 
 ## On any other Linux machine with Docker
 
@@ -76,7 +77,8 @@ Close and reopen the browser, then open `https://<server address>:3443`. No warn
 
 ## Good to know
 
-- **Only the Dashboard is reachable** from office PCs. The gateway and the modules answer only inside the machine.
+- **Only the Dashboard is reachable** from office PCs. The gateway, the modules and the speech service answer only inside the machine.
+- **Saving to patients:** Treatment Planner, Smart Notes, Insurance and the Daysheet's Plan BWX/FMX save to any patient after Confirm. To try one on a test patient first, add `WRITE_PATNUMS: "<test patient's number>"` under that part's `environment:` in the file, and put it back to `"all"` (or remove it, for Smart Notes) when you're happy.
 - **Updates are automatic** at 3 am. UPDATE.md covers pausing, pinning and rolling back.
 - **Changing the data folder later:** remove the app, then install it again with the new folder. (Docker remembers the folder from the first install.)
 - **Outside use (later):** a Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access. It's in the file, switched off.
