@@ -24,6 +24,8 @@ const MAX_BACK_DAYS = 30;
 // test, so on the real Open Dental Sign shows for these patients only until it checks out
 // (any patient on the demo Open Dental).
 const SIGN_PATNUMS = [8133];
+// Group notes: off until the gateway can sign them (#5).
+const GROUP_SIGN = false;
 const sha256 = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 const cleanNote = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
 const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -245,6 +247,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (!text) signBlocked = 'This procedure has no note to sign.';
     else if (signed) signBlocked = 'This note is already signed.';
     else if (!['C', 'EC'].includes(status)) signBlocked = 'Only notes on completed work are signed here.';
+    // Open Dental's API won't take a signed note on a group note ("Procedure is for a GroupNote
+    // procedure", live test 2026-12-13, #5). Until the Connector finds another way, group notes
+    // are signed in Open Dental.
+    else if (proc.procCode === '~GRP~' && !GROUP_SIGN) signBlocked = 'Group notes can\'t be signed from Smart Notes yet (Open Dental doesn\'t allow it this way). Sign this one in Open Dental for now.';
     else if (!mine) signBlocked = `Only the note's own provider (${proc.provAbbr || `provider ${provNum}`}) can sign it, after reading it.`;
     else if (!demo && !SIGN_PATNUMS.includes(patNum)) signBlocked = `Signing in Smart Notes is on for the test patient (PatNum ${SIGN_PATNUMS.join(', ')}) until the first signature has been checked. Sign this one in Open Dental for now.`;
     return {
