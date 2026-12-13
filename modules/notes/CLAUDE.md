@@ -2,7 +2,7 @@
 
 Read the shared plan first: **`plan/`** (in this repo) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/13-smart-notes.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
-Module id `notes`, port 3109. Writes **clinical notes only** (the visit's group note, or appending to a procedure note): `lib/od.js` `WRITE_TOOLS`. Started from Voice Charting 0.7.1 (now Treatment Planner); its plan code is dormant here and will be removed.
+Module id `notes`, port 3109. Writes **clinical notes only** (the visit's group note, or appending to a procedure note): `lib/od.js` `WRITE_TOOLS`. Started from Voice Charting 0.7.1 (now Treatment Planner); its plan code was removed in 0.2.1 (plans are Treatment Planner's).
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
@@ -35,6 +35,7 @@ Module id `notes`, port 3109. Writes **clinical notes only** (the visit's group 
 ## Map
 - `server.js` start-up and settings (`--check`). `runner.js` + `lib/runner.js` Docker entry and updates. `lib/shared-config.js` module.env. `lib/app.js` routes, stage guard, tiles. `lib/pages.js` HTML.
 - `lib/templates.js` Auto Notes / default notes parsing, blanks `___(X)` (Confirm refuses a note with blanks). Notes start from `autonote` (default), `default`, `both` or `dictation`; history keeps only the source type, names and whether the text was edited.
-- `lib/drafting.js` Claude prompt, tools and draft clean-up; findings (kind `finding`, charted as conditions only via `od_chart_procedure`, which `lib/od.js` refuses for any other status) and code bundles (`lib/bundles.js`, Settings). Surfaces go out in Open Dental's order (`SURF_ORDER`); `lib/writer.js` adopts a procedure that was saved but failed the core's check, so it is never written twice (#38). `lib/claude.js` Messages API with fetch. `lib/writer.js` Confirm.
+- `lib/drafting.js` Claude prompt, reading tools and the note draft (`makeDraft`, `reviseNote`, `composeAutoNote`). `lib/claude.js` Messages API with fetch. `lib/writer.js` Confirm: the group note or an addendum, saved before the read-back so a retry never writes twice. `lib/teeth.js` shows teeth in the office's numbering.
+- Names (DESIGN §5): `listName` "J. Smith" in lists and tiles, `patientName` "Jane Smith" only where one patient is open.
 - `lib/od.js` gateway client + core tools. `lib/store.js` the module's own records. `lib/tdc-verify.js` copied from the Dashboard's hello module.
 - `test/` — `node --test`, fake gateway and fake Claude in `test/helpers.js`; `test/demo.test.js` runs against the shared demo Open Dental (`NOTES_DEMO_GATEWAY`, CI job `demo`).

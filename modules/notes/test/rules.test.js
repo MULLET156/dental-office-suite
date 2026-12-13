@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { claudeTools, runClaudeTool, cleanSurf } = require('../lib/drafting');
+const { claudeTools, runClaudeTool } = require('../lib/drafting');
 const { READ_TOOLS, WRITE_TOOLS } = require('../lib/od');
 const { startApp, makeDraft } = require('./helpers');
 
@@ -36,8 +36,8 @@ test('vendored opendental-core matches its CHECKSUMS (never edited)', () => {
 });
 
 test('Claude gets reading tools only; writing tools are a separate list', () => {
-  for (const kind of ['plan', 'note']) {
-    const names = claudeTools(kind).map((t) => t.name);
+  for (const noteStart of ['autonote', 'default', 'both', 'dictation']) {
+    const names = claudeTools({ noteStart }).map((t) => t.name);
     for (const n of names) assert.ok(!/plan_procedure|create|add_|set_|append|remove|update|write/.test(n), n);
   }
   for (const w of WRITE_TOOLS) assert.ok(!READ_TOOLS.has(w));
@@ -50,14 +50,6 @@ test("Claude's tools always use the picked patient, whatever it asks for", async
   await runClaudeTool(od, 8133, '2026-11-16', 'get_treatment_plans', { pat_num: 101 });
   assert.deepEqual(calls.map((c) => c[1].pat_num), [8133, 8133]);
   assert.deepEqual(await runClaudeTool(od, 8133, '2026-11-16', 'get_patient', { pat_num: 101 }), { PatNum: 8133 });
-});
-
-test('surfaces as spoken become letters', () => {
-  assert.equal(cleanSurf('m o d'), 'MOD');
-  assert.equal(cleanSurf('M-O-D'), 'MOD');
-  assert.equal(cleanSurf('do'), 'OD', "Open Dental's order (#38)");
-  assert.equal(cleanSurf('dom'), 'MOD');
-  assert.equal(cleanSurf('l b'), 'BL');
 });
 
 test('rendered pages have no inline scripts and use the shared look', async () => {
