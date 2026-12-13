@@ -175,7 +175,8 @@ ${list}`;
     <button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
     <meter id="mic-level" min="0" max="1" value="0" hidden aria-label="Mic level"></meter>
     <span class="tdc-muted" id="mic-status" role="status" aria-live="polite">Tap, speak, tap again. Speech is turned into text on the office server; nothing is kept.</span>
-  </div>` : ''}
+  </div>
+  <p class="tdc-muted tdc-mic-live" id="mic-live" aria-hidden="true" hidden></p>` : ''}
   <p class="tdc-muted tdc-dictate-hint" id="dictation-hint" data-hint-plan="${esc(hintPlan())}" data-hint-note="${esc(hintNote())}">${esc(kind === 'note' ? hintNote() : hintPlan())}</p>
   <div class="tdc-btn-row">
     <button class="tdc-btn tdc-btn-primary tdc-btn-big" type="submit" id="draft-btn"><span data-icon="edit"></span> Draft</button>
