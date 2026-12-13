@@ -27,7 +27,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Demo Open Dental (`opendental-demo`) | `127.0.0.1:30223` | Gateway only (when chosen) |
 | Lab Tracker (`lab`) | `127.0.0.1:3105` | Dashboard only |
 | Supply Room (`supply`) | `127.0.0.1:3106` | Dashboard only |
-| Office Tasks (`maintenance`) | `127.0.0.1:3107` | Dashboard only |
+| Office Tasks (`tasks`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
 | Speech service (`speech`: whisper.cpp, its own part, `services/speech/`; API: `GET /health`, `POST /model`, `POST /transcribe`, `POST /test`) | `127.0.0.1:3110` | Treatment Planner and Smart Notes only |
@@ -109,7 +109,7 @@ A tile entry may have `"headline": true` (§5): at most one tile in the suite, t
 
 `settings` (optional, Ryan 2026-12-12, one Settings door): `{ "path": "/settings", "description": "Claude model and office words", "roles": ["owner", "admin"] }`. It says the module has its own settings page. The Dashboard shows it as a tile in the **Apps** group of Dashboard → Settings (DESIGN.md §5), named after the module, to the roles listed (default owner and admin), and only while the module is switched on. `description` is one short line (at most 80 characters). The page itself stays in the module, at `/m/<id><path>`. A module with a `settings` entry **has no Settings button of its own** in its header or nav: Dashboard → Settings is the only door. Missing = no settings page.
 
-`icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`).
+`icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`, `clipboard`, `note`, `checklist`). Treatment Planner uses `clipboard`, Smart Notes `note`, Office Tasks `checklist` (Ryan, 2026-12-12, #65).
 
 ## 5. Tiles
 
@@ -262,6 +262,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-12: **App icons** `clipboard` (Treatment Planner), `note` (Smart Notes), `checklist` (Office Tasks) added to §4's set (Ryan approved, #65). **Office Tasks' module id is `tasks`** (was `maintenance`; Ryan, 2026-12-12, #56), port 3107. Still contract version 1.
 - 2026-12-12: **Treatment Planner is live as `planner`** (Ryan, 2026-12-12): `voice` is retired (the Dashboard moves its saved settings, the install moves its folders, `/m/voice/` pages redirect, the gateway gives `planner` the `voice` preset). The **speech service** is its own part (`services/speech/`, `127.0.0.1:3110`) with a small API (`GET /health`, `POST /model` `{choice, threads}`, `POST /transcribe` WAV body + `X-Prompt`, `POST /test`); Planner and Smart Notes pass the owner's Fast/Accurate choice to it. Still contract version 1.
 - 2026-12-12: **Calm home** (Ryan): tile `label`, short `value`, items most important first (3 shown), one fact per tile, `headline` (manifest `"headline": true`), and `names=0` in `X-TDC-Office` unless Settings → Office shows names on Home (§3, §4, §5). Still contract version 1: additive.
 - 2026-12-12: **One Settings door** (Ryan, 2026-12-12): manifest `settings` (§4) lists a module's own settings page, shown as a tile in the new **Apps** group of Dashboard → Settings. Modules drop their own Settings buttons. Still contract version 1: additive.

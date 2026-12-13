@@ -23,7 +23,7 @@ I'm not a developer: write the README and PR descriptions in plain language, Win
 
 Turn Office Tasks into a **TDC Office module**. Read "Standalone apps become modules" in PLAN.md and issue #72 (approved by Ryan, 2026-11-29). Until it's ready, the PHP app on Hostinger stays live and in daily use. Keep it working, and fix it if Ryan asks.
 
-**The module:** id `maintenance`, port `3107`, accent from DESIGN.md. It doesn't use Open Dental: the manifest says `"opendental": "none"`, so there's no gateway key and no stage check.
+**The module:** id `tasks` (was `maintenance`; Ryan, 2026-12-12), port `3107`, icon `checklist`, accent from DESIGN.md. It doesn't use Open Dental: the manifest says `"opendental": "none"`, so there's no gateway key and no stage check.
 - **Build it in this repo** in its own folder (for example `module/`), next to the PHP app. It must never be served by the Hostinger site: check that the deploy doesn't publish it.
 - **Node.js built-ins only**, packaged per CONTRACT §10 (image `ghcr.io/mullet156/tdc-office-tasks`).
 - **Same features as today:** equipment, tasks and schedules, due and overdue, the Downtime list, and the page banner with help text. Keep the same look; this app is one of DESIGN.md's references.
