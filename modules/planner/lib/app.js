@@ -16,6 +16,7 @@ const { shortName } = require('./od');
 const UNSIGNED_DAYS = 30;
 const { cleanNoteStart, noteBlanks, NOTE_STARTS } = require('./templates');
 const { textHash } = require('./drafting');
+const { changedShare, startToConfirmSeconds, speedStats, planWords } = require('./speed');
 const teeth = require('./teeth');
 
 const { openDentalKind } = require('./od');
@@ -329,6 +330,11 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       // Which template the note started from, and whether the reviewer changed Claude's text. No note text.
       noteSource: draft.kind === NOTE && draft.note.source ? { type: draft.note.source.type, names: draft.note.source.names } : undefined,
       noteEdited: draft.kind === NOTE && draft.note.draftedHash ? textHash(draft.note.text) !== draft.note.draftedHash : undefined,
+      // Speed (design doc): seconds from opening the patient to Confirm, and % of the draft changed. Numbers only.
+      startToConfirmSeconds: result === 'written' ? startToConfirmSeconds(draft, now()) : undefined,
+      changedPct: result !== 'written' ? undefined
+        : draft.kind === PLAN && typeof draft.plan?.draftedWords === 'string' ? Math.round(changedShare(draft.plan.draftedWords, planWords(draft.plan.items)) * 100)
+          : draft.kind === NOTE && typeof draft.note?.drafted === 'string' ? Math.round(changedShare(draft.note.drafted, draft.note.text) * 100) : undefined,
       ...extra,
     };
   }
@@ -486,7 +492,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const list = await withTimeout(od.procedureButtons(), 5000).catch(() => []);
         buttons = { count: list.length, bundles: bundlesFromButtons(list) };
       }
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { buttons, settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { buttons, settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Treatment Planner is for doctors, hygienists, assistants and the owner.' }));
@@ -549,6 +555,11 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         // Office mic trial (#28): where the text came from, and whether the mic's text was changed
         // before Draft. No audio, no text.
         draft.textSource = form.get('source') === 'mic' ? 'mic' : 'typed';
+        // Speed (design doc): when the patient's page was opened, to time it to Confirm. A time, no text.
+        const opened = Number(form.get('openedAt'));
+        if (Number.isFinite(opened) && opened <= now() && now() - opened < 4 * 3600000) draft.openedAt = opened;
+        if (draft.kind === PLAN && draft.plan) draft.plan.draftedWords = planWords(draft.plan.items);
+        if (draft.kind === NOTE && draft.note) draft.note.drafted = draft.note.text;
         if (draft.textSource === 'mic') {
           draft.micEdited = form.get('micEdited') === '1';
           const ms = Number(form.get('micSeconds'));

@@ -166,6 +166,7 @@ ${list}`;
   </label>
   <label class="tdc-dictate-label" for="dictation">Dictation</label>
   <input type="hidden" name="source" id="text-source" value="typed">
+  <input type="hidden" name="openedAt" value="${Date.now()}">
   <input type="hidden" name="micEdited" id="mic-edited" value="0">
   <input type="hidden" name="micSeconds" id="mic-seconds" value="0">
   <textarea id="dictation" name="dictation" class="tdc-dictation" rows="9" maxlength="8000" autofocus spellcheck="false" autocorrect="off" autocomplete="off"
@@ -423,7 +424,22 @@ function micText(m) {
   return `Not working: ${m.error}`;
 }
 
-function settingsPage(who, opts, { buttons = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' } }) {
+function speedCard(s) {
+  const t = s.medianSeconds == null ? '—' : s.medianSeconds < 90 ? `${Math.round(s.medianSeconds)} s` : `${Math.round(s.medianSeconds / 6) / 10} min`;
+  const c = s.medianChangedPct == null ? '—' : `${Math.round(s.medianChangedPct)}%`;
+  return `<div class="tdc-card">
+  <h3>How fast plans get done</h3>
+  <p class="tdc-muted">Last 30 days, everyone. Time runs from opening the patient to Confirm (anything confirmed more than an hour later is left out). "Changed" compares Claude's draft with what was written: plan lines (code, tooth, surfaces, diagnosis) or note words. Only these numbers are kept.</p>
+  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="How fast plans get done"><table class="tdc-table"><tbody>
+    <tr><th>Plans and notes written</th><td>${s.written}</td></tr>
+    <tr><th>Patient to Confirm (middle value)</th><td>${t}${s.timed && s.timed < s.written ? ` <span class="tdc-muted">(${s.timed} timed)</span>` : ''}</td></tr>
+    <tr><th>Draft changed (middle value)</th><td>${c}</td></tr>
+    <tr><th>Written exactly as drafted</th><td>${s.asDrafted}</td></tr>
+  </tbody></table></div>
+</div>`;
+}
+
+function settingsPage(who, opts, { speed = null, buttons = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' } }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
@@ -478,6 +494,7 @@ ${sourceStats ? `<div class="tdc-card">
     <tr><th>Typing or Wispr Flow</th><td>${sourceStats.typed.count}</td><td>${sourceStats.typed.written}</td><td>—</td><td>—</td></tr>
   </tbody></table></div>
 </div>` : ''}
+${speed ? speedCard(speed) : ''}
 <div class="tdc-card">
   <h3>Which notes work better</h3>
   <p class="tdc-muted">Last 90 days, everyone. "Used as drafted" means Confirmed without changing Claude's text. No note text is kept.</p>
