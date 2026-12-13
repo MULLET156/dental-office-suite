@@ -1,11 +1,11 @@
 # TDC Office — shared design
 
-Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, anything new), and the three standalone apps (Lab Tracker, Supply Room, Maintenance Tracker). This file is the rule book. Ryan approved this design on 2026-11-16.
+Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, Insurance, Lab Tracker, anything new), and the standalone apps on Hostinger (Supply Room, Office Tasks). This file is the rule book. Ryan approved this design on 2026-11-16.
 
 **Who builds what**
 - The **Dental Dashboard** owns the shared pieces: `/shared/tdc.css`, `/shared/shell.js`, the fonts and the logos. It turns this file into CSS variables and classes.
 - **Modules** use those classes and variables. They don't ship their own fonts, colours or header.
-- The **standalone apps** (Lab Tracker, Supply Room, Maintenance Tracker) are separate PHP apps with their own CSS. They already follow this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
+- The **standalone apps** (Supply Room and Office Tasks, was Maintenance Tracker) are separate PHP apps on Hostinger with their own CSS; the Lab Tracker was one until it became a module (2026-12-12). They follow this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
 - The **Shared Design** agent keeps this file, `brand/` and the reference pictures up to date. Design changes go through it (or Ryan), not through individual modules.
 
 Pictures of the finished design are in [`brand/reference/`](brand/reference/). Look at them before building a page.
@@ -54,7 +54,7 @@ The accent is the app's main colour: the "+ New" button, focus rings, and the de
 | App | Accent / soft (light) | Accent / soft (dark) | Dark text colour | Notes |
 |---|---|---|---|---|
 | Dental Dashboard | `#23333D` / `#E1E6EA` | `#93B4FF` / `#2E3E50` | same | Logo navy |
-| Maintenance Tracker | `#0E6B73` / `#DCEFEF` | `#149AA5` / `#173940` | `#17AFBC` | Teal |
+| Office Tasks (was Maintenance Tracker) | `#0E6B73` / `#DCEFEF` | `#149AA5` / `#173940` | `#17AFBC` | Teal |
 | Lab Tracker | `#4E5833` / `#E5E9D8` | `#A8B680` / `#323E39` | same | Olive |
 | Supply Room | `#1C3466` / `#DFE6F4` | `#698CD6` / `#273749` | `#85A1DE` | Navy |
 | Dental Daysheet | `#2B5FAE` / `#E0E9F7` | `#5A8BD6` / `#243749` | `#7BA2DE` | Blue |
@@ -124,7 +124,7 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 **Two logos, one rule:** the header shows **the practice's own logo** when Settings → Office has one, and the **Dental Office Suite logo** when it doesn't.
 - Toledo Dental Care's install uses the TDC logo.
 - A fresh install anywhere else shows the suite logo until the practice uploads its own.
-- The Lab Tracker, Supply Room and Maintenance Tracker on Hostinger show the TDC logo, uploaded in their Setup.
+- Supply Room and Office Tasks on Hostinger show the TDC logo, uploaded in their Setup.
 - Everything else on the page (colours, fonts, layout) is the same whichever logo is shown.
 
 **Dental Office Suite logo** (`brand/suite/`, chosen by Ryan 2026-12-01; see `brand/suite/README.md`):
@@ -202,7 +202,7 @@ Staff should know which module they're in **without reading**, and reach any oth
 - The accent band is identity only. Status still comes only from status colours, so a red tile in a magenta module still means "today".
 
 **Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) at the **very top of every suite page, above the header** (Ryan, 2026-12-03). It's the first thing on the page and scrolls away; the header stays pinned as before:
-- **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Maint. Each pill is the module icon in its accent and a short name.
+- **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Tasks. Each pill is the module icon in its accent and a short name.
 - **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
 - **Current module:** filled in its accent with white text, `aria-current="page"`.
 - **Count badge:** a small mono badge on another module's pill, only when one of that module's tiles is `alert` (red) or `warn` (amber). It shows that tile's number, from the same tile data the Dashboard home uses. Never on the current module.
@@ -210,13 +210,13 @@ Staff should know which module they're in **without reading**, and reach any oth
 - The bar replaces the **Apps** button on desktop and tablet.
 
 **Go to… (switching 2).** **Ctrl + K** (⌘ + K on a Mac), or a click on the app name, opens a `.tdc-dialog` titled "Go to":
-- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Planner 5, Notes 6, Numbers 7, Lab 8, Supply 9. The tenth module in the order (Maint. by default) has no Alt number; it is one Ctrl + K away. Offices reorder in Settings → Modules. A module that's off or not allowed leaves its number unused; the others never shift.
+- A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Planner 5, Notes 6, Numbers 7, Lab 8, Supply 9. The tenth module in the order (Tasks by default) has no Alt number; it is one Ctrl + K away. Offices reorder in Settings → Modules. A module that's off or not allowed leaves its number unused; the others never shift.
 - **The order is set in Settings → Modules** (Ryan, 2026-12-02), for the whole office, so everyone learns the same shortcuts:
   - **Home** is always first and **Alt + 1**.
   - Each other module is a row: icon chip, name, its **Alt number**, and **Move up / Move down** buttons (44px on touch screens; real buttons, so it works with a keyboard). Dragging is optional, never the only way.
   - The Alt numbers follow this order, and so do the module bar, the Go to list and the phone sheet.
   - A new module goes at the end. A module that's switched off keeps its place and number for when it comes back.
-  - Changes show in Settings → History and apply on every device at the next page load. "Reset to the standard order" puts back Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Maint. Under them, each module's own pages from its manifest `nav`; typing filters both.
+  - Changes show in Settings → History and apply on every device at the next page load. "Reset to the standard order" puts back Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Tasks. Under them, each module's own pages from its manifest `nav`; typing filters both.
 - **Recent:** the last 5 pages this person opened, as "Page · Module".
 - **No patient names** in the recent list. It's kept in the browser, and patient details never go into browser storage, logs or URLs.
 - Enter opens the highlighted line, and Esc closes the dialog.
@@ -245,7 +245,7 @@ A row of 4–6 tiles, one per status of the thing the page lists (Today / Overdu
 - **Markup** (issue #180): either `<button aria-pressed="true|false">` tiles (they filter the page), or `role="tab"` tiles inside a `role="tablist"` with `aria-selected`. Never `aria-selected` on a plain button (axe `aria-allowed-attr`). In a tablist, the phone **More** tab is a `role="tab"` too. The Dashboard's tiles use `aria-pressed`; the three apps already use the tablist pattern.
 - **A tile that is still loading** (or has no number yet: "Loading…", "—") is **`new` (grey)**, never `warn` or any other colour. A colour is only shown once the number is known (#251). If loading fails, it shows "Couldn't load" in `new` grey with a Retry link; it's `alert` only if the failure is itself something to fix today.
 - **What colour a tile is** (Ryan, 2026-12-01; issue #180):
-  - **`alert` (red)** = needs action **today**: overdue maintenance, a lab case late for a patient coming in, an item out of stock.
+  - **`alert` (red)** = needs action **today**: an overdue office task, a lab case late for a patient coming in, an item out of stock.
   - **`warn` (amber)** = worth a look, but nothing breaks today: due soon, on hold, needs a delivery date.
   - **`ok` (green)** = a normal day. A full schedule is a normal day, never red.
   - `new` (grey) and `info` (blue) only describe, they never call for action.
@@ -274,7 +274,7 @@ A segmented control labelled **Group by** above the list (for example Due date �
 ### Rows (lists of tasks, cases, products, patients)
 
 - White rows inside a card with a 1px border, separated by 1px lines.
-- **Group headings** sit *above* their card, on the page background (not a bar inside the card): a 12px colour dot (or a 28px icon chip `.tdc-gicon`, as in Maintenance, a supplier logo or a pin) · the NAME in Archivo capitals (19px desktop, 16px phone) · a mono count pill · a **fold arrow**. Tapping the heading folds or opens the group, and the device remembers it. A section that should start **folded on phones** (summary cards above the list people came for, like the Daysheet's "At a glance") uses the same heading with `data-fold-phone`: folded at 640px and narrower until someone opens it there, open on wider screens. Use this, not a `<details>` with its own "Hide" text, so every fold in the suite looks and works the same. Totals or tools (Order online, Quick count, Select all) go to the right of the same heading. The dot takes the group's status colour (911/overdue red, needs a date amber, ready green, later grey) or the page colour. A second level inside a card (a case type within Crown & bridge) is a small grey sub-heading row. Built by `tdc-shared.css`/`tdc-shared.js` (§9).
+- **Group headings** sit *above* their card, on the page background (not a bar inside the card): a 12px colour dot (or a 28px icon chip `.tdc-gicon`, as in Office Tasks, a supplier logo or a pin) · the NAME in Archivo capitals (19px desktop, 16px phone) · a mono count pill · a **fold arrow**. Tapping the heading folds or opens the group, and the device remembers it. A section that should start **folded on phones** (summary cards above the list people came for, like the Daysheet's "At a glance") uses the same heading with `data-fold-phone`: folded at 640px and narrower until someone opens it there, open on wider screens. Use this, not a `<details>` with its own "Hide" text, so every fold in the suite looks and works the same. Totals or tools (Order online, Quick count, Select all) go to the right of the same heading. The dot takes the group's status colour (911/overdue red, needs a date amber, ready green, later grey) or the page colour. A second level inside a card (a case type within Crown & bridge) is a small grey sub-heading row. Built by `tdc-shared.css`/`tdc-shared.js` (§9).
 - A **6px solid stripe** on the left edge in the row's status colour (red 911/overdue, amber due soon, yellow below reserve, green done/ready, grey not started). Solid, never hatched or tinted across the whole row.
 - Name in Figtree 600; under it, small **chips** (6px corners: type, tooth, lab, frequency). The solid red **911** chip marks the most urgent rows.
 - Dates and money on the right in mono, the most urgent line in red.
@@ -346,12 +346,13 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 | `calendar` | The schedule, appointments, Dental Daysheet |
 | `search` | Treatment Finder, search |
 | `mic` | Dictation: the record button in Treatment Planner and Smart Notes (no longer a module's app icon) |
-| `clipboard` | Treatment Planner, treatment plans |
+| `clipboard` | Treatment Planner, treatment plans. As an app icon it needs CONTRACT §4 (a contract change waiting on Ryan); until then Planner and Smart Notes show `mic` |
 | `note` | Smart Notes, clinical notes |
 | `chart` | Practice Numbers, goals |
 | `flask` | Lab cases, Lab Tracker |
 | `box` | Supplies, Supply Room |
-| `wrench` | Maintenance, Maintenance Tracker |
+| `checklist` | Office Tasks (was Maintenance Tracker; ticked boxes, so it isn't mistaken for Treatment Planner's `clipboard`) |
+| `wrench` | Kept for the future equipment-maintenance app (Ryan, 2026-12-12); until then, equipment in Office Tasks |
 | `dollar` | Treatment planned but not scheduled (and its value). Never a patient's balance |
 | `xray` | X-rays due or to take |
 | `phone-off` | Appointment not confirmed |
@@ -485,16 +486,16 @@ The pieces every app shares live in two files in [`brand/`](brand/): [`tdc-share
 
 They cover: the self-hosted fonts, group headings with the fold arrow, touch sizes and the iPhone fixes (§10), toasts, dialogs, form fields and printing (§11). They use the app's own colour variables, so light and dark follow the app.
 
-- **Suite modules don't keep copies.** Their pages load the Dashboard's `/shared/tdc.css` (which `@import`s `tdc-shared.css` and the fonts) and `/shared/shell.js` (which loads `tdc-shared.js`), like the Daysheet. The only copies are in the three Hostinger apps and the Dashboard's `public/shared/`.
+- **Suite modules don't keep copies.** Their pages load the Dashboard's `/shared/tdc.css` (which `@import`s `tdc-shared.css` and the fonts) and `/shared/shell.js` (which loads `tdc-shared.js`), like the Daysheet. The only copies are in the Hostinger apps (Supply Room, Office Tasks) and the Dashboard's `public/shared/`.
 
 ### When a standalone app becomes a module (phase 6; Lab Tracker first, Ryan 2026-12-05)
 
 The look stays the same; only what's around it changes.
-- **Same:** accent (the Lab is olive `#4E5833` / dark `#A8B680`, already in `/shared/tdc.css` as `[data-module="lab"]`; Supply navy, Maintenance teal), tiles, rows with the status stripe and progress bars, chips, search, Group by, group headings and the phone tab bar with More. Staff should see no difference in the page itself.
+- **Same:** accent (the Lab is olive `#4E5833` / dark `#A8B680`, already in `/shared/tdc.css` as `[data-module="lab"]`; Supply navy, Office Tasks teal), tiles, rows with the status stripe and progress bars, chips, search, Group by, group headings and the phone tab bar with More. Staff should see no difference in the page itself.
 - **CSS:** `<body data-module="lab">` and the Dashboard's `/shared/tdc.css` + `/shared/shell.js`. The module's own CSS (`lab.css`) is layout only: no colours, fonts, tile or row styles. If a piece the PHP app had is missing from `tdc.css`, open a `Design:` issue instead of restyling it in the module.
 - **From the shell, not the module:** the module bar, the colour band header with the module chip, Go to (Ctrl/⌘ + K), the phone Switch to… sheet, the user's name, Lock and Log out. So the module drops its own login page, the "Logging as" box, the Apps button and Setup's logo upload (the Dashboard's logo is used, §4).
 - **Names** follow §5 ("J. Smith" in lists).
-- **Until the Hostinger app is retired,** both copies look the same. The Hostinger app keeps its shared-file copies and its Design check. After the switch, the reference pictures (`brand/reference/`) are redone from the module.
+- **Until the Hostinger app is retired,** both copies look the same (the Lab's was retired on 2026-12-12). The Hostinger app keeps its shared-file copies and its Design check. After the switch, the reference pictures (`brand/reference/`) are redone from the module.
 - **Never edit an app's copy.** Change the file here (Shared Design agent or Ryan), then copy it into every app the same evening.
 - Each app runs a **design check** on every pull request and push (`.github/workflows/design-check.yml`): it fails when the app's copy differs from this repo's, or when the app loads fonts from an outside site. To fix it, copy `brand/tdc-shared.css` and `brand/tdc-shared.js` from here into the app.
 - After the file changes here, wait about 5 minutes before opening the app pull requests: GitHub serves the new copy to the Design check a few minutes late. If a check fails only for that reason, re-run it.
@@ -533,6 +534,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-12: the Maintenance Tracker is **Office Tasks** (Ryan): same teal, new icon `checklist`; `wrench` is kept for a future equipment-maintenance app. The Lab Tracker's Hostinger app is retired (the Lab is a module), so the standalone apps are Supply Room and Office Tasks.
 - 2026-12-12: **Calm home** (Ryan): compact tiles (number + label, 3 lines, +N more), content height, red/amber first, one All clear line, Needs-you as links, per-role defaults and Customize my home, no names on Home by default, a one-line start. §5 "Home tiles".
 - 2026-12-12: **One Settings door** (Ryan): the Dashboard's gear is the only Settings button; each app's own settings are a tile in a new **Apps** group (CONTRACT §4 manifest `settings`), and the app's page is titled "Settings › <app>" with a "← Settings" back link. Modules drop their own Settings buttons.
 - 2026-12-12: Voice Charting splits into **Treatment Planner** (keeps magenta, icon `clipboard`) and **Smart Notes** (new ink indigo, icon `note`); `mic` now means dictation; module order and Alt numbers (#398).
