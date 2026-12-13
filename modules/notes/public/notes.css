@@ -87,3 +87,6 @@
 
 /* Unsigned notes: both switches on one line, wrapping on narrow screens (layout only). */
 .tdc-unsigned-controls { flex-wrap: wrap; column-gap: 24px; row-gap: 8px; }
+
+/* Settings → the office's own checks: inputs fill their cells (layout only). */
+.tdc-checks-table input, .tdc-checks-table select { width: 100%; min-width: 9rem; }

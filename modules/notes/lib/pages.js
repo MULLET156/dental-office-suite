@@ -2,6 +2,7 @@
 const { MIC_CHOICES, MODELS } = require('./whisper');
 const { GROUPS: WORD_GROUPS } = require('./words');
 const { NOTE_STARTS, NOTE_START_NAMES, SOURCE_NAMES, noteBlanks } = require('./templates');
+const { RULES: CHECK_RULES, MAX_CUSTOM: MAX_CHECKS } = require('./checks');
 // HTML for every page. Shared look only (CONTRACT §6, DESIGN.md): /shared/tdc.css,
 // /shared/shell.js, data-module="notes" (magenta accent), .tdc-* classes.
 // No inline scripts; every value is escaped.
@@ -373,6 +374,33 @@ function micText(m) {
   return `Not working: ${m.error}`;
 }
 
+/** Settings: the checks shown before Confirm. Built-in ones on/off; the office's own as rows. */
+function checksCard(b, checks) {
+  const off = new Set(checks.off);
+  const groupChip = (g) => `<span class="tdc-chip" data-status="${g === 'board' ? 'warn' : 'info'}">${g === 'board' ? 'Board' : 'Insurance'}</span>`;
+  const rows = [...checks.custom, ...Array.from({ length: Math.min(3, MAX_CHECKS - checks.custom.length) }, () => null)];
+  const row = (r, i) => `<tr>
+  <td><input name="c${i}.codes" value="${esc(r ? r.codes.join(', ') : '')}" maxlength="200" class="tdc-mono" autocapitalize="characters" spellcheck="false" aria-label="Row ${i + 1}: procedure codes" placeholder="${i === 0 && !r ? 'D2740, D27*' : ''}"></td>
+  <td><input name="c${i}.words" value="${esc(r ? r.words.join(', ') : '')}" maxlength="400" spellcheck="false" aria-label="Row ${i + 1}: words that count" placeholder="${i === 0 && !r ? 'fracture, cracked cusp, RCT' : ''}"></td>
+  <td><input name="c${i}.text" value="${esc(r ? r.text : '')}" maxlength="160" aria-label="Row ${i + 1}: reminder" placeholder="${i === 0 && !r ? 'Crown: why a crown' : ''}"></td>
+  <td><select name="c${i}.group" aria-label="Row ${i + 1}: kind"><option value="insurance"${!r || r.group !== 'board' ? ' selected' : ''}>Insurance</option><option value="board"${r && r.group === 'board' ? ' selected' : ''}>Board</option></select></td>
+</tr>`;
+  return `<form class="tdc-card tdc-form" method="post" action="${b}/settings" id="checks">
+  <h3>Checks before Confirm</h3>
+  <p class="tdc-muted">Before Confirm, Smart Notes points out what the Oregon Board of Dentistry (OAR 818-012-0070) or insurers expect but the note doesn't have yet. They are reminders: they never stop Confirm.</p>
+  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Built-in checks"><table class="tdc-table"><thead><tr><th scope="col">On</th><th scope="col">Reminder</th></tr></thead><tbody>
+${CHECK_RULES.map((r) => `<tr><td><label class="tdc-check"><input type="checkbox" name="on.${esc(r.id)}" value="1"${off.has(r.id) ? '' : ' checked'} aria-label="${esc(r.text)}"></label></td><td>${groupChip(r.group)} ${esc(r.text)}<div class="tdc-muted">For: ${esc(r.when)}</div></td></tr>`).join('\n')}
+  </tbody></table></div>
+  <h3>The office's own checks</h3>
+  <p class="tdc-muted">One row per check. <strong>Codes</strong>: the procedures it's for, separated by commas (D27* means every code starting D27). <strong>Words that count</strong>: if the note has any one of them, nothing is shown. <strong>Reminder</strong>: what to show when none is there. Empty a row to remove it.</p>
+  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="The office's own checks"><table class="tdc-table tdc-checks-table"><thead><tr><th scope="col">Codes</th><th scope="col">Words that count</th><th scope="col">Reminder</th><th scope="col">Kind</th></tr></thead><tbody>
+${rows.map(row).join('\n')}
+  </tbody></table></div>
+  <p class="tdc-muted">Need more rows? Save, and three empty ones come back.</p>
+  <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="checks">Save checks</button></div>
+</form>`;
+}
+
 /** Settings: link each Open Dental provider to the Dashboard login(s) of that person. */
 function providersCard(b, providers, links) {
   const body = providers === null
@@ -390,7 +418,7 @@ ${providers.map((p) => `<tr><td><strong class="tdc-mono">${esc(p.abbr)}</strong>
 </form>`;
 }
 
-function settingsPage(who, opts, { mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {} }) {
+function settingsPage(who, opts, { mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {}, checks = { off: [], custom: [] } }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
@@ -425,6 +453,7 @@ ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude w
   <p class="tdc-muted">Claude reads these with every dictation. Add brand names, shorthand and anything it keeps getting wrong.</p>
   <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
 </form>
+${checksCard(b, checks)}
 ${providersCard(b, providers, providerLogins)}
 ${mic && mic.status === 'ready' ? `<form class="tdc-card tdc-form" method="post" action="${b}/settings">
   <h3>Test the office mic</h3>

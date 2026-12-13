@@ -6,12 +6,24 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 2. The note is **already drafted** from today's work: the procedures completed today (or, if nothing is marked complete yet, the work planned on today's appointment), the office's Auto Notes or procedure default notes, and clean professional wording.
 3. Anything that changes from visit to visit is left as a blank, for example `___(Anesthetic: name, carpules, strength)` or `___(Shade)`. It's never filled in from habit.
 4. **Add or correct** by speaking (Wispr Flow, or the office mic) or typing in plain words, for example *"two carps articaine 4% with epi, shade A2, tolerated well, PARQ given"*, then tap **Update the note**. Claude puts each piece in the right place and fills the matching blanks.
-5. **Before you Confirm** shows what the Oregon Board of Dentistry and insurers expect but the note doesn't have yet: anesthetic name, amount and strength; consent; reasons for a crown, buildup or extraction; pocket depths for SRP. These are reminders, not blocks.
+5. **Before you Confirm** shows what the Oregon Board of Dentistry and insurers expect but the note doesn't have yet: anesthetic name, amount and strength; consent; reasons for a crown, buildup or extraction; pocket depths for SRP. These are reminders, not blocks. **The owner can change them** (new in 0.3.0): see below.
 6. A doctor, hygienist or owner taps **Confirm**: the note is written as the visit's **group note** in Open Dental and read back.
 
 7. **Unsigned notes** (new in 0.2.0): each doctor and hygienist sees their own unsigned notes in Open Dental, oldest first, on the **Unsigned notes** page and on their Home tile. The owner can also look at everyone's. For now you sign them in Open Dental; signing in Smart Notes comes next (below).
 
-**Coming next:** **Sign** on the provider's own tap, after reading the final text (waits for the Connector's signing tool, `sign_note`, to pass its test on the test patient), completeness checks editable in Settings, and notes for comprehensive exams that use Treatment Planner's findings and options.
+**Coming next:** **Sign** on the provider's own tap, after reading the final text (waits for the Connector's signing tool, `sign_note`, to pass its test on the test patient), and notes for comprehensive exams that use Treatment Planner's findings and options.
+
+## Change the checks before Confirm
+
+Dashboard → Settings (gear) → Apps → **Smart Notes** → **Checks before Confirm**:
+
+- **Built-in checks** (board and insurance): untick one to stop showing it, then **Save checks**.
+- **The office's own checks**: one row each.
+  - **Codes**: the procedures it's for, for example `D2740, D2750`. `D27*` means every code starting with D27.
+  - **Words that count**: if the note has any one of these, the reminder isn't shown, for example `stump shade, ND`.
+  - **Reminder**: what to show when none of the words is there, for example `Crown: note the stump shade.`
+  - **Kind**: Board or Insurance (only the label).
+  - To remove a row, empty it and save. Three empty rows are always there for new ones.
 
 ## Set up once: who is which provider
 

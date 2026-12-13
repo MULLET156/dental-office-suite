@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
 const { makeDraft, reviseNote, todaysVisit, NOTE } = require('./drafting');
-const { checkNote } = require('./checks');
+const { checkNote, checksFromForm, cleanConfig } = require('./checks');
 const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
 const { DEFAULT_MODEL } = require('./claude');
 const WORDS = require('./words');
@@ -350,7 +350,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (!draft.note.written) {
       const visit = await todaysVisit(od, draft.patNum, today());
       const codes = [...todayProcs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
-      checks = checkNote(codes, draft.note.text);
+      checks = checkNote(codes, draft.note.text, store.getSettings().checks);
     }
     send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks }));
   }
@@ -466,6 +466,14 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'mic-test', seconds: r.seconds, threads: mic.status().threads, model: mic.status().model }));
         } catch (e) { micTest = { ok: false, text: String(e.message || 'The test failed.').slice(0, 300) }; }
       }
+      else if (form && form.get('action') === 'checks') {
+        // Checks before Confirm: built-in ones on or off, plus the office's own (no patient data).
+        const { config, problems } = checksFromForm(form);
+        if (problems.length) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Checks not saved', text: `${problems.join(' ')} Nothing was saved; go back and fix it.` }));
+        store.saveSettings({ checks: config });
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'checks-saved', user: who.user, off: config.off.length, custom: config.custom.length }));
+        saved = true;
+      }
       else if (form && form.get('action') === 'providers') {
         // Who is which provider: decides whose unsigned notes a person sees (and later, who may Sign).
         if (await ensureStage()) {
@@ -493,7 +501,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const nb = state.paused ? { system: 'universal', source: 'fallback', note: 'Checked once Open Dental can be reached.' } : await numbering();
       let provList = null;
       if (!state.paused) { try { provList = await withTimeout(providers(), 5000); } catch { provList = null; } }
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES, providers: provList, providerLogins: store.getSettings().providerLogins || {} }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES, providers: provList, providerLogins: store.getSettings().providerLogins || {}, checks: cleanConfig(store.getSettings().checks) }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Smart Notes is for doctors, hygienists, assistants and the owner.' }));
