@@ -90,3 +90,9 @@
 
 /* Settings → the office's own checks: inputs fill their cells (layout only). */
 .tdc-checks-table input, .tdc-checks-table select { width: 100%; min-width: 9rem; }
+
+/* Home: day switch above the patient list (layout only). */
+.tdc-daynav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.tdc-daynav-pick { display: flex; gap: 8px; align-items: center; }
+.tdc-daynav-pick input[type="date"] { width: auto; }
+.tdc-daynav [aria-disabled="true"] { opacity: .45; pointer-events: none; }

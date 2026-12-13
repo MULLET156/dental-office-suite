@@ -61,7 +61,7 @@ async function confirmNote({ od, draft, today, save }) {
     const done = await todaysCompleted(od, patNum, today);
     const available = new Set(done.map((p) => Number(p.ProcNum)));
     const chosen = (Array.isArray(draft.note.procNums) ? draft.note.procNums : [...available]).map(Number).filter((n) => available.has(n));
-    if (!chosen.length) throw new ConfirmError("This patient has no completed procedures today, so there is nothing for a group note to cover. Set today's procedures complete in Open Dental first, then Confirm.");
+    if (!chosen.length) throw new ConfirmError(`This patient has no completed procedures on the visit's day (${today}), so there is nothing for a group note to cover. Set that day's procedures complete in Open Dental first, then Confirm.`);
     const r = await od.write('od_add_group_note', { pat_num: patNum, proc_nums: chosen, note: text });
     noteProcNum = Number(r.results && r.results.ProcNum);
     covered = chosen;

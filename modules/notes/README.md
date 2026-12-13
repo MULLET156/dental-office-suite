@@ -11,6 +11,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 7. **Unsigned notes** (new in 0.2.0): each doctor and hygienist sees their own unsigned notes in Open Dental, oldest first, on the **Unsigned notes** page and on their Home tile. The owner can also look at everyone's. For now you sign them in Open Dental; signing in Smart Notes comes next (below).
 
+8. **Earlier days** (new in 0.4.0): **‹ Previous day** above the patient list goes back to yesterday and earlier (up to 30 days), or pick a day in the date box. **Start note** there drafts from that day's work, and Confirm puts the group note on that day's completed procedures. Patients whose note was already written in Smart Notes show **Note written**. Until it has been tested on the test patient, Confirm for an earlier day works only for PatNum 8133; for anyone else, copy the note into Open Dental for now.
+
 **Coming next:** **Sign** on the provider's own tap, after reading the final text (waits for the Connector's signing tool, `sign_note`, to pass its test on the test patient), and notes for comprehensive exams that use Treatment Planner's findings and options.
 
 ## Change the checks before Confirm

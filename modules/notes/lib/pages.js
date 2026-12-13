@@ -111,7 +111,7 @@ function waitingRows(who, drafts, nameOf, canConfirm) {
     return `<div class="tdc-row" data-status="new">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(nameOf(d.patNum))} <span class="tdc-id">#${esc(d.patNum)}</span></p>
-    <div class="tdc-row-chips"><span class="tdc-chip">Note</span>${mine ? '<span class="tdc-chip" data-status="info">Mine</span>' : ''}</div>
+    <div class="tdc-row-chips"><span class="tdc-chip">Note</span>${d.earlierDay && d.visitDate ? `<span class="tdc-chip" data-status="info">For ${esc(ymdDate(d.visitDate))}</span>` : ''}${mine ? '<span class="tdc-chip" data-status="info">Mine</span>' : ''}</div>
     <div class="tdc-row-sub">Dictated by <strong>${esc(d.dictatedBy.name)}</strong></div>
   </div>
   <div class="tdc-row-side"><div>${esc(rowDate(d.createdAt))}</div><div>${esc(rowTime(d.createdAt))}</div></div>
@@ -120,24 +120,36 @@ function waitingRows(who, drafts, nameOf, canConfirm) {
   }).join('\n');
 }
 
-/** Today's patients (Smart Notes): one tap starts the note from today's work. */
+/** A day's patients (Smart Notes): one tap starts the note from that day's work. Today by
+ * default; ‹ Previous day / Next day › and a date box go back up to 30 days. */
 function todayList(who, today, nameOf) {
   if (!today) return '';
-  if (today.error) return callout('warn', 'Today\'s schedule', esc(today.error));
   const b = esc(who.base);
-  const rows = today.rows.map((a) => `<form class="tdc-row" method="post" action="${b}/draft" data-status="${a.draftId ? 'new' : 'none'}">
-  <input type="hidden" name="pat" value="${esc(a.patNum)}">
+  const isToday = !today.day || today.day === today.today;
+  const dayQ = (d) => (d && d !== today.today ? `${b}/?day=${esc(d)}#today` : `${b}/#today`);
+  const nav = today.day ? `<nav class="tdc-daynav" aria-label="Choose the day">
+  ${today.prev ? `<a class="tdc-btn" href="${dayQ(today.prev)}" rel="prev"><span aria-hidden="true">‹</span> Previous day</a>` : '<span class="tdc-btn" aria-disabled="true"><span aria-hidden="true">‹</span> Previous day</span>'}
+  <form method="get" action="${b}/" class="tdc-form tdc-daynav-pick"><input type="date" id="day-pick" name="day" aria-label="Pick a day" value="${esc(today.day)}" min="${esc(today.min)}" max="${esc(today.today)}"><button class="tdc-btn" type="submit">Go</button></form>
+  ${today.next ? `<a class="tdc-btn" href="${dayQ(today.next)}" rel="next">Next day <span aria-hidden="true">›</span></a>` : ''}
+  ${isToday ? '' : `<a class="tdc-btn tdc-btn-primary" href="${b}/#today">Today</a>`}
+</nav>` : '';
+  if (today.error) return `${nav}${callout('warn', 'Schedule', esc(today.error))}`;
+  const rows = today.rows.map((a) => `<form class="tdc-row" method="post" action="${b}/draft" data-status="${a.draftId ? 'new' : a.written ? 'ok' : 'none'}">
+  <input type="hidden" name="pat" value="${esc(a.patNum)}">${isToday ? '' : `<input type="hidden" name="day" value="${esc(today.day)}">`}
   <div class="tdc-row-main"><p class="tdc-row-title">${esc(nameOf(a.patNum) || `#${a.patNum}`)}</p>
-    <div class="tdc-row-chips"><span class="tdc-chip">${esc(a.time)}</span>${a.procedures ? `<span class="tdc-chip">${esc(String(a.procedures).slice(0, 80))}</span>` : ''}${a.status ? `<span class="tdc-chip" data-status="${/complete/i.test(a.status) ? 'ok' : 'info'}">${esc(a.status)}</span>` : ''}</div></div>
-  <div class="tdc-row-act">${a.draftId ? `<a class="tdc-btn" href="${b}/draft/${esc(a.draftId)}">Open note</a>` : '<button class="tdc-btn tdc-btn-primary" type="submit"><span data-icon="edit"></span> Start note</button>'}</div>
+    <div class="tdc-row-chips"><span class="tdc-chip">${esc(a.time)}</span>${a.procedures ? `<span class="tdc-chip">${esc(String(a.procedures).slice(0, 80))}</span>` : ''}${a.status ? `<span class="tdc-chip" data-status="${/complete/i.test(a.status) ? 'ok' : 'info'}">${esc(a.status)}</span>` : ''}${a.written ? '<span class="tdc-chip" data-status="ok">Note written</span>' : ''}</div></div>
+  <div class="tdc-row-act">${a.draftId ? `<a class="tdc-btn" href="${b}/draft/${esc(a.draftId)}">Open note</a>` : `<button class="tdc-btn${a.written ? '' : ' tdc-btn-primary'}" type="submit"><span data-icon="edit"></span> ${a.written ? 'Another note' : 'Start note'}</button>`}</div>
 </form>`).join('\n');
-  return `<section class="tdc-list" aria-label="Today's patients" id="today">
-<h3 class="tdc-gh" data-nofold><span>Today's patients</span><span class="tdc-gcount">${today.rows.length}</span></h3>
-${rows || '<div class="tdc-empty"><p>No appointments today.</p>Find any patient below.</div>'}
+  const title = isToday ? "Today's patients" : `Patients on ${ymdDate(today.day)}`;
+  return `${nav}
+${isToday ? '' : callout('info', `Notes for ${ymdDate(today.day)}`, 'A note started here is drafted from that day\'s work and goes on that day\'s completed procedures.')}
+<section class="tdc-list" aria-label="${esc(title)}" id="today">
+<h3 class="tdc-gh" data-nofold><span>${esc(title)}</span><span class="tdc-gcount">${today.rows.length}</span></h3>
+${rows || `<div class="tdc-empty"><p>No appointments ${isToday ? 'today' : 'that day'}.</p>${isToday ? 'Find any patient below, or go back a day.' : 'Try another day, or find the patient below.'}</div>`}
 </section>`;
 }
 
-function homePage(who, opts, { micReady = false, patient, search, results, noteStart = 'autonote', dictation, error, notice, drafts, nameOf, canConfirm, today = null }) {
+function homePage(who, opts, { micReady = false, patient, search, results, noteStart = 'autonote', dictation, error, notice, drafts, nameOf, canConfirm, today = null, day = '' }) {
   const b = esc(who.base);
   let step1;
   if (patient) {
@@ -157,7 +169,7 @@ ${list}`;
   }
 
   const form = patient ? `<form class="tdc-dictate" method="post" action="${b}/draft" autocomplete="off" id="dictate-form">
-  <input type="hidden" name="pat" value="${esc(patient.PatNum)}">
+  <input type="hidden" name="pat" value="${esc(patient.PatNum)}">${day ? `<input type="hidden" name="day" value="${esc(day)}">` : ''}
   <label class="tdc-notestart" id="note-start">Start the note from
     <select name="noteStart">${NOTE_STARTS.map((k) => `<option value="${k}"${k === noteStart ? ' selected' : ''}>${esc(NOTE_START_NAMES[k])}</option>`).join('')}</select>
   </label>
@@ -180,7 +192,7 @@ ${list}`;
   </div>
 </form>` : '';
 
-  return layout(who, { title: 'Smart Notes', current: '/', ...opts }, `${pagehead({ icon: 'note', title: 'Smart Notes', count: patient ? `#${patient.PatNum}` : '', help: 'Tap a patient from today\'s list to start their note from today\'s work, or find any patient. Add details by voice or typing, check, then Confirm. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
+  return layout(who, { title: 'Smart Notes', current: '/', ...opts }, `${pagehead({ icon: 'note', title: 'Smart Notes', count: patient ? `#${patient.PatNum}` : '', help: 'Tap a patient from today\'s list to start their note from today\'s work, or find any patient. Previous day goes back (up to 30 days) to write a note after the visit day. Add details by voice or typing, check, then Confirm. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
 ${error ? callout('alert', 'Couldn\'t make a draft', `${esc(error)}`) : ''}
 ${notice ? callout('ok', notice) : ''}
 ${patient ? '' : todayList(who, today, nameOf)}
@@ -193,7 +205,7 @@ ${waitingRows(who, drafts, nameOf, canConfirm)}
 }
 
 // ---------------------------------------------------------------- draft review
-function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConfirm, error, writeNote, checks = [] }) {
+function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '', pastDayNote = '' }) {
   const b = esc(who.base);
   const d = draft;
   let body;
@@ -215,10 +227,10 @@ ${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
 ${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul>${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'board' ? 'warn' : 'info'}">${c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">These don't stop Confirm. Add them above, or leave them if they don't apply.</p>`)}
 <fieldset class="tdc-card tdc-form tdc-notetype">
   <legend>Where it goes</legend>
-  <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on today's completed procedures</label>
+  <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on ${earlierDay ? `the procedures completed on ${esc(ymdDate(earlierDay))}` : "today's completed procedures"}</label>
   <div data-show-for="group">
   ${todayProcs.length ? todayProcs.map((p) => `<label class="tdc-check"><input type="checkbox" name="proc" value="${esc(p.ProcNum)}"${!chosen || chosen.has(Number(p.ProcNum)) ? ' checked' : ''}> <span class="tdc-mono">${esc(p.procCode || p.ProcCode)}</span> ${p.ToothNum ? `#${esc(T(p.ToothNum))} ` : ''}${p.Surf ? `${esc(p.Surf)} ` : ''}<span class="tdc-muted">${esc(p.descript || '')}</span></label>`).join('')
-  : '<p class="tdc-muted">No completed procedures today yet. Set today\'s work complete in Open Dental, then come back and Confirm (or save the draft for later).</p>'}
+  : `<p class="tdc-muted">${earlierDay ? `No completed procedures on ${esc(ymdDate(earlierDay))}. Set that day's work complete in Open Dental` : 'No completed procedures today yet. Set today\'s work complete in Open Dental'}, then come back and Confirm (or save the draft for later).</p>`}
   </div>
   <label class="tdc-check"><input type="radio" name="noteType" value="addendum"${n.type === 'addendum' ? ' checked' : ''}> Addendum to an earlier procedure's note</label>
   <div data-show-for="addendum">
@@ -232,6 +244,8 @@ ${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul>
     : '';
   return layout(who, { title: 'Review draft', ...opts }, `${pagehead({ icon: 'note', title: 'Note draft', count, help: 'Check every line against what was said. Edit anything, then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
 ${error ? callout('alert', 'Not written', `${esc(error)}`) : ''}
+${earlierDay ? callout('info', `Note for ${ymdDate(earlierDay)}`, `Drafted from that day's work. The group note goes on the procedures completed on ${ymdDate(earlierDay)}.`) : ''}
+${pastDayNote ? callout('warn', 'Earlier day: Confirm not ready yet', esc(pastDayNote)) : ''}
 ${writeNote ? callout('info', 'Testing', `${esc(writeNote)}`) : ''}
 ${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or owner reviews and confirms this draft. You can still edit it.') : ''}
 <section class="tdc-list" aria-label="Patient">
