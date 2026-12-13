@@ -1070,6 +1070,19 @@ function historyPage({ entries, names, tz, flash }) {
 ${entries.length ? `<div class="tdc-table-wrap"><table class="tdc-table"><thead><tr><th>When</th><th>Who</th><th>Section</th><th>What changed</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="tdc-empty">No changes yet.</p>'}`, flash);
 }
 
+// #74: a link to a module that's switched off or not added yet.
+function moduleOffPage({ name, added, canTurnOn, back, appUrl }) {
+  const title = added ? `${name} is switched off` : `${name} isn't set up yet`;
+  const how = canTurnOn
+    ? `You can ${added ? 'turn it on' : 'add it'} in <a href="/settings/modules">Settings → Modules</a>.`
+    : `An owner or admin can ${added ? 'turn it on' : 'add it'} in Settings → Modules.`;
+  const btns = [
+    back ? `<a class="tdc-btn tdc-btn-primary" href="${esc(back)}">Go back</a>` : `<a class="tdc-btn tdc-btn-primary" href="/">Go to the home page</a>`,
+    appUrl ? `<a class="tdc-btn" href="${esc(appUrl)}" target="_blank" rel="noopener">Open the ${esc(name)} site</a>` : '',
+  ].filter(Boolean).join(' ');
+  return layout({ title, body: `<main class="tdc-main" style="max-width:640px"><div class="tdc-card"><h1>${esc(title)}</h1><p>This page belongs to ${esc(name)}, which ${added ? 'is switched off' : 'hasn\'t been added'} on this Dashboard. ${how}</p><div class="tdc-btn-row">${btns}</div></div></main>` });
+}
+
 function errorPage({ status, title, text, loggedIn }) {
   const inner = `<div class="tdc-card"><h1>${esc(title)}</h1><p>${esc(text)}</p><p><a class="tdc-btn" href="/">Go to the home page</a></p></div>`;
   return loggedIn
@@ -1080,5 +1093,5 @@ function errorPage({ status, title, text, loggedIn }) {
 module.exports = {
   sameSiteReload, addressPage, settingsIndexPage, restoredPage, backupPage, setBrand, wizardPage, updatesPage, providersPage, statusPage, connectionsPage, officePage, historyPage,
   layout, setupPage, loginPage, lockPage, homePage, accountPage,
-  staffPage, modulesPage, linksPage, tilesPage, sessionsPage, errorPage, ROLE_LABELS,
+  staffPage, modulesPage, linksPage, tilesPage, sessionsPage, errorPage, moduleOffPage, ROLE_LABELS,
 };
