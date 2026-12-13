@@ -142,7 +142,7 @@ A tile entry may have `"headline": true` (§5): at most one tile in the suite, t
 
 ## 5b. Tiles from standalone apps
 
-The standalone PHP apps (Lab Tracker, Supply Room, Office Tasks; PLAN.md "Standalone apps") run on their own sites with their own logins, not behind the Dashboard. They serve tiles this way instead of §5's pass-through (Ryan, 2026-11-16, issue #23).
+The standalone PHP apps (Supply Room, Office Tasks; the Lab Tracker's was retired 2026-12-12 and is the `lab` module; PLAN.md "Standalone apps") run on their own sites with their own logins, not behind the Dashboard. They serve tiles this way instead of §5's pass-through (Ryan, 2026-11-16, issue #23).
 
 - **Address:** `GET https://<app site>/tdc/tiles/<id>`. The answer is §5's tile JSON (`title`, `value`, `status`, `items`, `link`, `updated`).
 - **Full links:** `link` and every `items[].href` are full `https://` URLs into the app. The Dashboard opens them as they are; staff sign in to that app as usual.
@@ -262,6 +262,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-13: wording only: §5b's standalone apps are Supply Room and Office Tasks; the Lab Tracker's Hostinger app is retired and the Lab Tracker is the `lab` module (Ryan, 2026-12-12, #97). Still contract version 1.
 - 2026-12-12: **App icons** `clipboard` (Treatment Planner), `note` (Smart Notes), `checklist` (Office Tasks) added to §4's set (Ryan approved, #65). **Office Tasks' module id is `tasks`** (was `maintenance`; Ryan, 2026-12-12, #56), port 3107. Still contract version 1.
 - 2026-12-12: **Treatment Planner is live as `planner`** (Ryan, 2026-12-12): `voice` is retired (the Dashboard moves its saved settings, the install moves its folders, `/m/voice/` pages redirect, the gateway gives `planner` the `voice` preset). The **speech service** is its own part (`services/speech/`, `127.0.0.1:3110`) with a small API (`GET /health`, `POST /model` `{choice, threads}`, `POST /transcribe` WAV body + `X-Prompt`, `POST /test`); Planner and Smart Notes pass the owner's Fast/Accurate choice to it. Still contract version 1.
 - 2026-12-12: **Calm home** (Ryan): tile `label`, short `value`, items most important first (3 shown), one fact per tile, `headline` (manifest `"headline": true`), and `names=0` in `X-TDC-Office` unless Settings → Office shows names on Home (§3, §4, §5). Still contract version 1: additive.

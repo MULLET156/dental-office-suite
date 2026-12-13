@@ -24,7 +24,7 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 | Office Tasks | `MULLET156/TDC-Office-Tasks` | Recurring office tasks: daily to yearly checklists, subtasks, the Downtime list and a completion log (renamed from Maintenance Tracker, 2026-12-12; an equipment-maintenance log will be its own app later). PHP app on Hostinger now; becomes a module **later**. | **None** |
 | Install | `installer/` | `tdc-office.yaml`, the one file that installs the gateway, the Dashboard and every module with Docker, plus INSTALL/UPDATE/BACKUP docs. Later, the Windows installer. | — |
 
-The Lab Tracker, Supply Room and Office Tasks work well on Hostinger today and **stay as they are for now**. They become modules **in a later stage** (Ryan, 2026-11-29): see "Standalone apps become modules (later)" below. Until then, the Dashboard links to them and shows their tiles.
+The Supply Room and Office Tasks work well on Hostinger today and **stay as they are for now** (the Lab Tracker's Hostinger app is retired: it is the `lab` module, Ryan 2026-12-12). They become modules **in a later stage** (Ryan, 2026-11-29): see "Standalone apps become modules (later)" below. Until then, the Dashboard links to them and shows their tiles.
 
 ## Where it runs (Ryan, 2026-11-27 and 2026-11-29)
 
@@ -260,7 +260,7 @@ How and when to move (keeping each repo's history, redirecting the old repos, th
 | 3 | **Voice Charting**, with dictation by Wispr Flow | Voice, Connector |
 | 4 | **Practice Numbers** | Numbers |
 | 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, every key and setting in the Dashboard (Connections, Status, Updates, Backup; issue #70), INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
-| 6 | **Standalone apps become modules** (kickoffs ready; Ryan starts the agents as phase 5 nears done): Supply Room and Office Tasks, and Lab Tracker once the Daysheet runs in the office. See "Standalone apps become modules". | Lab, Supply, Office Tasks |
+| 6 | **Standalone apps become modules** (kickoffs ready; Ryan starts the agents as phase 5 nears done): Lab Tracker first (module built, its Hostinger app retired 2026-12-12), then Supply Room and Office Tasks. See "Standalone apps become modules". | Lab, Supply, Office Tasks |
 | 7 | **Windows install** for offices without a Docker host: the same apps on a Windows server, after the modules are mostly done | Installer |
 
 Agents merge their own PRs, so several can run at once. Ryan follows along in STATUS.md and the merged PRs.
