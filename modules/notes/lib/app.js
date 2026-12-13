@@ -18,9 +18,8 @@ const UNSIGNED_DAYS = 30;
 // Earlier days (Ryan, 2026-12-12): the home list can go back this many days, to write a note for
 // a visit after the day. A note for an earlier day goes on that day's completed procedures.
 const MAX_BACK_DAYS = 30;
-// Confirm for an earlier day is a new kind of write: only these patients until it has been
-// tested on the test patient in the real Open Dental (any patient on the demo Open Dental).
-const PAST_DAY_PATNUMS = [8133];
+// Confirm for an earlier day: tested on PatNum 8133 in the real Open Dental on 2026-12-13
+// (group note dated that day, read back), so it works for every patient (0.5.1).
 // Sign (dental-office-suite#5, gateway 0.42.0): the first real signature is the Connector's live
 // test, so on the real Open Dental Sign shows for these patients only until it checks out
 // (any patient on the demo Open Dental).
@@ -225,14 +224,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
   /** The visit day a draft is for (drafts made before 0.4.0 are for the day they were made: today). */
   const visitDay = (draft) => draft.visitDate || today();
-  /** Why Confirm can't write this earlier-day note yet, or ''. */
-  function pastDayProblem(draft) {
-    if (visitDay(draft) === today() || draft.note.type === 'addendum') return '';
-    const pol = policy();
-    const demo = pol.openDental === 'demo' || (pol.openDental === undefined && pol.gatewayFake === true);
-    if (demo || PAST_DAY_PATNUMS.includes(Number(draft.patNum))) return '';
-    return `Confirm for an earlier day (${pages.ymdDate(visitDay(draft))}) works only for the test patient (PatNum ${PAST_DAY_PATNUMS.join(', ')}) until it has been tested. Copy the note into Open Dental for now, or use “Add to an earlier procedure's note”.`;
-  }
   /** One note to review: the procedure, its latest note, and whether this person may Sign it. */
   async function unsignedNote(patNum, procNum, who) {
     const [procs, notes, patient] = await Promise.all([
@@ -425,7 +416,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const codes = [...todayProcs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
       checks = checkNote(codes, draft.note.text, store.getSettings().checks);
     }
-    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', pastDayNote: draft.note.written ? '' : pastDayProblem(draft) }));
+    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '' }));
   }
 
   async function homeData(who, url) {
@@ -751,7 +742,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
 
       // ---- Confirm: the only path that writes to Open Dental.
       if (!canConfirm(who)) { flashes.set(flashKey, 'Only a doctor, hygienist or owner can Confirm.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
-      const pp = noteProblem(draft) || pastDayProblem(draft);
+      const pp = noteProblem(draft);
       if (pp) { flashes.set(flashKey, pp); return redirect(res, `${who.base}/draft/${draft.id}`); }
       writing.add(draft.id);
       try {

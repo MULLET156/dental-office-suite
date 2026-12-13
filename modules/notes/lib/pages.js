@@ -206,7 +206,7 @@ ${waitingRows(who, drafts, nameOf, canConfirm)}
 }
 
 // ---------------------------------------------------------------- draft review
-function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '', pastDayNote = '' }) {
+function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '' }) {
   const b = esc(who.base);
   const d = draft;
   let body;
@@ -246,7 +246,6 @@ ${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul>
   return layout(who, { title: 'Review draft', ...opts }, `${pagehead({ icon: 'note', title: 'Note draft', count, help: 'Check every line against what was said. Edit anything, then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
 ${error ? callout('alert', 'Not written', `${esc(error)}`) : ''}
 ${earlierDay ? callout('info', `Note for ${ymdDate(earlierDay)}`, `Drafted from that day's work. The group note goes on the procedures completed on ${ymdDate(earlierDay)}.`) : ''}
-${pastDayNote ? callout('warn', 'Earlier day: Confirm not ready yet', esc(pastDayNote)) : ''}
 ${writeNote ? callout('info', 'Testing', `${esc(writeNote)}`) : ''}
 ${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or owner reviews and confirms this draft. You can still edit it.') : ''}
 <section class="tdc-list" aria-label="Patient">
@@ -548,7 +547,7 @@ ${speed ? speedCard(speed) : ''}
     <tr><th>Open Dental</th><td>${openDental === 'demo' ? '<span class="tdc-badge-ok">Demo database</span>' : openDental === 'real' ? '<span class="tdc-badge-alert">The practice\'s Open Dental</span>' : '<span class="tdc-badge">Not connected</span>'}${demoOnly ? ' <span class="tdc-badge">test setup: demo only</span>' : ''}</td></tr>
     <tr><th>Writes allowed to</th><td class="tdc-mono">${openDental === 'demo' ? 'Any patient (demo data)' : writePatNums === 'all' ? 'Any patient (after Confirm)' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</td></tr>
     <tr><th>Who can Confirm</th><td>Doctor, hygienist, owner</td></tr>
-    <tr><th>Signing</th><td>Not yet: notes are signed in Open Dental. Later, only the note's own provider, on their own tap.</td></tr>
+    <tr><th>Signing</th><td>Only the note's own provider, on their own tap, after reading it (Unsigned notes → Review). Test patient only until the first signature is checked.</td></tr>
   </tbody></table>
 </div>
 <form class="tdc-card tdc-form" method="post" action="${b}/settings">

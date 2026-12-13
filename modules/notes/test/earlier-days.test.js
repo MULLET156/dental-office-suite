@@ -74,33 +74,19 @@ test('a note for yesterday is drafted from yesterday\'s work and goes on yesterd
   } finally { await t.close(); }
 });
 
-test('real Open Dental: Confirm for an earlier day only for the test patient until tested', async () => {
+test('real Open Dental: Confirm for an earlier day works for any patient (tested on 8133, 2026-12-13)', async () => {
   const claude = fakeClaude(() => ({ draft: { note_text: NOTE, warnings: [] } }));
   const g = withYesterday(fakeGateway({ stage: 'live', fake: false, opendental: 'real' }));
   const t = await startApp({ claude, gateway: g, demoOnly: false, stage: 'live', writePatNums: 'all' });
   try {
-    // Another patient: drafted fine, Confirm refused with a reason, nothing written.
-    let r = await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '101', day: YESTERDAY } });
-    const id = r.location.split('/').pop();
-    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Earlier day: Confirm not ready yet/);
-    r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version: formState(page.text).version, noteText: NOTE, noteType: 'group', proc: '950', action: 'confirm' }) });
-    assert.doesNotMatch(r.location || '', /done/);
-    assert.equal(g.writes().length, 0);
-
-    // The test patient: written on yesterday's procedure.
-    r = await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '8133', day: YESTERDAY } });
-    const id2 = r.location.split('/').pop();
-    page = await t.request('GET', `/draft/${id2}`, t.as.doctor);
+    const r0 = await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '101', day: YESTERDAY } });
+    const id = r0.location.split('/').pop();
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Note for Sun, Nov 15/);
     assert.doesNotMatch(page.text, /Confirm not ready yet/);
-    r = await t.request('POST', `/draft/${id2}`, { ...t.as.doctor, body: new URLSearchParams({ version: formState(page.text).version, noteText: NOTE, noteType: 'group', proc: '951', action: 'confirm' }) });
+    const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version: formState(page.text).version, noteText: NOTE, noteType: 'group', proc: '950', action: 'confirm' }) });
     assert.match(r.location || '', /done/, r.text);
-    assert.deepEqual(g.notes.find((n) => n.PatNum === 8133).ProcNums, [951]);
-
-    // Today's notes are unchanged: any patient.
-    r = await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '101' } });
-    page = await t.request('GET', `/draft/${r.location.split('/').pop()}`, t.as.doctor);
-    assert.doesNotMatch(page.text, /Earlier day/);
+    assert.deepEqual(g.notes.find((n) => n.PatNum === 101).ProcNums, [950]);
   } finally { await t.close(); }
 });
 
