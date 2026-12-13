@@ -103,3 +103,17 @@ test('real Open Dental: Confirm for an earlier day only for the test patient unt
     assert.doesNotMatch(page.text, /Earlier day/);
   } finally { await t.close(); }
 });
+
+test('search keeps the day: a patient found on an earlier day gets a note for that day', async () => {
+  const claude = fakeClaude(() => ({ draft: { note_text: NOTE, warnings: [] } }));
+  const t = await startApp({ claude, gateway: withYesterday(fakeGateway()) });
+  try {
+    let r = await t.request('GET', `/?day=${YESTERDAY}`, t.as.doctor);
+    assert.match(r.text, /name="day" value="2026-11-15"><input type="search"/);
+    r = await t.request('GET', `/?day=${YESTERDAY}&q=8133`, t.as.doctor);
+    assert.match(r.text, /\?pat=8133&amp;day=2026-11-15/);
+    r = await t.request('GET', `/?pat=8133&day=${YESTERDAY}`, t.as.doctor);
+    assert.match(r.text, /Note for Sun, Nov 15/);
+    assert.match(r.text, /<input type="hidden" name="pat" value="8133"><input type="hidden" name="day" value="2026-11-15">/);
+  } finally { await t.close(); }
+});

@@ -155,14 +155,15 @@ function homePage(who, opts, { micReady = false, patient, search, results, noteS
   if (patient) {
     step1 = `<section class="tdc-list" aria-label="Patient">
 <h3 class="tdc-gh" data-nofold><span>Patient</span></h3>
-${patientRow(patient, { href: `${who.base}/`, action: 'Change', full: true })}
+${patientRow(patient, { href: `${who.base}/${day ? `?day=${day}` : ''}`, action: 'Change', full: true })}
+${day ? callout('info', `Note for ${ymdDate(day)}`, 'Drafted from that day\'s work; the group note goes on that day\'s completed procedures.') : ''}
 </section>`;
   } else {
     const list = results === null ? '' : results.length
-      ? `<section class="tdc-list" aria-label="Matching patients"><h3 class="tdc-gh" data-nofold><span>Matching patients</span><span class="tdc-gcount">${results.length}</span></h3>${results.map((p) => patientRow(p, { href: `${who.base}/?pat=${p.PatNum}`, action: 'Choose' })).join('\n')}</section>`
+      ? `<section class="tdc-list" aria-label="Matching patients"><h3 class="tdc-gh" data-nofold><span>Matching patients</span><span class="tdc-gcount">${results.length}</span></h3>${results.map((p) => patientRow(p, { href: `${who.base}/?pat=${p.PatNum}${day ? `&day=${day}` : ''}`, action: 'Choose' })).join('\n')}</section>`
       : `<div class="tdc-empty"><p>No patients match “${esc(search)}”</p>Try the last name only, “Last, First”, or the patient number. <a href="${b}/">Clear search</a></div>`;
     step1 = `<form class="tdc-find" method="get" action="${b}/" role="search" autocomplete="off">
-  <input type="search" name="q" value="${esc(search || '')}" placeholder="Find the patient: last name, “Last, First” or patient #" aria-label="Find the patient" autofocus>
+  ${day ? `<input type="hidden" name="day" value="${esc(day)}">` : ''}<input type="search" name="q" value="${esc(search || '')}" placeholder="Find the patient: last name, “Last, First” or patient #" aria-label="Find the patient" autofocus>
   <button class="tdc-btn tdc-btn-primary" type="submit">Find</button>
 </form>
 ${list}`;
