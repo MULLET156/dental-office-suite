@@ -4,8 +4,9 @@
  *   <body data-module="daysheet"> ... <main class="tdc-main"> ... </main>
  *
  * What it does:
- * - Draws the header: logo | app name + date | Apps, user, theme, Lock, Log out,
- *   and on row 2 the page's own buttons (<nav class="tdc-actions">).
+ * - Draws the header on one line (DESIGN.md §5, #103): logo | app name + date | the page's own
+ *   buttons (<nav class="tdc-actions">) that fit, More ▾ for the rest, Lock, initials ▾ (name,
+ *   Settings, My account, Dark/Light mode, Log out).
  * - Phones (640px and narrower): mark + app name + initials; the page banner
  *   (.tdc-pagehead) and search row (.tdc-find) move into the header; status tiles
  *   (.tdc-stats) become the bottom tab bar with a "More" tab holding everything else.
@@ -110,12 +111,11 @@
     if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
     else document.documentElement.removeAttribute('data-theme');
     swapLogos();
-    var b = document.querySelector('[data-tdc-theme-btn]');
-    if (b) {
+    // The initials menu's theme item says what it will do (#103).
+    document.querySelectorAll('[data-tdc-theme-btn]').forEach(function (b) {
       b.innerHTML = icon(isDark() ? 'sun' : 'moon');
-      b.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
-      b.setAttribute('title', b.getAttribute('aria-label'));
-    }
+      b.appendChild(document.createTextNode(isDark() ? 'Light mode' : 'Dark mode'));
+    });
   }
   function toggleTheme() {
     var next = isDark() ? 'light' : 'dark';
@@ -198,9 +198,15 @@
     date.textContent = dateText;
     var appname = el('div', { 'class': 'tdc-appname' }, [sw, date]);
 
+    // One line (#103): [page buttons][More ▾] then [Lock][initials ▾].
     var row1 = el('div', { 'class': 'tdc-hrow1' });
     var row2 = el('div', { 'class': 'tdc-hrow2' });
-    var right = el('div', { 'class': 'tdc-hright' }, [row1, row2]);
+    var pageMoreBtn = el('button', { type: 'button', 'class': 'tdc-hctl tdc-pagemore-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, ['More']);
+    pageMoreBtn.insertAdjacentHTML('beforeend', icon('down'));
+    var pageMoreMenu = el('div', { 'class': 'tdc-menu tdc-pagemore-menu', 'aria-label': 'More page buttons', hidden: '' });
+    var pageMore = el('div', { 'class': 'tdc-pop tdc-pagemore', hidden: '' }, [pageMoreBtn, pageMoreMenu]);
+    pageMoreBtn.addEventListener('click', function (e) { e.stopPropagation(); toggle(pageMoreBtn, pageMoreMenu); });
+    var right = el('div', { 'class': 'tdc-hright' }, [row2, pageMore, row1]);
     var userBtn = el('button', { type: 'button', 'class': 'tdc-hctl tdc-user-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Menu' });
 
     row.appendChild(brand); row.appendChild(appname); row.appendChild(right); row.appendChild(userBtn);
@@ -209,7 +215,7 @@
     header.appendChild(phoneBox);
     document.body.insertBefore(header, document.body.firstChild);
 
-    parts = { header: header, title: title, chip: chip, sw: sw, row1: row1, row2: row2, userBtn: userBtn, phoneBox: phoneBox, moduleId: moduleId };
+    parts = { header: header, title: title, chip: chip, sw: sw, row1: row1, row2: row2, right: right, pageMore: pageMore, pageMoreBtn: pageMoreBtn, pageMoreMenu: pageMoreMenu, userBtn: userBtn, phoneBox: phoneBox, moduleId: moduleId };
   }
 
   var openMenu = null;
@@ -267,23 +273,30 @@
       titleRow.appendChild(badge);
     }
 
-    // Row 1: Apps, user, theme, Lock, Log out
+    // Lock and initials ▾ (DESIGN.md §5 "One line in the suite", #103). The account menu is the
+    // same on desktop as on phones: name, Settings, My account, Dark/Light mode, Log out.
     var row1 = parts.row1;
-    // DESIGN.md §5 (#289): the module bar replaces the Apps button; Settings keeps its own.
-    if (nav.settings) {
-      var setLink = withIcon(el('a', { 'class': 'tdc-hctl', href: '/settings' }, ['Settings']), 'settings');
-      if (location.pathname.indexOf('/settings') === 0) setLink.setAttribute('aria-current', 'page');
-      row1.appendChild(setLink);
-    }
     buildSwitching(nav);
-    var userLink = el('a', { 'class': 'tdc-hctl', href: '/account', title: 'My account' }, [el('span', { 'class': 'tdc-initials', text: initials(me.name) }), me.name]);
-    if (location.pathname === '/account') userLink.setAttribute('aria-current', 'page');
-    row1.appendChild(userLink);
-    var themeBtn = el('button', { type: 'button', 'class': 'tdc-hctl', 'data-tdc-theme-btn': '' });
-    themeBtn.addEventListener('click', toggleTheme);
-    row1.appendChild(themeBtn);
     if (nav.canLock) row1.appendChild(postForm('/lock', 'Lock', 'lock', 'tdc-hctl', true));
-    row1.appendChild(postForm('/logout', 'Log out', 'logout', 'tdc-hctl'));
+    var acctBtn = el('button', { type: 'button', 'class': 'tdc-hctl tdc-acct-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false',
+      'aria-label': initials(me.name) + ', menu for ' + me.name }, [el('span', { 'class': 'tdc-initials', text: initials(me.name) })]);
+    acctBtn.insertAdjacentHTML('beforeend', icon('down'));
+    var acctMenu = el('div', { 'class': 'tdc-menu tdc-acct-menu', 'aria-label': 'Account', hidden: '' });
+    acctMenu.appendChild(el('h3', { text: me.name }));
+    if (nav.settings) {
+      var setLink = withIcon(el('a', { href: '/settings' }, ['Settings']), 'settings');
+      if (location.pathname.indexOf('/settings') === 0) setLink.setAttribute('aria-current', 'page');
+      acctMenu.appendChild(setLink);
+    }
+    var userLink = withIcon(el('a', { href: '/account' }, ['My account']), 'user');
+    if (location.pathname === '/account') userLink.setAttribute('aria-current', 'page');
+    acctMenu.appendChild(userLink);
+    var themeBtn = el('button', { type: 'button', 'data-tdc-theme-btn': '' });
+    themeBtn.addEventListener('click', toggleTheme);
+    acctMenu.appendChild(themeBtn);
+    acctMenu.appendChild(postForm('/logout', 'Log out', 'logout'));
+    acctBtn.addEventListener('click', function (e) { e.stopPropagation(); toggle(acctBtn, acctMenu); });
+    row1.appendChild(el('div', { 'class': 'tdc-pop tdc-acct' }, [acctBtn, acctMenu]));
     applyTheme(storedTheme());
 
     // Phone: initials ▾ opens the More sheet.
@@ -530,7 +543,7 @@
     acct.appendChild(el('h3', { text: me.name }));
     acct.appendChild(withIcon(el('a', { href: '/account' }, ['My account']), 'user'));
     if (nav.settings) acct.appendChild(withIcon(el('a', { href: '/settings' }, ['Settings']), 'settings'));
-    var t = withIcon(el('button', { type: 'button' }, ['Light / dark theme']), 'moon');
+    var t = el('button', { type: 'button', 'data-tdc-theme-btn': '' });
     t.addEventListener('click', toggleTheme);
     acct.appendChild(t);
     if (nav.canLock) acct.appendChild(postForm('/lock', 'Lock', 'lock', '', true));
@@ -590,6 +603,7 @@
     var find = document.querySelector('.tdc-find');
     [actions, head, find].forEach(remember);
     if (actions) (isPhone() ? parts.sheetActions : parts.row2).appendChild(actions);
+    fitActions();
     if (isPhone()) {
       if (head) parts.phoneBox.appendChild(head);
       if (find) parts.phoneBox.appendChild(find);
@@ -787,6 +801,36 @@
       document.querySelectorAll('form').forEach(function (f) { f.__tdcSent = false; });
     });
   }
+
+  // One line (#103): page buttons that don't fit go into More ▾, in order; the current page's
+  // button always stays out. Phones keep the More sheet instead.
+  var fitQueued = false;
+  function fitActions() {
+    if (!parts || !parts.pageMore) return;
+    var actions = parts.row2.querySelector('.tdc-actions') || parts.sheetActions && parts.sheetActions.querySelector('.tdc-actions');
+    var menu = parts.pageMoreMenu;
+    if (actions) {
+      if (!actions.__tdcAll) actions.__tdcAll = Array.prototype.slice.call(actions.children);
+      actions.__tdcAll.forEach(function (n) { actions.appendChild(n); });
+    }
+    menu.textContent = '';
+    parts.pageMore.hidden = true;
+    if (openMenu && openMenu.panel === menu) closeMenus();
+    if (!actions || isPhone() || !actions.__tdcAll.length) return;
+    var right = parts.right;
+    var over = function () { return right.scrollWidth > right.clientWidth + 1; };
+    if (!over()) return;
+    parts.pageMore.hidden = false;
+    var movable = actions.__tdcAll.filter(function (n) { return !n.matches('[aria-current="page"]') && !n.querySelector('[aria-current="page"]'); });
+    for (var i = movable.length - 1; i >= 0 && over(); i--) menu.insertBefore(movable[i], menu.firstChild);
+    if (!menu.children.length) parts.pageMore.hidden = true;
+  }
+  window.addEventListener('resize', function () {
+    if (fitQueued) return;
+    fitQueued = true;
+    (window.requestAnimationFrame || setTimeout)(function () { fitQueued = false; fitActions(); });
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitActions(); });
 
   function start() {
     hydrateIcons();

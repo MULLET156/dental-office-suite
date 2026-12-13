@@ -67,7 +67,7 @@ Leave that black window open (closing it stops the Dashboard).
 | Click **Hello (sample)** in the header | A page from the sample module, inside the Dashboard's header, showing your name and roles |
 | **Echo form** → type something → **Send** | "You said: …" (a form going through the Dashboard to the module) |
 | **Settings → Staff** → add someone with role **Front desk** | They appear in the list |
-| Log out, log in as that person | No **Settings** in the header; the "Owner-only tile" isn't on their home page; **Owners only** page says "Not allowed" |
+| Log out (initials ▾ → Log out), log in as that person | No **Settings** in the initials menu; the "Owner-only tile" isn't on their home page; **Owners only** page says "Not allowed" |
 | Type a wrong password 5 times | "Too many wrong tries. Please wait 15 minutes…". Then as owner: **Settings → Staff**, tap the person, **Clear lockout** |
 | If you set a PIN: click **Lock** | Lock screen. Enter the PIN to come back |
 | **Settings → Other apps**: add the Supply Room address | A **Supply Room** card under "Other apps" on the home page |
@@ -184,7 +184,7 @@ All settings are explained in `.env.example`. The important ones:
 
 Every page in the suite uses one stylesheet and one header script, both served by the Dashboard. They follow [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md) and the pictures in `plan/brand/reference/`.
 
-- **Header:** tinted in the module's own colour, with its icon chip and name, so you can tell where you are at a glance. On the right: **Settings**, your name, the light/dark button, **Lock** and **Log out**. A second row holds the page's own buttons.
+- **Header:** tinted in the module's own colour, with its icon chip and name, so you can tell where you are at a glance. On the right, all on one line: the page's own buttons (the ones that don't fit go into **More ▾**), **Lock**, and your **initials ▾**, which opens Settings (owners and admins), My account, Dark/Light mode and Log out.
 - **Switching modules:** a **module bar** at the very top of the page (Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Tasks), with a small count on a module that has something red or amber. Press **Ctrl + K** (⌘ + K on a Mac) or click the module name for **Go to**, a search over modules, their pages and your last 5 pages. **Alt + 1 … 9** jumps straight to a module; each module keeps its number, and the order (and so the numbers) is set for the whole office in **Settings → Modules → Order and shortcuts**. On phones, tap the module name for **Switch to…**. A module you've already used in this tab opens on the page you last had open.
 - **Phones:** a slim header with the logo mark, and a tab bar at the bottom. Everything else is under **More**.
 - **Colours:** each app has its own accent (Dashboard navy, Daysheet blue, Treatment Finder violet, and so on), set by `<body data-module="…">`. Status colours mean the same everywhere (red overdue/911, amber due soon, green done).

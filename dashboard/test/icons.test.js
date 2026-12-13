@@ -39,3 +39,24 @@ test('manifests may use clipboard, note and checklist (CONTRACT §4, #65)', () =
   }
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'check-module.js'), 'utf8'), /'clipboard', 'note', 'checklist'\]/);
 });
+
+test('header on one line (DESIGN.md §5, #103): page buttons, More, Lock, initials menu', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const shell = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'shell.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'tdc.css'), 'utf8');
+  // Order on the line: page buttons, More ▾, then Lock and initials ▾.
+  assert.match(shell, /var right = el\('div', \{ 'class': 'tdc-hright' \}, \[row2, pageMore, row1\]\);/);
+  // The account menu: name, Settings (owners/admins), My account, Dark/Light mode, Log out.
+  const acct = shell.slice(shell.indexOf("var acctMenu = el('div'"), shell.indexOf("row1.appendChild(el('div', { 'class': 'tdc-pop tdc-acct' }"));
+  for (const bit of ['me.name', "if (nav.settings)", "'My account'", "'data-tdc-theme-btn'", "'/logout', 'Log out'"]) assert.ok(acct.includes(bit), bit);
+  assert.ok(acct.indexOf("if (nav.settings)") < acct.indexOf("'My account'") && acct.indexOf("'My account'") < acct.indexOf("'/logout'"));
+  // Settings, the name, the theme button and Log out no longer sit in the header line itself.
+  assert.ok(!/row1\.appendChild\(postForm\('\/logout'/.test(shell));
+  assert.ok(!/row1\.appendChild\(setLink\)/.test(shell));
+  // The current page's button never goes into More; it's measured again on resize.
+  assert.match(shell, /!n\.matches\('\[aria-current="page"\]'\)/);
+  assert.match(shell, /window\.addEventListener\('resize'/);
+  // Nothing wraps from 641px up.
+  const oneLine = css.slice(css.indexOf('One line in the suite'));
+  assert.match(oneLine, /@media \(min-width: 641px\) \{\n[\s\S]*?\.tdc-hright \{ flex-direction: row; flex-wrap: nowrap;/);
+});
