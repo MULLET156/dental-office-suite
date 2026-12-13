@@ -53,9 +53,9 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { DefNum: 503, Category: 20, ItemName: '3' }, { DefNum: 504, Category: 20, ItemName: 'Urgent' },
     ],
     procs: [
-      { ProcNum: 900, PatNum: 101, CodeNum: 5, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '19', Surf: 'O', Priority: 0, ProcFee: 150 },
-      { ProcNum: 901, PatNum: 101, CodeNum: 3, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '', Surf: '', Priority: 0, ProcFee: 75 },
-      { ProcNum: 902, PatNum: 8133, CodeNum: 5, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '30', Surf: 'O', Priority: 0, ProcFee: 150 },
+      { ProcNum: 900, ProvNum: 1, PatNum: 101, CodeNum: 5, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '19', Surf: 'O', Priority: 0, ProcFee: 150 },
+      { ProcNum: 901, ProvNum: 1, PatNum: 101, CodeNum: 3, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '', Surf: '', Priority: 0, ProcFee: 75 },
+      { ProcNum: 902, ProvNum: 1, PatNum: 8133, CodeNum: 5, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '30', Surf: 'O', Priority: 0, ProcFee: 150 },
     ],
     notes: [],
     providers: [
@@ -78,7 +78,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     planPosts: 0,
     down: false,
   };
-  let nextProc = 1000; let nextNote = 1; let nextPlan = 10; let nextAttach = 1;
+  let nextProc = 1000; let nextNote = 1000; let nextPlan = 10; let nextAttach = 1;
   const code = (n) => o.codes.find((c) => c.CodeNum === n);
   const procOut = (p) => ({ ...p, procCode: code(p.CodeNum).ProcCode, descript: code(p.CodeNum).Descript, priority: (o.defs.find((d) => d.DefNum === p.Priority) || {}).ItemName || '', ProcFee: String(p.ProcFee) });
 
@@ -97,6 +97,25 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       if (m[1] !== 'unsigned_notes') return jsonResponse(403, { error: { message: 'not allowed' } });
       const rows = o.unsigned.filter((r) => !p.provider || r.ProvNum === Number(p.provider));
       return jsonResponse(200, { rows: p.count_only === 'true' ? [{ UnsignedNotes: rows.length }] : rows, truncated: false });
+    }
+    // sign_note (gateway 0.42.0) with the real one's checks: own provider, completed work, the
+    // exact text shown, not signed yet. Answers like the gateway: { signed: {...} }.
+    if (u.pathname === '/v1/actions/sign_note' && method === 'POST') {
+      const fail = (status, code, error) => jsonResponse(status, { error, code });
+      const pr = o.procs.find((x) => x.ProcNum === Number(body.ProcNum));
+      if (!pr || pr.PatNum !== Number(body.PatNum)) return fail(403, 'forbidden', 'Procedure belongs to a different patient. Nothing was signed.');
+      if (!['C', 'EC'].includes(pr.ProcStatus)) return fail(403, 'forbidden', 'Only notes on completed work are signed. Nothing was signed.');
+      if (Number(pr.ProvNum) !== Number(body.ProvNum)) return fail(403, 'forbidden', 'Only the note\'s own provider can sign it. Nothing was signed.');
+      const latest = o.notes.filter((n) => n.ProcNum === pr.ProcNum).sort((a, b) => b.ProcNoteNum - a.ProcNoteNum)[0];
+      const clean = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
+      if (!latest || !clean(latest.Note)) return fail(403, 'forbidden', 'No note to sign. Nothing was signed.');
+      if (latest.isSigned === 'true') return fail(409, 'exists', 'Already signed. Nothing was changed.');
+      if (clean(latest.Note) !== clean(body.shownNote)) return fail(409, 'exists', 'The note changed since it was shown. Nothing was signed.');
+      const line = `Reviewed and signed by Dr. Dee Octor, DDS, 11/16/2026 9:00 AM (Smart Notes, signed in as ${body.login})`;
+      const n = { ProcNoteNum: nextNote++, PatNum: pr.PatNum, ProcNum: pr.ProcNum, Note: `${clean(latest.Note)}\n${line}`, isSigned: 'true', Signature: 'sig', EntryDateTime: '2026-11-16 09:00:00' };
+      o.notes.push(n);
+      o.calls.push({ method: 'POST', path: '/procnotes(signed)' });
+      return jsonResponse(200, { signed: { PatNum: n.PatNum, ProcNum: n.ProcNum, ProvNum: pr.ProvNum, ProcNoteNum: n.ProcNoteNum, signedAt: n.EntryDateTime, attestation: line, note: n.Note, signature: 'sig' } });
     }
     const p = u.pathname.replace(/^\/v1\/od/, '');
     if (p === '/patients' && method === 'GET') {

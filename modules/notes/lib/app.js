@@ -21,6 +21,12 @@ const MAX_BACK_DAYS = 30;
 // Confirm for an earlier day is a new kind of write: only these patients until it has been
 // tested on the test patient in the real Open Dental (any patient on the demo Open Dental).
 const PAST_DAY_PATNUMS = [8133];
+// Sign (dental-office-suite#5, gateway 0.42.0): the first real signature is the Connector's live
+// test, so on the real Open Dental Sign shows for these patients only until it checks out
+// (any patient on the demo Open Dental).
+const SIGN_PATNUMS = [8133];
+const sha256 = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+const cleanNote = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
 const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const { cleanNoteStart, noteBlanks, NOTE_STARTS } = require('./templates');
 const { textHash } = require('./drafting');
@@ -227,6 +233,35 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (demo || PAST_DAY_PATNUMS.includes(Number(draft.patNum))) return '';
     return `Confirm for an earlier day (${pages.ymdDate(visitDay(draft))}) works only for the test patient (PatNum ${PAST_DAY_PATNUMS.join(', ')}) until it has been tested. Copy the note into Open Dental for now, or use “Add to an earlier procedure's note”.`;
   }
+  /** One note to review: the procedure, its latest note, and whether this person may Sign it. */
+  async function unsignedNote(patNum, procNum, who) {
+    const [procs, notes, patient] = await Promise.all([
+      od.read('od_get_procedures', { pat_num: patNum, max_rows: 500 }),
+      od.read('od_get_procedure_notes', { pat_num: patNum, proc_num: procNum }),
+      od.getPatient(patNum).catch(() => null),
+    ]);
+    const proc = (procs.results || []).find((x) => Number(x.ProcNum) === procNum);
+    if (!proc) return null;
+    const latest = (notes.results || []).filter((n) => Number(n.ProcNum) === procNum).sort((a, b) => Number(b.ProcNoteNum) - Number(a.ProcNoteNum))[0];
+    const text = cleanNote(latest && latest.Note);
+    const signed = !!latest && (String(latest.isSigned) === 'true' || (typeof latest.Signature === 'string' && latest.Signature.trim() !== ''));
+    const provNum = Number(proc.ProvNum);
+    const status = String(proc.ProcStatus || '');
+    const mine = provsFor(store.getSettings().providerLogins, who.user).includes(provNum);
+    const pol = policy();
+    const demo = pol.openDental === 'demo' || (pol.openDental === undefined && pol.gatewayFake === true);
+    let signBlocked = '';
+    if (!text) signBlocked = 'This procedure has no note to sign.';
+    else if (signed) signBlocked = 'This note is already signed.';
+    else if (!['C', 'EC'].includes(status)) signBlocked = 'Only notes on completed work are signed here.';
+    else if (!mine) signBlocked = `Only the note's own provider (${proc.provAbbr || `provider ${provNum}`}) can sign it, after reading it.`;
+    else if (!demo && !SIGN_PATNUMS.includes(patNum)) signBlocked = `Signing in Smart Notes is on for the test patient (PatNum ${SIGN_PATNUMS.join(', ')}) until the first signature has been checked. Sign this one in Open Dental for now.`;
+    return {
+      patNum, procNum, provNum, provAbbr: proc.provAbbr || '', code: proc.procCode || '', date: String(proc.ProcDate || '').slice(0, 10),
+      tooth: proc.ToothNum || '', surf: proc.Surf || '', status, patient, text, hash: sha256(text), signed, mine, signBlocked,
+    };
+  }
+
   /** Notes already written in Smart Notes for that day (from History: patient numbers only). */
   function writtenOn(day) {
     const fmt = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: pages.getTimeZone() });
@@ -579,6 +614,39 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
 
     // Unsigned notes: the logged-in provider's own (the owner may look at everyone's).
     // Reading only. Signing waits for the Connector's sign_note (#5); until then, in Open Dental.
+    // One unsigned note: read it in full, and Sign it if it's yours (reading until the tap).
+    const um = /^\/unsigned\/(\d{1,12})$/.exec(p);
+    if (um && (M === 'GET' || M === 'POST')) {
+      if (!canConfirm(who)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Unsigned notes are for doctors, hygienists and the owner.' }));
+      const procNum = Number(um[1]);
+      const form = M === 'POST' ? new URLSearchParams(await readBody(req, 16 * 1024)) : null;
+      const patNum = Number((form && form.get('pat')) || url.searchParams.get('pat'));
+      if (!Number.isInteger(patNum) || patNum <= 0) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Which patient?', text: 'Open the note from the Unsigned notes list.' }));
+      const view = await unsignedNote(patNum, procNum, who);
+      if (!view) return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'Note not found', text: 'That note isn\'t on this patient\'s chart any more. Go back to Unsigned notes.' }));
+      if (M === 'GET') return send(res, 200, pages.signPage(who, pageOpts(who), view));
+
+      // Sign: only the note's own provider, only the text they were shown, never twice.
+      if (form.get('action') !== 'sign') return redirect(res, `${who.base}/unsigned/${procNum}?pat=${patNum}`);
+      if (view.signBlocked) return send(res, 403, pages.signPage(who, pageOpts(who), { ...view, error: view.signBlocked }));
+      if (form.get('h') !== view.hash) return send(res, 409, pages.signPage(who, pageOpts(who), { ...view, error: 'The note changed since you opened it. Read the text below again, then tap Sign.' }));
+      try {
+        const signed = await od.signNote({ patNum, procNum, provNum: view.provNum, login: who.user, shownNote: view.text });
+        store.addSignature({
+          time: new Date(now()).toISOString(), login: who.user, name: who.name, patNum, procNum, provNum: view.provNum,
+          shownHash: view.hash, procNoteNum: signed && signed.ProcNoteNum, signedAt: signed && signed.signedAt,
+          attestation: signed && signed.attestation, signature: signed && signed.signature,
+        });
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'note-signed', user: who.user, procNoteNum: signed && signed.ProcNoteNum }));
+        tileCache.clear();
+        return send(res, 200, pages.signedPage(who, pageOpts(who), { ...view, signed }));
+      } catch (e) {
+        const msg = e && e.message ? String(e.message).slice(0, 400) : 'Signing failed.';
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'sign-failed', user: who.user, code: e && (e.code || e.status) }));
+        return send(res, 502, pages.signPage(who, pageOpts(who), { ...(await unsignedNote(patNum, procNum, who).catch(() => null) || view), error: `Not signed. ${msg}` }));
+      }
+    }
+
     if (p === '/unsigned' && M === 'GET') {
       if (!canConfirm(who)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Unsigned notes are for doctors, hygienists and the owner.' }));
       const own = unsignedScope(who);

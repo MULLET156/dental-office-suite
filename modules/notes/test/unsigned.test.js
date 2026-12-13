@@ -44,7 +44,7 @@ test('unsigned: a provider sees only their own; not linked says so; assistants a
     r = await t.request('GET', '/unsigned', t.as.doctor);
     assert.match(r.text, /D\. Applewood/, 'names as "J. Smith" (DESIGN §5)');
     assert.doesNotMatch(r.text, /Applegate/, 'not the hygienist\'s note');
-    assert.match(r.text, /Sign these in Open Dental for now/);
+    assert.match(r.text, /Review, then sign/);
     const reports = t.gateway.calls.filter((c) => c.path === '/v1/reports/unsigned_notes');
     assert.ok(reports.length >= 1);
 

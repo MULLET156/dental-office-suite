@@ -16,6 +16,10 @@ function createStore({ dir, draftHours = 72, now = () => Date.now() }) {
     drafts: path.join(dir, 'drafts.json'),
     history: path.join(dir, 'history.json'),
     settings: path.join(dir, 'settings.json'),
+    // Signing record (dental-office-suite#5): who tapped Sign, when, which note, a fingerprint
+    // (SHA-256) of the exact text they saw, and Open Dental's answer. Never trimmed. No note
+    // text: the signed note itself, and its earlier versions, stay in Open Dental.
+    signatures: path.join(dir, 'signatures.json'),
   };
 
   function read(file, fallback) {
@@ -30,6 +34,7 @@ function createStore({ dir, draftHours = 72, now = () => Date.now() }) {
   let drafts = read(files.drafts, {});
   let history = read(files.history, []);
   let settings = { ...DEFAULT_SETTINGS, ...read(files.settings, {}) };
+  let signatures = read(files.signatures, []);
 
   // Drafts that nobody confirmed are deleted after draftHours.
   function prune() {
@@ -56,6 +61,8 @@ function createStore({ dir, draftHours = 72, now = () => Date.now() }) {
       write(files.history, history);
     },
     listHistory({ user, limit = 100 } = {}) { return history.filter((h) => !user || h.dictatedBy?.user === user || h.confirmedBy?.user === user).slice(0, limit).map(clone); },
+    addSignature(entry) { signatures.unshift(clone(entry)); write(files.signatures, signatures); },
+    listSignatures({ limit = 200 } = {}) { return signatures.slice(0, limit).map(clone); },
     getSettings: () => ({ ...settings }),
     saveSettings(s) { settings = { ...settings, ...s }; write(files.settings, settings); return { ...settings }; },
     prune,
