@@ -540,7 +540,7 @@ function labelPage(who, c, e, settings, L, today) {
   return page(who, 'Case label', `<header class="tdc-pagehead"><h2><span data-icon="grid"></span>Case label</h2><p class="tdc-help"><a href="${b}/case/${c.labCaseNum}">Back to the case</a></p></header>
 <section class="tdc-card">
 <form class="tdc-form lab-label-size" method="get" action="${b}/case/${c.labCaseNum}/label"><div class="tdc-field"><label for="lab-lsize">Label printer and size</label><select id="lab-lsize" name="size">${LABELS.map((l) => `<option value="${l.id}"${l === L ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div><noscript><button class="tdc-btn" type="submit">Show</button></noscript></form>
-<div class="lab-label-preview">${labelHtml(b, c, e, settings, L, today)}</div>
+<div class="lab-label-preview" tabindex="0" role="region" aria-label="Label preview">${labelHtml(b, c, e, settings, L, today)}</div>
 <p class="tdc-help">In the print window choose ${esc(L.tip)}, scale <strong>100%</strong> (or "Actual size"), margins <strong>None</strong>, and turn off headers and footers. Scanning the QR code with a phone camera opens this case.</p>
 <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary lab-print" type="button">Print label</button></div>
 </section>`, head);
