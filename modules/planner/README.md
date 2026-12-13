@@ -84,11 +84,11 @@ You need **Node.js 20 or newer** (type `node -v` in a terminal; get it from node
 
 1. **The demo Open Dental and the gateway.** Download [opendental-claude](https://github.com/MULLET156/opendental-claude) (Code → Download ZIP → Extract All) and double-click **start-demo.cmd** (or `npm run demo`). Leave the window open. It serves invented patients at `http://127.0.0.1:8787`.
 2. **The Dashboard.** In your `dashboard/` folder, double-click **start.cmd** and log in.
-   Go to **Settings → Modules → Add a module**: id `voice`, name `Treatment Planner`, address `http://127.0.0.1:3103`, leave Secret empty, **Add module**. Copy the secret it shows.
+   Go to **Settings → Modules → Add a module**: id `planner`, name `Treatment Planner`, address `http://127.0.0.1:3103`, leave Secret empty, **Add module**. Copy the secret it shows.
 3. **This module.** Download this repository the same way. In its folder, copy `.env.example` to `.env` and open `.env` in Notepad:
    - `TDC_DEMO_ONLY=on` (already there: only ever the demo)
    - `MODULE_SECRET=` paste the secret from step 2
-   - `GATEWAY_KEY=odg_test_voice_key_0003` (the published test key; demo data only)
+   - `GATEWAY_KEY=odg_test_voice_key_0003` (the published test key; demo data only; the gateway gives `planner` the old `voice` preset)
    - `ANTHROPIC_API_KEY=` your Anthropic key
 
    Save, then double-click **start.cmd**. It should say `Open Dental: the demo database.`
@@ -107,13 +107,13 @@ The demo keeps what you write until you start it with `npm run demo -- --fresh`.
 
 ## In the office (Docker on TrueNAS)
 
-Treatment Planner is part of the one-file install, `tdc-office.yaml`, from **`installer/`** (see its INSTALL.md). It runs as the image `ghcr.io/mullet156/treatment-planner`, listening only on `127.0.0.1:3103`, where only the Dashboard reaches it. To run it alone while building, use [truenas/compose.yaml](truenas/compose.yaml).
+Treatment Planner is part of the one-file install, `tdc-office.yaml`, from **`installer/`** (see its INSTALL.md). It runs as the image `ghcr.io/mullet156/dental-office-suite/planner`, listening only on `127.0.0.1:3103`, where only the Dashboard reaches it. To run it alone while building, use [truenas/compose.yaml](truenas/compose.yaml).
 
 **Keys are never typed into a file:**
 - **Module secret** and **gateway key**: added automatically when Treatment Planner is switched on in Dashboard → Settings → Modules (the Dashboard makes the secret, the gateway the key).
 - **Anthropic key**: Dashboard → Settings → Connections.
 
-They land in `module.env` in the module's settings folder (`module-settings/voice` in the office data folder). Treatment Planner checks that file every 30 seconds, so a new or changed key works without a restart. Its **Settings** page shows which keys are set (never the keys themselves).
+They land in `module.env` in the module's settings folder (`module-settings/planner` in the office data folder). Treatment Planner checks that file every 30 seconds, so a new or changed key works without a restart. Its **Settings** page shows which keys are set (never the keys themselves).
 
 **Updates:** every night at 3 am it installs a newer release from GitHub. The release is checked before use, and if it doesn't start, Treatment Planner goes back to the version that was working. You can also **Update now**, **Roll back**, turn automatic updates off, or stay on one version from the Dashboard. `AUTO_UPDATE` or `UPDATE_PIN` in the YAML win over the Dashboard.
 
@@ -162,7 +162,7 @@ In the office these come from the YAML; keys from the Dashboard. On a laptop, pu
 
 | Name | What |
 |---|---|
-| `TDC_DEMO_ONLY` | `on` on a laptop or in tests (only ever the demo Open Dental). Left out in the office. (`TDC_STAGE=design` still works for now.) |
+| `TDC_DEMO_ONLY` | `on` on a laptop or in tests (only ever the demo Open Dental). Left out in the office. |
 | `PORT` | `3103` |
 | `MODULE_SECRET`, `GATEWAY_KEY`, `ANTHROPIC_API_KEY` | Laptop only: in the office they come from the Dashboard |
 | `GATEWAY_URL` | Default `http://127.0.0.1:8787` |

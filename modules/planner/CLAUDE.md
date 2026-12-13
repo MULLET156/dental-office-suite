@@ -1,12 +1,12 @@
 # Treatment Planner — notes for agents
 
-Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/5-voice-charting.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
+Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `plan/prompts/5-treatment-planner.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
-Module id `voice`, port 3103. **The only module that writes to Open Dental, so safety comes first.**
+Module id `planner` (was `voice`), port 3103; also the speech service `services/speech/`. **It writes to Open Dental, so safety comes first.**
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
-- Pull `main` and check open PRs and branches first. Work on a short branch, open a PR, and **merge it yourself** when CI is green on Windows and Linux and your checks pass (Ryan, 2026-11-16). Still: contract changes need Ryan's OK; **changes that write to Open Dental are tested on PatNum 8133 before merging**; `main` publishes the image `ghcr.io/mullet156/treatment-planner:latest` (and a release when `package.json` has a new version), so check the Release workflow right after merging and revert at once if it broke.
+- Pull `main` and check open PRs and branches first. Work on a short branch, open a PR, and **merge it yourself** when CI is green on Windows and Linux and your checks pass (Ryan, 2026-11-16). Still: contract changes need Ryan's OK; **changes that write to Open Dental are tested on PatNum 8133 before merging**; a new `version` in `package.json` on `main` publishes release `planner-v<version>` and the image `ghcr.io/mullet156/dental-office-suite/planner`, so check the Release workflow right after merging and revert at once if it broke.
 - No patient data in code, tests, issues, logs or screenshots, not even from the office system (test only with PatNum 8133). Tests use made-up data (`test/helpers.js`).
 - Never print or commit secrets. `.env` and `data/` are git-ignored.
 - Open Dental only through the gateway with this module's key, using `vendor/opendental-core/` (never edit it; `node scripts/sync-core.js <version>`). No hand-written Open Dental calls. Need a report? Open `Report request: <name>` in opendental-claude and build against fake data meanwhile. Only the Connector agent changes opendental-claude.
@@ -25,7 +25,7 @@ Module id `voice`, port 3103. **The only module that writes to Open Dental, so s
 
 ## Docker and the Dashboard (CONTRACT §8, §10)
 - Runs as `node runner.js /config` (`lib/runner.js`, same design as the Dashboard's and gateway's runners): restarts, nightly self-update from GitHub releases with checksum, `server.js --check`, health check and rollback.
-- Keys (`MODULE_SECRET` from the Dashboard, `GATEWAY_KEY` from the gateway when the module is switched on, `ANTHROPIC_API_KEY` from Settings → Connections, optional `GATEWAY_URL`) come from `/config/shared/module.env` (host: `${TDC_DATA}/module-settings/voice`, read-write; never write `module.env`), re-read every 30 s and winning over `.env` (`lib/shared-config.js`). Nothing else may come from that file. Never log or show values.
+- Keys (`MODULE_SECRET` from the Dashboard, `GATEWAY_KEY` from the gateway when the module is switched on, `ANTHROPIC_API_KEY` from Settings → Connections, optional `GATEWAY_URL`) come from `/config/shared/module.env` (host: `${TDC_DATA}/module-settings/planner`, read-write; never write `module.env`), re-read every 30 s and winning over `.env` (`lib/shared-config.js`). Nothing else may come from that file. Never log or show values.
 - The runner reads `/config/shared/update.json` (`autoUpdate`, `pin`, `request`), acts on a request once, clears it and writes `version.json`. `AUTO_UPDATE`/`UPDATE_PIN` in the YAML win. Don't set `AUTO_UPDATE` in the Dockerfile.
 - Manifest declares `"opendental": "write"` (§4).
 - The office time zone comes from the `X-TDC-Office` header (`officeFromHeaders` in `lib/tdc-verify.js`).
@@ -36,5 +36,5 @@ Module id `voice`, port 3103. **The only module that writes to Open Dental, so s
 - `lib/drafting.js` Claude prompt, tools and draft clean-up; findings (kind `finding`, charted as conditions only via `od_chart_procedure`, which `lib/od.js` refuses for any other status) and code bundles (`lib/bundles.js`, Settings). Surfaces go out in Open Dental's order (`SURF_ORDER`); `lib/writer.js` adopts a procedure that was saved but failed the core's check, so it is never written twice (#38). `lib/claude.js` Messages API with fetch. `lib/writer.js` Confirm.
 - `lib/od.js` gateway client + core tools. `lib/store.js` the module's own records. `lib/tdc-verify.js` copied from the Dashboard's hello module.
 - `test/` — `node --test`, fake gateway and fake Claude in `test/helpers.js`; `test/demo.test.js` runs against the shared demo Open Dental (`VOICE_DEMO_GATEWAY`, CI job `demo`).
-- Procedure buttons (Connector report `procedure_buttons`, `od.procedureButtons()`, 15-minute cache): `buttonsText` goes into the plan prompt; `bundlesFromButtons` turns D<x>+N<x> buttons into code bundles, merged with Settings' bundles. Settings `useButtons` (default on).
+- Procedure buttons (Connector report `procedure_buttons`, `od.procedureButtons()`, 15-minute cache): `buttonsText` goes into the plan prompt; `bundlesFromButtons` turns D<x>+N<x> buttons into code bundles, merged with Settings' bundles. Settings `useButtons` (default on). Combo buttons whose first code is D<x> add their other codes as **optional** lines (checkbox, ticked by default, `off` when unticked or in Claude's `without`; unticked lines are dropped at Confirm); `?` in a Settings bundle does the same.
 - Order and visits: plan lines carry `visit` and `reason`; `draft.plan.summary`. `planNote()` (lib/drafting.js) = summary + "Suggested visits:" + "Visit N: CODE #tooth SURF (reason); …"; written only as the note of a NEW named plan (`od_create_treatment_plan` note). That text is Smart Notes' hand-off; changing its shape needs a `notes:` issue.
