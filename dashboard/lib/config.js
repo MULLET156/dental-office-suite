@@ -26,7 +26,7 @@ function defaults() {
     links: [
       { id: 'lab', name: 'Lab Tracker', url: '', icon: 'tooth' },
       { id: 'supply', name: 'Supply Room', url: '', icon: 'box' },
-      { id: 'maintenance', name: 'Office Tasks', url: '', icon: 'wrench' }, // was Maintenance Tracker (Ryan, 2026-12-12, #55); id kept for saved tile codes
+      { id: 'maintenance', name: 'Office Tasks', url: '', icon: 'checklist' }, // was Maintenance Tracker (Ryan, 2026-12-12, #55); id kept for saved tile codes
     ],
     hiddenTiles: [],
     // Calm home (Ryan, 2026-12-12): which roles see each tile by default ("<module>/<tile>" →
@@ -111,6 +111,7 @@ class Config {
       if (!Array.isArray(l.roles)) l.roles = [...ROLES];
       if (typeof l.token !== 'string') l.token = '';
       if (l.id === 'maintenance' && l.name === 'Maintenance Tracker') l.name = 'Office Tasks'; // #55
+      if (l.id === 'maintenance' && l.icon === 'wrench') l.icon = 'checklist'; // DESIGN.md #64
     }
     return d;
   }

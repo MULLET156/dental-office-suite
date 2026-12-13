@@ -16,7 +16,7 @@ test('the shield icon (CONTRACT §4, #206): accepted from manifests and drawn by
   assert.match(src('scripts/check-module.js'), /'shield', 'shield-check'\]/);
   // Every icon the contract lists is drawn.
   const shell = src('public/shared/shell.js');
-  for (const name of ['calendar', 'search', 'mic', 'chart', 'flask', 'box', 'wrench', 'home', 'settings', 'shield', 'shield-check']) assert.match(shell, new RegExp(`\\n    '?${name}'?: '`), name);
+  for (const name of ['calendar', 'search', 'mic', 'chart', 'flask', 'box', 'wrench', 'home', 'settings', 'shield', 'shield-check', 'checklist', 'clipboard', 'note']) assert.match(shell, new RegExp(`\\n    '?${name}'?: '`), name);
 });
 
 test('#46: Insurance\'s aubergine accent is in tdc.css', () => {

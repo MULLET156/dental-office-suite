@@ -193,7 +193,7 @@ test('/api/nav lists modules and links for the user; settings only for owner/adm
   assert.equal(nav.modules[0].id, 'hello');
   assert.deepEqual(nav.modules[0].nav.map((n) => n.href), ['/m/hello/', '/m/hello/kit', '/m/hello/echo', '/m/hello/owners']);
   assert.deepEqual(nav.links.map((l) => l.name), ['Lab Tracker', 'Office Tasks']);
-  assert.deepEqual(nav.links.map((l) => [l.id, l.icon]), [['lab', 'flask'], ['maintenance', 'wrench']], 'id picks the app accent');
+  assert.deepEqual(nav.links.map((l) => [l.id, l.icon]), [['lab', 'flask'], ['maintenance', 'checklist']], 'id picks the app accent');
 
   await addUser(ctx, owner, { username: 'fd', roles: ['front'] });
   const { cookie } = await login(ctx, 'fd', 'staff-password-1');
@@ -249,6 +249,7 @@ test('Office Tasks: a saved "Maintenance Tracker" link is shown with its new nam
     fs.writeFileSync(file, JSON.stringify({ version: 1, modules: [], links: [{ id: 'maintenance', name: 'Maintenance Tracker', url: 'https://tasks.example.com', icon: 'wrench', token: 'a'.repeat(64), roles: ['owner'] }] }));
     const l = new Config(file).link('maintenance');
     assert.equal(l.name, 'Office Tasks');
+    assert.equal(l.icon, 'checklist', 'the new icon (DESIGN.md #64)');
     assert.equal(l.token, 'a'.repeat(64));
     assert.equal(l.url, 'https://tasks.example.com');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
