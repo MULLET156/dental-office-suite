@@ -63,7 +63,7 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const STATIC_TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const BACKGROUND_PATHS = new Set(['/api/session', '/api/nav', '/api/me', '/api/tiles', '/api/counts']);
 const SETTINGS_ROLES = ['owner', 'admin'];
-const LINK_ICONS = { lab: 'flask', supply: 'box', maintenance: 'wrench' }; // CONTRACT §4 icon names
+const LINK_ICONS = { lab: 'flask', supply: 'box', maintenance: 'checklist' }; // shared icon names; Office Tasks: checklist (DESIGN.md, #64)
 
 function createApp(opts) {
   const {
