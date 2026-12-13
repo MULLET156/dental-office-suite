@@ -222,7 +222,7 @@ ${p.xrays.map((x) => `<div class="tdc-row" data-status="${x.status}">
   const lab = (l) => `<div class="tdc-row" data-status="${l.status}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(l.lab)} <span class="tdc-id">#${esc(l.id)}</span></p>
-    <div class="tdc-row-chips">${chip(l.label, l.status)}${l.sent ? chip('Sent ' + shortDate(l.sent, today)) : ''}</div>
+    <div class="tdc-row-chips">${chip(l.label, l.status)}${l.sent ? chip('Sent ' + shortDate(l.sent, today)) : ''} <a href="${labHref(l)}">Open in Lab Tracker</a></div>
     ${l.instructions ? `<div class="tdc-row-sub">${esc(l.instructions)}</div>` : ''}
   </div>
   <div class="tdc-row-side">${l.due ? `<div${l.status === 'alert' ? ' class="tdc-urgent"' : ''}>Due ${esc(shortDate(l.due, today))}</div>` : '<div>No due date</div>'}${l.seat ? `<div>Seat ${esc(shortDate(l.seat, today))}</div>` : ''}</div>
@@ -406,6 +406,9 @@ const feeOf = (a) => (a.ScheduledFee !== undefined && a.ScheduledFee !== null ? 
  * new patient, unscheduled treatment; at most 4. Never red: late lab and no insurance max keep
  * their word chip (words(), below). Each mark carries its word in aria-label and title.
  */
+/** The Lab Tracker is a module next to us (lab, 2026-12-12): its case page is /m/lab/case/<LabCaseNum>. */
+const labHref = (l) => `/m/lab/case/${encodeURIComponent(l.id)}`;
+
 function marksFor(r, today) {
   const a = r.appt; const p = r.panel;
   const open = !r.complete && !r.broken;
@@ -727,7 +730,7 @@ ${tight}
 ${room}
 ${tx}
 ${section('hd-xray', 'warn', 'X-rays due', xr, (r) => line(r, `<div class="tdc-row-chips">${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => chip('Add ' + f.name, 'warn')).join('')}</div>${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => planXrayForm(r.appt, f.name, { can: canPlan, base, today, back: `/huddle?date=${d.date}` })).join('')}`), 'No x-rays due.', '<p class="tdc-muted" style="margin:6px 2px 0;font-size:13px">Due by insurance and not already on the appointment.</p>')}
-${section('hd-lab', 'alert', 'Lab cases not back', labs, (r) => line(r, `<div class="tdc-row-chips">${r.panel.labsHere.filter((l) => l.status !== 'ok').map((l) => chip(`${l.lab}: ${l.label}${l.due ? ' · due ' + shortDate(l.due, today) : ''}`, l.status)).join('')}</div>`), 'Every lab case for this day is back.')}`;
+${section('hd-lab', 'alert', 'Lab cases not back', labs, (r) => line(r, `<div class="tdc-row-chips">${r.panel.labsHere.filter((l) => l.status !== 'ok').map((l) => `${chip(`${l.lab}: ${l.label}${l.due ? ' · due ' + shortDate(l.due, today) : ''}`, l.status)} <a href="${labHref(l)}">Open in Lab Tracker</a>`).join(' ')}</div>`), 'Every lab case for this day is back.')}`;
   return page({ base, title: 'Morning huddle', current: 'huddle', date: d.date, notice, body });
 }
 
