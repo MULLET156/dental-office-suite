@@ -18,6 +18,7 @@ function shortName(r) {
 
 const { runReport } = require('../vendor/opendental-core/reports');
 const P = require('./periods');
+const BIG_CASE = 1500; // case acceptance for bigger cases (opendental-claude #111)
 const W = require('./workdays');
 
 const CACHE_MS = 5 * 60 * 1000;
@@ -434,9 +435,9 @@ function createData({ client, now = () => Date.now(), tz: tzDefault = 'America/L
 
   /** Case acceptance (case_acceptance): treatment planned in the dates, and what came of it. */
   async function acceptance(range) {
-    const one = async (a) => {
+    const one = async (a, extra = {}) => {
       if (!a) return null;
-      const r = await report('case_acceptance', { from: a.from, to: a.to }, { limit: 500 });
+      const r = await report('case_acceptance', { from: a.from, to: a.to, ...extra }, { limit: 500 });
       if (!r.ok) return { ok: false, why: r.why };
       const t = { planned: 0, plannedAmt: 0, done: 0, doneAmt: 0, sameAmt: 0, sched: 0, schedAmt: 0, unsched: 0, unschedAmt: 0, toSchedule: 0, toDiscuss: 0 };
       const provs = r.rows.map((x) => {
@@ -455,8 +456,30 @@ function createData({ client, now = () => Date.now(), tz: tzDefault = 'America/L
       t.rateNoSameDay = base > 0 ? (t.acceptedAmt - t.sameAmt) / base : null;
       return { ok: true, ...t, provs };
     };
-    const [cur, prev, ly] = await Promise.all([one(range.cur), one(range.prev), one(range.lastYear)]);
-    return { cur, prev, ly };
+    // Bigger cases (opendental-claude #111): only patients whose plan in these dates is $1,500 or more.
+    const big = { min_amount: BIG_CASE };
+    const [cur, prev, ly, bigCur, bigPrev] = await Promise.all([one(range.cur), one(range.prev), one(range.lastYear), one(range.cur, big), one(range.prev, big)]);
+    return { cur, prev, ly, big: { cur: bigCur, prev: bigPrev, min: BIG_CASE } };
+  }
+
+  /**
+   * Monthly lines for the health scorecard (opendental-claude #111), from → to by month:
+   * net production, case acceptance (by month planned) and hygiene reappointment.
+   * Each is a Map 'yyyy-MM' → numbers, or null when the gateway doesn't answer it.
+   */
+  async function monthlyVitals(from, to) {
+    const [net, acc, reap] = await Promise.all([
+      report('net_production_by_month', { from, to }, { limit: 100 }),
+      report('case_acceptance', { from, to, by: 'month' }, { limit: 100 }),
+      report('reappointment_rate', { from, to, by: 'month' }, { limit: 100 }),
+    ]);
+    const map = (r, f) => (r.ok ? new Map(r.rows.filter((x) => x.Month).map((x) => [String(x.Month).slice(0, 7), f(x)])) : null);
+    const N = (v) => Number(v) || 0;
+    return {
+      net: map(net, (x) => N(x.Net)),
+      acc: map(acc, (x) => ({ planned: N(x.PlannedAmount), accepted: N(x.CompletedAmount) + N(x.ScheduledAmount) })),
+      reap: map(reap, (x) => ({ visits: N(x.HygieneVisits), reappointed: N(x.Reappointed) })),
+    };
   }
 
   /** New patients by referral source (new_patients_by_source); names only for sources, never people. */
@@ -651,7 +674,7 @@ function createData({ client, now = () => Date.now(), tz: tzDefault = 'America/L
     };
   }
 
-  return { today, setTz, report, dayStats, perDay, providers, totals, compare, scheduledRestOfMonth, trend, byProvider, byDay, byCode, counts, arSummary, arFamilies, claimsOutstanding, claimsUnsent, hygiene, HYG, goal, recall, staffHours, staffCost, acceptance, sources, visits, newPatientStats, flow, clear: () => cache.clear() };
+  return { today, setTz, report, dayStats, perDay, providers, totals, compare, scheduledRestOfMonth, trend, byProvider, byDay, byCode, counts, arSummary, arFamilies, claimsOutstanding, claimsUnsent, hygiene, HYG, goal, recall, staffHours, staffCost, acceptance, monthlyVitals, BIG_CASE, sources, visits, newPatientStats, flow, clear: () => cache.clear() };
 }
 
 module.exports = { createData, reason, shortName };

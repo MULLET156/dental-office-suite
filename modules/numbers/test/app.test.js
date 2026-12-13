@@ -520,7 +520,14 @@ test('Practice health: vital signs over the last 90 days, with ranges, status wo
     assert.match(t, /class="tdc-badge" data-status="(ok|warn|alert|new)">(Healthy|Watch|Off|No data)</);
     assert.match(t, /Your goal: 98%\+/);
     assert.match(t, /<svg class="pn-spark"/);
+    // 12-month lines from the by-month reports (opendental-claude #111).
+    const vital = (label) => { const i = t.indexOf(`>${label}<`); assert.ok(i > 0, label); return t.slice(i, t.indexOf('</li>', i)); };
+    for (const v of ['Collections ÷ net production', 'Case acceptance (dollars)', 'Hygiene reappointment']) assert.match(vital(v), /<svg class="pn-spark"/, v);
     assert.doesNotMatch(t, /Staff cost ÷ collections/); // owner only, and no job titles set
+    // Bigger cases on the Production page: $3,000 + $2,000 accepted... of $8,000 = 50%.
+    const prod = (await s.req('/production')).text;
+    assert.match(prod, /Plans of \$1,500\+ accepted/);
+    assert.match(prod, /50(\.0)?%/);
   } finally { await s.close(); }
 });
 
