@@ -170,6 +170,10 @@ You need **Node.js 20 or newer**: in **Command Prompt**, `node -v` should say v2
 3. In the Practice Numbers folder, copy **.env.example** to **.env**. It already has `TDC_DEMO_ONLY=on`, so Practice Numbers refuses to show anything if the gateway is ever connected to a real Open Dental. Fill in `MODULE_SECRET` (from your test Dashboard: **Settings → Modules**, id `numbers`, address `http://127.0.0.1:3104`) and `GATEWAY_KEY`.
 4. Double-click **start.cmd**. You should see `Practice Numbers … (demo only) listening on http://127.0.0.1:3104/`.
 
+## Speed
+
+The numbers are kept in memory for the day. So nobody waits on a cold start, Practice Numbers works out every page by itself in the background **30 seconds after it starts** and **each morning from 5 am**; the log then has a line `"event":"cache_warmed"` with how long it took. If Open Dental is slow anyway, a page shows *Loading…* and fills in by itself (after 20 seconds it says it's still working). The 12-month lines never hold a page up: if they aren't ready in 10 seconds they appear on the next visit.
+
 ## How to test
 
 **The automatic tests** (made-up data only): in the folder, open Command Prompt and run `npm test`. The summary should say `fail 0`.

@@ -545,3 +545,21 @@ test('health: band and change rules', () => {
   assert.match(m[0].text, /fell from 97\.0% to 91\.0%/);
   assert.equal(m[0].good, false);
 });
+
+test('Warm cache: the pages are worked out in the background, so the first look is quick (2026-12-13)', async () => {
+  const s = await start({ firstPaintMs: 50 });
+  try {
+    await s.app.checkGateway();
+    await s.app.warmCache('test');
+    const line = s.logs.map((l) => { try { return JSON.parse(l); } catch { return null; } }).find((l) => l && l.event === 'cache_warmed');
+    assert.ok(line, 'cache_warmed logged');
+    assert.equal(line.pages, 7);
+    assert.deepEqual(Object.keys(line).sort(), ['event', 'ms', 'pages', 'reason', 'time']); // nothing from Open Dental in the log
+    // Every page now answers straight away, not with "Loading…".
+    for (const p of ['/', '/production', '/collections', '/per-day', '/hygiene', '/patients', '/ar']) {
+      const r = await s.req(p);
+      assert.equal(r.status, 200, p);
+      assert.doesNotMatch(r.text, /data-pn-wait/, `${p} still loading`);
+    }
+  } finally { await s.close(); }
+});

@@ -21,6 +21,11 @@
     var u = new URL(location.href); u.searchParams.set('_wait', '1');
     var again = function () { location.reload(); };
     fetch(u.toString(), { credentials: 'same-origin', cache: 'no-store' }).then(again, function () { setTimeout(again, 5000); });
+    // Still waiting after 20 s: say so, so it doesn't look stuck.
+    setTimeout(function () {
+      var box = document.querySelector('[data-pn-wait] div');
+      if (box) box.innerHTML = '<strong>Still working…</strong>Open Dental is slow to answer right now (the first look after a restart can take a minute or two). The page fills in by itself.';
+    }, 20000);
   }
 
   document.querySelectorAll('.pn-figure[data-view]').forEach(function (fig) {

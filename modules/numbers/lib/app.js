@@ -62,7 +62,10 @@ const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'appli
  * @param {string[]} [o.countCodes]  procedure codes for "Procedures I watch" (COUNT_CODES)
  * @param {string} [o.tz]       office time zone
  */
-function createApp({ secret, stage, demoOnly, client, switchedOff = () => false, lists = true, countCodes = [], tz = 'America/Los_Angeles', clinicDays = null, firstPaintMs = 1500, targetsFile = null, getSetting = () => undefined, qboFile = null, qboFetch, qboUrls, now = () => Date.now(), log = (l) => console.log(l), tileTimeoutMs = 2500, quickRetryMs = QUICK_RETRY_MS }) {
+const WAIT_MS = 100 * 1000; // a page's _wait answers within this (the Dashboard gives up at 120 s)
+const WARM_PAGES = ['/', '/production', '/collections', '/per-day', '/hygiene', '/patients', '/ar'];
+
+function createApp({ secret, stage, demoOnly, client, switchedOff = () => false, lists = true, countCodes = [], tz = 'America/Los_Angeles', clinicDays = null, firstPaintMs = 1500, targetsFile = null, getSetting = () => undefined, qboFile = null, qboFetch, qboUrls, warmDelayMs = 30000, now = () => Date.now(), log = (l) => console.log(l), tileTimeoutMs = 2500, quickRetryMs = QUICK_RETRY_MS }) {
   // A missing or too-short secret isn't fatal: the Dashboard may not have written
   // module.env yet. Until it does, every signed request gets 401 and /health says so.
   const getSecret = () => {
@@ -122,6 +125,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
         // module's key with one tiny totals report (a count, no patients).
         const t = data.today();
         const key = await data.report('new_patients', { from: t, to: t }, { noCache: true });
+        scheduleWarm('start');
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'opendental_ok', opendental: h.opendental, demo_only: demoOnly, gateway_version: (h && h.version) || null, key_ok: key.ok, ...(key.ok ? {} : { key_problem: key.why }) }));
       })
       .catch((e) => {
@@ -180,6 +184,108 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     return { title: 'Production MTD', value: money(c), label: 'month to date', status: 'ok', items, link: '/', updated };
   }
 
+  // Warm the numbers in the background. The cache starts empty each day, and a cold first
+  // look worked through dozens of reports while someone watched "Loading…" (over 2 minutes
+  // on the live gateway, 2026-12-13). So, a little after start and once each morning, the
+  // pages are worked out quietly as the owner would see them: the first visit is then quick.
+  // Totals only, kept in memory like any visit; the log says only that it ran.
+  let lastOffice = null; // the Dashboard's office settings from the last visit (time zone, clinic days)
+  const warm = { day: null, running: null, startTimer: null, daily: null };
+  function localHour() {
+    try { return Number(new Intl.DateTimeFormat('en-US', { timeZone: (lastOffice && lastOffice.tz) || tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(now()))); } catch { return 0; }
+  }
+  function warmCache(reason) {
+    if (warm.running) return warm.running;
+    if (!guard.ok || switchedOff()) return Promise.resolve();
+    warm.running = (async () => {
+      const t0 = now();
+      const office = lastOffice || {};
+      if (office.tz) data.setTz(office.tz);
+      const officeDays = { days: office.days || clinicDays, closed: office.closed || [] };
+      const today = data.today();
+      const range = P.resolveRange({}, today, officeDays);
+      const who = { user: 'warm', roles: ['owner'], base: '/m/numbers', prov: office.prov, targets: targets.get().targets };
+      const R = makeRenders({ who, range, today });
+      let pages = 0;
+      for (const page of WARM_PAGES) {
+        try { await R[page](); pages += 1; } catch { /* that page shows its own problem when visited */ }
+      }
+      warm.day = today;
+      log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'cache_warmed', reason, pages, ms: now() - t0 }));
+    })().finally(() => { warm.running = null; });
+    return warm.running;
+  }
+  function scheduleWarm(reason) {
+    if (!(warmDelayMs > 0) || warm.startTimer) return;
+    warm.startTimer = setTimeout(() => { warm.startTimer = null; warmCache(reason); }, warmDelayMs);
+    if (warm.startTimer.unref) warm.startTimer.unref();
+  }
+  if (warmDelayMs > 0) {
+    // Each morning from 5 am office time (checked every 10 minutes), once a day.
+    warm.daily = setInterval(() => { if (guard.ok && warm.day !== data.today() && localHour() >= 5) warmCache('morning'); }, 10 * 60 * 1000);
+    if (warm.daily.unref) warm.daily.unref();
+  }
+
+  /** The pages that read Open Dental, for one person and date range (also used to warm the cache). */
+  function makeRenders({ who, range, today }) {
+    return {
+      '/': async () => {
+        const lmFrom = P.addMonths(P.monthStart(today), -1);
+        const owner = hasRole(who, ['owner']);
+        const [cmp, sched, trend, lm, wd, goal, hours, sc] = await Promise.all([
+          data.compare(range), data.scheduledRestOfMonth(), data.trend(),
+          data.report('production_by_provider', { from: lmFrom, to: P.monthEnd(lmFrom) }),
+          data.perDay(range), data.goal(), data.staffHours(range),
+          owner ? data.staffCost(range, targets.get()) : null, // owner only, never fetched for admins
+        ]);
+        const lastMonthGross = lm.ok ? lm.rows.reduce((s, r) => s + (Number(r.GrossProduction) || 0), 0) : null;
+        // Practice health: the vital signs over the last 90 days (lib/health.js).
+        const H = require('./health');
+        const [oh, g] = await Promise.all([
+          owner ? O.load(qbo, data, targets.get()) : null, // owner only, never fetched for admins
+          H.gather(data, { owner, settings: owner ? targets.get() : null }),
+        ]);
+        g.oh = oh;
+        const vitals = H.vitals(g, who.targets);
+        const moves = H.changes(vitals);
+        return pages.glancePage({ who, range, cmp, sched, trend, lastMonthGross, today, wd, goal, hours, sc, vitals, moves, oh });
+      },
+      '/per-day': async () => {
+        // One fetch covers the last 12 months against a year earlier, and the weeks 52 weeks back.
+        const W = require('./workdays');
+        const first = [W.monthsYoY(today)[0].lyFrom, P.addDays(range.cur.from, -364)].sort()[0];
+        const wd = await data.perDay(range, first);
+        return pages.perDayPage({ who, range, wd, days: wd.ok ? wd.days : [], today });
+      },
+      '/production': async () => {
+        const [cmp, days, codes, counts, acc] = await Promise.all([
+          data.compare(range), data.byDay(range.cur.from, range.cur.to), data.byCode(range.cur.from, range.cur.to), data.counts(range), data.acceptance(range),
+        ]);
+        const [provs, prevProvs] = await Promise.all([data.byProvider(cmp.cur), data.byProvider(cmp.prev)]);
+        return pages.productionPage({ who, range, cmp, provs, prevProvs, days, codes, counts, acc });
+      },
+      '/hygiene': async () => {
+        const owner = hasRole(who, ['owner']);
+        const [hy, rc, sc] = await Promise.all([data.hygiene(range), data.recall(range), owner ? data.staffCost(range, targets.get()) : null]);
+        return pages.hygienePage({ who, range, hy, rc, sc });
+      },
+      '/patients': async () => {
+        const [cmp, vis, src, np, fl] = await Promise.all([data.compare(range), data.visits(range), data.sources(range), data.newPatientStats(range), data.flow()]);
+        const provs = await data.byProvider(cmp.cur);
+        return pages.patientsPage({ who, range, cmp, vis, src, provs, np, fl });
+      },
+      '/collections': async () => {
+        const [cmp, trend, hours] = await Promise.all([data.compare(range), data.trend(), data.staffHours(range)]);
+        const provs = await data.byProvider(cmp.cur);
+        return pages.collectionsPage({ who, range, cmp, provs, trend, hours });
+      },
+      '/ar': async () => {
+        const [ar, cmp] = await Promise.all([data.arSummary(), data.compare(range)]);
+        return pages.arPage({ who, range, ar, cmp, lists });
+      },
+    };
+  }
+
   async function handle(req, res, who) {
     const url = new URL(req.url, 'http://module');
     const p = url.pathname;
@@ -188,6 +294,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     const officeDays = { days: office.days || clinicDays, closed: office.closed || [] }; // clinic days, Dashboard first
     who.prov = office.prov; // provider colours from Dashboard → Settings → Providers
     who.targets = targets.get().targets;
+    if (office.tz) lastOffice = { tz: office.tz, days: office.days, closed: office.closed, prov: office.prov }; // for warming
     const isPost = req.method === 'POST' && ['/settings', '/qbo/connect', '/qbo/disconnect'].includes(p);
     if (req.method !== 'GET' && req.method !== 'HEAD' && !isPost) return send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8', { Allow: 'GET, HEAD' });
 
@@ -277,60 +384,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     const today = data.today();
     const range = P.resolveRange(query, today, officeDays);
 
-    const RENDER = {
-      '/': async () => {
-        const lmFrom = P.addMonths(P.monthStart(today), -1);
-        const owner = hasRole(who, ['owner']);
-        const [cmp, sched, trend, lm, wd, goal, hours, sc] = await Promise.all([
-          data.compare(range), data.scheduledRestOfMonth(), data.trend(),
-          data.report('production_by_provider', { from: lmFrom, to: P.monthEnd(lmFrom) }),
-          data.perDay(range), data.goal(), data.staffHours(range),
-          owner ? data.staffCost(range, targets.get()) : null, // owner only, never fetched for admins
-        ]);
-        const lastMonthGross = lm.ok ? lm.rows.reduce((s, r) => s + (Number(r.GrossProduction) || 0), 0) : null;
-        // Practice health: the vital signs over the last 90 days (lib/health.js).
-        const H = require('./health');
-        const oh = owner ? await O.load(qbo, data, targets.get()) : null; // owner only, never fetched for admins
-        const g = await H.gather(data, { owner, settings: owner ? targets.get() : null });
-        g.oh = oh;
-        const vitals = H.vitals(g, who.targets);
-        const moves = H.changes(vitals);
-        return pages.glancePage({ who, range, cmp, sched, trend, lastMonthGross, today, wd, goal, hours, sc, vitals, moves, oh });
-      },
-      '/per-day': async () => {
-        // One fetch covers the last 12 months against a year earlier, and the weeks 52 weeks back.
-        const W = require('./workdays');
-        const first = [W.monthsYoY(today)[0].lyFrom, P.addDays(range.cur.from, -364)].sort()[0];
-        const wd = await data.perDay(range, first);
-        return pages.perDayPage({ who, range, wd, days: wd.ok ? wd.days : [], today });
-      },
-      '/production': async () => {
-        const [cmp, days, codes, counts, acc] = await Promise.all([
-          data.compare(range), data.byDay(range.cur.from, range.cur.to), data.byCode(range.cur.from, range.cur.to), data.counts(range), data.acceptance(range),
-        ]);
-        const [provs, prevProvs] = await Promise.all([data.byProvider(cmp.cur), data.byProvider(cmp.prev)]);
-        return pages.productionPage({ who, range, cmp, provs, prevProvs, days, codes, counts, acc });
-      },
-      '/hygiene': async () => {
-        const owner = hasRole(who, ['owner']);
-        const [hy, rc, sc] = await Promise.all([data.hygiene(range), data.recall(range), owner ? data.staffCost(range, targets.get()) : null]);
-        return pages.hygienePage({ who, range, hy, rc, sc });
-      },
-      '/patients': async () => {
-        const [cmp, vis, src, np, fl] = await Promise.all([data.compare(range), data.visits(range), data.sources(range), data.newPatientStats(range), data.flow()]);
-        const provs = await data.byProvider(cmp.cur);
-        return pages.patientsPage({ who, range, cmp, vis, src, provs, np, fl });
-      },
-      '/collections': async () => {
-        const [cmp, trend, hours] = await Promise.all([data.compare(range), data.trend(), data.staffHours(range)]);
-        const provs = await data.byProvider(cmp.cur);
-        return pages.collectionsPage({ who, range, cmp, provs, trend, hours });
-      },
-      '/ar': async () => {
-        const [ar, cmp] = await Promise.all([data.arSummary(), data.compare(range)]);
-        return pages.arPage({ who, range, ar, cmp, lists });
-      },
-    };
+    const RENDER = makeRenders({ who, range, today });
     if (RENDER[p]) {
       // Issue #24: never leave the page blank while Open Dental is slow. If the numbers
       // aren't ready in a moment, send "Loading…" cards; numbers.js asks again with
@@ -343,7 +397,8 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
         inflight.set(key, job);
       }
       if (waiting) {
-        await Promise.race([job.catch(() => {}), new Promise((r) => setTimeout(r, 180000).unref())]);
+        // Under the Dashboard's 2-minute pass-through limit; numbers.js just asks again.
+        await Promise.race([job.catch(() => {}), new Promise((r) => setTimeout(r, WAIT_MS).unref())]);
         res.writeHead(204, { 'Cache-Control': 'no-store' });
         return res.end();
       }
@@ -397,7 +452,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     checkGateway();
     timer = setInterval(checkGateway, STAGE_CHECK_MS); timer.unref();
   });
-  server.on('close', () => { clearInterval(timer); if (guard.quick) clearTimeout(guard.quick); });
+  server.on('close', () => { clearInterval(timer); if (guard.quick) clearTimeout(guard.quick); clearInterval(warm.daily); if (warm.startTimer) clearTimeout(warm.startTimer); });
   /** Settings changed (a new key or secret in module.env): forget cached numbers and check again. */
   function reconfigure() {
     data.clear(); inflight.clear();
@@ -405,7 +460,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     return checkGateway();
   }
 
-  return { server, checkGateway, reconfigure, guard, data };
+  return { server, checkGateway, reconfigure, guard, data, warmCache };
 }
 
 module.exports = { createApp, MANIFEST, VERSION };
