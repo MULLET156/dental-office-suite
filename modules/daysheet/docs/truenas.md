@@ -45,7 +45,7 @@ sudo mkdir -p /mnt/<pool>/dental-office-suite/daysheet /mnt/<pool>/dental-office
 ```yaml
 services:
   tdc-daysheet:
-    image: ghcr.io/mullet156/tdc-dental-daysheet:latest
+    image: ghcr.io/mullet156/dental-office-suite/daysheet:latest
     restart: unless-stopped
     network_mode: host
     user: "568:568"
@@ -123,7 +123,7 @@ The Daysheet writes `version.json` (running, previous, last check, result) for t
 To try the Daysheet before the Dashboard is installed, give it its own settings file. Leave out the second `volumes` line. Then run:
 
 ```sh
-sudo docker run --rm --user 568:568 -v /mnt/<pool>/dental-office-suite/daysheet:/config ghcr.io/mullet156/tdc-dental-daysheet:latest node scripts/init.js /config
+sudo docker run --rm --user 568:568 -v /mnt/<pool>/dental-office-suite/daysheet:/config ghcr.io/mullet156/dental-office-suite/daysheet:latest node scripts/init.js /config
 sudo nano /mnt/<pool>/dental-office-suite/daysheet/.env
 ```
 

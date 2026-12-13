@@ -61,7 +61,7 @@ In the office, the suite uses the practice's **real Open Dental, with full patie
 
 - **Settings → Connections:** one page for every key the suite uses:
   - the Open Dental developer and customer keys;
-  - the Anthropic key for Voice Charting;
+  - the Anthropic key for the AI modules (Treatment Planner, Smart Notes, Insurance);
   - the Cloudflare tokens for the certificate and, later, outside use;
   - the tile tokens for the standalone apps;
   - gateway keys, only when the gateway runs somewhere else.
@@ -115,7 +115,7 @@ There's **one shared demo database** for the whole suite: a Docker image, **`ghc
 
 - **Who uses it:** every agent, every automated test and CI run, screenshots for the docs, and any practice that wants to **try the suite** before connecting its own Open Dental.
 - **In the one-file install** it's included. The setup wizard asks **"Try it with the demo database"** or **"Connect to my Open Dental"**; Settings → Connections switches later. **Reset demo data** puts it back to the start.
-- **Writes work on demo data**, so Voice Charting and the Lab Tracker can be tried end to end. Nothing ever reaches a real chart.
+- **Writes work on demo data**, so Treatment Planner, Smart Notes, Insurance and the Lab Tracker can be tried end to end. Nothing ever reaches a real chart.
 - **Demo or real is detected, never typed.** The gateway reports `"opendental": "demo"` or `"real"`. Staff see a **Demo data** badge in the header on every page when it's the demo. On laptops and in tests, modules run with `TDC_DEMO_ONLY=on` and stop showing patient pages if they ever see real data.
 - **It replaces** the old demo gateway and the modules' own pretend gateways, so there's one set of invented data, and the demo runs the same code as the office.
 - **The hard part** (Connector): reports reach Open Dental as SQL queries. The demo answers them by a report label carried in each query, which real Open Dental ignores.
@@ -131,12 +131,12 @@ There's **one shared demo database** for the whole suite: a Docker image, **`ghc
 - Modules keep Open Dental data in memory only, briefly. `data/` holds only the module's own records (saved lists as PatNums plus a call status, drafts while they wait for Confirm).
 - No patient data in logs, code, tests, issues, PRs or screenshots, ever.
 - **Agents never pull real patient details into their chat.** Build and test against the demo Open Dental. When something must be checked against the office system, use test patient **PatNum 8133** (Ryan A. Millet), or totals and counts, or ask Ryan to look.
-- **Writes** (Voice Charting only) always go through a review screen and a **Confirm** tap, then a read-back. Nothing is ever signed. Live write tests go to PatNum 8133 only.
+- **Writes** always go through a review screen and a **Confirm** tap, then a read-back. Plans are never signed; a note is signed only by Smart Notes, on its own provider's tap. A new write is live-tested on PatNum 8133 first, then works for any patient.
 - Claude and Wispr Flow see real dictations only once Ryan has the Anthropic and Wispr Flow BAAs in place.
 
 ## Standalone apps become modules (Ryan, 2026-11-29: kickoffs ready, agents start later)
 
-The **Lab Tracker**, **Supply Room** and **Office Tasks** are working PHP apps on Hostinger, already on the shared design (DESIGN.md). They become TDC Office modules in the one-file install, like the Daysheet: one login, one look, an on/off switch, and nothing on Hostinger. The contract details are in **[issue #72](https://github.com/MULLET156/TDC-Office-Plan/issues/72)**, approved by Ryan on 2026-11-29. **The Hostinger apps keep running, and staff keep using them, until each module is ready and the data has moved.**
+The **Supply Room** and **Office Tasks** are working PHP apps on Hostinger, already on the shared design (DESIGN.md); the **Lab Tracker** was the first to move (`modules/lab/`, its Hostinger app retired 2026-12-12). They become TDC Office modules in the one-file install, like the Daysheet: one login, one look, an on/off switch, and nothing on Hostinger. The contract details are in **[issue #72](https://github.com/MULLET156/TDC-Office-Plan/issues/72)**, approved by Ryan on 2026-11-29. **The Hostinger apps keep running, and staff keep using them, until each module is ready and the data has moved.**
 
 | Module | id | Port | Open Dental |
 |---|---|---|---|
@@ -279,7 +279,7 @@ Agents merge their own PRs, so several can run at once. Ryan follows along in ST
 - **Fully web-based for staff: nothing is installed on any office PC or tablet.** Staff open a link (for example `https://office.toledodentalcare.com`) in Chrome or Edge and log in with their password. No certificate to trust, no per-device setup.
 - The only install is on the **office Docker host** (the TrueNAS box at TDC): one YAML file. Staff devices need nothing.
 - Hosted in the office, on the same server as the gateway. HTTPS is required (browsers only allow the microphone on secure pages). It uses a **real, publicly trusted certificate** (Let's Encrypt, free) for a name under the practice's own domain, proven by DNS, so the server never has to be open to the internet. The name points to the server's office-network address, so it only works inside the office.
-- **Speech-to-text: Wispr Flow** (Ryan, 2026-11-19). Staff dictate with the Wispr Flow app into Voice Charting's text box. The practice signs Wispr Flow's HIPAA BAA, which locks zero data retention on: individuals sign in the desktop or iOS app, and Android tablets need an organization (team) account with the admin-signed BAA. Flow is optional on any device (typing works too). **Trial of a built-in mic with local Whisper on the office server (Ryan, 2026-12-04):** a 🎤 button in Voice Charting sends the recording to whisper.cpp inside the Voice Charting container (Voice Charting 0.5.0, Settings → Office mic); audio never leaves the office and is never stored. Compared with Wispr on a week of real dictations; if it is as good, Wispr and its BAA can go. **Never** the browser's built-in Web Speech API (Chrome sends audio to Google with no BAA).
+- **Speech-to-text: Wispr Flow** (Ryan, 2026-11-19). Staff dictate with the Wispr Flow app into Treatment Planner's and Smart Notes' text boxes. The practice signs Wispr Flow's HIPAA BAA, which locks zero data retention on: individuals sign in the desktop or iOS app, and Android tablets need an organization (team) account with the admin-signed BAA. Flow is optional on any device (typing works too). **Trial of a built-in mic with local Whisper on the office server (Ryan, 2026-12-04):** a 🎤 button in Treatment Planner and Smart Notes sends the recording to the suite's speech service (`services/speech/`, whisper.cpp on the office server; Settings → Office mic); audio never leaves the office and is never stored. Compared with Wispr on a week of real dictations; if it is as good, Wispr and its BAA can go. **Never** the browser's built-in Web Speech API (Chrome sends audio to Google with no BAA).
 - Claude is called through the Anthropic API with Ryan's own key, with plain `fetch` and no SDK. Ryan must confirm a BAA with Anthropic before the app is used on real patients.
 - Staff log in individually, so the audit trail shows who dictated and who confirmed each change.
 - Devices: Windows PCs in operatories, front-desk PCs, Android tablets.

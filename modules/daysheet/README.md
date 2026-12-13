@@ -94,7 +94,7 @@ For developers: `npm test` runs the automated tests (invented data only; GitHub 
 
 ## Run it with Docker
 
-The Dental Daysheet is published as a **Docker image**: **`ghcr.io/mullet156/tdc-dental-daysheet`**. It's public, tagged `latest` and with each version (for example `:1.2.3`). It runs on any machine with Docker:
+The Dental Daysheet is published as a **Docker image**: **`ghcr.io/mullet156/dental-office-suite/daysheet`**. It's public, tagged `latest` and with each version (for example `:1.2.3`). It runs on any machine with Docker:
 - a Linux server;
 - a NAS (TrueNAS SCALE, Synology, Unraid and others);
 - Docker Desktop on Windows or Mac, for trying it out.
@@ -105,7 +105,7 @@ The Dental Daysheet is published as a **Docker image**: **`ghcr.io/mullet156/tdc
 
 | | |
 |---|---|
-| Image | `ghcr.io/mullet156/tdc-dental-daysheet:latest` |
+| Image | `ghcr.io/mullet156/dental-office-suite/daysheet:latest` |
 | Network | `network_mode: host`. It listens only on `127.0.0.1:3101`; staff reach it through the Dental Dashboard. |
 | User | `568:568`, which must own its folders |
 
@@ -136,7 +136,7 @@ The Dental Daysheet is published as a **Docker image**: **`ghcr.io/mullet156/tdc
    ```yaml
    services:
      tdc-daysheet:
-       image: ghcr.io/mullet156/tdc-dental-daysheet:latest
+       image: ghcr.io/mullet156/dental-office-suite/daysheet:latest
        restart: unless-stopped
        network_mode: host
        user: "568:568"
@@ -170,7 +170,7 @@ Each container checks GitHub for a new release every night (`UPDATE_HOUR`, defau
 
 It never runs on Hostinger. Outside the office it only ever sees invented patients: the shared demo Open Dental.
 
-**Releases.** Every merge into `main` runs the tests and pushes the image `ghcr.io/mullet156/tdc-dental-daysheet:main`. When `main` (or a pushed tag `v<version>`) has a new version in `package.json`, it also publishes release `v<version>` (the download plus its checksum) and the image as `:<version>` and `:latest`. The office copy installs only releases, so raise the version in any PR that should reach the office.
+**Releases.** Every merge into `main` runs the tests and pushes the image `ghcr.io/mullet156/dental-office-suite/daysheet:main`. When `main` has a new version in `package.json`, it also publishes release `daysheet-v<version>` (the download plus its checksum) and the image as `:<version>` and `:latest`. The office copy installs only releases, so raise the version in any PR that should reach the office.
 
 ## Settings (`.env`)
 
