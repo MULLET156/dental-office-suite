@@ -293,7 +293,7 @@ async function makeDraft({ claude, od, store, patNum, dictation, who, today, set
     claudeCalls: stats.calls || 0,
   };
   const noteText = (await composeAutoNote(od, answer, draft.warnings) ?? String(answer.note_text || '')).trim().slice(0, 20000);
-  draft.note = { type: 'group', text: noteText, procNums: null, start: noteStart, source: await noteSource(od, answer, noteStart, draft.warnings), draftedHash: textHash(noteText) };
+  draft.note = { type: 'group', text: noteText, procNums: null, start: noteStart, source: await noteSource(od, answer, noteStart, draft.warnings), draftedHash: textHash(noteText), drafted: noteText };
   const blanks = noteBlanks(noteText);
   if (blanks.length) draft.warnings.push(`Fill in before Confirm: ${blanks.join(', ')}.`);
   return draft;

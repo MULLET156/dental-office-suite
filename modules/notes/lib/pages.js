@@ -433,7 +433,22 @@ ${providers.map((p) => `<tr><td><strong class="tdc-mono">${esc(p.abbr)}</strong>
 </form>`;
 }
 
-function settingsPage(who, opts, { mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {}, checks = { off: [], custom: [] } }) {
+function speedCard(s) {
+  const t = s.medianSeconds == null ? '—' : s.medianSeconds < 90 ? `${Math.round(s.medianSeconds)} s` : `${Math.round(s.medianSeconds / 6) / 10} min`;
+  const c = s.medianChangedPct == null ? '—' : `${Math.round(s.medianChangedPct)}%`;
+  return `<div class="tdc-card">
+  <h3>How fast notes get done</h3>
+  <p class="tdc-muted">Last 30 days, everyone. Time runs from tapping Start note to Confirm (notes confirmed more than an hour later are left out). "Words changed" compares Claude's draft with the note that was written. Only these numbers are kept, never the text.</p>
+  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="How fast notes get done"><table class="tdc-table"><tbody>
+    <tr><th>Notes written</th><td>${s.written}</td></tr>
+    <tr><th>Start note to Confirm (middle value)</th><td>${t}${s.timed && s.timed < s.written ? ` <span class="tdc-muted">(${s.timed} timed)</span>` : ''}</td></tr>
+    <tr><th>Words changed in the draft (middle value)</th><td>${c}</td></tr>
+    <tr><th>Written exactly as drafted</th><td>${s.asDrafted}</td></tr>
+  </tbody></table></div>
+</div>`;
+}
+
+function settingsPage(who, opts, { speed = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {}, checks = { off: [], custom: [] } }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
@@ -483,6 +498,7 @@ ${sourceStats ? `<div class="tdc-card">
     <tr><th>Typing or Wispr Flow</th><td>${sourceStats.typed.count}</td><td>${sourceStats.typed.written}</td><td>—</td><td>—</td></tr>
   </tbody></table></div>
 </div>` : ''}
+${speed ? speedCard(speed) : ''}
 <div class="tdc-card">
   <h3>Which notes work better</h3>
   <p class="tdc-muted">Last 90 days, everyone. "Used as drafted" means Confirmed without changing Claude's text. No note text is kept.</p>

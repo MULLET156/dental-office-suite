@@ -97,6 +97,11 @@ test('a note used as drafted counts as "used as drafted"; unknown Auto Note name
     await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Composite placed. Shade A2. Occlusion checked.', noteType: 'group', proc: '902', action: 'confirm' }) });
     assert.match((await t.request('GET', '/history', t.as.doctor)).text, /Used as drafted/);
     assert.match((await t.request('GET', '/settings', t.as.owner)).text, /<th>Procedure default notes<\/th><td>1<\/td><td>1<\/td>/);
+    // Speed: seconds and % changed are kept (numbers only) and shown in Settings.
+    const hist = JSON.parse(require('fs').readFileSync(require('path').join(t.dir, 'history.json'), 'utf8'));
+    assert.strictEqual(hist[0].changedPct, 0);
+    assert.ok(Number.isFinite(hist[0].startToConfirmSeconds));
+    assert.match((await t.request('GET', '/settings', t.as.owner)).text, /How fast notes get done[\s\S]*Written exactly as drafted<\/th><td>1</);
 
     const id2 = await makeDraft(t, { who: t.as.doctor, kind: 'note', dictation: 'made up', noteStart: 'autonote' });
     const p2 = await t.request('GET', `/draft/${id2}`, t.as.doctor);
