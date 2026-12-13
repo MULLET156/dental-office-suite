@@ -184,7 +184,7 @@ ${list}`;
   </div>
 </form>` : '';
 
-  return layout(who, { title: 'New dictation', current: '/', ...opts }, `${pagehead({ icon: 'mic', title: 'New dictation', count: patient ? `#${patient.PatNum}` : '', help: 'Pick the patient, choose Treatment plan or Note, dictate with Wispr Flow (or type), then tap Draft. Claude makes a draft for you to check. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
+  return layout(who, { title: 'New dictation', current: '/', ...opts }, `${pagehead({ icon: 'clipboard', title: 'New dictation', count: patient ? `#${patient.PatNum}` : '', help: 'Pick the patient, choose Treatment plan or Note, dictate with Wispr Flow (or type), then tap Draft. Claude makes a draft for you to check. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
 ${error ? callout('alert', 'Couldn\'t make a draft', `${esc(error)}`) : ''}
 ${notice ? callout('ok', notice) : ''}
 ${patient ? '' : todayList(who, today, nameOf)}

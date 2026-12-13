@@ -35,7 +35,7 @@ const MANIFEST = {
   name: 'Treatment Planner',
   version: VERSION,
   description: 'Large treatment plans by voice: findings, a diagnosis on every line, the office\'s code bundles, then Confirm to write the plan to Open Dental',
-  icon: 'mic',
+  icon: 'clipboard',
   opendental: 'write', // CONTRACT §4
   uses: ['ai'], // CONTRACT §4/§8 (#273): gets the AI keys ticked OK for patient information
   roles: VIEW_ROLES,
