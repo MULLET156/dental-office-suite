@@ -120,3 +120,17 @@ test('the Unsigned notes list has a Review link for each note', async () => {
     assert.match(r.text, /href="\/m\/notes\/unsigned\/900\?pat=101"[^>]*>Review</);
   } finally { await t.close(); }
 });
+
+test('sign: group notes show no Sign yet (Open Dental refuses it, #5)', async () => {
+  const g = fakeGateway();
+  g.procs.push({ ProcNum: 960, ProvNum: 1, PatNum: 8133, CodeNum: 9, ProcStatus: 'EC', ProcDate: '2026-11-16', ToothNum: '', Surf: '', Priority: 0, ProcFee: 0 });
+  g.notes.push({ ProcNoteNum: 520, PatNum: 8133, ProcNum: 960, Note: 'Group note text.', isSigned: 'false' });
+  const t = await startApp({ gateway: g });
+  try {
+    await linkProviders(t);
+    const r = await t.request('GET', '/unsigned/960?pat=8133', t.as.doctor);
+    assert.equal(r.status, 200);
+    assert.doesNotMatch(r.text, /Sign as /);
+    assert.match(r.text, /Group notes can(&#39;|')t be signed from Smart Notes yet/);
+  } finally { await t.close(); }
+});
