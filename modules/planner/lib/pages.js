@@ -203,12 +203,20 @@ function prioritySelect(name, value, priorities) {
 /** "Finding" or "with D2740" (a bundle line), as a chip. */
 function kindChip(line) {
   if (line.kind === 'finding') return '<span class="tdc-chip" data-status="warn">Finding · charted as a condition</span>';
+  if (line.optional) return '';
   if (line.bundleOf) return `<span class="tdc-chip" data-status="info">With <span class="tdc-mono">${esc(line.bundleOf)}</span> (code bundle)</span>`;
   return '';
 }
 
 function dxSelect(name, value, diagnoses) {
   return `<select name="${name}" aria-label="Diagnosis"><option value="0">Pick a diagnosis</option>${diagnoses.map((d) => `<option value="${d.defNum}"${d.defNum === value ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select>`;
+}
+
+/** "buildup" for D2950's "Core buildup, including any pins", else the code's own name. */
+function extraName(line) {
+  const d = String(line.descript || '').trim();
+  if (/build\s*-?\s*up/i.test(d)) return 'buildup';
+  return d ? d.charAt(0).toLowerCase() + d.slice(1, 60) : line.procCode;
 }
 
 function planLine(line, i, priorities, diagnoses = []) {
@@ -222,10 +230,13 @@ function planLine(line, i, priorities, diagnoses = []) {
 </div>`;
   }
   const bad = line.problems.length > 0;
-  return `<div class="tdc-row tdc-line" data-status="${bad ? 'alert' : 'accent'}">
+  // A combo-button extra (e.g. the buildup with a crown): a checkbox, ticked unless left out.
+  const extra = line.optional ? `<label class="tdc-line-extra"><input type="checkbox" name="l${i}.on" value="1"${line.off ? '' : ' checked'}> Add ${esc(extraName(line))} <span class="tdc-muted">with <span class="tdc-mono">${esc(line.bundleOf)}</span>${line.tooth ? ` #${esc(T(line.tooth))}` : ''}</span></label>` : '';
+  return `<div class="tdc-row tdc-line" data-status="${line.optional && line.off ? 'muted' : bad ? 'alert' : 'accent'}">
   <div class="tdc-row-main">
     <input type="hidden" name="l${i}.id" value="${esc(line.id)}">
-    <p class="tdc-row-title">${line.descript ? esc(line.descript) : '<span class="tdc-muted">Unknown code</span>'}</p>
+    ${extra}
+    <p class="tdc-row-title">${line.descript ? esc(line.descript) : '<span class="tdc-muted">Unknown code</span>'}${line.optional && line.off ? ' <span class="tdc-muted">(left out)</span>' : ''}</p>
     ${kindChip(line) ? `<div class="tdc-row-chips">${kindChip(line)}</div>` : ''}
     <div class="tdc-line-fields">
       <label>Code<input name="l${i}.procCode" value="${esc(line.procCode)}" class="tdc-mono" maxlength="15" required autocapitalize="characters"></label>
@@ -248,7 +259,7 @@ function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plan
   const b = esc(who.base);
   const d = draft;
   const isPlan = d.kind === 'plan';
-  const toWrite = isPlan ? d.plan.items.filter((l) => !l.written) : [];
+  const toWrite = isPlan ? d.plan.items.filter((l) => !l.written && !(l.optional && l.off)) : [];
   const problems = toWrite.filter((l) => l.problems.length).length;
   const partly = isPlan && d.plan.items.some((l) => l.written);
   let body;

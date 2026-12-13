@@ -4,14 +4,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp, makeDraft, editForm, fakeGateway, fakeClaude, GW_KEY } = require('./helpers');
-const { parseBundles, bundlesFromButtons, mergeBundles, buttonsText } = require('../lib/bundles');
+const { parseBundles, bundlesFromButtons, mergeBundles, buttonsText, optionalText } = require('../lib/bundles');
 const { sameSurfaces } = require('../lib/drafting');
 const { createOd } = require('../lib/od');
 
 test('bundles: "main -> added" lines are read, bad lines are explained', () => {
   const r = parseBundles('D2740 -> N4119\nd6010: D6056, D6058\n\n# a comment\nD2740 → D9981');
   assert.deepEqual(r.problems, []);
-  assert.deepEqual(r.bundles, [{ code: 'D2740', add: ['N4119', 'D9981'] }, { code: 'D6010', add: ['D6056', 'D6058'] }]);
+  assert.deepEqual(r.bundles, [{ code: 'D2740', add: ['N4119', 'D9981'], optional: [] }, { code: 'D6010', add: ['D6056', 'D6058'], optional: [] }]);
+  assert.deepEqual(parseBundles('D9944 -> D9982?').bundles, [{ code: 'D9944', add: ['D9982'], optional: ['D9982'] }], '"?" makes a checkbox');
   assert.match(parseBundles('D2740 N4119').problems[0], /Line 1/);
   assert.match(parseBundles('D2740 -> D2740').problems[0], /itself/);
   assert.equal(sameSurfaces('DO', 'OD'), true);
@@ -101,8 +102,11 @@ const BUTTONS = [
 
 test('procedure buttons: seat codes become bundles; packages are listed for Claude', () => {
   assert.deepEqual(bundlesFromButtons(BUTTONS), [
-    { code: 'D2740', add: ['N2740'] }, { code: 'D6057', add: ['N6057'] }, { code: 'D6058', add: ['N6058'] },
-  ], 'only D<x> + N<x> pairs; the night guard stays in Settings');
+    { code: 'D2740', add: ['N2740', 'D2950'], optional: ['D2950'] }, { code: 'D6057', add: ['N6057'], optional: [] }, { code: 'D6058', add: ['N6058'], optional: [] },
+  ], 'D<x> + N<x> pairs; a combo whose first code is D<x> adds its other codes as checkboxes; the implant (first code D6010) and night guard add nothing more');
+  assert.equal(optionalText(bundlesFromButtons(BUTTONS)), '- with D2740: D2950');
+  // A code that Settings adds for sure is never a checkbox.
+  assert.deepEqual(mergeBundles(parseBundles('D2740 -> D2950').bundles, bundlesFromButtons(BUTTONS))[0].optional, []);
   assert.deepEqual(mergeBundles([{ code: 'D9944', add: ['D9982'] }, { code: 'D2740', add: ['N2740'] }], bundlesFromButtons(BUTTONS)).map((b) => b.code), ['D9944', 'D2740', 'D6057', 'D6058']);
   const text = buttonsText(BUTTONS);
   assert.match(text, /Restorative:\n- Composite: Composite \(one of D2391 D2392 D2393 D2394/);
@@ -127,5 +131,62 @@ test("procedure buttons: a crown gets the office's seat code with no Settings, a
     const id2 = await makeDraft(t, { who: t.as.doctor });
     assert.doesNotMatch(system, /Delayed implant/);
     assert.doesNotMatch((await t.request('GET', `/draft/${id2}`, t.as.doctor)).text, /Crown Seat - Porcelain/);
+  } finally { await t.close(); }
+});
+
+const CROWN_BUTTONS = [
+  { Category: 'Restorative', Description: '+ Crown + buildup', Codes: ['D2740', 'D2950', 'N2740'], AutoCodes: [] },
+  { Category: 'Restorative', Description: '+ Crown only (no buildup)', Codes: ['D2740', 'N2740'], AutoCodes: [] },
+];
+
+test('combo buttons: a crown brings "Add buildup" ticked; unticking leaves it out of Open Dental', async () => {
+  let system = '';
+  const claude = fakeClaude((kind, req) => { system = req.system; return { draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' }], warnings: [] } }; });
+  const t = await startApp({ claude });
+  try {
+    t.gateway.buttons = CROWN_BUTTONS;
+    const id = await makeDraft(t, { who: t.as.doctor });
+    assert.match(system, /with D2740: D2950/);
+    assert.match(system, /"without"/);
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /name="l\d+\.on" value="1" checked> Add buildup/);
+    // Ticked (default): crown, buildup and seat all written.
+    const done = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
+    assert.match(done.location, /done/);
+    assert.ok(t.gateway.procs.some((p) => p.CodeNum === 14 && p.ToothNum === '30'), 'buildup written');
+
+    // Unticked: crown and seat only.
+    const before = t.gateway.procs.length;
+    const id2 = await makeDraft(t, { who: t.as.doctor });
+    page = await t.request('GET', `/draft/${id2}`, t.as.doctor);
+    const i = page.text.match(/name="l(\d+)\.on"/)[1];
+    const form = editForm(page.text, { action: 'save' });
+    form.delete(`l${i}.on`);
+    await t.request('POST', `/draft/${id2}`, { ...t.as.doctor, body: form });
+    page = await t.request('GET', `/draft/${id2}`, t.as.doctor);
+    assert.match(page.text, /name="l\d+\.on" value="1"> Add buildup/, 'stays on the page, unticked, so it can be ticked again');
+    assert.match(page.text, /\(left out\)/);
+    const f2 = editForm(page.text, { action: 'confirm' });
+    await t.request('POST', `/draft/${id2}`, { ...t.as.doctor, body: f2 });
+    const added = t.gateway.procs.slice(before).map((p) => p.CodeNum);
+    assert.ok(added.includes(1) && added.includes(13));
+    assert.ok(!added.includes(14), 'no buildup');
+  } finally { await t.close(); }
+});
+
+test('combo buttons: "crown only" from the dictation starts unticked; a buildup Claude planned itself becomes the checkbox', async () => {
+  let answer = { items: [{ proc_code: 'D2740', tooth: '30', diagnosis: 'Cracked Tooth', without: ['D2950'] }], warnings: [] };
+  const claude = fakeClaude(() => ({ draft: answer }));
+  const t = await startApp({ claude });
+  try {
+    t.gateway.buttons = CROWN_BUTTONS;
+    let id = await makeDraft(t, { who: t.as.doctor });
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /name="l\d+\.on" value="1"> Add buildup/);
+    answer = { items: [{ proc_code: 'D2740', tooth: '30', diagnosis: 'Cracked Tooth' }, { proc_code: 'D2950', tooth: '30', diagnosis: 'Cracked Tooth' }], warnings: [] };
+    id = await makeDraft(t, { who: t.as.doctor });
+    page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.equal((page.text.match(/core buildup/g) || []).length, 1, 'one buildup line');
+    assert.match(page.text, /value="1" checked> Add buildup/);
   } finally { await t.close(); }
 });
