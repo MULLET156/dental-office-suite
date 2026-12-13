@@ -1,11 +1,11 @@
 # TDC Office — shared design
 
-Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, Insurance, Lab Tracker, anything new), and the standalone apps on Hostinger (Supply Room, Office Tasks). This file is the rule book. Ryan approved this design on 2026-11-16.
+Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, Insurance, Lab Tracker, anything new), and the standalone apps on Hostinger (Lab Tracker, Supply Room, Office Tasks). This file is the rule book. Ryan approved this design on 2026-11-16.
 
 **Who builds what**
 - The **Dental Dashboard** owns the shared pieces: `/shared/tdc.css`, `/shared/shell.js`, the fonts and the logos. It turns this file into CSS variables and classes.
 - **Modules** use those classes and variables. They don't ship their own fonts, colours or header.
-- The **standalone apps** (Supply Room and Office Tasks, was Maintenance Tracker) are separate PHP apps on Hostinger with their own CSS; the Lab Tracker was one until it became a module (2026-12-12). They follow this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
+- The **standalone apps** (Lab Tracker, Supply Room, and Office Tasks, was Maintenance Tracker) are separate PHP apps on Hostinger with their own CSS. The Lab Tracker also has a suite module (`modules/lab/`) that looks the same; the Hostinger app stays in use alongside it (Ryan, 2026-12-12). They follow this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
 - The **Shared Design** agent keeps this file, `brand/` and the reference pictures up to date. Design changes go through it (or Ryan), not through individual modules.
 
 Pictures of the finished design are in [`brand/reference/`](brand/reference/). Look at them before building a page.
@@ -124,7 +124,7 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 **Two logos, one rule:** the header shows **the practice's own logo** when Settings → Office has one, and the **Dental Office Suite logo** when it doesn't.
 - Toledo Dental Care's install uses the TDC logo.
 - A fresh install anywhere else shows the suite logo until the practice uploads its own.
-- Supply Room and Office Tasks on Hostinger show the TDC logo, uploaded in their Setup.
+- The Lab Tracker, Supply Room and Office Tasks on Hostinger show the TDC logo, uploaded in their Setup.
 - Everything else on the page (colours, fonts, layout) is the same whichever logo is shown.
 
 **Dental Office Suite logo** (`brand/suite/`, chosen by Ryan 2026-12-01; see `brand/suite/README.md`):
@@ -486,7 +486,7 @@ The pieces every app shares live in two files in [`brand/`](brand/): [`tdc-share
 
 They cover: the self-hosted fonts, group headings with the fold arrow, touch sizes and the iPhone fixes (§10), toasts, dialogs, form fields and printing (§11). They use the app's own colour variables, so light and dark follow the app.
 
-- **Suite modules don't keep copies.** Their pages load the Dashboard's `/shared/tdc.css` (which `@import`s `tdc-shared.css` and the fonts) and `/shared/shell.js` (which loads `tdc-shared.js`), like the Daysheet. The only copies are in the Hostinger apps (Supply Room, Office Tasks) and the Dashboard's `public/shared/`.
+- **Suite modules don't keep copies.** Their pages load the Dashboard's `/shared/tdc.css` (which `@import`s `tdc-shared.css` and the fonts) and `/shared/shell.js` (which loads `tdc-shared.js`), like the Daysheet. The only copies are in the three Hostinger apps (Lab Tracker, Supply Room, Office Tasks) and the Dashboard's `public/shared/`.
 
 ### When a standalone app becomes a module (phase 6; Lab Tracker first, Ryan 2026-12-05)
 
@@ -495,7 +495,7 @@ The look stays the same; only what's around it changes.
 - **CSS:** `<body data-module="lab">` and the Dashboard's `/shared/tdc.css` + `/shared/shell.js`. The module's own CSS (`lab.css`) is layout only: no colours, fonts, tile or row styles. If a piece the PHP app had is missing from `tdc.css`, open a `Design:` issue instead of restyling it in the module.
 - **From the shell, not the module:** the module bar, the colour band header with the module chip, Go to (Ctrl/⌘ + K), the phone Switch to… sheet, the user's name, Lock and Log out. So the module drops its own login page, the "Logging as" box, the Apps button and Setup's logo upload (the Dashboard's logo is used, §4).
 - **Names** follow §5 ("J. Smith" in lists).
-- **Until the Hostinger app is retired,** both copies look the same (the Lab's was retired on 2026-12-12). The Hostinger app keeps its shared-file copies and its Design check. After the switch, the reference pictures (`brand/reference/`) are redone from the module.
+- **While the Hostinger app is still in use,** both copies look the same. The Lab's is still in use next to its module (Ryan, 2026-12-12). The Hostinger app keeps its shared-file copies and its Design check. After the switch, the reference pictures (`brand/reference/`) are redone from the module.
 - **Never edit an app's copy.** Change the file here (Shared Design agent or Ryan), then copy it into every app the same evening.
 - Each app runs a **design check** on every pull request and push (`.github/workflows/design-check.yml`): it fails when the app's copy differs from this repo's, or when the app loads fonts from an outside site. To fix it, copy `brand/tdc-shared.css` and `brand/tdc-shared.js` from here into the app.
 - After the file changes here, wait about 5 minutes before opening the app pull requests: GitHub serves the new copy to the Design check a few minutes late. If a check fails only for that reason, re-run it.
@@ -534,7 +534,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
-- 2026-12-12: the Maintenance Tracker is **Office Tasks** (Ryan): same teal, new icon `checklist`; `wrench` is kept for a future equipment-maintenance app. The Lab Tracker's Hostinger app is retired (the Lab is a module), so the standalone apps are Supply Room and Office Tasks.
+- 2026-12-12: the Maintenance Tracker is **Office Tasks** (Ryan): same teal, new icon `checklist`; `wrench` is kept for a future equipment-maintenance app. (Corrected the same evening: the Lab Tracker's Hostinger app is still in use next to its module, so the standalone apps are the Lab Tracker, Supply Room and Office Tasks.)
 - 2026-12-12: **Calm home** (Ryan): compact tiles (number + label, 3 lines, +N more), content height, red/amber first, one All clear line, Needs-you as links, per-role defaults and Customize my home, no names on Home by default, a one-line start. §5 "Home tiles".
 - 2026-12-12: **One Settings door** (Ryan): the Dashboard's gear is the only Settings button; each app's own settings are a tile in a new **Apps** group (CONTRACT §4 manifest `settings`), and the app's page is titled "Settings › <app>" with a "← Settings" back link. Modules drop their own Settings buttons.
 - 2026-12-12: Voice Charting splits into **Treatment Planner** (keeps magenta, icon `clipboard`) and **Smart Notes** (new ink indigo, icon `note`); `mic` now means dictation; module order and Alt numbers (#398).
