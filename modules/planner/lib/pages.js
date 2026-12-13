@@ -234,6 +234,8 @@ function planLine(line, i, priorities, diagnoses = []) {
       ${line.toothRange || line.rangeBad || line.treatArea.toLowerCase() === 'toothrange' ? `<label class="tdc-line-range">Teeth (range)<input name="l${i}.toothRange" value="${esc(line.rangeBad || TR(line.toothRange))}" class="tdc-mono" maxlength="120" aria-describedby="range-hint-${i}"><span class="tdc-muted" id="range-hint-${i}">e.g. ${NB === 'fdi' ? '15,14,13' : '3,4,5'}</span></label>` : `<input type="hidden" name="l${i}.toothRange" value="">`}
       ${line.kind === 'finding' ? `<input type="hidden" name="l${i}.priorityDefNum" value="0">` : `<label class="tdc-line-pri">Priority${prioritySelect(`l${i}.priorityDefNum`, line.priorityDefNum, priorities)}</label>`}
       ${line.kind === 'finding' || !diagnoses.length ? `<input type="hidden" name="l${i}.dxDefNum" value="${esc(line.dxDefNum || 0)}">` : `<label class="tdc-line-pri">Diagnosis${dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses)}</label>`}
+      ${line.kind === 'finding' ? `<input type="hidden" name="l${i}.visit" value="0"><input type="hidden" name="l${i}.reason" value="">` : `<label class="tdc-line-pri">Visit<input name="l${i}.visit" type="number" min="0" max="20" inputmode="numeric" value="${esc(line.visit || '')}" aria-label="Suggested visit"></label>
+      <label class="tdc-line-note">Why<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" placeholder="e.g. fractured MO cusp"></label>`}
       <label class="tdc-line-note">Note<input name="l${i}.note" value="${esc(line.note)}" maxlength="2000"></label>
     </div>
     ${bad ? `<ul class="tdc-problems">${line.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
@@ -268,6 +270,9 @@ ${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, di
   </label>
   <label id="heading-field"${t.type === 'new' ? '' : ' data-hidden-unless="new"'}>New plan name<input name="heading" value="${esc(t.type === 'new' ? t.heading : '')}" maxlength="200" placeholder="Phase 1 – Urgent"></label>
   ${d.plan.writtenPlanNum ? `<p class="tdc-muted">The new plan was already made (TreatPlanNum ${esc(d.plan.writtenPlanNum)}).</p>` : ''}
+  <label>Plan summary: findings, order and why, options discussed
+    <textarea name="summary" rows="4" maxlength="1500" placeholder="Written into the new plan's note in Open Dental, with the suggested visits">${esc(d.plan.summary || '')}</textarea></label>
+  <p class="tdc-muted">Goes into the plan's note, with the visits, only when Confirm makes a <b>new named plan</b>. Smart Notes uses it for the exam note.</p>
 </div>`;
   } else {
     const n = d.note;

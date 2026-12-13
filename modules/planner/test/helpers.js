@@ -144,7 +144,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     }
     if (p === '/treatplans' && method === 'GET') return jsonResponse(200, o.plans.filter((t) => !q.PatNum || String(t.PatNum) === q.PatNum));
     if (p === '/treatplans' && method === 'POST') {
-      const t = { TreatPlanNum: nextPlan++, PatNum: Number(body.PatNum), Heading: body.Heading, TPStatus: 'Inactive' };
+      const t = { TreatPlanNum: nextPlan++, PatNum: Number(body.PatNum), Heading: body.Heading, Note: body.Note || '', TPStatus: 'Inactive' };
       o.plans.push(t);
       return jsonResponse(201, t);
     }
@@ -238,10 +238,12 @@ function editForm(html, extra = {}) {
   const f = new URLSearchParams({ version });
   for (const { i, id } of ids) {
     f.set(`l${i}.id`, id);
-    for (const k of ['procCode', 'tooth', 'surfaces', 'toothRange', 'note']) {
+    for (const k of ['procCode', 'tooth', 'surfaces', 'toothRange', 'note', 'reason']) {
       const m = html.match(new RegExp(`name="l${i}\\.${k}" value="([^"]*)"`));
       if (m) f.set(`l${i}.${k}`, m[1]);
     }
+    const v = html.match(new RegExp(`name="l${i}\\.visit"[^>]*value="(\\d*)"`));
+    if (v) f.set(`l${i}.visit`, v[1]);
     const sel = html.match(new RegExp(`name="l${i}\\.priorityDefNum"[^>]*>([\\s\\S]*?)</select>`));
     if (sel) { const s = sel[1].match(/value="(\d+)" selected/); f.set(`l${i}.priorityDefNum`, s ? s[1] : '0'); }
     const dx = html.match(new RegExp(`name="l${i}\\.dxDefNum"[^>]*>([\\s\\S]*?)</select>`));

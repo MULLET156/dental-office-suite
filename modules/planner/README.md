@@ -121,6 +121,22 @@ They land in `module.env` in the module's settings folder (`module-settings/voic
 
 Every planned line needs a diagnosis from the office's Open Dental diagnosis list (Caries, Cracked Tooth, Irreversible Pulpitis, Abscess and so on) before Confirm. Claude picks it from what was said; if nothing fits, the line shows **Needs a diagnosis** and a dropdown. The diagnosis is written to Open Dental with the procedure and read back. The owner can turn the rule off in Settings.
 
+## Order, visits and the plan summary
+
+Claude suggests an order of treatment and groups it into visits: urgent work first, then disease control, then restorative by quadrant, then prosthetic and implant work, then elective. Each line gets a **Visit** number and a short **Why** (from the findings said), both editable. A **Plan summary** box holds the main findings, the order and why, and any options discussed.
+
+When Confirm makes a **new named plan**, its note in Open Dental gets the summary and the visit list, for example:
+
+```
+Cracked tooth #30 and caries #3. Crown first, then the filling.
+
+Suggested visits:
+Visit 1: D2740 #30 (cracked MO cusp)
+Visit 2: D2393 #3 MOD (MOD caries)
+```
+
+Smart Notes reads that note for the exam note. An existing plan's note is never changed.
+
 ## The office's procedure buttons
 
 Treatment Planner reads the office's procedure buttons from Open Dental (visible categories only) every 15 minutes:

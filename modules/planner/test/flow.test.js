@@ -359,3 +359,31 @@ test("today's patients are listed by time; Choose picks the patient", async () =
     assert.match(home.text, /href="\/m\/planner\/\?pat=8133"/);
   } finally { await t.close(); }
 });
+
+test('order and visits: Claude suggests visits and reasons; a new plan carries the summary and visits in its note', async () => {
+  const claude = require('./helpers').fakeClaude(() => ({ draft: {
+    plan_heading: 'Comprehensive plan',
+    summary: 'Cracked tooth #30 and caries #3. Crown first, then the filling.',
+    items: [
+      { proc_code: 'D2740', tooth: '30', priority: '1', diagnosis: 'Cracked Tooth', visit: 1, reason: 'cracked MO cusp' },
+      { proc_code: 'D2393', tooth: '3', surfaces: 'MOD', priority: '2', diagnosis: 'Caries', visit: 2, reason: 'MOD caries' },
+    ],
+    warnings: [],
+  } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /name="l0\.visit"[^>]*value="1"/);
+    assert.match(page.text, /cracked MO cusp/);
+    assert.match(page.text, /Crown first, then the filling/);
+    const f = editForm(page.text, { action: 'confirm' });
+    f.set('target', 'new'); f.set('heading', 'Comprehensive plan');
+    f.set('summary', 'Cracked tooth #30 and caries #3. Crown first, then the filling. Patient chose to start next week.');
+    const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: f });
+    assert.match(r.location, /done/);
+    const plan = t.gateway.plans.find((p) => p.Heading === 'Comprehensive plan');
+    assert.match(plan.Note, /Patient chose to start next week/, 'the edited summary');
+    assert.match(plan.Note, /Suggested visits:\nVisit 1: D2740 #30 \(cracked MO cusp\)\nVisit 2: D2393 #3 MOD \(MOD caries\)/);
+  } finally { await t.close(); }
+});
