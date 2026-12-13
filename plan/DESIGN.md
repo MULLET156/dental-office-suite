@@ -362,7 +362,7 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 | `calendar` | The schedule, appointments, Dental Daysheet |
 | `search` | Treatment Finder, search |
 | `mic` | Dictation: the record button in Treatment Planner and Smart Notes (no longer a module's app icon) |
-| `clipboard` | Treatment Planner, treatment plans. As an app icon it needs CONTRACT §4 (a contract change waiting on Ryan); until then Planner and Smart Notes show `mic` |
+| `clipboard` | Treatment Planner, treatment plans (app icon in CONTRACT §4 since 2026-12-13, #65) |
 | `note` | Smart Notes, clinical notes |
 | `chart` | Practice Numbers, goals |
 | `flask` | Lab cases, Lab Tracker |
