@@ -857,7 +857,25 @@ function createApp(opts) {
   async function moduleRoute(req, res, a, pm) {
     const [, id, rest, query] = pm;
     const mod = config.module(id);
-    if (!mod || mod.enabled === false) { req.resume(); errorOut(req, res, a, 404, 'Not found', 'There is no module with that name.'); return; }
+    if (!mod || mod.enabled === false) {
+      req.resume();
+      // #74: a link to a suite module that's off or not added yet (Daysheet → /m/lab/case/…)
+      // gets a plain explanation, not "Not found". Unknown ids keep the 404.
+      const known = KNOWN_MODULES[id] || (mod && { name: mod.name });
+      if (known && H.isNavigation(req)) {
+        const name = (mod && mod.name) || known.name;
+        const link = config.link(id);
+        const ref = (() => { try { const r = new URL(req.headers.referer || ''); return r.host === req.headers.host ? r.pathname + r.search : ''; } catch { return ''; } })();
+        H.send(res, 404, P.moduleOffPage({
+          name, added: !!mod, canTurnOn: isSettingsUser(a.user),
+          back: ref && !ref.startsWith(`/m/${id}/`) ? H.safeNext(ref) : '',
+          appUrl: link && link.url && !(mod && mod.enabled !== false) ? link.url : '',
+        }));
+        return;
+      }
+      errorOut(req, res, a, 404, 'Not found', 'There is no module with that name.');
+      return;
+    }
     if (rest === undefined) { req.resume(); H.redirect(res, `/m/${id}/${query || ''}`, 302); return; }
     if (!mod.secret) { req.resume(); errorOut(req, res, a, 503, 'Not set up', 'This module has no secret yet. An owner or admin can set one in Settings → Modules.'); return; }
     const entry = await directory.manifest(mod);
