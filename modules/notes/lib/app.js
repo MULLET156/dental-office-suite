@@ -35,10 +35,10 @@ const MAX_BACK_DAYS = 30;
 // Group notes: the gateway signs them since 0.43.2 (PUT /procedurelogs/{n}/GroupNote with
 // isSigned, Open Dental 25.2.38+). Ryan, 2026-12-13: "find a way to sign group notes". On for the
 // test patient first; after a real group note on 8133 is signed and read back, set 'all' (#5).
-const GROUP_SIGN_PATNUMS = [8133];
+const GROUP_SIGN_PATNUMS = 'all'; // live check on 8133 passed 2026-12-14 11:08 (gateway 0.44.3+ refuses when Open Dental would merge notes)
 // "No buildup needed" also takes the planned buildup off today's appointment (Ryan, 2026-12-14):
 // the test patient first, then 'all' once it checks out live (opendental-claude#142).
-const REMOVE_BUILDUP_PATNUMS = [8133];
+const REMOVE_BUILDUP_PATNUMS = 'all'; // live check on 8133 passed 2026-12-14 11:07 (gateway 0.45.0 plan_change)
 const sha256 = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 const cleanNote = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
 const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
