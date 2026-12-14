@@ -542,7 +542,7 @@ ${speed ? speedCard(speed) : ''}
   <h3>Which notes work better</h3>
   <p class="tdc-muted">Last 90 days, everyone. "Used as drafted" means Confirmed without changing Claude's text. No note text is kept.</p>
   <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Which notes work better"><table class="tdc-table"><thead><tr><th>Started from</th><th>Written</th><th>Used as drafted</th><th>Discarded</th></tr></thead><tbody>
-    ${['auto_note', 'default_notes', 'dictation'].map((k) => { const r = noteStats[k] || { written: 0, asDrafted: 0, discarded: 0 }; return `<tr><th>${esc(SOURCE_NAMES[k])}</th><td>${r.written}</td><td>${r.asDrafted}</td><td>${r.discarded}</td></tr>`; }).join('')}
+    ${['auto_note', 'default_notes', 'blocks', 'dictation'].map((k) => { const r = noteStats[k] || { written: 0, asDrafted: 0, discarded: 0 }; return `<tr><th>${esc(SOURCE_NAMES[k])}</th><td>${r.written}</td><td>${r.asDrafted}</td><td>${r.discarded}</td></tr>`; }).join('')}
   </tbody></table></div>
 </div>
 <div class="tdc-card">

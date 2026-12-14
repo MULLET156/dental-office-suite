@@ -3,15 +3,16 @@
 // Templates hold no patient data. Pure functions; Open Dental is read in od.js.
 
 /** Where a note draft starts. 'both' lets Claude pick per visit. */
-const NOTE_STARTS = ['autonote', 'default', 'both', 'dictation'];
+const NOTE_STARTS = ['autonote', 'default', 'both', 'dictation', 'blocks'];
 const NOTE_START_NAMES = {
   autonote: 'Auto Notes',
   default: 'Procedure default notes',
   both: 'Either (Claude picks)',
   dictation: 'Only the dictation',
+  blocks: 'TDC visit blocks (test)',
 };
 // What the finished draft says it started from.
-const SOURCE_NAMES = { auto_note: 'Auto Note', default_notes: 'Procedure default notes', dictation: 'Dictation only' };
+const SOURCE_NAMES = { auto_note: 'Auto Note', default_notes: 'Procedure default notes', dictation: 'Dictation only', blocks: 'TDC visit blocks' };
 
 const PROMPT_RE = /\[Prompt:"([^"\]]{1,100})"\]/g;
 // Blanks left for the reviewer: ___(Shade), a leftover [Prompt:"..."], or a bare ___.
