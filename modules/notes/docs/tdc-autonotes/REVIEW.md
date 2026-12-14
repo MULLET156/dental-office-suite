@@ -37,7 +37,7 @@ Ryan's answers, applied to `tdc-autonotes-draft.json` (each prompt's `usual` is 
 - Veneers: yes -> add veneer prep and veneer seat blocks.
 - Veneers: O'Brien, e.max; temps and seat later. Temps: spot etch and composite.
 - Bonded cementation protocol (veneers and all anterior crowns): intaglio — zirconia: sandblasted, Katana Cleaner, Monobond; e.max: red high-strength (hydrofluoric acid) etch, Katana Cleaner, Monobond. Tooth: blue etch (Ultra-Etch), primer and bond, RelyX Universal cement. Use this in the other crown notes (anterior crowns, seat visits).
-- Surgical extraction: usually sectioned, no flap, 4-0 chromic gut. Flap rare, more common for wisdom teeth.
+- Surgical extraction: usually sectioned, no flap, 4-0 chromic gut. Flap rare.
 - Posterior same-day zirconia crowns: RelyX Luting Plus; intaglio sandblasted and Katana Cleaner (all zirconia crowns). Monobond only with the bonded protocol.
 - Bonded protocol products: e.max etch = IPS Ceramic Etching Gel (5% HF); Monobond Plus; tooth bond Scotchbond Universal Plus; RelyX Universal cement.
 - Oral sedation: triazolam, usually 2 x 0.25 mg tablets = 0.5 mg; check the Rx from the sedation consult in case the dose was changed.
@@ -51,7 +51,7 @@ Ryan's answers, applied to `tdc-autonotes-draft.json` (each prompt's `usual` is 
 - Limited exam: simpler format — complaint, findings, plan (not SOAP).
 - Post-op check: general, any procedure.
 - Consults: one consult note per type of consult; Smart Notes picks the note from the planned code it's for.
-- Impacted/wisdom teeth: done in office mostly — flap, bone removal, sectioning usual.
+- Wisdom teeth: no note of their own; they use the note for their code (D7140 simple, D7210 surgical). Impacted codes (D7220 soft tissue, D7230 partial bony, D7240 full bony): flap laid, tooth sectioned and bone removed, always written in.
 - Referrals: endodontist, orthodontist, oral surgeon, periodontist; dentures with Kazamira at Rokiseed Denture Clinic.
 - Sealants: Clinpro (3M). SDF: Advantage Arrest 38%, to arrest caries.
 - Implant provisional: printed in SprintRay OnX Tough 2, shade A2, bonded to a Blue Sky Bio SkyBase Ti-base (0.8 / 1.8 / 2.8 / 3.8 mm; usually 1.8 or 2.8); designed in house, printed and bonded before the appointment, delivered right after surgery.
