@@ -63,3 +63,29 @@ test('Confirm: a note that names another tooth than the chart is held until fixe
     assert.match(ok.location, /done/);
   } finally { await t.close(); }
 });
+
+test('no buildup: holds while the chart still has D2950 on that tooth (completed or planned)', () => {
+  const { buildupCheck, safetyChecks } = require('../lib/safety');
+  const text = 'CROWN #30\nNo core buildup needed on #30.';
+  assert.equal(buildupCheck(text, [{ ToothNum: '30', procCode: 'D2950' }])[0].id, 'buildup-charted');
+  assert.equal(buildupCheck(text, [{ ToothNum: '30', procCode: 'D2950', planned: true }]).length, 1);
+  assert.deepEqual(buildupCheck(text, [{ ToothNum: '30', procCode: 'D2740' }]), []);
+  assert.deepEqual(buildupCheck('CORE BUILDUP #30: large existing restoration.', [{ ToothNum: '30', procCode: 'D2950' }]), []);
+  // Planned procedures don't count for the note-vs-chart check once something is completed.
+  assert.deepEqual(safetyChecks({ text: 'COMPOSITE #30 O', age: 40, procs: [{ ToothNum: '30', Surf: 'O' }, { ToothNum: '3', Surf: 'MO', planned: true }] }), []);
+});
+
+test('quick picks: filled rows hide, Show all choices brings them back, No buildup needed on the buildup row', () => {
+  const { assemble } = require('../lib/blocks');
+  const r = assemble([{ code: 'D2740', tooth: '30' }, { code: 'D2950', tooth: '30' }], { age: 40, who: { name: 'Dee Octor', roles: ['doctor'] } });
+  const card = require('../lib/pages').picksCard(r.fields, r.text);
+  assert.match(card, /id="picks-all"/);
+  assert.match(card, /data-nobuildup="30"/);
+  // A blank still in the note shows; one gone from it is hidden and marked done.
+  const shade = r.fields.find((f) => f.source === 'blank');
+  assert.ok(shade, 'a blank to test with');
+  const rowOpen = new RegExp(`data-label="${shade.label.replace(/[()]/g, '\\$&')}"[^>]*>`);
+  assert.doesNotMatch(card.match(rowOpen)[0], /hidden/);
+  const filled = require('../lib/pages').picksCard(r.fields, r.text.split(`___(${shade.label})`).join('X'));
+  assert.match(filled.match(rowOpen)[0], /data-done="1" hidden/);
+});

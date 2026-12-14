@@ -59,15 +59,18 @@ test('draft page: Board and Insurance status badges, quick picks, and the live s
     assert.match(page.text, /id="note-status"/);
     assert.match(page.text, /Board: \d+ missing/);
     assert.match(page.text, /Quick picks/);
+    assert.match(page.text, /<div id="note-blanks">[\s\S]*id="note-blanks-list"/);
     assert.match(page.text, /data-pick="A2"/);
     let r = await t.request('POST', `/draft/${id}/status`, { ...t.as.doctor, raw: JSON.stringify({ text: 'Composite placed. ___(Shade)' }), type: 'application/json' });
     let j = JSON.parse(r.text);
     assert.equal(j.board.ok, false);
     assert.match(j.board.missing[0], /Fill in: Shade/);
+    assert.deepEqual(j.blanks, ['Shade']);
     r = await t.request('POST', `/draft/${id}/status`, { ...t.as.doctor, raw: JSON.stringify({ text: 'Composite placed, shade A2. Occlusion checked. Anesthesia: none. Consent given. Caries.' }), type: 'application/json' });
     j = JSON.parse(r.text);
     assert.equal(typeof j.insurance.ok, 'boolean');
     assert.equal(j.board.missing.some((x) => /Fill in/.test(x)), false);
+    assert.deepEqual(j.blanks, []);
     r = await t.request('POST', `/draft/nosuchdraft1/status`, { ...t.as.doctor, raw: JSON.stringify({ text: '' }), type: 'application/json' });
     assert.equal(r.status, 404);
   } finally { await t.close(); }

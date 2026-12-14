@@ -63,7 +63,9 @@ const normSurf = (s) => [...new Set(String(s || '').toUpperCase().replace(/F/g, 
 
 /** The note names a tooth/surfaces that today's chart doesn't have: show both and hold Confirm. */
 function mismatchCheck(text, procs) {
-  const charted = (procs || []).filter((p) => String(p.ToothNum || '').trim());
+  const all = (procs || []).filter((p) => String(p.ToothNum || '').trim());
+  const done = all.filter((p) => !p.planned);
+  const charted = done.length ? done : all;
   if (!charted.length) return [];
   const byTooth = new Map();
   for (const p of charted) {
@@ -88,8 +90,20 @@ function mismatchCheck(text, procs) {
   return out.slice(0, 5);
 }
 
-function safetyChecks({ text, age, procs }) {
-  return [...doseCheck(text, age), ...mismatchCheck(text, procs)];
+// "No buildup needed" (Ryan, 2026-12-14): the note says so, but the chart still has the buildup.
+const NO_BUILDUP = /No core buildup needed on #\s?(\d{1,2}|[A-T])\b/gi;
+function buildupCheck(text, procs) {
+  const out = [];
+  for (const m of String(text || '').matchAll(NO_BUILDUP)) {
+    const tooth = m[1].toUpperCase();
+    const p = (procs || []).find((x) => String(x.ToothNum || '').trim().toUpperCase() === tooth && /^D2950$/.test(String(x.procCode || x.ProcCode || x.code || '')));
+    if (p) out.push({ group: 'hold', id: 'buildup-charted', text: `The note says no buildup on #${tooth}, but today's chart still has the buildup (D2950). Take it off today's procedures in Open Dental first, so it isn't billed.` });
+  }
+  return out;
 }
 
-module.exports = { safetyChecks, doseCheck, mismatchCheck, weightKg, carpulesByAnesthetic };
+function safetyChecks({ text, age, procs }) {
+  return [...doseCheck(text, age), ...mismatchCheck(text, procs), ...buildupCheck(text, procs)];
+}
+
+module.exports = { safetyChecks, doseCheck, mismatchCheck, buildupCheck, weightKg, carpulesByAnesthetic };

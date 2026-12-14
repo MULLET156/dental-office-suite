@@ -122,3 +122,5 @@
 .tdc-learn-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
 .tdc-learn { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .tdc-an-check { margin-bottom: 12px; }
+.tdc-picks-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.tdc-picks-empty { display: flex; gap: 6px; align-items: center; }
