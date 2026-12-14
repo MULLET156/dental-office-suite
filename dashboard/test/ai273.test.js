@@ -105,7 +105,9 @@ test('Connections page: AI and Web page services groups, BAA only on AI cards, S
   await ctx.post('/settings/connections/key-gemini', { key: K.gemini, ...pw }, { cookie });
   const page = (await ctx.req('GET', '/settings/connections', { cookie })).text;
   for (const id of ['ai', 'scrapers', 'claude', 'openai', 'gemini', 'apify', 'scrapingbee', 'brightdata']) assert.match(page, new RegExp(`id="${id}"`), id);
-  for (const id of ['claude', 'openai', 'gemini']) assert.match(page, new RegExp(`popovertarget="dlg-baa-${id}"`), id);
+  // On/off (2026-12-13): a service with no key is just its name and an off switch; the BAA button is on a set AI card.
+  assert.match(page, /popovertarget="dlg-baa-gemini"/);
+  for (const id of ['claude', 'openai']) assert.match(page, new RegExp(`id="${id}"><div class="tdc-fold-row">[\\s\\S]*?role="switch" aria-checked="false"[^>]*data-opens="dlg-key-${id}"`), id);
   for (const id of ['apify', 'scrapingbee', 'brightdata']) assert.ok(!page.includes(`dlg-baa-${id}`), id);
   assert.match(page, /A free Gemini key from AI Studio is not covered/);
   assert.match(page, /id="gemini"[\s\S]*?Given to<\/dt><dd>Supply Room/);

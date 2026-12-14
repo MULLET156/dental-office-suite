@@ -864,3 +864,74 @@ fieldset.tdc-choices { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
 [data-tdc-mods~="lab"] [data-tdc-needs="lab"],
 [data-tdc-mods~="supply"] [data-tdc-needs="supply"],
 [data-tdc-mods~="tasks"] [data-tdc-needs="tasks"] { display: inline-flex !important; }
+
+/* Settings → Updates (Ryan, 2026-12-13): one small tile per part, several a row. */
+.tdc-upd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 16px; }
+.tdc-upd-grid .tdc-card.tdc-upd { margin: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.tdc-upd-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tdc-upd-head h2 { margin: 0; font-size: 16px; flex-grow: 1; }
+.tdc-upd p { margin: 0; }
+.tdc-upd-note { font-size: 13px; }
+.tdc-upd-actions { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.tdc-upd-actions form { margin: 0; }
+.tdc-upd-more { position: relative; }
+.tdc-upd-more > summary { list-style: none; cursor: pointer; }
+.tdc-upd-more > summary::-webkit-details-marker { display: none; }
+.tdc-upd-more[open] > summary { box-shadow: inset 0 0 0 2px var(--tdc-accent, currentColor); }
+.tdc-upd-menu { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+@media (max-width: 599px) { .tdc-upd-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .tdc-upd-grid .tdc-card.tdc-upd { padding: 12px; } .tdc-upd-actions .tdc-btn { padding-inline: 10px; } }
+
+/* Shorter Settings page (Ryan, 2026-12-13): small tiles at every width, the description as the tile's tooltip. */
+.tdc-settiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.tdc-settile { min-height: 0; padding: 12px 14px; gap: 6px; }
+.tdc-settile-desc { display: none; }
+.tdc-settile-head { font-size: 15px; gap: 8px; }
+.tdc-set-group .tdc-gh { margin-top: 14px; }
+
+/* Connections (Ryan, 2026-12-13): folded cards, name and status; tap to open. */
+.tdc-fold-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-items: start; margin: 10px 0; }
+.tdc-fold-grid > .tdc-card, .tdc-card.tdc-fold { margin: 0; }
+details.tdc-fold { padding: 10px 14px; }
+details.tdc-fold > summary { list-style: none; min-height: 32px; }
+details.tdc-fold > summary::-webkit-details-marker { display: none; }
+details.tdc-fold > summary::after { content: "▾"; margin-left: auto; color: var(--tdc-muted); }
+details.tdc-fold[open] > summary::after { content: "▴"; }
+.tdc-fold-t { margin: 0; font-size: 15px; flex-grow: 1; }
+.tdc-fold-body { margin-top: 8px; }
+details.tdc-fold[open] { grid-column: 1 / -1; }
+.tdc-conn-group > details.tdc-fold { margin: 0 0 10px; }
+.tdc-gh .tdc-info { margin-left: 8px; }
+.tdc-help-box { background: var(--tdc-sunk); border-radius: 10px; padding: 10px 14px; margin: 6px 0 10px; font-size: 14px; }
+.tdc-help-box p { margin: 0 0 6px; }
+.tdc-help-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.tdc-help-steps code { word-break: break-all; }
+.tdc-conn-line { margin: 4px 0 8px; font-size: 14px; }
+.tdc-linkbtn { background: none; border: 0; padding: 0; color: var(--tdc-accent); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* On/off switch on each connection (Ryan, 2026-12-13). */
+.tdc-switch { position: relative; flex: none; width: 46px; height: 26px; border-radius: 13px; border: 0; padding: 0; background: var(--tdc-line, #c9ccd1); cursor: pointer; transition: background .15s; }
+.tdc-switch > span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.tdc-switch[aria-checked="true"] { background: var(--tdc-ok); }
+.tdc-switch[aria-checked="true"] > span { transform: translateX(20px); }
+.tdc-switch:disabled { opacity: .5; cursor: default; }
+.tdc-switch:focus-visible { outline: 2px solid var(--tdc-accent); outline-offset: 2px; }
+@media (pointer: coarse) { .tdc-switch { width: 52px; height: 30px; border-radius: 15px; } .tdc-switch > span { width: 24px; height: 24px; } .tdc-switch[aria-checked="true"] > span { transform: translateX(22px); } }
+.tdc-fold-off { padding: 10px 14px; }
+.tdc-fold-row { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+details.tdc-fold > summary .tdc-switch { order: 3; }
+details.tdc-fold > summary::after { order: 4; }
+
+/* Module bar under the header, small, one line (Ryan, 2026-12-13). */
+.tdc-modbar-in { flex-wrap: nowrap; gap: 4px; padding: 4px 24px; overflow-x: auto; scrollbar-width: none; }
+.tdc-modbar-in::-webkit-scrollbar { display: none; }
+.tdc-modbar-pill { min-height: 28px; padding: 0 10px; gap: 5px; font-size: 13px; white-space: nowrap; flex: none; }
+.tdc-modbar-icon svg { width: 14px; height: 14px; }
+.tdc-modbar-count { font-size: 11px; padding: 2px 5px; }
+@media (pointer: coarse) { .tdc-modbar-pill { min-height: 36px; } }
+.tdc-conn-h { display: flex; align-items: center; gap: 8px; margin: 18px 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tdc-muted); }
+.tdc-conn-h .tdc-info { margin-left: 2px; }
+.tdc-set-group .tdc-gh { font-size: 13px; margin: 12px 0 6px; }
+@media (pointer: fine) { .tdc-upd-actions .tdc-btn, .tdc-upd-more > summary.tdc-btn { min-height: 32px; padding: 0 12px; font-size: 14px; } }
+#update-all { padding: 12px 16px; }
+#update-all h2 { font-size: 16px; }
+#update-all p { margin: 6px 0; }

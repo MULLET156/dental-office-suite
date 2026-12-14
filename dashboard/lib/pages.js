@@ -227,10 +227,14 @@ function settingsLayout(tab, inner, flash) {
   const label = TABS.find(([id]) => id === tab)?.[1] || 'Settings';
   const set = setOf(tab);
   const tabs = set ? `<nav class="tdc-tabs" aria-label="${esc(set[0])}">${set[1].map(([id, l]) => `<a href="/settings/${id}"${id === tab ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>` : '';
+  // Compact Settings (Ryan, 2026-12-13): the page's opening explanation sits behind the (i)
+  // button in the header (shell.js turns a header <p> into that), not on the page.
+  const lead = /^\s*<p class="tdc-muted">([\s\S]*?)<\/p>\n?/.exec(inner);
+  if (lead) inner = inner.slice(lead[0].length);
   return layout({
     title: `${label} · Settings`, pageKind: 'setup', // DESIGN.md: Setup pages take the Setup grey
     body: `<main class="tdc-main">
-<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">${esc(set ? set[0] : label)}</span></h2></header>
+<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">${esc(set ? set[0] : label)}</span></h2>${lead ? `<p class="tdc-help">${lead[1]}</p>` : ''}</header>
 ${tabs}
 ${msg(flash)}
 ${inner}
@@ -283,13 +287,12 @@ ${apps.map((a) => `<a class="tdc-settile" href="${esc(a.href)}" data-tile="app-$
     title: 'Settings', pageKind: 'setup',
     body: `<main class="tdc-main">
 <header class="tdc-pagehead"><h2><span data-icon="settings"></span>Settings</h2></header>
-<p class="tdc-muted">Each tile says what it's for and how it stands right now. Anything that needs you is listed first.</p>
 ${msg(flash)}
 ${banner}
 ${SETTINGS_TILES.map(([group, tiles]) => `<section class="tdc-set-group" aria-labelledby="sg-${esc(group.toLowerCase())}">
 <h3 class="tdc-gh" data-nofold id="sg-${esc(group.toLowerCase())}"><span>${esc(group)}</span></h3>
 <div class="tdc-settiles">
-${tiles.filter(([id]) => badges[id] !== null).map(([id, href, label, icon, what]) => `<a class="tdc-settile" href="${href}" data-tile="${id}"><span class="tdc-settile-head"><span data-icon="${icon}"></span>${esc(label)}</span><span class="tdc-settile-desc">${esc(what)}</span>${badges[id] ? sbadge(badges[id]) : ''}</a>`).join('\n')}
+${tiles.filter(([id]) => badges[id] !== null).map(([id, href, label, icon, what]) => `<a class="tdc-settile" href="${href}" title="${esc(what)}" data-tile="${id}"><span class="tdc-settile-head"><span data-icon="${icon}"></span>${esc(label)}</span><span class="tdc-settile-desc">${esc(what)}</span>${badges[id] ? sbadge(badges[id]) : ''}</a>`).join('\n')}
 </div>
 </section>${group === 'Modules' ? `\n${appsGroup}` : ''}`).join('\n')}
 ${badges.wizard === null ? '<p class="tdc-muted tdc-set-foot"><a href="/settings/wizard">Run the setup wizard again</a></p>' : ''}
@@ -631,6 +634,14 @@ ${pw}
 <div class="tdc-btn-row"><button class="tdc-btn ${danger ? 'tdc-btn-danger' : 'tdc-btn-primary'}" type="submit">${esc(submit)}</button><button class="tdc-btn" type="button" popovertarget="${id}" popovertargetaction="hide">Cancel</button>${extra}</div>
 </form></div>`;
   const opens = (id, label, primary = false) => `<button class="tdc-btn${primary ? ' tdc-btn-primary' : ''}" type="button" popovertarget="${id}">${esc(label)}</button>`;
+  // Small folded cards (Ryan, 2026-12-13): name and status only; tap to open. A card that needs
+  // attention (alert, waiting, or named in the address #id) starts open.
+  const fold = (id, title, badge, body, open = false, tag = 'h2', extra = '') => `<details class="tdc-card tdc-fold" id="${esc(id)}"${open ? ' open' : ''}>
+<summary><${tag} class="tdc-fold-t">${esc(title)}</${tag}>${badge ? sbadge(badge) : ''}${extra}</summary>
+<div class="tdc-fold-body">
+${body}
+</div>
+</details>`;
   if (!shared) {
     return settingsLayout('connections', `<p class="tdc-muted">Every key the suite uses is entered here in the office's one-file install: the Open Dental keys (handed to the gateway, never kept by the Dashboard), the AI keys (Claude, OpenAI, Gemini), the web page services and QuickBooks Online. The Cloudflare token is in Office address.</p>
 <p class="tdc-empty">This Dashboard isn't part of the one-file install (no shared folder), so there's nothing to set here. Module secrets are in <a href="/settings/modules">Modules</a>, app tile tokens in <a href="/settings/links">Other apps</a>.</p>`, flash);
@@ -645,22 +656,17 @@ ${pw}
   const realBadge = onDemo ? ['Not in use', 'new'] : st === 'ok' ? [`In use · connected${gateway?.testedAt ? ` · tested ${when(gateway.testedAt)}` : ''}`, 'ok'] : [`In use · ${odSb[0].toLowerCase()}`, odSb[1]];
   const progress = recheck ? `<div class="tdc-msg tdc-msg-info" data-recheck${recheck.modules.every((m) => m.done) ? '' : ' data-tdc-pending'}><p><strong>${recheck.modules.every((m) => m.done) ? 'Every module has switched.' : 'Switching…'}</strong> Each module clears what it remembered and reloads by itself; no restart is needed. <span class="tdc-recheck">${recheck.modules.map((m) => `${esc(m.name)} ${m.done ? '✓' : '…'}`).join(' · ')}</span></p></div>`
     : '<div class="tdc-msg tdc-msg-info"><p><strong>Switching takes about a minute.</strong> The gateway changes over, then every module clears what it remembered and reloads by itself. This page shows each one as it switches. No restart of the app is needed.</p></div>';
-  const which = `<section class="tdc-card" id="which">
-<h2>Which Open Dental?</h2>
-${odChooser({ action: '/settings/connections/which', current: onDemo ? 'demo' : 'real', odAddress, realBadge, disabled: !meOwner })}
+  const which = fold('which', 'Which Open Dental?', onDemo ? ['Demo database', 'warn'] : ['Your Open Dental', 'ok'], `${odChooser({ action: '/settings/connections/which', current: onDemo ? 'demo' : 'real', odAddress, realBadge, disabled: !meOwner })}
 ${progress}
 ${onDemo ? `<h3>Demo data</h3>
 ${r && r.at ? `<p class="tdc-muted">Last reset ${esc(when(r.at))}: ${r.result === 'ok' ? 'done' : r.result === 'not-demo' ? 'refused, the gateway wasn\'t on the demo database' : 'it didn\'t work, try again or check Settings → Status'}.</p>` : ''}
 <form class="tdc-form" method="post" action="/settings/connections/demo-reset">
 <label class="tdc-check"><input type="checkbox" name="confirm" value="yes" required> Put the demo practice back the way it started (every change made in the demo is lost)</label>
 <div${resetWaiting ? ' data-tdc-pending' : ''}><button class="tdc-btn" type="submit"${resetWaiting ? ' disabled' : ''}>${resetWaiting ? 'Reset running…' : 'Reset demo data'}</button></div>
-</form>` : ''}
-</section>`;
+</form>` : ''}`, !!recheck || resetWaiting);
 
   // 2. Open Dental connection
-  const od = `<section class="tdc-card" id="od">
-<div class="tdc-card-head"><h2>Open Dental connection</h2>${sbadge(odSb)}</div>
-${odWaiting ? `<p data-tdc-pending>${sbadge(['Waiting for the gateway to take the change', 'info'])}</p>` : ''}${testWaiting ? `<p data-tdc-pending>${sbadge(['Test running', 'info'])}</p>` : ''}
+  const od = fold('od', 'Open Dental connection', odSb, `${odWaiting ? `<p data-tdc-pending>${sbadge(['Waiting for the gateway to take the change', 'info'])}</p>` : ''}${testWaiting ? `<p data-tdc-pending>${sbadge(['Test running', 'info'])}</p>` : ''}
 <dl class="tdc-details">
 ${row('Address', onDemo ? 'The demo database, on this server' : odAddress ? `<code>${esc(odAddress)}</code>` : '<span class="tdc-muted">Not set here (the gateway uses the one in its own settings)</span>')}
 ${row('Keys', onDemo ? 'Not needed for the demo' : gateway?.keysSetAt ? `Developer and customer key set ${esc(when(gateway.keysSetAt))}` : '<span class="tdc-muted">Not set</span>')}
@@ -671,8 +677,7 @@ ${row('Gateway', gateway ? (gateway.version ? `v${esc(gateway.version)}` : 'Repo
 <div class="tdc-btn-row"><form method="post" action="/settings/connections/test"><button class="tdc-btn tdc-btn-primary" type="submit"${meOwner ? '' : ' disabled'}>Test connection</button></form>${meOwner && !onDemo ? `${opens('dlg-address', odAddress ? 'Change address' : 'Set address')}${opens('dlg-keys', st === 'not-set' || !gateway ? 'Enter keys' : 'Change keys')}` : ''}</div>
 ${meOwner && !onDemo ? dialog('dlg-address', 'Open Dental address', '/settings/connections/od-address', `<label>API address <span class="tdc-hint">Open Dental's API Service, for example http://192.168.1.201:30223/api/v1</span><input type="url" name="odAddress" value="${esc(odAddress)}" required></label>`, 'Give the address to the gateway')
     + dialog('dlg-keys', 'Open Dental keys', '/settings/connections/opendental', `<label>Developer key <span class="tdc-hint">The developer key Open Dental gave you for the API.</span><input type="password" name="developerKey" autocomplete="off" required></label>
-<label>Customer key <span class="tdc-hint">This office's API key, from Open Dental's API setup.</span><input type="password" name="customerKey" autocomplete="off" required></label>`, 'Give the keys to the gateway') : ''}
-</section>`;
+<label>Customer key <span class="tdc-hint">This office's API key, from Open Dental's API setup.</span><input type="password" name="customerKey" autocomplete="off" required></label>`, 'Give the keys to the gateway') : ''}`, odSb[1] === 'alert' || !!odWaiting || !!testWaiting);
 
   // 3 and 4. AI and Web page services (CONTRACT §8, #273): a card per service, a Use-first order per group.
   const svcCard = (v) => {
@@ -680,60 +685,62 @@ ${meOwner && !onDemo ? dialog('dlg-address', 'Open Dental address', '/settings/c
     const sb = !v.set ? ['Not set', 'new'] : v.noTest ? ['Set', 'ok'] : !t ? ['Key set · not tested', 'info'] : t.ok ? ['Works', 'ok'] : ['Last test failed', 'alert'];
     const keyWord = v.keyLabel === 'API key' ? 'key' : 'keys';
     const ai = v.group === 'ai';
-    return `<section class="tdc-card" id="${esc(v.id)}">
-<div class="tdc-card-head"><h3>${esc(v.name)}</h3>${sbadge(sb)}</div>
-${v.note ? `<p class="tdc-muted">${esc(v.note)}</p>` : ''}
+    // On/off (Ryan, 2026-12-13): off = no key, just the name and a switch; switching on asks for
+    // the key, switching off removes it (both with your password). On = name, status, tap for the rest.
+    const sw = `<button class="tdc-switch" type="button" role="switch" aria-checked="${v.set ? 'true' : 'false'}" aria-label="${esc(v.name)}" data-opens="${v.set ? 'dlg-rm-' : 'dlg-key-'}${esc(v.id)}"${meOwner ? '' : ' disabled'}><span></span></button>`;
+    const keyDlg = meOwner ? dialog(`dlg-key-${v.id}`, `${v.set ? 'Replace' : 'Add'} the ${v.short} ${keyWord}`, `/settings/connections/key-${v.id}`, `${v.set ? '' : `<p class="tdc-muted">Get ${v.zoneSecret || v.zone ? 'them' : 'one'} at ${esc(v.where)}.${v.note ? ` ${esc(v.note)}` : ''}</p>`}<input type="hidden" name="do" value="save"><label>${esc(v.keyLabel)} <span class="tdc-hint">${esc(v.hint)}</span><input type="password" name="key" autocomplete="off" required></label>${v.zone ? (v.zoneSecret ? `<label>${esc(v.zoneLabel)} <span class="tdc-hint">${esc(v.zoneHint)}</span><input type="password" name="zone" autocomplete="off" required></label>` : `<label>${esc(v.zoneLabel)} <span class="tdc-hint">${esc(v.zoneHint)}</span><input type="text" name="zone" autocomplete="off" required pattern="[a-z0-9_\\-]{1,64}"></label>`) : ''}`, `Save ${keyWord}`) : '';
+    if (!v.set) {
+      return `<div class="tdc-card tdc-fold tdc-fold-off" id="${esc(v.id)}"><div class="tdc-fold-row"><h3 class="tdc-fold-t">${esc(v.name)}</h3><span class="tdc-muted">Off</span>${sw}</div>
+${keyDlg}</div>`;
+    }
+    return fold(v.id, v.name, sb, `${v.note ? `<p class="tdc-muted">${esc(v.note)}</p>` : ''}
 <dl class="tdc-details">
-${row(v.keyLabel === 'API key' ? 'Key' : `${v.keyLabel} and ${v.zoneLabel.toLowerCase()}`, v.set ? (v.zoneSecret ? 'Set' : `Set${v.zone ? ', with its zone' : ''}`) : `<span class="tdc-muted">Not set. Get ${v.zoneSecret ? 'them' : 'one'} at ${esc(v.where)}.</span>`)}
+${row(v.keyLabel === 'API key' ? 'Key' : `${v.keyLabel} and ${v.zoneLabel.toLowerCase()}`, v.zoneSecret ? 'Set' : `Set${v.zone ? ', with its zone' : ''}`)}
 ${ai ? row('Patient information', v.baa ? `OK (BAA signed)${v.id === 'claude' ? '. The practice has a signed BAA with Anthropic.' : ''}` : '<span class="tdc-muted">Not allowed. Only modules without patient data use it.</span>') : ''}
 ${row('Given to', v.givenTo.length ? esc(v.givenTo.join(', ')) : '<span class="tdc-muted">No module that uses it is switched on</span>')}
 ${v.noTest ? row('Check', 'Connect it in Practice Numbers → Targets and staff costs. The sign-in there checks these keys.') : row('Last test', !t ? '<span class="tdc-muted">Not tested yet</span>' : t.ok ? `Worked, ${esc(when(t.at))}${t.note ? ` (${esc(t.note)})` : ''}` : `<span class="tdc-text-alert">Failed, ${esc(when(t.at))}:</span> "${esc(t.reason || 'no reason given')}"${/credit|billing|balance|quota/i.test(t.reason || '') ? ' Check the account\'s billing, then test again.' : ''}`)}
 </dl>
-<div class="tdc-btn-row">${v.set && !v.noTest ? `<form method="post" action="/settings/connections/test-${esc(v.id)}"><button class="tdc-btn tdc-btn-primary" type="submit">Test ${esc(v.short)}</button></form>` : ''}${meOwner ? `${opens(`dlg-key-${v.id}`, v.set ? `Replace ${keyWord}` : `Add ${keyWord}`, !v.set)}${v.set ? opens(`dlg-rm-${v.id}`, `Remove ${keyWord}`) : ''}${ai ? opens(`dlg-baa-${v.id}`, 'Patient information…') : ''}` : ''}</div>
-${meOwner ? dialog(`dlg-key-${v.id}`, `${v.set ? 'Replace' : 'Add'} the ${v.short} ${keyWord}`, `/settings/connections/key-${v.id}`, `<input type="hidden" name="do" value="save"><label>${esc(v.keyLabel)} <span class="tdc-hint">${esc(v.hint)}</span><input type="password" name="key" autocomplete="off" required></label>${v.zone ? (v.zoneSecret ? `<label>${esc(v.zoneLabel)} <span class="tdc-hint">${esc(v.zoneHint)}</span><input type="password" name="zone" autocomplete="off" required></label>` : `<label>${esc(v.zoneLabel)} <span class="tdc-hint">${esc(v.zoneHint)}</span><input type="text" name="zone" autocomplete="off" required pattern="[a-z0-9_\\-]{1,64}"></label>`) : ''}`, `Save ${keyWord}`) : ''}
-${meOwner && v.set ? dialog(`dlg-rm-${v.id}`, `Remove the ${v.short} ${keyWord}`, `/settings/connections/key-${v.id}`, `<input type="hidden" name="do" value="remove"><p>Modules stop using ${esc(v.short)}${groups[v.group]?.ids.length > 1 ? ' and use the next service in the order, if one is set' : ''}.</p>`, `Remove ${keyWord}`, { danger: true }) : ''}
+<div class="tdc-btn-row">${!v.noTest ? `<form method="post" action="/settings/connections/test-${esc(v.id)}"><button class="tdc-btn tdc-btn-primary" type="submit">Test ${esc(v.short)}</button></form>` : ''}${meOwner ? `${opens(`dlg-key-${v.id}`, `Replace ${keyWord}`)}${ai ? opens(`dlg-baa-${v.id}`, 'Patient information…') : ''}` : ''}</div>
+${keyDlg}
+${meOwner ? dialog(`dlg-rm-${v.id}`, `Turn off ${v.short}`, `/settings/connections/key-${v.id}`, `<input type="hidden" name="do" value="remove"><p>This removes the ${keyWord}. Modules stop using ${esc(v.short)}${groups[v.group]?.ids.length > 1 ? ' and use the next service in the order, if one is set' : ''}.</p>`, `Turn off`, { danger: true }) : ''}
 ${meOwner && ai ? dialog(`dlg-baa-${v.id}`, `${v.short} and patient information`, `/settings/connections/baa-${v.id}`, `<p>Voice Charting and Insurance send patient information to the AI. Tick this only when the practice has a signed BAA (business associate agreement) with ${esc(v.id === 'claude' ? 'Anthropic' : v.id === 'openai' ? 'OpenAI' : 'Google')} that covers this key.${v.id === 'gemini' ? ' A free Gemini key from AI Studio is not covered.' : ''}</p>
-<label class="tdc-check"><input type="checkbox" name="baa" value="yes"${v.baa ? ' checked' : ''}> OK for patient information (BAA signed)</label>`, 'Save') : ''}
-</section>`;
+<label class="tdc-check"><input type="checkbox" name="baa" value="yes"${v.baa ? ' checked' : ''}> OK for patient information (BAA signed)</label>`, 'Save') : ''}`, sb[1] === 'alert', 'h3', sw);
   };
+  const info = (id, html) => [`<button class="tdc-info" type="button" data-tdc-toggle aria-label="How this works" aria-expanded="false" aria-controls="${esc(id)}">i</button>`, `<div class="tdc-help tdc-help-box" id="${esc(id)}" hidden>${html}</div>`];
   const groupSection = (gid, title, intro, extra = '') => {
     const g = groups[gid] || { ids: [], order: [], users: [] };
     const list = services.filter((v) => v.group === gid);
     const name = (id) => services.find((v) => v.id === id)?.short || id;
+    const [ib, ip] = info(`${gid}-help`, `<p>${intro}</p>${extra}`);
     return `<section class="tdc-conn-group" id="${gid}" aria-labelledby="${gid}-h">
-<h2 class="tdc-gh" data-nofold id="${gid}-h"><span>${esc(title)}</span></h2>
-<div class="tdc-card">
-<p class="tdc-muted">${intro}</p>
-<dl class="tdc-details">
-${row('Used by', g.users.length ? esc(g.users.join(', ')) : '<span class="tdc-muted">No module yet</span>')}
-${g.ids.length > 1 ? row('Order', `${esc(g.order.map(name).join(', then '))}. Each one that's set is tried in turn if the one before can't answer.`) : ''}
-</dl>
-${extra}
-${meOwner && g.ids.length > 1 ? `<div class="tdc-btn-row">${opens(`dlg-order-${gid}`, 'Change order')}</div>
-${dialog(`dlg-order-${gid}`, `${title}: use first`, `/settings/connections/order-${gid}`, `<label>Use first<select name="first">${g.order.map((id) => `<option value="${esc(id)}">${esc(name(id))}</option>`).join('')}</select></label>`, 'Save order')}` : ''}
-</div>
+<h2 class="tdc-conn-h" id="${gid}-h"><span>${esc(title)}</span>${ib}</h2>
+${ip}
+<p class="tdc-muted tdc-conn-line">${g.users.length ? `Used by ${esc(g.users.join(', '))}` : 'No module uses it yet'}${g.ids.length > 1 ? ` · ${esc(g.order.map(name).join(', then '))}` : ''}${meOwner && g.ids.length > 1 ? ` · <button class="tdc-linkbtn" type="button" popovertarget="dlg-order-${gid}">Change order</button>` : ''}</p>
+${meOwner && g.ids.length > 1 ? dialog(`dlg-order-${gid}`, `${title}: use first`, `/settings/connections/order-${gid}`, `<label>Use first<select name="first">${g.order.map((id) => `<option value="${esc(id)}">${esc(name(id))}</option>`).join('')}</select></label>`, 'Save order') : ''}
+<div class="tdc-fold-grid">
 ${list.map(svcCard).join('\n')}
+</div>
 </section>`;
   };
   const ai = groupSection('ai', 'AI', 'Keys for Claude, OpenAI or Google Gemini. Modules with patient data get only the keys marked OK for patient information.')
     + groupSection('scrapers', 'Web page services', 'Read supplier product pages that turn servers away (Amazon, Net32 and others). Product details only, never patient information, so no BAA is needed.')
-    + groupSection('quickbooks', 'QuickBooks Online', 'The practice\'s books, read-only, for overhead and profit in Practice Numbers. Never patient information, so no BAA is needed.',
-      `<ol class="tdc-steps"><li>Sign in at <strong>developer.intuit.com</strong> → <strong>My apps</strong> → <strong>Create an app</strong> → QuickBooks Online and Payments, scope <strong>Accounting</strong>.</li>
-<li>In the app's <strong>Keys &amp; credentials</strong> (Production), add ${qboRedirects.length > 1 ? 'these redirect addresses' : 'this redirect address'}: ${qboRedirects.length ? qboRedirects.map((u) => `<code>${esc(u)}</code>`).join(' and ') : '<code>https://&lt;office address&gt;/m/numbers/qbo/callback</code>'}</li>
-<li>Copy the <strong>Client ID</strong> and <strong>Client secret</strong> into the card below.</li>
-<li>Then connect the company in <strong>Practice Numbers → Targets and staff costs</strong>.</li></ol>`);
+    + groupSection('quickbooks', 'QuickBooks Online', 'Read-only access to the books, for overhead and profit in Practice Numbers (owner only). No patient information, so no BAA is needed.',
+      `<p><strong>Set it up once:</strong></p>
+<ol class="tdc-help-steps">
+<li>At <strong>developer.intuit.com</strong>: My apps → Create an app → QuickBooks Online and Payments, scope <strong>Accounting</strong>.</li>
+<li>Keys &amp; credentials (Production) → add the redirect ${qboRedirects.length > 1 ? 'addresses' : 'address'}:${qboRedirects.length ? qboRedirects.map((u) => `<br><code>${esc(u)}</code>`).join('') : ' <code>https://&lt;office address&gt;/m/numbers/qbo/callback</code>'}</li>
+<li>Copy the <strong>Client ID</strong> and <strong>Client secret</strong> into the QuickBooks card below.</li>
+<li>Connect the company in <strong>Practice Numbers → Targets and staff costs</strong>.</li>
+</ol>`);
 
   // 4. Other connections
-  const others = `<section class="tdc-card" id="other">
-<h2>Other connections</h2>
-<dl class="tdc-details">
+  const others = fold('other', 'Other connections', links.total ? [`${links.set} of ${links.total} apps connected`, links.set === links.total ? 'ok' : 'warn'] : null, `<dl class="tdc-details">
 ${row('Supply Room, Office Tasks', `Tile codes for the home page. ${links.total ? sbadge([`${links.set} of ${links.total} connected`, links.set === links.total ? 'ok' : 'warn']) : sbadge(['Not set', 'new'])} <a href="/settings/links">Other apps</a>`)}
 ${row('Cloudflare', 'Your own address and a certificate every device trusts, at home too through Tailscale. <a href="/settings/address">Office address</a>')}
 ${row('Module keys', 'Made automatically when a module is switched on. <a href="/settings/modules">Modules</a>')}
-</dl>
-</section>`;
-  return settingsLayout('connections', `<p class="tdc-muted">Where the suite gets its data, and the services it uses. Keys are entered here once and never shown again.</p>
-${ownerOnly}${which}${od}${ai}${others}`, flash);
+</dl>`);
+  return settingsLayout('connections', `<p class="tdc-muted">Tap a connection to open it. Keys are entered once and never shown again.</p>
+${ownerOnly}<div class="tdc-fold-grid">${which}${od}</div>${ai}<div class="tdc-fold-grid">${others}</div>`, flash);
 }
 
 function statusPage({ dashboard, gateway, modules, apps, shared, now, tz, flash, backup = null, officeCa = null }) {
@@ -840,26 +847,32 @@ function updatesPage({ parts, meOwner, self, tz, flash, progress = null }) {
     if (/^failed/.test(r)) return 'Update check failed';
     return r;
   };
+  // Compact tiles (Ryan, 2026-12-13): name and version, one status, when it last checked; the
+  // everyday button is Update now, the rest sits under "More".
+  const short = (t) => {
+    if (!t) return '';
+    try { return new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) }); } catch { return ''; }
+  };
   const card = (u) => {
     const running = u.version?.running || (u.id === 'dashboard' ? self : u.health?.version) || '';
     // #20: AUTO_UPDATE=off in the install file wins; the buttons can't change it.
     const byYaml = /^off \(AUTO_UPDATE=off/.test(u.version?.result || '');
     const status = !u.version && u.id !== 'dashboard' ? ['', 'Updater not reporting'] : u.control.request ? ['info', u.control.request === 'roll-back' ? 'Going back…' : 'Updating…'] : /fail|rolled-back/.test(u.version?.result || '') ? ['warn', resultText(u.version.result)] : ['ok', resultText(u.version?.result) || 'Running'];
-    return `<section class="tdc-card"${u.mod ? ` data-module="${esc(u.id)}"` : ''}>
-<h2>${esc(u.name)} ${running ? `<span class="tdc-mono tdc-muted">v${esc(running)}</span>` : ''}</h2>
-<p><span class="${status[0] ? `tdc-badge-${status[0]}` : 'tdc-badge'}"${u.control.request ? ' data-tdc-pending' : ''}>${esc(status[1])}</span>
-${byYaml ? '<span class="tdc-badge-warn">Set in the install file: updates off</span>' : u.control.autoUpdate ? '<span class="tdc-badge-ok">Automatic updates on</span>' : '<span class="tdc-badge-warn">Automatic updates off</span>'}
-${u.control.pin ? `<span class="tdc-badge">Pinned to v${esc(u.control.pin)}</span>` : ''}</p>
-<p class="tdc-muted">${[
-    u.version?.lastCheck ? `Last check ${esc(when(u.version.lastCheck))}${u.version.result ? `: ${esc(resultText(u.version.result))}` : ''}.` : '',
-    u.version?.previous ? `Previous version v${esc(u.version.previous)}.` : '',
-  ].join(' ') || 'No update checks yet.'}</p>
-${u.available ? `<p>${sbadge([`v${u.latest} available`, 'info'])}${u.control.pin ? ' <span class="tdc-muted">Pinned, so Update all leaves it.</span>' : ''}</p>` : ''}
-${byYaml ? '<p class="tdc-muted">AUTO_UPDATE=off is set for this part in the install file (the YAML), so it stays on its version. Change it there to use these buttons.</p>' : ''}
-${meOwner && !byYaml ? `<div class="tdc-btn-row">
+    const notes = [
+      u.version?.lastCheck ? `Checked ${esc(short(u.version.lastCheck))}` : 'No checks yet',
+      byYaml ? 'updates off in the install file' : u.control.autoUpdate ? '' : '<strong>automatic updates off</strong>',
+      u.control.pin ? `pinned to v${esc(u.control.pin)}` : '',
+    ].filter(Boolean).join(' · ');
+    return `<section class="tdc-card tdc-upd"${u.mod ? ` data-module="${esc(u.id)}"` : ''}>
+<div class="tdc-upd-head"><h2>${esc(u.name)}</h2>${running ? `<span class="tdc-mono tdc-muted">v${esc(running)}</span>` : ''}</div>
+<p class="tdc-upd-status"><span class="${status[0] ? `tdc-badge-${status[0]}` : 'tdc-badge'}"${u.control.request ? ' data-tdc-pending' : ''}>${esc(status[1])}</span>${u.available ? ` ${sbadge([`v${u.latest} available`, 'info'])}` : ''}</p>
+<p class="tdc-muted tdc-upd-note">${notes}</p>
+${meOwner && !byYaml ? `<div class="tdc-upd-actions">
+<form method="post" action="/settings/updates/${esc(u.id)}/update-now"><button class="tdc-btn${u.available ? ' tdc-btn-primary' : ''}" type="submit"${u.control.request ? ' disabled' : ''}>Update now</button></form>
+<details class="tdc-upd-more"><summary class="tdc-btn">More</summary><div class="tdc-upd-menu">
 <form method="post" action="/settings/updates/${esc(u.id)}/auto"><input type="hidden" name="autoUpdate" value="${u.control.autoUpdate ? '0' : '1'}"><button class="tdc-btn" type="submit">${u.control.autoUpdate ? 'Turn automatic updates off' : 'Turn automatic updates on'}</button></form>
-<form method="post" action="/settings/updates/${esc(u.id)}/update-now"><button class="tdc-btn tdc-btn-primary" type="submit"${u.control.request ? ' disabled' : ''}>Update now</button></form>
 ${u.version?.previous ? `<form method="post" action="/settings/updates/${esc(u.id)}/roll-back"><button class="tdc-btn tdc-btn-danger" type="submit"${u.control.request ? ' disabled' : ''}>Roll back to v${esc(u.version.previous)}</button></form>` : ''}
+</div></details>
 </div>` : ''}
 </section>`;
   };
@@ -890,9 +903,9 @@ ${ready.length && !running ? `<div class="tdc-dialog tdc-askpw" id="dlg-update-a
 <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Update now</button><button class="tdc-btn" type="button" popovertarget="dlg-update-all" popovertargetaction="hide">Cancel</button></div>
 </form></div>` : ''}` : ''}
 </section>` : '';
-  return settingsLayout('updates', `<p class="tdc-muted">Each part of the suite updates itself at night from tested releases, checks each download, and goes back by itself if a new version doesn't start. Here you can turn that off, update now, or go back to the previous version.${meOwner ? '' : ' <strong>Only an owner can change these.</strong>'} Versions pinned in the install file always win.</p>
+  return settingsLayout('updates', `<p class="tdc-muted">Every part updates itself at night and goes back by itself if a new version doesn't start.${meOwner ? '' : ' <strong>Only an owner can change these.</strong>'}</p>
 ${allCard}
-${parts.length ? parts.map(card).join('\n') : '<p class="tdc-empty">Updates are managed here in the office\'s one-file install. This copy of the Dashboard updates when its code is deployed.</p>'}`, flash);
+${parts.length ? `<div class="tdc-upd-grid">${parts.map(card).join('\n')}</div>` : '<p class="tdc-empty">Updates are managed here in the office\'s one-file install. This copy of the Dashboard updates when its code is deployed.</p>'}`, flash);
 }
 
 const WIZARD_LABEL = { practice: 'Practice', opendental: 'Open Dental', modules: 'Modules', staff: 'Staff', https: 'HTTPS', done: 'Done' };
