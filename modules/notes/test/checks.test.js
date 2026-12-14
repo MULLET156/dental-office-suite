@@ -65,3 +65,25 @@ test('checks: saved in Settings (owner) and used on the note draft', async () =>
     assert.match(s.text, /value="Composite: occlusion checked\."/, 'the earlier checks are kept');
   } finally { await t.close(); }
 });
+
+test('insurance checks hold Confirm until the reason is in the note; board ones only remind (Ryan, 2026-12-13)', async () => {
+  const { formState } = require('./helpers');
+  const t = await startApp();
+  try {
+    const body = { ...allOn(), action: 'checks', 'c0.codes': 'D2391', 'c0.words': 'occlusion', 'c0.text': 'Composite: occlusion checked.', 'c0.group': 'insurance' };
+    assert.equal((await t.request('POST', '/settings', { ...t.as.owner, body })).status, 200);
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: 'composite on thirty' });
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Confirm waits for the Insurance ones/);
+    let { version } = formState(page.text);
+    const held = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Composite placed. Shade A2.', noteType: 'group', proc: '902', action: 'confirm' }) });
+    assert.match(held.location, /draft/);
+    assert.equal(t.gateway.writes().length, 0, 'nothing written while an insurance reason is missing');
+    page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Add the reason insurance asks for first: Composite: occlusion checked\./);
+
+    ({ version } = formState(page.text));
+    const ok = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Composite placed. Shade A2. Occlusion checked.', noteType: 'group', proc: '902', action: 'confirm' }) });
+    assert.match(ok.location, /done/);
+  } finally { await t.close(); }
+});

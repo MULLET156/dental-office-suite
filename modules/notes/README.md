@@ -19,6 +19,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 **Page titles** (0.6.1): a page about one patient shows *Pt #1234 · Smart Notes* in the browser tab and its history, never the patient's name.
 
+**Insurance reasons hold Confirm** (0.7.0): the *Insurance* items under *Before you Confirm* (why a crown, why a buildup, SRP pocket depths, why an extraction, when the tooth was lost for an implant, and the office's own insurance checks) must be in the note before Confirm writes it. *Board* reminders still only remind. A check that doesn't fit the office can be switched off in Settings → Smart Notes → Checks before Confirm.
+
 **Coming next:** signing group notes (#5); notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm

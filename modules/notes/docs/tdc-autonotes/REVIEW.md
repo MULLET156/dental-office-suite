@@ -67,4 +67,11 @@ Smart Notes picks these defaults from the procedure and the chart (`rules` in th
 - Under 18: consent by parent or guardian. Perio maintenance or SRP: recare 3 or 4 months, asked. Premed asked only when Open Dental shows an alert.
 - Medications or conditions that matter for today's work (blood thinners, bisphosphonates, heart conditions with epinephrine) are mentioned in the note, only from the chart or what was said.
 
+- Baby teeth (A-T): the note says "primary tooth #K"; primary extractions use simpler wording.
+- Several fillings in one visit: one block per tooth, shared steps once.
+- Children: warn before Confirm when carpules are above the weight-based maximum (weight from the chart).
+- Dictation and chart disagree (tooth or surfaces): show both and hold Confirm until fixed.
+- Insurance reasons missing: hold Confirm (Smart Notes 0.7.0).
+- Later: Smart Notes counts which options get picked and suggests new usuals in Settings; Ryan taps Yes or Keep, never automatic.
+
 **Review done.** Next: load into Open Dental (import file or the gateway), hand test on PatNum 8133, then the visit-blocks note start in Smart Notes.
