@@ -111,7 +111,7 @@ const SOUNDS=[
   t=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(400,t);o.frequency.exponentialRampToValueAtTime(1200,t+.18);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.15,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.35)}
 ];
 const FINISH=t=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,t+i*.11,.55,"sine",.16));
-function playDone(finished){if(!soundOn()||!AC)return;try{const t0=AC.currentTime+.02;
+function playDone(finished){if(window.TDC&&window.TDC.sound){window.TDC.sound(finished?"finish":"chime");return}/* the suite's shared, quieter sounds (Ryan, 2026-12-14) */if(!soundOn()||!AC)return;try{const t0=AC.currentTime+.02;
   if(finished){FINISH(t0);return}
   let i;do{i=Math.floor(Math.random()*SOUNDS.length)}while(i===lastS&&SOUNDS.length>1);lastS=i;SOUNDS[i](t0)}catch(e){}}
 function renderSnd(){const b=document.getElementById("snd");if(!b)return;const on=soundOn();

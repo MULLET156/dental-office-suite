@@ -479,7 +479,7 @@ ${!st.inHouse && c.sent ? `<div><dt>Sent</dt><dd>${esc(when(c.sent, today))}${e.
 ${c.instructions ? `<h4>Instructions (Open Dental)</h4><p class="lab-instructions">${esc(c.instructions)}</p>` : ''}
 ${SET.current(settings).odSummary && !cancelled ? `<form class="lab-actions" method="post" action="${b}/case/${n}/odsync"><p class="tdc-help">The Lab Tracker keeps these instructions up to date after every change here; what was typed stays under "== Notes ==".</p><button class="tdc-btn" type="submit">Update Open Dental now</button></form>` : ''}
 <p class="tdc-help"><a href="${b}/labs">Labs</a>: phone, email, address and turnarounds.</p></section>`;
-  return page(who, Number(c.patNum) > 0 ? `Pt #${Number(c.patNum)}` : 'Lab case', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}
+  return page(who, Number(c.patNum) > 0 ? `Pt #${Number(c.patNum)}` : 'Lab case', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status" data-tdc-celebrate="${flash.status === 'ok' ? 'chime' : flash.status === 'alert' ? 'bonk' : 'tick'}"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}
 <header class="tdc-pagehead"><h2><span data-icon="flask"></span>${esc(c.patient)}</h2><span class="tdc-count">Pt #${esc(c.patNum)}</span>
 <div class="tdc-row-chips lab-headchips">${chips}</div>
 <p class="tdc-help">Lab case ${n}${c.created ? ` · made ${esc(dayLabel(c.created, today))}` : ''}${c.doctor ? ' · ' + esc(c.doctor) : ''}</p></header>

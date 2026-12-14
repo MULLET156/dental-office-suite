@@ -71,8 +71,9 @@ ${inner}
 </body></html>`;
 }
 
-function pagehead({ icon, title, count = '', help = '', status = '' }) {
-  return `<header class="tdc-pagehead"${status ? ` data-status="${status}"` : ''}>
+function pagehead({ icon, title, count = '', help = '', status = '', celebrate = '' }) {
+  // celebrate: the Dashboard shell plays that sound once when the person's own action led here (Ryan, 2026-12-14).
+  return `<header class="tdc-pagehead"${status ? ` data-status="${status}"` : ''}${celebrate ? ` data-tdc-celebrate="${celebrate}"` : ''}>
   <h2><span data-icon="${icon}"></span>${esc(title)}</h2>
   ${count ? `<span class="tdc-count">${esc(count)}</span>` : ''}
   ${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}
@@ -373,7 +374,7 @@ function undonePage(who, opts, { undo, patient, patNum }) {
   const u = undo;
   const line = (l, extra = '') => `<div class="tdc-row" data-status="${extra ? 'warn' : 'ok'}"><div class="tdc-row-main"><p class="tdc-row-title"><span class="tdc-mono">${esc(l.procCode)}</span>${l.tooth ? ` #${esc(T(l.tooth))}` : ''}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}</p>${extra ? `<div class="tdc-row-sub">${esc(extra)}</div>` : ''}</div></div>`;
   const plans = u.plans.map((p) => `<div class="tdc-row" data-status="${p.ok ? 'ok' : 'warn'}"><div class="tdc-row-main"><p class="tdc-row-title">${p.what === 'Option B' ? 'Option B saved plan' : 'Named plan'} #${esc(String(p.num))}</p><div class="tdc-row-sub">${p.ok ? 'Deleted' : `Not deleted: ${esc(p.why)}. Delete it in Open Dental if it should go.`}</div></div></div>`).join('');
-  return layout(who, { title: 'Undone', current: '/history', ...opts, patNum }, `${pagehead({ icon: 'clipboard', title: u.allOk ? 'Plan taken back out' : 'Partly undone', count: patient ? `#${patNum}` : '', status: u.allOk ? 'ok' : 'warn', help: 'Undo removes only what that Confirm wrote. Anything listed as left is still in Open Dental.' })}
+  return layout(who, { title: 'Undone', current: '/history', ...opts, patNum }, `${pagehead({ icon: 'clipboard', title: u.allOk ? 'Plan taken back out' : 'Partly undone', celebrate: 'whoosh', count: patient ? `#${patNum}` : '', status: u.allOk ? 'ok' : 'warn', help: 'Undo removes only what that Confirm wrote. Anything listed as left is still in Open Dental.' })}
 <section class="tdc-list" aria-label="Removed"><h3 class="tdc-gh" data-status="ok" data-nofold><span>Removed</span><span class="tdc-gcount">${u.removed.length}</span></h3>${u.removed.map((l) => line(l)).join('') || '<div class="tdc-empty"><p>Nothing</p></div>'}</section>
 ${u.left.length || u.findings.length ? `<section class="tdc-list" aria-label="Left"><h3 class="tdc-gh" data-status="warn" data-nofold><span>Left in Open Dental: remove by hand if needed</span><span class="tdc-gcount">${u.left.length + u.findings.length}</span></h3>${u.left.map((l) => line(l, l.why)).join('')}${u.findings.map((l) => line(l, 'finding (condition): Open Dental only lets these be deleted in the chart')).join('')}</section>` : ''}
 ${plans ? `<section class="tdc-list" aria-label="Plans">${plans}</section>` : ''}
@@ -408,7 +409,7 @@ ${r.lines.map((l) => `<div class="tdc-row" data-status="${l.ok ? 'ok' : 'alert'}
 </section>`;
   }
   const head = r.allOk ? 'Written to Open Dental' : 'Written. Please check it in Open Dental';
-  return layout(who, { title: 'Written', ...opts, patNum }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the plan in Open Dental as usual.' })}
+  return layout(who, { title: 'Written', ...opts, patNum }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', celebrate: r.allOk ? 'chime' : 'bonk', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the plan in Open Dental as usual.' })}
 ${r.readBackError ? callout('warn', 'Read-back failed', `${esc(r.readBackError)}`) : ''}
 ${callout('info', 'Not signed', 'Sign it in Open Dental as usual.')}
 ${rows}
