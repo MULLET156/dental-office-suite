@@ -66,7 +66,7 @@ test('rendered pages have no inline scripts and use the shared look', async () =
       assert.match(html, /<link rel="stylesheet" href="\/shared\/tdc\.css">/);
       assert.match(html, /<script src="\/shared\/shell\.js" defer><\/script>/);
       assert.match(html, /<body data-module="notes">/);
-      assert.match(html, /<main class="tdc-main">/);
+      assert.match(html, /<main class="tdc-main( tdc-narrow)?">/);
       assert.match(html, /viewport-fit=cover/);
     }
   } finally { await t.close(); }

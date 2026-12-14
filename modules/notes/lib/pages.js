@@ -56,7 +56,8 @@ ${btn('log', 'history', 'History', '/history')}
 </nav>`;
 }
 
-function layout(who, { title, current = '', canSettings = false }, inner) {
+// narrow: forms and reading pages stay 1140px (DESIGN, Ryan 2026-12-14); work pages use the wider page.
+function layout(who, { title, current = '', canSettings = false, narrow = false }, inner) {
   const b = esc(who.base);
   return `<!doctype html>
 <html lang="en"><head>
@@ -69,7 +70,7 @@ function layout(who, { title, current = '', canSettings = false }, inner) {
 <script src="${b}/static/notes.js" defer></script>
 </head>
 <body data-module="notes">
-<main class="tdc-main">
+<main class="tdc-main${narrow ? ' tdc-narrow' : ''}">
 ${actions(who, current, { canSettings })}
 ${inner}
 </main>
@@ -496,7 +497,7 @@ function signPage(who, opts, v) {
   const what = `${v.code === '~GRP~' ? 'Group note' : v.code}${v.tooth ? ` #${T(v.tooth)}` : ''}${v.surf ? ` ${v.surf}` : ''}`;
   const blanks = noteBlanks(v.text);
   const can = !v.signBlocked && !blanks.length;
-  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Review note', count: `${esc(name)} · ${esc(ymdDate(v.date))}`, help: 'Read the note exactly as it is in Open Dental. Sign adds a line saying you reviewed and signed it, with the time and your login, and signs it in Open Dental. Nothing else changes.' })}
+  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', narrow: true, ...opts }, `${pagehead({ icon: 'note', title: 'Review note', count: `${esc(name)} · ${esc(ymdDate(v.date))}`, help: 'Read the note exactly as it is in Open Dental. Sign adds a line saying you reviewed and signed it, with the time and your login, and signs it in Open Dental. Nothing else changes.' })}
 ${v.error ? callout('alert', 'Not signed', esc(v.error)) : ''}
 <section class="tdc-card" aria-label="The note">
   <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span></div>
@@ -515,7 +516,7 @@ ${can ? '<p class="tdc-muted">By signing you confirm you read this note and it i
 function signedPage(who, opts, v) {
   const b = esc(who.base);
   const name = v.patient ? patientName(v.patient) : `Patient #${v.patNum}`;
-  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Signed', celebrate: 'chime', count: `${esc(name)} · ${esc(ymdDate(v.date))}` })}
+  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', narrow: true, ...opts }, `${pagehead({ icon: 'note', title: 'Signed', celebrate: 'chime', count: `${esc(name)} · ${esc(ymdDate(v.date))}` })}
 ${callout('ok', 'Signed in Open Dental', 'Read back from Open Dental: the note is signed, with the line below at the end.')}
 <section class="tdc-card" aria-label="Signed note">
   <pre class="tdc-note-text">${esc((v.signed && v.signed.note) || '')}</pre>
@@ -643,7 +644,7 @@ function settingsPage(who, opts, { speed = null, mic = null, micTest = null, sou
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
-  return layout(who, { title: 'Settings › Smart Notes', current: '/settings', ...opts }, `<p><a class="tdc-link" href="/settings">← Settings</a></p>
+  return layout(who, { title: 'Settings › Smart Notes', current: '/settings', narrow: true, ...opts }, `<p><a class="tdc-link" href="/settings">← Settings</a></p>
 ${pagehead({ icon: 'settings', title: 'Settings › Smart Notes', help: 'Which Claude model drafts, and office words that help Claude understand dictation.' })}
 ${saved ? callout('ok', 'Saved') : ''}
 ${micTest ? callout(micTest.ok ? 'ok' : 'alert', micTest.ok ? 'Office mic works' : 'Office mic test failed', esc(micTest.text)) : ''}
