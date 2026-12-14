@@ -832,3 +832,13 @@ fieldset.tdc-choices { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
   .tdc-logo-full { display: none !important; }
   .tdc-logo-mark { display: block !important; }
 }
+
+/* Shorter Settings on phones (Ryan, 2026-12-13): two compact tiles a row: icon, name and badge; the description hides. */
+.tdc-set-foot { margin-top: 22px; }
+@media (max-width: 599px) {
+  .tdc-settiles { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tdc-settile { min-height: 0; padding: 12px; gap: 8px; }
+  .tdc-settile-desc { display: none; }
+  .tdc-settile-head { font-size: 15px; gap: 8px; }
+  .tdc-settile .tdc-sbadge { white-space: normal; }
+}

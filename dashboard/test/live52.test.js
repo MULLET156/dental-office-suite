@@ -132,7 +132,7 @@ test('Settings home: tiles in four groups with a badge each, Things need you, no
   const cookie = await setupOwner(ctx);
   const home = (await ctx.req('GET', '/settings', { cookie })).text;
   for (const g of ['Practice', 'Connections', 'Modules', 'System']) assert.match(home, new RegExp(`<h3 class="tdc-gh" data-nofold[^>]*><span>${g}</span></h3>`));
-  for (const id of ['office', 'staff', 'providers', 'sessions', 'opendental', 'ai', 'scrapers', 'links', 'modules', 'tiles', 'status', 'updates', 'backup', 'history', 'wizard']) {
+  for (const id of ['office', 'people', 'opendental', 'ai', 'scrapers', 'links', 'modules', 'status', 'updates', 'backup', 'history', 'wizard']) {
     assert.match(home, new RegExp(`class="tdc-settile"[^>]*data-tile="${id}">[\\s\\S]*?<span class="tdc-sbadge" data-status="(ok|info|new|warn|alert)">`), id);
   }
   assert.ok(!/tdc-settings-tabs/.test(home), 'no pill row');
@@ -146,6 +146,18 @@ test('Settings home: tiles in four groups with a badge each, Things need you, no
   const sub = (await ctx.req('GET', '/settings/office', { cookie })).text;
   assert.match(sub, /<a class="tdc-back" href="\/settings">‹ Settings<\/a>/);
   assert.ok(!/tdc-settings-tabs/.test(sub));
+  // Shorter Settings (Ryan, 2026-12-13): People and Modules are one tile each, their parts tabs.
+  for (const id of ['staff', 'providers', 'sessions', 'tiles']) assert.ok(!new RegExp(`data-tile="${id}"`).test(home), id);
+  const people = (await ctx.req('GET', '/settings/providers', { cookie })).text;
+  assert.match(people, /<span class="tdc-settings-here">People<\/span>/);
+  assert.match(people, /<nav class="tdc-tabs" aria-label="People"><a href="\/settings\/staff">Staff<\/a><a href="\/settings\/providers" aria-current="page">Providers<\/a><a href="\/settings\/sessions">Login times<\/a><\/nav>/);
+  const tiles = (await ctx.req('GET', '/settings/tiles', { cookie })).text;
+  assert.match(tiles, /<nav class="tdc-tabs" aria-label="Modules">[\s\S]*?href="\/settings\/tiles" aria-current="page">Home tiles</);
+  // The wizard tile goes once setup is done; a quiet link stays at the bottom.
+  ctx.app.config.data.wizard = { ...(ctx.app.config.data.wizard || {}), done: true };
+  const done = (await ctx.req('GET', '/settings', { cookie })).text;
+  assert.ok(!/data-tile="wizard"/.test(done));
+  assert.match(done, /<a href="\/settings\/wizard">Run the setup wizard again<\/a>/);
   // The shell draws the new page icons.
   const shell = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'shell.js'), 'utf8');
   for (const name of ['database', 'spark', 'refresh']) assert.match(shell, new RegExp(`\\n    ${name}: '`));
