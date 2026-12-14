@@ -317,7 +317,7 @@ ${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, di
   ${d.plan.writtenPlanNum ? `<p class="tdc-muted">The new plan was already made (TreatPlanNum ${esc(d.plan.writtenPlanNum)}).</p>` : ''}
   <label>Plan summary: findings, order and why, options discussed
     <textarea name="summary" rows="4" maxlength="1500" placeholder="Written into the new plan's note in Open Dental, with the suggested visits">${esc(d.plan.summary || '')}</textarea></label>
-  <p class="tdc-muted">Goes into the plan's note, with the visits, only when Confirm makes a <b>new named plan</b>. Smart Notes uses it for the exam note.</p>
+  <p class="tdc-muted">Shown as “Discussed” in the exam note, which Confirm adds to the end of the plan's note in Open Dental (what the note already says is kept). Smart Notes can start the visit's note from it.</p>
 </div>`;
   } else {
     // A note draft from before notes moved to Smart Notes (2026-12-13): it can only be discarded.
