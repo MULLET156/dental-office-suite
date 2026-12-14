@@ -124,3 +124,27 @@
 .tdc-an-check { margin-bottom: 12px; }
 .tdc-picks-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .tdc-picks-empty { display: flex; gap: 6px; align-items: center; }
+
+/* Note and Quick picks side by side on wide screens (Ryan, 2026-12-14): choices left, note right. */
+@media (min-width: 1100px) {
+  .tdc-notework-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "picks note"; gap: 16px; align-items: start; }
+  .tdc-notework-2 > .tdc-notecard { grid-area: note; position: sticky; top: 56px; margin: 0; }
+  .tdc-notework-2 > .tdc-picks { grid-area: picks; margin: 0; }
+  .tdc-notework-2 > * { min-width: 0; }
+  .tdc-notework-2 .tdc-dictation { min-height: 60vh; }
+}
+/* Highlights behind the note text: the box is see-through and a layer with the same text draws marks. */
+.tdc-hlwrap { position: relative; }
+.tdc-hl {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  box-sizing: border-box; color: transparent;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  background: var(--tdc-surface);
+}
+html .tdc-form .tdc-hlwrap textarea#note-text.tdc-hl-on { position: relative; background: transparent; }
+.tdc-hl mark, #note-hl-hint mark { border-radius: 4px; color: transparent; }
+#note-hl-hint mark { color: inherit; padding: 0 4px; }
+.tdc-hl-blank { background: var(--tdc-warn-soft); box-shadow: 0 0 0 1px var(--tdc-warn); }
+.tdc-hl-pick { background: var(--tdc-accent-soft); box-shadow: inset 0 -2px 0 var(--tdc-accent); }
+.tdc-pick-flash { outline: 3px solid var(--tdc-accent); outline-offset: 4px; border-radius: 8px; }
+.tdc-notecard .tdc-row-chips .tdc-chip { white-space: normal; max-width: 100%; }

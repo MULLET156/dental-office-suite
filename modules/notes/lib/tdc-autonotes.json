@@ -42,7 +42,10 @@
    "ControlType": "Text",
    "ControlLabel": "Chief complaint in the patient's words",
    "ControlOptions": "",
-   "fill": "visit"
+   "fill": "visit",
+   "picks": [
+    "none"
+   ]
   },
   {
    "Descript": "TDC Consent",

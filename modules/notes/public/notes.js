@@ -266,6 +266,19 @@
     if (cur) { at = text.indexOf(cur, from); if (at < 0) at = text.indexOf(cur); len = cur.length; }
     if (at < 0) { at = text.indexOf(blank, from); if (at < 0) at = text.indexOf(blank); len = blank.length; }
     if (at < 0) {
+      // The blank was changed (by hand, or by Update the note): find its line by the words around it.
+      var pre = row.getAttribute('data-prefix') || '', suf = row.getAttribute('data-suffix') || '';
+      var p0 = pre.trim() ? text.indexOf(pre, from) : -1;
+      if (p0 < 0 && pre.trim()) p0 = text.indexOf(pre);
+      if (p0 >= 0) {
+        var start = p0 + pre.length;
+        var lineEnd = text.indexOf('\n', start); if (lineEnd < 0) lineEnd = text.length;
+        var e = suf.trim() ? text.indexOf(suf, start) : -1;
+        var stop = e >= 0 && e <= lineEnd ? e : lineEnd;
+        at = start; len = stop - start;
+      }
+    }
+    if (at < 0) {
       if (window.TDC && window.TDC.toast) window.TDC.toast('That part of the note was edited by hand. Change it in the text.');
       return false;
     }
@@ -273,8 +286,76 @@
     row.setAttribute('data-value', next);
     row.querySelectorAll('[data-pick]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pick') === next ? 'true' : 'false'); });
     markDone(row);
-    clearTimeout(timer); refresh();
+    clearTimeout(timer); refresh(); paint();
     return true;
+  }
+
+  // ---- Highlights in the note (Ryan, 2026-12-14): yellow = still needs you, blue = can be changed.
+  // A layer behind the (transparent) text box draws them; tapping one opens its choices.
+  var hl = document.getElementById('note-hl');
+  var spots = [];
+  function findSpots() {
+    var text = ta.value, out = [];
+    var re = /___\([^)\n]{1,60}\)/g, m;
+    while ((m = re.exec(text))) out.push({ a: m.index, b: m.index + m[0].length, kind: 'blank', label: m[0].slice(4, -1) });
+    document.querySelectorAll('.tdc-pick').forEach(function (row) {
+      var v = row.getAttribute('data-value');
+      if (!v || v.length < 2) return;
+      var where = row.getAttribute('data-where');
+      var from = where ? Math.max(0, text.indexOf(where)) : 0;
+      var i = text.indexOf(v, from); if (i < 0) i = text.indexOf(v);
+      if (i < 0) return;
+      if (out.some(function (o) { return i < o.b && i + v.length > o.a; })) return;
+      out.push({ a: i, b: i + v.length, kind: 'pick', row: row });
+    });
+    out.sort(function (x, y) { return x.a - y.a; });
+    return out;
+  }
+  function escHtml(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function paint() {
+    if (!hl) return;
+    spots = findSpots();
+    var text = ta.value, html = '', at = 0;
+    spots.forEach(function (s2) {
+      html += escHtml(text.slice(at, s2.a)) + '<mark class="tdc-hl-' + s2.kind + '">' + escHtml(text.slice(s2.a, s2.b)) + '</mark>';
+      at = s2.b;
+    });
+    hl.innerHTML = html + escHtml(text.slice(at)) + '\n';
+    // Same wrapping width as the text box, whose scroll bar (when it has one) takes some room.
+    var bw = (parseFloat(cs && cs.borderLeftWidth) || 0) + (parseFloat(cs && cs.borderRightWidth) || 0);
+    hl.style.right = Math.max(0, ta.offsetWidth - ta.clientWidth - bw) + 'px';
+    hl.scrollTop = ta.scrollTop;
+  }
+  function rowFor(spot) {
+    if (spot.row) return spot.row;
+    var rows = document.querySelectorAll('.tdc-pick');
+    for (var i = 0; i < rows.length; i++) if (rows[i].getAttribute('data-label') === spot.label) return rows[i];
+    return null;
+  }
+  if (hl) {
+    // The layer copies the text box's own measurements, so the marks sit exactly under the words.
+    var cs = window.getComputedStyle(ta);
+    ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderRadius',
+      'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'textIndent', 'tabSize'].forEach(function (k) { hl.style[k] = cs[k]; });
+    hl.style.borderStyle = 'solid'; hl.style.borderColor = 'transparent';
+    hl.style.backgroundColor = cs.backgroundColor;
+    ta.classList.add('tdc-hl-on');
+    ta.addEventListener('scroll', function () { hl.scrollTop = ta.scrollTop; });
+    ta.addEventListener('input', paint);
+    ta.addEventListener('click', function () {
+      var pos = ta.selectionStart;
+      var spot = spots.filter(function (x) { return pos >= x.a && pos <= x.b; })[0];
+      var row = spot && rowFor(spot);
+      if (!row) return;
+      row.hidden = false;
+      row.classList.add('tdc-pick-flash');
+      setTimeout(function () { row.classList.remove('tdc-pick-flash'); }, 1600);
+      row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      var first = row.querySelector('.tdc-pick-type input') || row.querySelector('[data-pick]');
+      if (first && row.querySelector('.tdc-pick-type input') && spot.kind === 'blank') first.focus({ preventScroll: true });
+    });
+    window.addEventListener('resize', paint);
+    paint();
   }
   // Picked rows hide (Ryan, 2026-12-14); "Show all choices" brings every row back.
   var allBtn = document.getElementById('picks-all');
@@ -288,6 +369,11 @@
       r.hidden = done && !showAll;
     });
     if (empty) empty.hidden = waiting > 0;
+  }
+  // Typed words stay in the box (shown with Show all choices) so a quick edit is one tap.
+  function typedDone(row) {
+    var btn = row.querySelector('[data-pick-typed]'); if (btn) btn.textContent = 'Change';
+    row.querySelectorAll('[data-pick]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
   }
   function markDone(row) {
     row.setAttribute('data-done', '1');
@@ -309,9 +395,17 @@
       return;
     }
     ta.value = ta.value.replace(re, 'No core buildup needed on #' + tooth + '.');
+    paint();
     row.querySelectorAll('[data-pick], [data-nobuildup]').forEach(function (b) { b.setAttribute('aria-pressed', b.hasAttribute('data-nobuildup') ? 'true' : 'false'); });
     markDone(row);
     clearTimeout(timer); refresh();
+    var sec = document.getElementById('picks');
+    var url = sec && sec.getAttribute('data-remove-url');
+    if (!url) return;
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tooth: tooth }), credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (window.TDC && window.TDC.toast) window.TDC.toast(j.text, j.ok ? 'ok' : 'warn'); refresh(); })
+      .catch(function () { if (window.TDC && window.TDC.toast) window.TDC.toast("Couldn't reach Open Dental. Take the buildup off in Open Dental, then tap Redo from chart.", 'warn'); });
   }
   document.querySelectorAll('.tdc-pick').forEach(function (row) {
     row.addEventListener('click', function (e) {
@@ -322,12 +416,12 @@
       if (e.target.closest('[data-pick-typed]')) {
         var input = row.querySelector('.tdc-pick-type input');
         var v = input && input.value.trim();
-        if (v && swap(row, v)) input.value = '';
+        if (v && swap(row, v)) typedDone(row);
       }
     });
     var input = row.querySelector('.tdc-pick-type input');
     if (input) input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); var v = input.value.trim(); if (v && swap(row, v)) input.value = ''; }
+      if (e.key === 'Enter') { e.preventDefault(); var v = input.value.trim(); if (v && swap(row, v)) typedDone(row); }
     });
   });
 })();

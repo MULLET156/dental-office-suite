@@ -22,7 +22,9 @@ const READ_TOOLS = new Set([
 // Writing tools. Only writer.js uses these, and only after Confirm. Never given to Claude.
 // Smart Notes writes clinical notes only (CONTRACT §4): the visit's group note, or a line added
 // to a procedure's note. Never plans, never charting.
-const WRITE_TOOLS = new Set(['od_add_group_note', 'od_append_procedure_note']);
+// One chart change (Ryan, 2026-12-14, opendental-claude#142): take a planned buildup (D2950) off
+// today's appointment when the note says none was needed; only from app.js's remove-buildup route.
+const WRITE_TOOLS = new Set(['od_add_group_note', 'od_append_procedure_note', 'od_remove_planned_procedure']);
 
 const byName = (list) => new Map(list.map((t) => [t.name, t]));
 

@@ -47,6 +47,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { CodeNum: 10, ProcCode: 'N4119', Descript: 'All Cer Crn Seat', TreatArea: 'Tooth', Fee: 0 },
       { CodeNum: 11, ProcCode: '15105', Descript: 'Caries/decay', TreatArea: 'Surf', Fee: 0 },
       { CodeNum: 12, ProcCode: 'D2392', Descript: 'resin-based composite - two surfaces, posterior', TreatArea: 'Surf', Fee: 200 },
+      { CodeNum: 13, ProcCode: 'D2950', Descript: 'core buildup, including any pins when required', TreatArea: 'Tooth', Fee: 300 },
     ],
     defs: [
       { DefNum: 501, Category: 20, ItemName: '1' }, { DefNum: 502, Category: 20, ItemName: '2' },
@@ -170,6 +171,13 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const x = o.procs.find((r) => r.ProcNum === Number(m[1]));
       if (!x) return jsonResponse(404, { error: { message: 'Procedure not found' } });
       if (method === 'PUT') Object.assign(x, body);
+      if (method === 'DELETE') {
+        // The real gateway refuses chart changes a key isn't allowed (opendental-claude#142).
+        if (o.denyChartChanges) return jsonResponse(403, { error: { message: 'This app may not DELETE /procedurelogs.', code: 'forbidden' } });
+        o.deleted = [...(o.deleted || []), x.ProcNum];
+        o.procs.splice(o.procs.indexOf(x), 1);
+        return jsonResponse(200, { ok: true });
+      }
       return jsonResponse(200, procOut(x));
     }
     if (p === '/procnotes' && method === 'GET') return jsonResponse(200, o.notes.filter((n) => (!q.PatNum || String(n.PatNum) === q.PatNum) && (!q.ProcNum || String(n.ProcNum) === q.ProcNum)));
