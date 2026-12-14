@@ -557,6 +557,9 @@ function createApp(opts) {
         });
       }
     }
+    // Calm home (Ryan, 2026-12-13): one lab tile. When the Lab module shows a tile here, the
+    // Daysheet's "Lab cases due" tile steps aside (same cases, two places).
+    if (tiles.some((t) => t.module === 'lab' && !t.down)) return tiles.filter((t) => t.key !== 'daysheet/lab-due');
     return tiles;
   }
 

@@ -671,3 +671,25 @@ fieldset.tdc-choices { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
   .tdc-settile-head { font-size: 15px; gap: 8px; }
   .tdc-settile .tdc-sbadge { white-space: normal; }
 }
+/* Calm home on phones (Ryan, 2026-12-13): the tiles fold into one "All tiles (N)" line under Needs you today. */
+.tdc-tiles-fold { display: none; }
+@media (max-width: 640px) {
+  .tdc-tiles-fold { display: flex; width: 100%; justify-content: space-between; }
+  .tdc-tiles-fold::after { content: "▾"; }
+  .tdc-tiles-fold[aria-expanded="true"]::after { content: "▴"; }
+  .tdc-tiles-fold[hidden] { display: none; }
+  .tdc-tiles-folded #tiles { display: none; }
+}
+
+/* Patient-first links (Ryan, 2026-12-13): a link marked data-tdc-needs="<module>" shows only once the shell
+   knows that module is on and allowed for this person. */
+[data-tdc-needs] { display: none !important; }
+[data-tdc-mods~="daysheet"] [data-tdc-needs="daysheet"],
+[data-tdc-mods~="finder"] [data-tdc-needs="finder"],
+[data-tdc-mods~="insurance"] [data-tdc-needs="insurance"],
+[data-tdc-mods~="planner"] [data-tdc-needs="planner"],
+[data-tdc-mods~="notes"] [data-tdc-needs="notes"],
+[data-tdc-mods~="numbers"] [data-tdc-needs="numbers"],
+[data-tdc-mods~="lab"] [data-tdc-needs="lab"],
+[data-tdc-mods~="supply"] [data-tdc-needs="supply"],
+[data-tdc-mods~="tasks"] [data-tdc-needs="tasks"] { display: inline-flex !important; }

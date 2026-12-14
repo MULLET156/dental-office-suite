@@ -159,6 +159,7 @@ function homePage(who, opts, { micReady = false, patient, search, results, noteS
     step1 = `<section class="tdc-list" aria-label="Patient">
 <h3 class="tdc-gh" data-nofold><span>Patient</span></h3>
 ${patientRow(patient, { href: `${who.base}/${day ? `?day=${day}` : ''}`, action: 'Change', full: true })}
+<div class="tdc-btn-row tdc-patlinks"><a class="tdc-btn" data-tdc-needs="planner" data-icon="clipboard" href="${String(who.base || '').replace(/\/[^/]+$/, '')}/planner/?pat=${esc(patient.PatNum)}">Plan treatment</a><a class="tdc-btn" data-tdc-needs="daysheet" data-icon="calendar" href="${String(who.base || '').replace(/\/[^/]+$/, '')}/daysheet/patient?patient=${esc(patient.PatNum)}">Open in Daysheet</a></div>
 ${day ? callout('info', `Note for ${ymdDate(day)}`, 'Drafted from that day\'s work; the group note goes on that day\'s completed procedures.') : ''}
 </section>`;
   } else {

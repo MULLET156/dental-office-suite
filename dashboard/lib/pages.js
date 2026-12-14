@@ -151,6 +151,7 @@ ${setupLeft.length ? `<div class="tdc-msg tdc-msg-info"><strong>Finish setting u
 <div id="callout" aria-live="polite"></div>
 <section id="tiles-section" hidden>
 <h2 class="tdc-section-title">Today</h2>
+<button class="tdc-btn tdc-tiles-fold" type="button" id="tiles-fold" aria-controls="tiles" aria-expanded="false" hidden><span>All tiles</span></button>
 <div class="tdc-grid tdc-home-grid" id="tiles" aria-live="polite"></div>
 <div class="tdc-allclear" id="allclear" role="status" hidden></div>
 <div class="tdc-home-tools" id="home-tools" hidden></div>

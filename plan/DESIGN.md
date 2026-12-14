@@ -392,6 +392,13 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 - **Printouts** show the words (`tdc-shared.css` does it), never the icons.
 - Every other row (lab cases, supplies, tasks, claims…) keeps word chips.
 
+### Moving around on phones and between modules (Ryan, 2026-12-13)
+
+- **Bottom bar on pages without status tiles:** Home and the three modules the person's role uses most, then More. Defaults: front Daysheet · Finder · Insurance; doctor Daysheet · Planner · Notes; hygiene Daysheet · Notes · Planner; assistant Daysheet · Lab · Notes; admin Daysheet · Finder · Numbers; owner Daysheet · Numbers · Planner. People with several roles get their clinical role's choice first. Modules that are off or not allowed are skipped, and the office order fills the gap. Pages with status tiles keep the tiles as their bar.
+- **More sheet:** **Apps** comes first (every module the person can open, in the office order), then the page's actions, Other apps and the account.
+- **Patient-first links:** a patient in the Daysheet panel has **Start note** (Smart Notes) and **Plan treatment** (Treatment Planner). Those two have each other and **Open in Daysheet** under the patient. A link to another module carries `data-tdc-needs="<module id>"`; `shell.js` shows it only when that module is on and allowed for the person.
+- **Calm home:** when the Lab module has a tile on Home, the Daysheet's "Lab cases due" tile is left out (one lab tile). On phones the tiles fold into one **All tiles (N)** button under Needs you today.
+
 ### Settings and other pages with many tabs (issues #105, #251; Ryan approved the Settings and Connections redesign 2026-12-01, Dashboard #52)
 
 **Settings is a page of tiles, not a row of pills.** Four groups, each a `.tdc-gh` heading (`data-nofold`) over a grid of **settings tiles** (`.tdc-settiles` / `.tdc-settile` in `tdc-shared.css`):
