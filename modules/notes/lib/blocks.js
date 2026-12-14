@@ -110,7 +110,7 @@ function valueFor(name, prompt, ctx) {
       return sides.size === 1 ? [...sides][0] : sides.size > 1 ? 'bilateral' : '';
     }
     case 'TDC Impaction': return { D7220: 'soft tissue impaction', D7230: 'partially bony impaction', D7240: 'completely bony impaction' }[p.code] || '';
-    case 'TDC Post-op Area': return tooth ? `#${tooth}` : '';
+    case 'TDC Post op Area': return tooth ? `#${tooth}` : '';
     case 'TDC Provider': {
       const roles = ctx.who.roles || [];
       if (!roles.includes('doctor') && !roles.includes('owner')) return '';
@@ -169,7 +169,7 @@ function trimRisks(text, tooth) {
 }
 
 // Prompts that are never offered as picks (who is writing, the tooth itself).
-const NOT_PICKS = new Set(['TDC Provider', 'TDC Hygienist', 'TDC Tooth', 'TDC Surfaces', 'TDC Quadrant', 'TDC Side', 'TDC Impaction', 'TDC Post-op Area', 'TDC Med Hx Notes', 'TDC Complication Detail']);
+const NOT_PICKS = new Set(['TDC Provider', 'TDC Hygienist', 'TDC Tooth', 'TDC Surfaces', 'TDC Quadrant', 'TDC Side', 'TDC Impaction', 'TDC Post op Area', 'TDC Med Hx Notes', 'TDC Complication Detail']);
 // History wins over the office's usual for these (the patient's own earlier note is more specific).
 const HISTORY_OVERRIDES = new Set(['TDC Abutment', 'TDC Anesthetic', 'TDC Topical']);
 /** The history prediction for one prompt, or null. */
