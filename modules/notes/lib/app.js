@@ -6,7 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
-const { makeDraft, reviseNote, todaysVisit, NOTE } = require('./drafting');
+const { makeDraft, reviseNote, todaysVisit, historyHints, NOTE } = require('./drafting');
 const { checkNote, checksFromForm, cleanConfig } = require('./checks');
 const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
 const { DEFAULT_MODEL } = require('./claude');
@@ -403,12 +403,23 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     };
   }
 
+  // The visit's codes per draft, for the live Board / Insurance status while typing (memory only).
+  const draftCodes = new Map();
   /** The checks before Confirm for this draft (that day's completed and planned codes). */
   async function draftChecks(draft, todayProcs) {
     const procs = todayProcs || await todaysCompleted(od, draft.patNum, visitDay(draft));
     const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
     const codes = [...procs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
+    draftCodes.set(draft.id, { codes, at: now() });
+    if (draftCodes.size > 200) draftCodes.delete(draftCodes.keys().next().value);
     return checkNote(codes, draft.note.text, store.getSettings().checks);
+  }
+  /** Board / Insurance status for some note text (Ryan, 2026-12-14): green when nothing is missing. */
+  function noteStatus(draftId, text) {
+    const c = draftCodes.get(draftId);
+    const checks = c ? checkNote(c.codes, text, store.getSettings().checks) : [];
+    const blanks = noteBlanks(text);
+    return pages.statusOf(checks, blanks);
   }
 
   // ------------------------------------------------------------ pages
@@ -708,6 +719,15 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     }
 
     let m;
+    // Live Board / Insurance status while the note is edited (no store, no log of the text).
+    if ((m = p.match(/^\/draft\/([A-Za-z0-9_-]{6,30})\/status$/)) && M === 'POST') {
+      const draft = store.getDraft(m[1]);
+      if (!draft || !(canConfirm(who) || draft.dictatedBy.user === who.user)) return json(res, 404, { error: 'not found' });
+      let text = '';
+      try { text = String(JSON.parse(await readBody(req, 64 * 1024)).text || '').slice(0, 20000); } catch { return json(res, 400, { error: 'bad request' }); }
+      if (!draftCodes.has(draft.id)) await draftChecks(draft).catch(() => {});
+      return json(res, 200, noteStatus(draft.id, text));
+    }
     if ((m = p.match(/^\/draft\/([A-Za-z0-9_-]{6,30})$/))) {
       const draft = store.getDraft(m[1]);
       const visible = draft && (canConfirm(who) || draft.dictatedBy.user === who.user);
@@ -734,7 +754,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (action === 'revise' && !draft.note.written) {
         try {
           const s = store.getSettings();
-          const out = await reviseNote({ claude, note: draft.note.text, additions: form.get('additions'), model: s.model || undefined, words: s.words });
+          const hints = await historyHints(od, draft.patNum, visitDay(draft)).catch(() => []);
+          const out = await reviseNote({ claude, note: draft.note.text, additions: form.get('additions'), model: s.model || undefined, words: s.words, hints });
           draft.note.text = out.text;
           draft.warnings = [...(draft.warnings || []), ...out.warnings].slice(-10);
           draft.revisions = (draft.revisions || 0) + 1;

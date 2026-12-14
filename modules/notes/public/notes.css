@@ -99,3 +99,22 @@
 
 /* Review note: the note as it is in Open Dental (layout only). */
 .tdc-note-text { white-space: pre-wrap; font: inherit; margin: 12px 0 0; }
+
+/* Board / Insurance status (green once nothing is missing). Sticks to the top while scrolling the note. */
+.tdc-notestatus { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; margin: 0 0 8px; background: var(--tdc-bg); }
+.tdc-notestatus-item { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; text-decoration: none; font-size: 14px; }
+.tdc-notestatus-item [data-icon] { width: 18px; height: 18px; }
+
+/* Quick picks: one tap to change a filled value or fill a blank. */
+.tdc-picks-h { margin: 0 0 4px; font-size: 18px; }
+.tdc-picks-sub { margin: 16px 0 6px; font-size: 14px; color: var(--tdc-muted); text-transform: uppercase; letter-spacing: .04em; }
+.tdc-pick { padding: 10px 0; border-top: 1px solid var(--tdc-line); }
+.tdc-pick-q { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.tdc-pick-q [data-icon] { width: 14px; height: 14px; vertical-align: -2px; }
+.tdc-pick-opts { display: flex; flex-wrap: wrap; }
+.tdc-pick-opts button { text-align: left; white-space: normal; line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
+.tdc-pick-type { display: flex; gap: 8px; margin-top: 6px; max-width: 420px; }
+.tdc-pick-type input { flex: 1; min-width: 0; }
+@media (max-width: 640px) { .tdc-pick-opts button { min-height: 44px; } }
+
+.tdc-picks-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
