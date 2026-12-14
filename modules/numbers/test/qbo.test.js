@@ -175,6 +175,10 @@ test('QuickBooks: keys first, then connect (owner only), tokens kept in /config,
     if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 
     page = await s.req('/settings?qbo=connected');
+    // Accounts in name order (the invented ones have no numbers): A–Z, not by size.
+    const order = ['Advertising', 'CEREC blocks', 'Dental supplies', 'Lab fees', 'Officer salary'].map((n) => page.text.indexOf(`>${n}<br>`));
+    assert.ok(order.every((i) => i > 0), 'every account listed');
+    assert.deepEqual([...order].sort((a, b) => a - b), order);
     assert.match(page.text, /Connected to <strong>Invented Dental Co<\/strong>/);
     assert.match(page.text, /name="acct_74"/);
     assert.match(page.text, /Guess: Not overhead/);
