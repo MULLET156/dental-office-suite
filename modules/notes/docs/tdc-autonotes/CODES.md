@@ -1,10 +1,10 @@
-# Procedure codes → TDC Auto Notes (for Ryan's OK, 2026-12-13)
+# Procedure codes → TDC Auto Notes (OK'd by Ryan, 2026-12-14)
 
 What changes in Open Dental when the Connector hooks the TDC Auto Notes to codes: each code's **default note** gets its procedure's TDC Auto Note, so completing the procedure by hand in Open Dental brings up its prompts. Read from the office Open Dental (no patient data; counts are completed procedures in the last 12 months).
 
 **Only the procedure block goes on a code.** The visit's opening, anesthesia and closing (TDC 1, TDC 2, TDC 4) are once per visit, so they are not put on codes (otherwise a visit with three fillings would ask for the opening three times). In Open Dental they are picked from the Smart Notes folder by hand; Smart Notes adds them itself.
 
-**Current default notes:** only **D1206** has one today: "5% NaF Ultradent Enamelast fluoride varnish placed …". The TDC note says Clinpro Clear 2.1% (what the supply list has). Which is right? The old note is kept in this file either way.
+**Current default notes:** only **D1206** has one today: "5% NaF Ultradent Enamelast fluoride varnish placed …". The TDC note says Clinpro Clear 2.1% (what the supply list has). **Ryan: Clinpro** (2026-12-14), so D1206 gets the TDC fluoride note. Old note text, kept here: "5% NaF Ultradent Enamelast fluoride varnish placed. Fluoride post-op instruction…" (133 characters; the Connector saves the full text before changing it).
 
 | Code | What | Done last 12 months | TDC Auto Note it gets |
 |---|---|---:|---|
@@ -87,4 +87,4 @@ What changes in Open Dental when the Connector hooks the TDC Auto Notes to codes
 - D2740 gets the same-day CEREC note (about 99% of crowns). For a seat-later crown, the lab prep note is picked by hand.
 - Codes with 0 uses in 12 months (N2740, N6740, N6058, N6068, N2962, N6010, N9244, N9998, D0180, D6065, D2962, D7952): hooked up anyway so they work when used. Consults were billed as D9310 (6) last year; the new N-consult codes haven't been used yet.
 - D7952 (sinus lift) is done with the implant, so it gets the implant note's sinus line, not a note of its own.
-- Your OK here lets the Connector put these on the codes; the old D1206 note is saved first.
+- **OK'd** (Ryan, 2026-12-14 12:37 am): the Connector may put these on the codes; the old D1206 note is saved first. Auto Notes stay in the **Smart Notes** folder (Ryan).
