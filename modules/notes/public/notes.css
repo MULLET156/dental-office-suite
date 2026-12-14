@@ -181,7 +181,6 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 /* Note text with Board, Insurance, Redo and Save beside it (Ryan, 2026-12-14). */
 .tdc-notehead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
 .tdc-notehead > label { margin: 0 8px 0 0; font-weight: 600; }
-.tdc-notehead .tdc-save-top { margin-left: auto; }
 .tdc-save-top[data-dirty="1"] { background: var(--tdc-accent); color: var(--tdc-on-solid, #fff); border-color: var(--tdc-accent); }
 /* Hovering a choice highlights it (Ryan, 2026-12-14). */
 @media (hover: hover) {
@@ -196,4 +195,6 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 /* What a badge is looking for, on hover or focus. */
 .tdc-notestatus-item { position: relative; }
 .tdc-tip { display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 360px; white-space: pre-line; padding: 8px 10px; border-radius: 8px; background: var(--tdc-ink); color: var(--tdc-bg); font-weight: 400; font-size: 0.9rem; line-height: 1.35; box-shadow: var(--tdc-shadow); }
+.tdc-notestatus-item { cursor: help; }
 .tdc-notestatus-item:hover .tdc-tip, .tdc-notestatus-item:focus .tdc-tip, .tdc-notestatus-item:focus-visible .tdc-tip { display: block; }
+.tdc-leftbar { margin: 0; gap: 8px; }

@@ -74,7 +74,7 @@ test('insurance checks hold Confirm until the reason is in the note; board ones 
     assert.equal((await t.request('POST', '/settings', { ...t.as.owner, body })).status, 200);
     const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: 'composite on thirty' });
     let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Confirm waits for the Insurance ones/);
+    assert.match(page.text, /id="tip-insurance">Composite: occlusion checked\./, "the Insurance balloon says what it needs");
     let { version } = formState(page.text);
     const held = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Composite placed. Shade A2.', noteType: 'group', proc: '902', action: 'confirm' }) });
     assert.match(held.location, /draft/);
