@@ -36,7 +36,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 function patientName(p) {
   if (!p) return '';
   const first = p.Preferred && p.Preferred !== p.FName ? `${p.FName} “${p.Preferred}”` : p.FName;
-  return `${p.LName}, ${first}`;
+  return `${first} ${p.LName}`; // DESIGN §5: first name first, never "Last, First"
 }
 
 function actions(who, current, { canSettings }) {
@@ -49,7 +49,9 @@ ${btn('log', 'history', 'History', '/history')}
 </nav>`;
 }
 
-function layout(who, { title, current = '', canSettings = false }, inner) {
+function layout(who, { title, current = '', canSettings = false, patNum = null }, inner) {
+  // DESIGN §5: never a patient's name in the title (browser history); one patient's page shows their number.
+  if (patNum) title = `Pt #${patNum}`;
   const b = esc(who.base);
   return `<!doctype html>
 <html lang="en"><head>
@@ -186,7 +188,7 @@ ${list}`;
   </div>
 </form>` : '';
 
-  return layout(who, { title: 'New dictation', current: '/', ...opts }, `${pagehead({ icon: 'clipboard', title: 'New dictation', count: patient ? `#${patient.PatNum}` : '', help: 'Pick the patient, choose Treatment plan or Note, dictate with Wispr Flow (or type), then tap Draft. Claude makes a draft for you to check. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
+  return layout(who, { title: 'New dictation', current: '/', ...opts, patNum: patient ? patient.PatNum : null }, `${pagehead({ icon: 'clipboard', title: 'New dictation', count: patient ? `#${patient.PatNum}` : '', help: 'Pick the patient, choose Treatment plan or Note, dictate with Wispr Flow (or type), then tap Draft. Claude makes a draft for you to check. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
 ${error ? callout('alert', 'Couldn\'t make a draft', `${esc(error)}`) : ''}
 ${notice ? callout('ok', notice) : ''}
 ${patient ? '' : todayList(who, today, nameOf)}
@@ -207,7 +209,7 @@ function prioritySelect(name, value, priorities) {
 function kindChip(line) {
   if (line.kind === 'finding') return '<span class="tdc-chip" data-status="warn">Finding · charted as a condition</span>';
   if (line.optional) return '';
-  if (line.bundleOf) return `<span class="tdc-chip" data-status="info">With <span class="tdc-mono">${esc(line.bundleOf)}</span> (code bundle)</span>`;
+  if (line.bundleOf) return `<span class="tdc-chip" data-status="info">With ${esc(line.bundleOf)} (code bundle)</span>`; // one text run: the chip is a flex box, which drops spaces between parts
   return '';
 }
 
@@ -319,7 +321,7 @@ ${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, di
   const confirmBlock = canConfirm
     ? `<button class="tdc-btn tdc-btn-primary tdc-btn-big" type="submit" name="action" value="confirm" id="confirm-btn"${problems ? ' disabled' : ''}><span data-icon="check"></span> Confirm and write to Open Dental</button>`
     : '';
-  return layout(who, { title: 'Review draft', ...opts }, `${pagehead({ icon: 'edit', title: isPlan ? 'Treatment plan draft' : 'Note draft', count, help: 'Check every line against what was said. Edit anything, then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
+  return layout(who, { title: 'Review draft', ...opts, patNum: d.patNum }, `${pagehead({ icon: 'edit', title: isPlan ? 'Treatment plan draft' : 'Note draft', count, help: 'Check every line against what was said. Edit anything, then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
 ${error ? callout('alert', 'Not written', `${esc(error)}`) : ''}
 ${partly ? callout('warn', 'Partly written', 'The green lines are already in Open Dental. Confirm again to write the rest; the green lines won\'t be written twice.') : ''}
 ${writeNote ? callout('info', 'Testing', `${esc(writeNote)}`) : ''}
@@ -363,7 +365,7 @@ function undonePage(who, opts, { undo, patient, patNum }) {
   const u = undo;
   const line = (l, extra = '') => `<div class="tdc-row" data-status="${extra ? 'warn' : 'ok'}"><div class="tdc-row-main"><p class="tdc-row-title"><span class="tdc-mono">${esc(l.procCode)}</span>${l.tooth ? ` #${esc(T(l.tooth))}` : ''}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}</p>${extra ? `<div class="tdc-row-sub">${esc(extra)}</div>` : ''}</div></div>`;
   const plans = u.plans.map((p) => `<div class="tdc-row" data-status="${p.ok ? 'ok' : 'warn'}"><div class="tdc-row-main"><p class="tdc-row-title">${p.what === 'Option B' ? 'Option B saved plan' : 'Named plan'} #${esc(String(p.num))}</p><div class="tdc-row-sub">${p.ok ? 'Deleted' : `Not deleted: ${esc(p.why)}. Delete it in Open Dental if it should go.`}</div></div></div>`).join('');
-  return layout(who, { title: 'Undone', current: '/history', ...opts }, `${pagehead({ icon: 'clipboard', title: u.allOk ? 'Plan taken back out' : 'Partly undone', count: patient ? `#${patNum}` : '', status: u.allOk ? 'ok' : 'warn', help: 'Undo removes only what that Confirm wrote. Anything listed as left is still in Open Dental.' })}
+  return layout(who, { title: 'Undone', current: '/history', ...opts, patNum }, `${pagehead({ icon: 'clipboard', title: u.allOk ? 'Plan taken back out' : 'Partly undone', count: patient ? `#${patNum}` : '', status: u.allOk ? 'ok' : 'warn', help: 'Undo removes only what that Confirm wrote. Anything listed as left is still in Open Dental.' })}
 <section class="tdc-list" aria-label="Removed"><h3 class="tdc-gh" data-status="ok" data-nofold><span>Removed</span><span class="tdc-gcount">${u.removed.length}</span></h3>${u.removed.map((l) => line(l)).join('') || '<div class="tdc-empty"><p>Nothing</p></div>'}</section>
 ${u.left.length || u.findings.length ? `<section class="tdc-list" aria-label="Left"><h3 class="tdc-gh" data-status="warn" data-nofold><span>Left in Open Dental: remove by hand if needed</span><span class="tdc-gcount">${u.left.length + u.findings.length}</span></h3>${u.left.map((l) => line(l, l.why)).join('')}${u.findings.map((l) => line(l, 'finding (condition): Open Dental only lets these be deleted in the chart')).join('')}</section>` : ''}
 ${plans ? `<section class="tdc-list" aria-label="Plans">${plans}</section>` : ''}
@@ -397,7 +399,7 @@ ${r.lines.map((l) => `<div class="tdc-row" data-status="${l.ok ? 'ok' : 'alert'}
 </section>`;
   }
   const head = r.allOk ? 'Written to Open Dental' : 'Written. Please check it in Open Dental';
-  return layout(who, { title: 'Written', ...opts }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the notes and plan in Open Dental as usual.' })}
+  return layout(who, { title: 'Written', ...opts, patNum }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the notes and plan in Open Dental as usual.' })}
 ${r.readBackError ? callout('warn', 'Read-back failed', `${esc(r.readBackError)}`) : ''}
 ${callout('info', 'Not signed', 'Sign it in Open Dental as usual.')}
 ${rows}
