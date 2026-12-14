@@ -104,7 +104,8 @@ ${kindVars(KINDS_LIGHT)}
   --tdc-font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   --tdc-radius: 10px;
   --tdc-touch: 44px;
-  --tdc-width: 1140px;
+  --tdc-width: 1600px; /* DESIGN.md §5 Width (Ryan, 2026-12-14; was 1140px) */
+  --tdc-width-narrow: 1140px; /* forms and reading pages */
   --tdc-shadow: 0 1px 2px rgba(31, 45, 51, .05), 0 2px 8px rgba(31, 45, 51, .05);
 
   /* Older names, kept so pages built on v0.1 keep working. */

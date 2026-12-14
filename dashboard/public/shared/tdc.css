@@ -47,7 +47,8 @@
   --tdc-font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   --tdc-radius: 10px;
   --tdc-touch: 44px;
-  --tdc-width: 1140px;
+  --tdc-width: 1600px; /* DESIGN.md §5 Width (Ryan, 2026-12-14; was 1140px) */
+  --tdc-width-narrow: 1140px; /* forms and reading pages */
   --tdc-shadow: 0 1px 2px rgba(31, 45, 51, .05), 0 2px 8px rgba(31, 45, 51, .05);
 
   /* Older names, kept so pages built on v0.1 keep working. */
@@ -227,6 +228,12 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .tdc-main, .tdc-header-in, .tdc-header-phone { width: 100%; max-width: var(--tdc-width); margin: 0 auto; padding-left: 16px; padding-right: 16px; }
 .tdc-main { padding-top: 20px; padding-bottom: 48px; }
 .tdc-narrow { max-width: 460px; margin: 6vh auto; padding: 0 16px; }
+/* DESIGN.md §5 Width: forms and reading pages keep 1140px inside the 1600px suite (Settings,
+   setup; a module opts a page in with <main class="tdc-main tdc-narrow">). */
+.tdc-main.tdc-narrow { max-width: var(--tdc-width-narrow); margin: 0 auto; }
+@media (min-width: 1600px) {
+  .tdc-main, .tdc-header-in, .tdc-header-phone { padding-left: 24px; padding-right: 24px; }
+}
 
 /* ---------- Header (drawn by shell.js) ---------- */
 /* A white bar the full width of the window with exactly one 4px line, in the page colour. */

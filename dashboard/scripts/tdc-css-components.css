@@ -56,6 +56,12 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 .tdc-main, .tdc-header-in, .tdc-header-phone { width: 100%; max-width: var(--tdc-width); margin: 0 auto; padding-left: 16px; padding-right: 16px; }
 .tdc-main { padding-top: 20px; padding-bottom: 48px; }
 .tdc-narrow { max-width: 460px; margin: 6vh auto; padding: 0 16px; }
+/* DESIGN.md §5 Width: forms and reading pages keep 1140px inside the 1600px suite (Settings,
+   setup; a module opts a page in with <main class="tdc-main tdc-narrow">). */
+.tdc-main.tdc-narrow { max-width: var(--tdc-width-narrow); margin: 0 auto; }
+@media (min-width: 1600px) {
+  .tdc-main, .tdc-header-in, .tdc-header-phone { padding-left: 24px; padding-right: 24px; }
+}
 
 /* ---------- Header (drawn by shell.js) ---------- */
 /* A white bar the full width of the window with exactly one 4px line, in the page colour. */
