@@ -396,6 +396,8 @@ test('priority from what was said: "two", "Priority 2", "phase two" and "P2" all
   assert.equal(matchPriority(pri, 'ten').defNum, 10);
   assert.equal(matchPriority(pri, 'soon'), null);
   assert.equal(matchPriority(pri, ''), null);
+});
+
 test('Option B is kept as a Saved plan, off the chart; Undo takes the Confirm back out within 10 minutes', async () => {
   const claude = require('./helpers').fakeClaude(() => ({ draft: {
     option_b_heading: 'Option B - Crown',
