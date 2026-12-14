@@ -300,6 +300,16 @@ ${badges.wizard === null ? '<p class="tdc-muted tdc-set-foot"><a href="/settings
   });
 }
 
+// Folded card (Ryan, 2026-12-13): a small window with its name and status; tap to open.
+function foldCard(id, title, badge, body, { open = false, tag = 'h2', extra = '' } = {}) {
+  return `<details class="tdc-card tdc-fold"${id ? ` id="${esc(id)}"` : ''}${open ? ' open' : ''}>
+<summary><${tag} class="tdc-fold-t">${esc(title)}</${tag}>${badge ? sbadge(badge) : ''}${extra}</summary>
+<div class="tdc-fold-body">
+${body}
+</div>
+</details>`;
+}
+
 function staffPage({ users, me, lockouts, flash }) {
   const meIsOwner = me.roles.includes('owner');
   const rows = users.map((u) => {
@@ -334,10 +344,11 @@ ${u.username !== me.username ? `<form method="post" action="/settings/staff/${es
 </details>`;
   }).join('\n');
 
-  return settingsLayout('staff', `
-<div class="tdc-card">
-<h2>Add a staff member</h2>
-<form class="tdc-form" method="post" action="/settings/staff/add" autocomplete="off">
+  return settingsLayout('staff', `<p class="tdc-muted">Tap a name to change roles, password or PIN, or to turn a login off. A person can have several roles.</p>
+<div class="tdc-staff-list">
+${rows}
+</div>
+${foldCard('add', '+ Add a staff member', null, `<form class="tdc-form" method="post" action="/settings/staff/add" autocomplete="off">
 <div class="tdc-inline">
 <label>Display name<input name="name" required maxlength="80"></label>
 <label>Login name <span class="tdc-hint">lowercase, no spaces</span><input name="username" required maxlength="32" autocapitalize="none"></label>
@@ -349,16 +360,13 @@ ${rolesChecks([], { allowOwner: meIsOwner })}
 </div>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Add staff member</button></div>
 </form>
-</div>
-<h2 class="tdc-section-title">Staff (${users.length}) — tap a name to change it</h2>
-${rows}`, flash);
+`)}`, flash);
 }
 
 function modulesPage({ modules, flash, newSecret, shared = false, known = {}, ready = {}, order = [] }) {
   // DESIGN.md §5 (Ryan, 2026-12-02): the office's module order and fixed Alt shortcuts.
   const chip = (id, icon) => `<span class="tdc-modchip tdc-modchip-sm" data-module="${esc(id)}" aria-hidden="true"><span data-icon="${esc(icon)}"></span></span>`;
-  const orderCard = order.length ? `<section class="tdc-card" id="order">
-<h2>Order and shortcuts</h2>
+  const orderCard = order.length ? foldCard('order', 'Order and shortcuts', ['Alt + 1–9', 'info'], `
 <p class="tdc-muted">The module bar, Go to and the phone's Switch to… list use this order for everyone in the office, and it sets each module's <strong>Alt</strong> shortcut. Home is always first and Alt + 1. A module that's off keeps its place.</p>
 <ol class="tdc-order">
 <li><span class="tdc-order-name">${chip('dashboard', 'home')}Home</span><kbd>Alt + 1</kbd><span class="tdc-order-btns"></span></li>
@@ -366,7 +374,7 @@ ${order.map((o, i) => `<li data-order="${esc(o.id)}"><span class="tdc-order-name
 <form class="tdc-order-btns" method="post" action="/settings/modules/order"><input type="hidden" name="id" value="${esc(o.id)}"><button class="tdc-btn" type="submit" name="move" value="up" aria-label="Move ${esc(o.name)} up"${i === 0 ? ' disabled' : ''}>Move up</button><button class="tdc-btn" type="submit" name="move" value="down" aria-label="Move ${esc(o.name)} down"${i === order.length - 1 ? ' disabled' : ''}>Move down</button></form></li>`).join('\n')}
 </ol>
 <form method="post" action="/settings/modules/order"><input type="hidden" name="move" value="reset"><button class="tdc-btn" type="submit">Reset to the standard order</button></form>
-</section>` : '';
+`) : '';
   const example = 'http://127.0.0.1:3101';
   const secretBox = newSecret ? `<div class="tdc-card" style="border-color:var(--tdc-primary)">
 <h2>New secret for “${esc(newSecret.id)}”</h2>
@@ -374,7 +382,7 @@ ${order.map((o, i) => `<li data-order="${esc(o.id)}"><span class="tdc-order-name
 <div class="tdc-secret">${esc(newSecret.secret)}</div>
 </div>` : '';
   // #39: the on/off switch sits on the module's row, not inside the folded settings.
-  const switchBtn = (m) => (m.builtIn ? '' : `<form class="tdc-mod-switch" method="post" action="/settings/modules/${esc(m.id)}/switch"><input type="hidden" name="on" value="${m.enabled === false ? '1' : '0'}"><button class="tdc-btn${m.enabled === false ? ' tdc-btn-primary' : ''}" type="submit" aria-label="${m.enabled === false ? 'Turn on' : 'Turn off'} ${esc(m.name)}">${m.enabled === false ? 'Turn on' : 'Turn off'}</button></form>`);
+  const switchBtn = (m) => (m.builtIn ? '' : `<form class="tdc-mod-switch" method="post" action="/settings/modules/${esc(m.id)}/switch"><input type="hidden" name="on" value="${m.enabled === false ? '1' : '0'}"><button class="tdc-switch" type="submit" role="switch" aria-checked="${m.enabled === false ? 'false' : 'true'}" aria-label="${m.enabled === false ? 'Turn on' : 'Turn off'} ${esc(m.name)}"><span></span></button></form>`);
   const rows = modules.map((m) => `<div class="tdc-card tdc-mod">
 <div class="tdc-mod-row"><div class="tdc-mod-title"><strong>${esc(m.name)}</strong> <span class="tdc-muted">/m/${esc(m.id)}</span>
 ${m.enabled === false ? '' : m.health ? `<span class="tdc-badge-ok">Running v${esc(m.health.version || '?')}</span>` : '<span class="tdc-badge-alert">Not responding</span>'}
@@ -412,12 +420,10 @@ ${m.files.gatewayKey ? `<form method="post" action="/settings/modules/${esc(m.id
 </div>`).join('\n');
   // The suite's own modules not added yet: Add, or "Coming soon" until installed (#39).
   const notAdded = Object.entries(known).filter(([id]) => !modules.some((m) => m.id === id));
-  const suite = notAdded.length ? `<div class="tdc-card">
-<h2>Suite modules</h2>
+  const suite = notAdded.length ? foldCard('suite', 'Add a suite module', [`${notAdded.length} not added`, 'new'], `
 ${notAdded.map(([id, k]) => `<div class="tdc-mod-row${ready[id] === false ? ' tdc-soon' : ''}" data-module="${esc(id)}"><div class="tdc-mod-title"><strong>${esc(k.name)}</strong>${k.opendental === 'none' ? ' <span class="tdc-muted">(no Open Dental)</span>' : ''}${ready[id] === false ? ' <span class="tdc-badge">Coming soon</span>' : ''}</div>
 ${ready[id] === false ? '' : `<form class="tdc-mod-switch" method="post" action="/settings/modules/add"><input type="hidden" name="id" value="${esc(id)}"><button class="tdc-btn tdc-btn-primary" type="submit" aria-label="Add ${esc(k.name)}">Add</button></form>`}</div>`).join('\n')}
-${notAdded.some(([id]) => ready[id] === false) ? '<p class="tdc-muted">"Coming soon" modules aren\'t installed on this server yet. They can be added once they are.</p>' : ''}
-</div>` : '';
+${notAdded.some(([id]) => ready[id] === false) ? '<p class="tdc-muted">"Coming soon" modules aren\'t installed on this server yet. They can be added once they are.</p>' : ''}`) : '';
 
   return settingsLayout('modules', `${orderCard}
 ${secretBox}
@@ -517,6 +523,14 @@ ${ROLES.map((r) => `<label>${ROLE_LABELS[r]} <span class="tdc-hint">idle minutes
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 // US time zones first; any IANA name can be typed.
+const dayRange = (days) => {
+  const order = [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d));
+  if (!order.length) return 'None';
+  const short = (d) => DAY_NAMES[d].slice(0, 3);
+  const idx = order.map((d) => [1, 2, 3, 4, 5, 6, 0].indexOf(d));
+  const run = idx.every((v, k) => k === 0 || v === idx[k - 1] + 1);
+  return run && order.length > 2 ? `${short(order[0])}–${short(order[order.length - 1])}` : order.map(short).join(', ');
+};
 const ZONES = ['America/Los_Angeles', 'America/Denver', 'America/Phoenix', 'America/Chicago', 'America/New_York', 'America/Anchorage', 'Pacific/Honolulu'];
 
 const LOGO_HELP = {
@@ -540,8 +554,7 @@ ${remove}
 </div>`;
   }).join('');
   const removeForms = Object.keys(slots).filter((s) => logos[s]).map((s) => `<form id="tdc-logo-remove-${s}" method="post" action="/settings/office/logo-remove"><input type="hidden" name="slot" value="${s}"></form>`).join('');
-  return `<section class="tdc-card">
-<h2>Logo</h2>
+  return foldCard('logo', 'Logo', custom ? ['Your logo', 'ok'] : ['Suite logo', 'info'], `
 <p class="tdc-muted">${custom
     ? 'Your logo is shown in the header of the Dashboard and every module, on the login page and as the app icon. Removing the main logo goes back to the Dental Office Suite logo.'
     : 'The Dental Office Suite logo is shown now. Upload your own to show it in the header of the Dashboard and every module, on the login page and as the app icon.'} PNG, JPEG or WebP, up to 1 MB each.</p>
@@ -549,24 +562,25 @@ ${remove}
 ${rows}
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save logo</button></div>
 </form>
-${removeForms}
-</section>`;
+${removeForms}`);
 }
 
 function officePage({ office, header, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash }) {
   const o = office || { tz: 'America/Los_Angeles', days: [1, 2, 3, 4, 5], closed: [] };
   return settingsLayout('office', `<p class="tdc-muted">Set once here, used by every module: the Daysheet, Treatment Finder and the others take the office's time zone, clinic days and closed dates from this page.${office ? '' : ' <strong>Not saved yet:</strong> until you save, each module uses its own defaults.'}</p>
-<form class="tdc-form tdc-card" method="post" action="/settings/office">
-<label>Practice name <span class="tdc-hint">Shown in page titles, on the login page and on home screens.</span><input name="practiceName" maxlength="80" value="${esc(practiceName)}" placeholder="Example Dental" required></label>
+<form class="tdc-form tdc-office-form" method="post" action="/settings/office">
+${foldCard('practice', 'Practice and time zone', [`${practiceName || 'No name yet'} · ${o.tz.split('/').pop().replace(/_/g, ' ')}`, practiceName ? 'ok' : 'new'], `<label>Practice name <span class="tdc-hint">Shown in page titles, on the login page and on home screens.</span><input name="practiceName" maxlength="80" value="${esc(practiceName)}" placeholder="Example Dental" required></label>
 <label>Time zone <span class="tdc-hint">Where the office is. Pick one, or type another, like Europe/London.</span>
 <input name="tz" list="tdc-zones" value="${esc(o.tz)}" required autocomplete="off"><datalist id="tdc-zones">${ZONES.map((z) => `<option value="${z}">`).join('')}</datalist></label>
-<fieldset><legend>Clinic days</legend>${[1, 2, 3, 4, 5, 6, 0].map((d) => `<label class="tdc-check"><input type="checkbox" name="days" value="${d}"${o.days.includes(d) ? ' checked' : ''}> ${DAY_NAMES[d]}</label>`).join('')}</fieldset>
-<label>Closed dates <span class="tdc-hint">Holidays and other days the office is closed, one per line, like 2026-12-25. Past dates are ignored.</span>
-<textarea name="closed" rows="6" spellcheck="false">${esc(o.closed.join('\n'))}</textarea></label>
+`)}
+${foldCard('days', 'Clinic days', [dayRange(o.days), 'info'], `<fieldset><legend class="tdc-sr">Clinic days</legend>${[1, 2, 3, 4, 5, 6, 0].map((d) => `<label class="tdc-check"><input type="checkbox" name="days" value="${d}"${o.days.includes(d) ? ' checked' : ''}> ${DAY_NAMES[d]}</label>`).join('')}</fieldset>
+`)}
+${foldCard('closed', 'Closed dates', [`${o.closed.length} date${o.closed.length === 1 ? '' : 's'}`, 'info'], `<label>Closed dates <span class="tdc-hint">Holidays and other days the office is closed, one per line, like 2026-12-25. Past dates are ignored.</span>
+<textarea name="closed" rows="6" spellcheck="false">${esc(o.closed.join('\n'))}</textarea></label>`)}
 ${isOwner ? `<input type="hidden" name="namesSeen" value="1"><label class="tdc-check"><input type="checkbox" name="homeNames" value="1"${homeNames ? ' checked' : ''}> Show patient names on Home <span class="tdc-hint">Off: home tiles show counts and times only, for screens patients can see. Names still show inside each app.</span></label>` : ''}
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save office settings</button></div>
 </form>
-${header ? `<p class="tdc-muted">Sent to modules as: <code>${esc(header)}</code></p>` : ''}
+${header ? `<details class="tdc-tech"><summary class="tdc-muted">Technical</summary><p class="tdc-muted">Sent to modules as: <code>${esc(header)}</code></p></details>` : ''}
 ${Object.keys(slots).length ? logoCard(logos, slots) : ''}`, flash);
 }
 
@@ -636,12 +650,7 @@ ${pw}
   const opens = (id, label, primary = false) => `<button class="tdc-btn${primary ? ' tdc-btn-primary' : ''}" type="button" popovertarget="${id}">${esc(label)}</button>`;
   // Small folded cards (Ryan, 2026-12-13): name and status only; tap to open. A card that needs
   // attention (alert, waiting, or named in the address #id) starts open.
-  const fold = (id, title, badge, body, open = false, tag = 'h2', extra = '') => `<details class="tdc-card tdc-fold" id="${esc(id)}"${open ? ' open' : ''}>
-<summary><${tag} class="tdc-fold-t">${esc(title)}</${tag}>${badge ? sbadge(badge) : ''}${extra}</summary>
-<div class="tdc-fold-body">
-${body}
-</div>
-</details>`;
+  const fold = (id, title, badge, body, open = false, tag = 'h2', extra = '') => foldCard(id, title, badge, body, { open, tag, extra });
   if (!shared) {
     return settingsLayout('connections', `<p class="tdc-muted">Every key the suite uses is entered here in the office's one-file install: the Open Dental keys (handed to the gateway, never kept by the Dashboard), the AI keys (Claude, OpenAI, Gemini), the web page services and QuickBooks Online. The Cloudflare token is in Office address.</p>
 <p class="tdc-empty">This Dashboard isn't part of the one-file install (no shared folder), so there's nothing to set here. Module secrets are in <a href="/settings/modules">Modules</a>, app tile tokens in <a href="/settings/links">Other apps</a>.</p>`, flash);
@@ -815,8 +824,7 @@ function providersPage({ providers, fromGateway, colours, flash }) {
 <span class="tdc-muted tdc-mono">#${p.provNum}</span>${p.chosen ? '' : ' <span class="tdc-badge">Suggested</span>'}
 <fieldset class="tdc-prov-pick"><legend class="tdc-visually-hidden">Colour for ${esc(p.abbr || p.name)}</legend>${colours.map((c) => `<label class="tdc-check" title="${COLOUR_LABEL[c]}"><input type="radio" name="c_${p.provNum}" value="${c}"${p.colour === c ? ' checked' : ''}> ${swatch(c)} ${COLOUR_LABEL[c]}</label>`).join('')}</fieldset>
 </div>${fromGateway ? '' : `<button class="tdc-btn tdc-btn-danger" type="submit" formaction="/settings/providers/${p.provNum}/delete" formnovalidate>Remove</button>`}</div>`;
-  const add = fromGateway ? '' : `<section class="tdc-card">
-<h2>Add a provider</h2>
+  const add = fromGateway ? '' : foldCard('add', '+ Add a provider', null, `
 <p class="tdc-muted">In the office, the gateway lists the providers from Open Dental and this form isn't needed. Here (no gateway), add them by hand.</p>
 <form class="tdc-form" method="post" action="/settings/providers/add" autocomplete="off">
 <div class="tdc-inline">
@@ -825,7 +833,7 @@ function providersPage({ providers, fromGateway, colours, flash }) {
 <label>Name<input name="name" maxlength="60" placeholder="Dr. Example"></label>
 </div>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Add provider</button></div>
-</form></section>`;
+</form>`);
   return settingsLayout('providers', `<p class="tdc-muted">Each provider's colour in the Daysheet's appointment book and goal cards, one of six (DESIGN.md). ${fromGateway ? 'The list comes from Open Dental through the gateway; each colour starts as the closest match to the provider\'s Open Dental colour (marked Suggested until you save).' : ''} Modules always show the name or initials too.</p>
 ${providers.length ? `<form class="tdc-form" method="post" action="/settings/providers"><div class="tdc-list">${providers.map(row).join('')}</div>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save provider colours</button></div></form>` : `<p class="tdc-empty">No providers yet.${fromGateway ? '' : ' Add them below.'}</p>`}
@@ -1055,30 +1063,27 @@ ${last}
 ${form}
 ${more}
 </div>
-<div class="tdc-card">
-<h2>Making the Cloudflare token</h2>
+${foldCard('cf-help', 'How to make the Cloudflare token', null, `
 <ol>
 <li>Sign in at dash.cloudflare.com → <strong>My Profile</strong> → <strong>API Tokens</strong> → <strong>Create Token</strong>.</li>
 <li>Use the <strong>Edit zone DNS</strong> template. Under <strong>Zone Resources</strong> pick <strong>Specific zone</strong> and your domain.</li>
 <li><strong>Continue to summary</strong> → <strong>Create Token</strong>, then copy it into the box above. Cloudflare shows it once.</li>
 </ol>
-<p class="tdc-muted">The token can only change DNS records of that one domain. It's kept on this server, never shown again, and not put in logs.</p>
-</div>`, flash);
+<p class="tdc-muted">The token can only change DNS records of that one domain. It's kept on this server, never shown again, and not put in logs.</p>`)}`, flash);
 }
 
 function backupPage({ last, lastAgo = '', reminder, meOwner, shared, tz, flash }) {
   const when = (t) => { try { return new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', ...(tz ? { timeZone: tz } : {}) }); } catch { return t; } };
   return settingsLayout('backup', `<p class="tdc-muted">One file, locked with a passphrase, that holds everything needed to set the suite up again on a new machine: staff logins, settings, module switches, keys (including the Open Dental keys, inside the gateway's part) and the office certificate. It never holds Open Dental's own data or the modules' saved lists and drafts; those are in the data folder, which TrueNAS backs up.</p>
 <p>${last ? `Last backup: <strong>${esc(lastAgo || when(last.at))}</strong> <span class="tdc-muted">(${esc(when(last.at))})</span>.` : 'No settings backup yet.'} ${reminder ? `<span class="tdc-badge-warn">${esc(reminder)}</span>` : last ? '<span class="tdc-badge-ok">Up to date</span>' : ''}</p>
-${meOwner ? `<form class="tdc-form tdc-card" method="post" action="/settings/backup/make" autocomplete="off">
-<h2>Make a backup</h2>
+${meOwner ? foldCard('make', 'Make a backup', null, `<form class="tdc-form" method="post" action="/settings/backup/make" autocomplete="off">
 <div class="tdc-msg tdc-msg-info"><strong>If you lose the passphrase, the backup can't be opened by anyone.</strong> Write it down and keep it with the office's important papers.</div>
 <label>Passphrase <span class="tdc-hint">At least 12 characters. A few unrelated words work well.</span><input type="password" name="passphrase" minlength="12" required autocomplete="new-password"></label>
 <label>Passphrase again<input type="password" name="passphrase2" minlength="12" required autocomplete="new-password"></label>
 <label>Your password <span class="tdc-hint">Asked again before a backup is made.</span><input type="password" name="password" required autocomplete="current-password"></label>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Make backup</button></div>
 <p class="tdc-muted">${shared ? 'The gateway adds its own locked part; this takes a few seconds.' : 'This copy of the Dashboard has no gateway, so the file holds the Dashboard\'s part only.'} The file downloads to this computer. Keep it on a USB stick or in Google Drive: it's locked.</p>
-</form>` : '<p class="tdc-msg tdc-msg-info">Only an owner can make a backup.</p>'}
+</form>`, { open: !last }) : '<p class="tdc-msg tdc-msg-info">Only an owner can make a backup.</p>'}
 <p class="tdc-muted">To restore, open a new, empty Dashboard and choose <strong>Restore from a backup</strong> on its first screen.</p>`, flash);
 }
 

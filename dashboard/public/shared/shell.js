@@ -730,8 +730,36 @@
     if (!b) return;
     var box = document.getElementById(b.getAttribute('aria-controls'));
     if (!box) return;
+    if (b.tagName === 'SPAN') e.preventDefault(); // inside a label: don't also jump to the input
     box.hidden = !box.hidden;
     b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+  });
+
+  // Field hints on Settings pages (Ryan, 2026-12-13): each hint hides behind a small (i) next to
+  // its label, so forms read as just their labels.
+  var hintCount = 0;
+  function hintButtons() {
+    if (!document.querySelector('.tdc-settings-here')) return;
+    document.querySelectorAll('label > .tdc-hint').forEach(function (h) {
+      if (h.getAttribute('data-tdc-hint')) return;
+      h.setAttribute('data-tdc-hint', '1');
+      if (!h.id) h.id = 'tdc-hint-' + (++hintCount);
+      h.hidden = true;
+      h.classList.add('tdc-hint-box');
+      // A <span role="button">, not a <button>: a button inside a <label> would take the label away
+      // from its input.
+      var b = el('span', { role: 'button', tabindex: '0', 'class': 'tdc-info tdc-info-sm', 'data-tdc-toggle': '', 'aria-label': 'Help', 'aria-expanded': 'false', 'aria-controls': h.id, text: 'i' });
+      // Keep the (i) on the label's first line: wrap the label's own words and the (i) together.
+      var line = el('span', { 'class': 'tdc-label-line' });
+      var lab = h.parentNode;
+      while (lab.firstChild && lab.firstChild !== h) line.appendChild(lab.firstChild);
+      line.appendChild(b);
+      lab.insertBefore(line, h);
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('span[data-tdc-toggle]')) { e.preventDefault(); e.target.click(); }
   });
 
   // ---------- Page colour (DESIGN.md §2) ----------
@@ -889,6 +917,7 @@
     hydrateIcons();
     swapLogos();
     infoButtons();
+    hintButtons();
     groupHeadings();
     loadSharedScript();
     explicitPage = document.body.hasAttribute('data-page-status') || document.body.hasAttribute('data-page-kind');
