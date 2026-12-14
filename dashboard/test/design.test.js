@@ -102,3 +102,24 @@ test('Settings pages are narrow (1140px), Home is wide (DESIGN §5, #239)', asyn
   for (const p of ['/settings', '/settings/staff', '/settings/modules']) assert.match((await ctx.req('GET', p, { cookie })).text, /<main class="tdc-main tdc-narrow">/, p);
   assert.doesNotMatch((await ctx.req('GET', '/', { cookie })).text, /tdc-main tdc-narrow/);
 });
+
+test('Page width (DESIGN §5, #239): Standard or Full width in Settings → Office, sent in /api/nav, history says which', async (t) => {
+  const { startAll, setupOwner } = require('./helpers');
+  const ctx = await startAll({ hello: false });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  assert.equal(JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).width, 'standard');
+  let page = (await ctx.req('GET', '/settings/office', { cookie })).text;
+  assert.match(page, /name="pageWidth" value="standard" checked/);
+  await ctx.post('/settings/office', { tz: 'America/Los_Angeles', days: ['1', '2'], closed: '', pageWidth: 'full' }, { cookie });
+  assert.equal(JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).width, 'full');
+  page = (await ctx.req('GET', '/settings/office', { cookie })).text;
+  assert.match(page, /name="pageWidth" value="full" checked/);
+  assert.match((await ctx.req('GET', '/settings/history', { cookie })).text, /Page width: Full width/);
+  // Something else odd is ignored.
+  await ctx.post('/settings/office', { tz: 'America/Los_Angeles', days: ['1'], closed: '', pageWidth: 'giant' }, { cookie });
+  assert.equal(JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).width, 'full');
+  assert.match(css, /html\[data-tdc-width="full"\] \{ --tdc-width: none; \}/);
+  const shell = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'shell.js'), 'utf8');
+  assert.match(shell, /applyWidth\(nav\.width\)/);
+});

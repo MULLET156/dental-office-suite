@@ -322,6 +322,10 @@ class Config {
 
   setHomeNames(on) { this.data.homeNames = !!on; this.save(); }
 
+  // DESIGN.md §5 Page width (Ryan, 2026-12-14): 'standard' (up to 1600px) or 'full'.
+  pageWidth() { return this.data.pageWidth === 'full' ? 'full' : 'standard'; }
+  setPageWidth(w) { this.data.pageWidth = w === 'full' ? 'full' : 'standard'; this.save(); }
+
   setHiddenTiles(keys) {
     this.data.hiddenTiles = [...new Set(keys.filter((k) => /^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(k)))];
     this.save();
