@@ -37,14 +37,14 @@ jobs:
           node -e "const p=require('./package.json'); if (p.dependencies||p.devDependencies) { console.error('::error::No npm dependencies allowed'); process.exit(1) }"
   demo:
     # The real gateway in front of the shared demo Open Dental (opendental-claude
-    # `npm run demo`, an invented practice), then every page, tile and list (issue #167). Keep the tag at or above the gateway that has every report Practice Numbers asks for.
+    # `npm run demo`, an invented practice), then every page, tile and list (issue #167). Keep the tag at or above the gateway that has every report Practice Numbers asks for (0.43.1: hygiene_exams).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: MULLET156/opendental-claude
-          ref: v0.41.1
+          ref: v0.43.1
           path: modules/numbers/_od
       - name: The Dashboard's contract checker (dashboard/ in this repo)
         run: ln -s "$GITHUB_WORKSPACE/dashboard" _dash

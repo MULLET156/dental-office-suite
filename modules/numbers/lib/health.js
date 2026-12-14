@@ -43,18 +43,19 @@ async function gather(data, { owner = false, settings = null } = {}) {
   // Treatment planned 1 to 4 months ago: newer plans haven't had time to be scheduled.
   const ra = window90(t, 30);
   const months = P.trendMonths(t);
-  const [cmp, acc, rc, wd, hy, fl, ar, pm, provs, sc, mv, tr] = await Promise.all([
+  const [cmp, acc, rc, wd, hy, fl, ar, pm, provs, hx, sc, mv, tr] = await Promise.all([
     data.compare(r), data.acceptance(ra), data.recall(r), data.perDay(r, months[0].from), data.hygiene(r),
     data.flow(), data.report('ar_aging_totals', {}),
     data.report('production_by_month', { from: months[0].from, to: t }, { limit: 2000 }),
     data.providers(),
+    data.report('hygiene_exams', { from: months[0].from, to: t, by: 'month' }, { limit: 2000 }),
     owner && settings ? data.staffCost(r, settings) : Promise.resolve(null),
     // The 12-month lines are a nice-to-have: if they're slow they come on the next visit,
     // and never hold up the page (the reports go on and fill the cache).
     Promise.race([data.monthlyVitals(months[0].from, t), new Promise((r) => { const x = setTimeout(() => r({}), LINES_WAIT_MS); if (x.unref) x.unref(); })]),
     data.trend(),
   ]);
-  return { t, r, ra, months, cmp, acc, rc, wd, hy, fl, ar, pm, provs, sc, settings, mv, tr };
+  return { t, r, ra, months, cmp, acc, rc, wd, hy, fl, ar, pm, provs, hx, sc, settings, mv, tr };
 }
 
 function band(v, lo, hi) { // inside, near, or outside the healthy range
@@ -104,11 +105,16 @@ function vitals(g, T) {
 
   // 3. Hygiene share of production, with a 12-month line from production_by_month
   const hygSet = new Set([...g.provs].filter(([, x]) => x.hygienist).map(([n]) => n));
-  const share = (x) => (x && x.ok && x.office > 0 ? x.gross / x.office : null);
+  // The industry way (Ryan, 2026-12-13): the hygiene department = hygienists + the doctor's
+  // exams on hygiene visits. An older gateway without hygiene_exams: hygienists only.
+  const dept = !!(g.hy.ok && g.hy.cur.examsOk);
+  const share = (x) => (x && x.ok && x.office > 0 ? (dept ? x.deptShare : x.gross / x.office) : null);
+  const exams = new Map();
+  if (dept && g.hx && g.hx.ok) for (const row of g.hx.rows) { const k = String(row.Month).slice(0, 7); exams.set(k, (exams.get(k) || 0) + (Number(row.ExamFees) || 0)); }
   let spark = null;
   if (g.pm.ok) {
     spark = g.months.map((m) => {
-      const k = m.from.slice(0, 7); let all = 0; let hyg = 0;
+      const k = m.from.slice(0, 7); let all = 0; let hyg = exams.get(k) || 0;
       for (const row of g.pm.rows) if (String(row.Month).slice(0, 7) === k) { const v = Number(row.GrossProduction) || 0; all += v; if (hygSet.has(Number(row.ProvNum))) hyg += v; }
       return all > 0 ? hyg / all : null;
     });
@@ -116,7 +122,7 @@ function vitals(g, T) {
   out.push({ id: 'hygshare', label: 'Hygiene share of production', href: '/hygiene', fmt: 'pct',
     value: g.hy.ok ? share(g.hy.cur) : null, prev: g.hy.ok ? share(g.hy.prev) : null, ly: g.hy.ok ? share(g.hy.ly) : null,
     lo: T.hygShareLow, hi: T.hygShareHigh, range: `${(T.hygShareLow * 100).toFixed(0)}–${(T.hygShareHigh * 100).toFixed(0)}%`, source: 'industry', spark,
-    why: g.hy.ok ? null : g.hy.why, note: 'About a third is typical; well below usually means not enough hygiene time.' });
+    why: g.hy.ok ? null : g.hy.why, note: dept ? 'Hygienists plus the doctor\'s exams on hygiene visits, the industry way. About a third is typical; well below usually means not enough hygiene time.' : 'About a third is typical; well below usually means not enough hygiene time.' });
 
   // 4. Hygiene reappointment
   const re = g.rc.reap || {};

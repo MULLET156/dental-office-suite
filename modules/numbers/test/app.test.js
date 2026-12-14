@@ -294,6 +294,31 @@ test('Hygiene page: production, per visit, per hygienist day and the add-on rate
   } finally { await s.close(); }
 });
 
+test('Hygiene department: hygienists plus the doctor\'s exams on hygiene visits (hygiene_exams; Ryan, 2026-12-13)', async () => {
+  const s = await start();
+  try {
+    const r = (await s.req('/hygiene')).text;
+    // Hygienist 300 a day + exams 100 a day, of the office's 1,300 a day: 30.8%; hygienists alone 23.1%.
+    assert.match(r, /Hygiene department/);
+    assert.match(r, /exams? on hygiene visits/);
+    assert.match(r, /30\.8%/);
+    assert.match(r, /for the 3× pay test/);
+    // The scorecard's hygiene share is counted the same way.
+    const t = (await s.req('/')).text;
+    const i = t.indexOf('>Hygiene share of production<');
+    assert.ok(i > 0);
+    const li = t.slice(i, t.indexOf('</li>', i));
+    assert.match(li, /30\.8%/);
+  } finally { await s.close(); }
+  // An older gateway without the report: hygienists only, as before.
+  const o = await start({ missing: ['hygiene_exams'] });
+  try {
+    const r = (await o.req('/hygiene')).text;
+    assert.doesNotMatch(r, /Hygiene department/);
+    assert.match(r, /23\.1%/);
+  } finally { await o.close(); }
+});
+
 test('owner settings: job-title rates and targets, owner only, saved to the module folder', async () => {
   const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pn-targets-'));
