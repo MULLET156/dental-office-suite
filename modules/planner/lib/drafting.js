@@ -62,6 +62,16 @@ function matchPriority(priorities, said) {
   return priorities.find((d) => norm(d.name) === num) || null;
 }
 
+/** The one office priority the dictation names ("priority two", "phase 2"), or null if none or several. */
+function saidPriority(dictation, priorities) {
+  const found = new Map();
+  for (const m of String(dictation || '').matchAll(/\b(priority|phase)\s+([a-z0-9]+)/gi)) {
+    const hit = matchPriority(priorities, m[2]);
+    if (hit) found.set(hit.defNum, hit);
+  }
+  return found.size === 1 ? [...found.values()][0] : null;
+}
+
 function lineProblems(line, codeInfo, priorities, system = 'universal') {
   if (line.optional && line.off) return []; // unticked extra: not written, nothing to fix
   const p = [];
@@ -266,14 +276,14 @@ function claudeTools(kind, { noteStart = 'dictation' } = {}) {
           items: obj({
             proc_code: { type: 'string' }, tooth: { type: 'string' }, surfaces: { type: 'string' },
             tooth_range: { type: 'string', description: 'Comma-separated teeth for bridges and partials.' },
-            priority: { type: 'string', description: 'Exact office priority name, or empty.' },
+            priority: { type: 'string', description: 'Exact office priority name (e.g. "2" for "priority two" or "phase 2"), or empty if none was said or suggested.' },
             diagnosis: { type: 'string', description: 'Exact office diagnosis name (list_priorities gives them), or empty if none fits.' },
             visit: { type: 'integer', description: 'Suggested visit number, 1 = first. 0 if not suggested.' },
             reason: { type: 'string', description: 'Why this procedure, in a few words, from the findings said (e.g. "fractured MO cusp"). Empty if not said.' },
             without: { type: 'array', items: { type: 'string' }, description: 'Extras the dictation left out for this line (e.g. ["D2950"] for "crown only"). Usually empty.' },
             option: { type: 'string', description: '"B" only for a line of the alternative (Option B) the patient has not chosen; empty otherwise.' },
             note: { type: 'string' },
-          }, ['proc_code']),
+          }, ['proc_code', 'priority', 'diagnosis']),
         },
         findings: {
           type: 'array', description: 'Findings to chart as conditions (decay, fracture...), at most 20. Empty if none were said.',
@@ -454,7 +464,7 @@ async function askClaude({ claude, od, kind, patNum, dictation, model, words, fi
  * when the dictation left them out (the line's `without`). If Claude planned an optional code
  * itself, that line becomes the checkbox, so it can still be unticked.
  */
-async function applyBundles(od, items, bundles, priorities, newId) {
+async function applyBundles(od, items, bundles, priorities, newId, warnings = []) {
   if (!bundles.length) return items;
   const byCode = new Map(bundles.map((b) => [b.code, b]));
   const same = (a, b) => a.tooth === b.tooth && a.toothRange === b.toothRange;
@@ -480,6 +490,13 @@ async function applyBundles(od, items, bundles, priorities, newId) {
       if (out.some((x) => x.procCode === code && same(x, line))) continue;
       if (!optional && line.without.includes(code)) continue;
       const info = await od.lookupCode(code);
+      if (!info) {
+        // An extra Treatment Planner can't find in the office's code list (#179) is left out rather
+        // than blocking Confirm; the reviewer can add it by hand if it's wanted.
+        const w = `${code} (added with ${line.procCode}) isn't in the office's code list as Treatment Planner can read it, so it was left out. Add it in Open Dental if it's needed.`;
+        if (!warnings.includes(w)) warnings.push(w);
+        continue;
+      }
       const raw = { procCode: code, tooth: line.tooth, toothRange: line.toothRange, priorityDefNum: line.priorityDefNum, dxDefNum: line.dxDefNum, visit: line.visit, bundleOf: line.procCode, optional, off, option: line.option || '' };
       if (info && String(info.TreatArea).toLowerCase() === 'surf') raw.surfaces = line.surfaces;
       if (info && ['mouth', 'none'].includes(String(info.TreatArea).toLowerCase())) { raw.tooth = ''; raw.toothRange = ''; }
@@ -526,13 +543,17 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
     const heading = String(answer.plan_heading || '').trim().slice(0, 200);
     const requireDx = settings.requireDx !== false;
     const items = await normalizeLines(od, answer.items, priorities, store.newId, { from: numbering, system: numbering, requireDx });
+    // "Priority two" said once for the whole dictation but left off every line by Claude (#179):
+    // use it for all of them. With several different priorities said, Claude's answer stands.
+    const said = saidPriority(text, priorities);
+    if (said && items.every((l) => l.kind === FINDING || !l.priorityDefNum)) for (const l of items) if (l.kind !== FINDING) l.priorityDefNum = said.defNum;
     const found = (Array.isArray(answer.findings) ? answer.findings : []).slice(0, 20).map((f) => ({ ...f, kind: FINDING }));
     const findingLines = await normalizeLines(od, found, priorities, store.newId, { from: numbering, system: numbering });
     draft.plan = {
       summary: String(answer.summary || '').trim().slice(0, 1500),
       target: heading ? { type: 'new', heading } : { type: 'none' },
       optionB: { heading: String(answer.option_b_heading || '').trim().slice(0, 200) },
-      items: [...findingLines, ...await applyBundles(od, items, bundles, priorities, store.newId)].slice(0, 40),
+      items: [...findingLines, ...await applyBundles(od, items, bundles, priorities, store.newId, draft.warnings)].slice(0, 40),
     };
     if (!draft.plan.items.length) draft.warnings.push('Claude found no procedures in the dictation. Add lines below, or discard.');
   } else {
@@ -624,4 +645,4 @@ function planNote(plan, describe = (l) => l.procCode) {
   return parts.join('\n\n').slice(0, 5000);
 }
 
-module.exports = { matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
+module.exports = { saidPriority, matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
