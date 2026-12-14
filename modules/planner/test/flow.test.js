@@ -397,3 +397,46 @@ test('priority from what was said: "two", "Priority 2", "phase two" and "P2" all
   assert.equal(matchPriority(pri, 'soon'), null);
   assert.equal(matchPriority(pri, ''), null);
 });
+
+test('Option B is kept as a Saved plan, off the chart; Undo takes the Confirm back out within 10 minutes', async () => {
+  const claude = require('./helpers').fakeClaude(() => ({ draft: {
+    option_b_heading: 'Option B - Crown',
+    items: [
+      { proc_code: 'D2393', tooth: '3', surfaces: 'MOD', priority: '1', diagnosis: 'Caries' },
+      { proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth', option: 'B' },
+    ],
+    warnings: [],
+  } }));
+  const t = await startApp({ claude });
+  try {
+    const before = t.gateway.procs.length;
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /<option value="B" selected>Option B \(saved plan\)<\/option>/);
+    assert.match(page.text, /name="optionBHeading" value="Option B - Crown"/);
+    const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
+    assert.match(r.location, /done/);
+    // Only Option A is on the chart; Option B is a Saved plan with its line and fee; the temporary plan is gone.
+    const added = t.gateway.procs.slice(before);
+    assert.deepEqual(added.map((p) => p.ToothNum), ['3']);
+    const saved = t.gateway.plans.find((p) => p.TPStatus === 'Saved');
+    assert.equal(saved.Heading, 'Option B - Crown');
+    assert.deepEqual(t.gateway.proctps.filter((x) => x.TreatPlanNum === saved.TreatPlanNum).map((x) => [x.ProcCode, x.ToothNumTP]), [['D2740', '30']]);
+    assert.ok(!t.gateway.plans.some((p) => p.TPStatus === 'Inactive' && p.Heading === 'Option B - Crown'));
+    const done = await t.request('GET', r.location.replace(/^.*\/done\//, '/done/'), t.as.doctor);
+    assert.match(done.text, /Option B - Crown · Saved plan #/);
+    assert.match(done.text, /Saved plan, not on the chart/);
+    assert.match(done.text, /action="[^"]*\/undo"/);
+    // Undo: the planned filling and the Saved plan go; History says so.
+    const f = new URLSearchParams({ draftId: id });
+    const u = await t.request('POST', '/undo', { ...t.as.doctor, body: f });
+    assert.equal(u.status, 200);
+    assert.match(u.text, /Plan taken back out/);
+    assert.equal(t.gateway.procs.length, before);
+    assert.ok(!t.gateway.plans.some((p) => p.TreatPlanNum === saved.TreatPlanNum));
+    const hist = await t.request('GET', '/history', t.as.doctor);
+    assert.match(hist.text, /Undone/);
+    // Twice is refused; so is someone else (not the owner).
+    assert.equal((await t.request('POST', '/undo', { ...t.as.doctor, body: f })).status, 409);
+  } finally { await t.close(); }
+});

@@ -248,7 +248,8 @@ function planLine(line, i, priorities, diagnoses = []) {
       ${line.kind === 'finding' ? `<input type="hidden" name="l${i}.priorityDefNum" value="0">` : `<label class="tdc-line-pri">Priority${prioritySelect(`l${i}.priorityDefNum`, line.priorityDefNum, priorities)}</label>`}
       ${line.kind === 'finding' || !diagnoses.length ? `<input type="hidden" name="l${i}.dxDefNum" value="${esc(line.dxDefNum || 0)}">` : `<label class="tdc-line-pri">Diagnosis${dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses)}</label>`}
       ${line.kind === 'finding' ? `<input type="hidden" name="l${i}.visit" value="0"><input type="hidden" name="l${i}.reason" value="">` : `<label class="tdc-line-pri">Visit<input name="l${i}.visit" type="number" min="0" max="20" inputmode="numeric" value="${esc(line.visit || '')}" aria-label="Suggested visit"></label>
-      <label class="tdc-line-note">Why<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" placeholder="e.g. fractured MO cusp"></label>`}
+      <label class="tdc-line-note">Why<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" placeholder="e.g. fractured MO cusp"></label>
+      <label class="tdc-line-pri">Goes on<select name="l${i}.option" aria-label="Plan or Option B"><option value=""${line.option === 'B' ? '' : ' selected'}>Plan</option><option value="B"${line.option === 'B' ? ' selected' : ''}>Option B (saved plan)</option></select></label>`}
       <label class="tdc-line-note">Note<input name="l${i}.note" value="${esc(line.note)}" maxlength="2000"></label>
     </div>
     ${bad ? `<ul class="tdc-problems">${line.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
@@ -282,6 +283,8 @@ ${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, di
     </select>
   </label>
   <label id="heading-field"${t.type === 'new' ? '' : ' data-hidden-unless="new"'}>New plan name<input name="heading" value="${esc(t.type === 'new' ? t.heading : '')}" maxlength="200" placeholder="Phase 1 – Urgent"></label>
+  <label>Option B plan name<input name="optionBHeading" value="${esc((draft.plan.optionB && draft.plan.optionB.heading) || '')}" maxlength="200" placeholder="Option B – Bridge"></label>
+  <p class="tdc-muted">Lines set to <b>Option B</b> are kept as a Saved treatment plan with their fees (Open Dental's way to show an alternative), not on the chart or the Active plan.</p>
   ${d.plan.writtenPlanNum ? `<p class="tdc-muted">The new plan was already made (TreatPlanNum ${esc(d.plan.writtenPlanNum)}).</p>` : ''}
   <label>Plan summary: findings, order and why, options discussed
     <textarea name="summary" rows="4" maxlength="1500" placeholder="Written into the new plan's note in Open Dental, with the suggested visits">${esc(d.plan.summary || '')}</textarea></label>
@@ -350,7 +353,23 @@ ${body}
 }
 
 // ---------------------------------------------------------------- done (read-back)
-function donePage(who, opts, { result, patient, patNum }) {
+function undoForm(b, draftId, until) {
+  return `<form method="post" action="${b}/undo" class="tdc-inline-form"><input type="hidden" name="draftId" value="${esc(draftId)}"><button class="tdc-btn" type="submit">Undo${until ? ` (until ${esc(rowTime(new Date(until).toISOString()))})` : ''}</button></form>`;
+}
+
+/** After Undo: what was taken out, and anything left to remove by hand. */
+function undonePage(who, opts, { undo, patient, patNum }) {
+  const u = undo;
+  const line = (l, extra = '') => `<div class="tdc-row" data-status="${extra ? 'warn' : 'ok'}"><div class="tdc-row-main"><p class="tdc-row-title"><span class="tdc-mono">${esc(l.procCode)}</span>${l.tooth ? ` #${esc(T(l.tooth))}` : ''}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}</p>${extra ? `<div class="tdc-row-sub">${esc(extra)}</div>` : ''}</div></div>`;
+  const plans = u.plans.map((p) => `<div class="tdc-row" data-status="${p.ok ? 'ok' : 'warn'}"><div class="tdc-row-main"><p class="tdc-row-title">${p.what === 'Option B' ? 'Option B saved plan' : 'Named plan'} #${esc(String(p.num))}</p><div class="tdc-row-sub">${p.ok ? 'Deleted' : `Not deleted: ${esc(p.why)}. Delete it in Open Dental if it should go.`}</div></div></div>`).join('');
+  return layout(who, { title: 'Undone', current: '/history', ...opts }, `${pagehead({ icon: 'clipboard', title: u.allOk ? 'Plan taken back out' : 'Partly undone', count: patient ? `#${patNum}` : '', status: u.allOk ? 'ok' : 'warn', help: 'Undo removes only what that Confirm wrote. Anything listed as left is still in Open Dental.' })}
+<section class="tdc-list" aria-label="Removed"><h3 class="tdc-gh" data-status="ok" data-nofold><span>Removed</span><span class="tdc-gcount">${u.removed.length}</span></h3>${u.removed.map((l) => line(l)).join('') || '<div class="tdc-empty"><p>Nothing</p></div>'}</section>
+${u.left.length || u.findings.length ? `<section class="tdc-list" aria-label="Left"><h3 class="tdc-gh" data-status="warn" data-nofold><span>Left in Open Dental: remove by hand if needed</span><span class="tdc-gcount">${u.left.length + u.findings.length}</span></h3>${u.left.map((l) => line(l, l.why)).join('')}${u.findings.map((l) => line(l, 'finding (condition): Open Dental only lets these be deleted in the chart')).join('')}</section>` : ''}
+${plans ? `<section class="tdc-list" aria-label="Plans">${plans}</section>` : ''}
+<p><a class="tdc-btn" href="${esc(who.base)}/history">History</a></p>`);
+}
+
+function donePage(who, opts, { result, patient, patNum, undo = null }) {
   const b = esc(who.base);
   const r = result;
   let rows;
@@ -381,6 +400,11 @@ ${r.lines.map((l) => `<div class="tdc-row" data-status="${l.ok ? 'ok' : 'alert'}
 ${r.readBackError ? callout('warn', 'Read-back failed', `${esc(r.readBackError)}`) : ''}
 ${callout('info', 'Not signed', 'Sign it in Open Dental as usual.')}
 ${rows}
+${r.optionB ? `<section class="tdc-list" aria-label="Option B">
+<h3 class="tdc-gh" data-status="${r.optionB.ok ? 'ok' : 'alert'}" data-nofold><span>${esc(r.optionB.heading)} · Saved plan #${esc(String(r.optionB.savedPlanNum))}</span><span class="tdc-gcount">${r.optionB.items.length}</span></h3>
+${r.optionB.items.map((i) => `<div class="tdc-row" data-status="${r.optionB.ok ? 'ok' : 'alert'}"><div class="tdc-row-main"><p class="tdc-row-title"><span class="tdc-mono">${esc(i.procCode)}</span> ${esc(i.descript)}</p><div class="tdc-row-chips">${i.tooth ? `<span class="tdc-chip">#${esc(T(i.tooth))}</span>` : ''}${i.surfaces ? `<span class="tdc-chip">${esc(i.surfaces)}</span>` : ''}<span class="tdc-chip">Saved plan, not on the chart</span></div></div><div class="tdc-row-side"><div>${esc(money(i.fee))}</div><div class="tdc-muted">fee</div></div></div>`).join('\n')}
+</section>` : ''}
+${undo ? `<p class="tdc-muted">Wrong patient or plan? Undo takes out only what this Confirm wrote, for ${esc(String(Math.round((undo.until - Date.now()) / 60000)))} more minutes.</p>${undoForm(b, undo.draftId, undo.until)}` : ''}
 <div class="tdc-btn-row">
   <a class="tdc-btn tdc-btn-primary" href="${b}/?pat=${esc(patNum)}">New dictation for this patient</a>
   <a class="tdc-btn" href="${b}/">New dictation</a>
@@ -388,7 +412,7 @@ ${rows}
 }
 
 // ---------------------------------------------------------------- history
-function historyPage(who, opts, { entries, nameOf, all }) {
+function historyPage(who, opts, { entries, nameOf, all, undoIds = new Set() }) {
   const b = esc(who.base);
   const groups = new Map();
   for (const e of entries) {
@@ -398,13 +422,13 @@ function historyPage(who, opts, { entries, nameOf, all }) {
   }
   const list = entries.length
     ? [...groups].map(([day, es]) => `<h3 class="tdc-gh"><span>${esc(day)}</span><span class="tdc-gcount">${es.length}</span></h3>
-${es.map((e) => `<div class="tdc-row" data-status="${e.result === 'written' ? 'ok' : e.result === 'discarded' ? 'new' : 'alert'}">
+${es.map((e) => `<div class="tdc-row" data-status="${e.result === 'written' ? 'ok' : e.result === 'discarded' || e.result === 'undone' ? 'new' : 'alert'}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(nameOf(e.patNum))} <span class="tdc-id">#${esc(e.patNum)}</span></p>
-    <div class="tdc-row-chips"><span class="tdc-chip">${e.kind === 'plan' ? 'Treatment plan' : 'Note'}</span>${e.noteSource ? `<span class="tdc-chip">${esc(SOURCE_NAMES[e.noteSource.type] || '')}${e.noteSource.names && e.noteSource.names.length ? `: ${esc(e.noteSource.names.join(', '))}` : ''}</span>` : ''}${e.noteEdited === false ? '<span class="tdc-chip">Used as drafted</span>' : ''}${e.textSource === 'mic' ? '<span class="tdc-chip">Office mic</span>' : ''}${typeof e.draftSeconds === "number" ? `<span class="tdc-chip">Drafted in ${esc(String(e.draftSeconds))} s</span>` : ''}${(e.lines || []).slice(0, 8).map((l) => `<span class="tdc-chip tdc-mono">${esc(l.procCode)}${l.tooth ? ` #${esc(T(l.tooth))}` : ''}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}</span>`).join('')}${e.result === 'written' ? '<span class="tdc-chip" data-status="ok">Written</span>' : e.result === 'discarded' ? '<span class="tdc-chip" data-status="new">Discarded</span>' : '<span class="tdc-chip" data-status="alert">Partly written</span>'}</div>
-    <div class="tdc-row-sub">Dictated by <strong>${esc(e.dictatedBy?.name || '')}</strong>${e.confirmedBy ? ` · confirmed by <strong>${esc(e.confirmedBy.name)}</strong>` : ''}${e.discardedBy ? ` · discarded by <strong>${esc(e.discardedBy.name)}</strong>` : ''}</div>
+    <div class="tdc-row-chips"><span class="tdc-chip">${e.kind === 'plan' ? 'Treatment plan' : 'Note'}</span>${e.noteSource ? `<span class="tdc-chip">${esc(SOURCE_NAMES[e.noteSource.type] || '')}${e.noteSource.names && e.noteSource.names.length ? `: ${esc(e.noteSource.names.join(', '))}` : ''}</span>` : ''}${e.noteEdited === false ? '<span class="tdc-chip">Used as drafted</span>' : ''}${e.textSource === 'mic' ? '<span class="tdc-chip">Office mic</span>' : ''}${typeof e.draftSeconds === "number" ? `<span class="tdc-chip">Drafted in ${esc(String(e.draftSeconds))} s</span>` : ''}${(e.lines || []).slice(0, 8).map((l) => `<span class="tdc-chip tdc-mono">${esc(l.procCode)}${l.tooth ? ` #${esc(T(l.tooth))}` : ''}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}</span>`).join('')}${e.optionB ? '<span class="tdc-chip" data-status="info">Option B saved plan</span>' : ''}${e.result === 'written' ? '<span class="tdc-chip" data-status="ok">Written</span>' : e.result === 'discarded' ? '<span class="tdc-chip" data-status="new">Discarded</span>' : e.result === 'undone' ? `<span class="tdc-chip" data-status="new">Undone${e.undoLeft ? ` (${esc(String(e.undoLeft))} left to remove by hand)` : ''}</span>` : '<span class="tdc-chip" data-status="alert">Partly written</span>'}</div>
+    <div class="tdc-row-sub">Dictated by <strong>${esc(e.dictatedBy?.name || '')}</strong>${e.confirmedBy ? ` · confirmed by <strong>${esc(e.confirmedBy.name)}</strong>` : ''}${e.discardedBy ? ` · discarded by <strong>${esc(e.discardedBy.name)}</strong>` : ''}${e.undoneBy ? ` · undone by <strong>${esc(e.undoneBy.name)}</strong>` : ''}</div>
   </div>
-  <div class="tdc-row-side"><div>${esc(rowTime(e.time))}</div></div>
+  <div class="tdc-row-side"><div>${esc(rowTime(e.time))}</div>${e.result === 'written' && undoIds.has(e.draftId) ? undoForm(b, e.draftId) : ''}</div>
 </div>`).join('\n')}`).join('\n')
     : '<div class="tdc-empty"><p>No history yet</p>Confirmed and discarded drafts show up here.</div>';
   const seg = who.roles.includes('owner')
@@ -534,4 +558,5 @@ ${callout(status, title, `${esc(text)}`)}
 <div class="tdc-btn-row"><a class="tdc-btn" href="${esc(who.base)}/">New dictation</a></div>`);
 }
 
-module.exports = { layout, homePage, draftPage, donePage, historyPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, setTimeZone, getTimeZone, setNumbering };
+module.exports = {
+  undonePage, layout, homePage, draftPage, donePage, historyPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, setTimeZone, getTimeZone, setNumbering };

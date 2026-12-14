@@ -138,6 +138,11 @@ Visit 2: D2393 #3 MOD (MOD caries)
 
 Smart Notes reads that note for the exam note. An existing plan's note is never changed.
 
+## Option B and Undo (0.14.0)
+
+- **Option B** (Ryan, 2026-12-13): when two treatments were discussed (implant or bridge), set the alternative's lines to **Option B (saved plan)** and give it a name. At Confirm, Option A is planned as usual; Option B becomes a **Saved treatment plan** in Open Dental with its codes, teeth and fees, not on the chart or the Active plan. (Open Dental's API can't make inactive procedures, so Treatment Planner plans the lines briefly on a temporary plan, saves it, then removes the temporary procedures and plan.) If the patient chooses B later, plan it then.
+- **Undo** for 10 minutes after Confirm, for the person who confirmed (or the owner), on the done page and in History. It removes only what that Confirm wrote: planned procedures still planned, the new named plan and Option B's Saved plan. Findings charted as conditions can't be deleted through Open Dental's API; Undo lists them to remove in the chart.
+
 ## How fast plans get done (0.12.1)
 
 Settings shows, for the last 30 days, the middle time from opening the patient to Confirm and how much of Claude's draft was changed (plan lines: code, tooth, surfaces, diagnosis). Only those numbers are kept.

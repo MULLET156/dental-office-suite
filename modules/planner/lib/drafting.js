@@ -121,6 +121,8 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
       visit: Math.max(0, Math.min(20, Math.trunc(Number(raw.visit) || 0))),
       reason: String(raw.reason ?? '').replace(/\s+/g, ' ').trim().slice(0, 200),
       kind: raw.kind === FINDING ? FINDING : PLAN,
+      // 'B' = the alternative the patient hasn't chosen: kept as a Saved plan, never on the chart (Ryan, 2026-12-13).
+      option: raw.kind !== FINDING && String(raw.option || '').trim().toUpperCase() === 'B' ? 'B' : '',
       bundleOf: /^[A-Z0-9.\-]{1,15}$/.test(String(raw.bundleOf || '')) ? String(raw.bundleOf) : '',
       // A checkbox extra from a combo button or a "?" bundle: written only while ticked.
       optional: raw.optional === true && !raw.written,
@@ -128,6 +130,7 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
       without: (Array.isArray(raw.without) ? raw.without : []).map((c) => String(c).trim().toUpperCase()).filter((c) => /^[A-Z0-9.\-]{1,15}$/.test(c)).slice(0, 6),
       trying: raw.trying === true,
       written: raw.written && Number(raw.written.procNum) > 0 ? { procNum: Number(raw.written.procNum) } : null,
+      tempRemoved: raw.tempRemoved === true, // Option B: its temporary planned procedure was removed after saving
     };
     // Priority: a DefNum from the page, or a name from Claude ("2", "Urgent"). Findings have none.
     const defNum = Number(raw.priorityDefNum);
@@ -201,6 +204,7 @@ This is a TREATMENT PLAN. Make one line per procedure.
 - REASON per line in a few words, from what was said (the finding or diagnosis). Empty if nothing was said.
 - SUMMARY: a short plan summary for the plan note: the main findings and diagnoses, the suggested order and why, options discussed (for example implant versus bridge) and the patient's decision only if it was said.
 - FINDINGS: what the dentist saw, such as decay, a fracture, a missing filling or a cracked tooth ("decay on four DO", "fractured cusp on nineteen"), go in findings, one per tooth, with the office's condition code (see the finding codes below, or lookup_procedure_code; never invent one) and the surfaces if said. A finding is charted as a condition, not planned. If they also say what to do about it ("decay on four, plan a DO composite"), make both a finding and an item. Don't turn a planned procedure into a finding unless a finding was said.
+- OPTIONS: when two alternatives were discussed for the same problem (for example "option A implant, option B bridge"), plan the one recommended or chosen (Option A, or the first one said) as normal lines, and give every line of the other one option "B" and an option_b_heading such as "Option B - Bridge". Option B is kept as a Saved treatment plan, not on the chart. Only when options were said.
 - Some offices add extra codes to certain procedures automatically (for example a seat code with a crown). Treatment Planner adds those itself after your draft: don't add them, and don't warn that they are missing.`;
   const note = `
 
@@ -267,6 +271,7 @@ function claudeTools(kind, { noteStart = 'dictation' } = {}) {
             visit: { type: 'integer', description: 'Suggested visit number, 1 = first. 0 if not suggested.' },
             reason: { type: 'string', description: 'Why this procedure, in a few words, from the findings said (e.g. "fractured MO cusp"). Empty if not said.' },
             without: { type: 'array', items: { type: 'string' }, description: 'Extras the dictation left out for this line (e.g. ["D2950"] for "crown only"). Usually empty.' },
+            option: { type: 'string', description: '"B" only for a line of the alternative (Option B) the patient has not chosen; empty otherwise.' },
             note: { type: 'string' },
           }, ['proc_code']),
         },
@@ -277,6 +282,7 @@ function claudeTools(kind, { noteStart = 'dictation' } = {}) {
             note: { type: 'string' },
           }, ['proc_code']),
         },
+        option_b_heading: { type: 'string', description: 'Name for Option B when there is one, e.g. "Option B - Bridge". Empty otherwise.' },
         summary: { type: 'string', description: 'Plan summary for the plan note: findings and diagnoses in short, the suggested order and why, the options discussed and the patient\'s choice if said. Plain sentences, no more than 1200 characters. Never invent what the patient said.' },
         warnings,
       }, ['items']),
@@ -466,7 +472,7 @@ async function applyBundles(od, items, bundles, priorities, newId) {
       const own = items.find((x) => x !== line && !taken.has(x) && !x.written && x.kind !== FINDING && x.procCode === code && same(x, line));
       if (own) {
         taken.add(own);
-        Object.assign(own, { bundleOf: line.procCode, optional, off });
+        Object.assign(own, { bundleOf: line.procCode, optional, off, option: line.option || '' });
         if (off) own.problems = [];
         out.push(own);
         continue;
@@ -474,7 +480,7 @@ async function applyBundles(od, items, bundles, priorities, newId) {
       if (out.some((x) => x.procCode === code && same(x, line))) continue;
       if (!optional && line.without.includes(code)) continue;
       const info = await od.lookupCode(code);
-      const raw = { procCode: code, tooth: line.tooth, toothRange: line.toothRange, priorityDefNum: line.priorityDefNum, dxDefNum: line.dxDefNum, visit: line.visit, bundleOf: line.procCode, optional, off };
+      const raw = { procCode: code, tooth: line.tooth, toothRange: line.toothRange, priorityDefNum: line.priorityDefNum, dxDefNum: line.dxDefNum, visit: line.visit, bundleOf: line.procCode, optional, off, option: line.option || '' };
       if (info && String(info.TreatArea).toLowerCase() === 'surf') raw.surfaces = line.surfaces;
       if (info && ['mouth', 'none'].includes(String(info.TreatArea).toLowerCase())) { raw.tooth = ''; raw.toothRange = ''; }
       out.push(...await normalizeLines(od, [raw], priorities, newId, { from: 'stored' }));
@@ -525,6 +531,7 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
     draft.plan = {
       summary: String(answer.summary || '').trim().slice(0, 1500),
       target: heading ? { type: 'new', heading } : { type: 'none' },
+      optionB: { heading: String(answer.option_b_heading || '').trim().slice(0, 200) },
       items: [...findingLines, ...await applyBundles(od, items, bundles, priorities, store.newId)].slice(0, 40),
     };
     if (!draft.plan.items.length) draft.warnings.push('Claude found no procedures in the dictation. Add lines below, or discard.');
