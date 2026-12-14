@@ -997,7 +997,11 @@ function qboAccounts(oh) {
   if (!oh) return '';
   if (!oh.ok) return oh.why === 'qbo_keys' || oh.why === 'qbo_connect' ? '' : `<section class="tdc-card"><h2>QuickBooks accounts</h2><p class="tdc-muted">${esc(SHORT_WHY[oh.why] || 'QuickBooks isn\'t answering')}. The accounts show here once it answers.</p></section>`;
   const O = require('./overhead');
-  const list = oh.accounts.filter((x) => x.total !== 0 || !x.guessed).sort((x, y) => Math.abs(y.total) - Math.abs(x.total));
+  // In chart-of-accounts order (Ryan, 2026-12-13): by the QuickBooks account number at the
+  // start of the name, so related accounts sit together; accounts without a number go last, A–Z.
+  const num = (x) => { const m = /^\s*(\d+(?:\.\d+)?)/.exec(x.name); return m ? Number(m[1]) : Infinity; };
+  const list = oh.accounts.filter((x) => x.total !== 0 || !x.guessed)
+    .sort((x, y) => num(x) - num(y) || x.name.localeCompare(y.name, 'en', { sensitivity: 'base' }));
   if (!list.length) return '<section class="tdc-card"><h2>QuickBooks accounts</h2><p class="tdc-muted">No expenses in the last 12 months.</p></section>';
   const name = (id) => O.GROUPS.find((g) => g.id === id).name;
   const rows = list.map((x) => {
