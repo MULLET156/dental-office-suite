@@ -287,13 +287,15 @@ test('common searches: every one is a valid search that reads back the same', ()
     assert.equal(F.toQuery(q(F.toQuery(f))), F.toQuery(f), c.id);
     assert.ok(F.describe(f).length, c.id);
   }
-  assert.match(F.describe(q(common('clearance'))).join(' '), /Extractions.*6\+ procedures.*with Dentures.*last 12 months/);
+  assert.match(F.describe(q(common('clearance'))).join(' '), /Extractions.*6\+ procedures.*last 12 months/);
+  assert.match(F.describe(q('cat=extraction&count_min=6&with=removable')).join(' '), /with Dentures/);
 });
 
-test('full mouth clearance: 6+ extractions and a denture planned in the last year', async () => {
+test('full mouth clearance: 6+ extractions planned in the last year (a denture can be required with Also planned)', async () => {
   await withGw({ clearance: true }, async (data) => {
     assert.deepEqual(await found(data, common('clearance')), [9005]);
     assert.deepEqual(await found(data, 'cat=extraction&count_min=6'), [9005], 'the count is of extractions only');
+    assert.deepEqual(await found(data, 'cat=extraction&count_min=6&with=removable&within=12'), [9005], 'with the denture required');
   });
 });
 
@@ -334,4 +336,21 @@ test('typed-in codes count even when the gateway calls them hygiene (scaling and
     assert.deepEqual(await found(data, common('perio')), [9004]);
     assert.equal((await found(data, 'planned=1')).includes(9004), false, 'plain "planned treatment" still leaves hygiene out');
   });
+});
+
+test('dates as real Open Dental sends them ("2025-10-01T00:00:00") show and sort like the demo\'s', async () => {
+  const gw = await startFakeGateway({ newReports: true, finderPatients: (params) => (params.patients || [9001]).map((n) => ({ PatNum: Number(n), LName: 'Testerson', FName: 'Alex', Age: 40, PriProv: 1, Provider: 'DOC', LastVisit: '2026-09-01T00:00:00', NextVisit: '', AsOf: '2026-11-16T00:00:00' })) });
+  try {
+    const data = createData({ gatewayUrl: `http://127.0.0.1:${gw.address().port}`, gatewayKey: KEY, demoOnly: true });
+    const real = data.report; // recall rows with real-style dates
+    data.report = (name, params, o) => real(name, params, o).then((r) => (name === 'recall_overdue' && r ? { ...r, rows: r.rows.map((x) => ({ ...x, DateDue: `${x.DateDue}T00:00:00` })) } : r));
+    const r = await F.find(data, q('recall=1'), { today: TODAY, settings });
+    assert.ok(r.total > 0);
+    for (const row of r.rows) {
+      if (row.recallDue) assert.match(row.recallDue, /^\d{4}-\d\d-\d\d$/);
+      if (row.lastVisit) assert.match(row.lastVisit, /^\d{4}-\d\d-\d\d$/);
+    }
+    const D = require('../lib/dates');
+    assert.match(D.shortDate('2025-10-01T00:00:00', TODAY), /Oct 1, 2025/, 'the formatter takes the real form too');
+  } finally { await close(gw); }
 });

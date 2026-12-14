@@ -25,7 +25,8 @@ function parseDate(s) {
 /** "2026-11-16" -> "20261116" (used in tile links). */
 const compact = (d) => String(d).replace(/-/g, '');
 
-function toUtc(d) { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)); }
+// Real Open Dental answers dates as "2025-10-01T00:00:00", the demo as "2025-10-01": the day is the first 10 characters.
+function toUtc(d) { const [y, m, dd] = String(d).slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)); }
 
 function addDays(d, n) { return new Date(toUtc(d).getTime() + n * DAY_MS).toISOString().slice(0, 10); }
 
