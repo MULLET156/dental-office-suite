@@ -165,7 +165,7 @@ function naFigure(title, why) {
 
 // ------------------------------------------------------------------ At a glance
 
-function glancePage({ who, range, cmp, sched, trend, lastMonthGross, today, wd, goal = null, hours = null, sc = null, vitals = null, moves = null, oh = null }) {
+function glancePage({ who, range, cmp, sched, trend, lastMonthGross, today, wd, goal = null, hours = null, sc = null, vitals = null, moves = null, oh = null, ohHours = null }) {
   const c = cmp.cur;
   const deductSub = c.adjustments !== null && c.writeoffs !== null ? `Write-offs <span class="pn-num">${money(c.writeoffs)}</span> · adjustments <span class="pn-num">${money(c.adjustments)}</span>` : '';
   const cards = [
@@ -213,7 +213,7 @@ ${picker(range)}
 ${missingCallout(why)}
 <section class="pn-kpis" aria-label="Key numbers">${cards.join('')}</section>
 ${goal ? goalCard(goal, monthName) : ''}
-${staffCostSection(sc, cmp, range, who)}
+${staffCostSection(sc, cmp, range, who, oh, ohHours)}
 ${overheadSection(oh, who)}
 <h2 class="tdc-section-title">${esc(monthName)}, the rest of the month</h2>
 <section class="pn-kpis pn-kpis-2" aria-label="Rest of the month">${rest}${projected}</section>
@@ -834,8 +834,39 @@ function hygCostCard(hy, sc, who, range) {
 }
 
 const TITLE_NAMES = { front: 'Front desk', assistant: 'Assistant', hygienist: 'Hygienist', other: 'Other' };
-function staffCostSection(sc, cmp, range, who) {
-  if (!isOwner(who) || !sc) return '';
+/**
+ * Staff cost from QuickBooks payroll (Ryan, 2026-12-13): the staff accounts of the last 12
+ * full months of the books (pay, payroll taxes, benefits, PTO and bonuses, all of it), against
+ * Open Dental collections and the hours on the time clock. Used whenever QuickBooks is connected.
+ */
+function staffCostFromBooks(oh, ohHours, who) {
+  const T = tg(who); const b = esc(who.base || '');
+  const y = oh.year; const l3 = oh.last3;
+  const cost = y.groups.staff; const c3 = l3 ? l3.groups.staff : null;
+  const share = y.collections > 0 && !y.missingCollections ? cost / y.collections : null;
+  const share3 = l3 && l3.collections > 0 && !l3.missingCollections ? c3 / l3.collections : null;
+  const hrs = ohHours && ohHours.ok && ohHours.hours > 0 ? ohHours.hours : null;
+  const set = `<a class="tdc-link" href="${b}/settings#quickbooks">Practice Numbers settings</a>`;
+  const cards = [
+    kpi({ label: 'Staff cost, last 12 months', icon: 'dollar', value: cost,
+      sub: `QuickBooks payroll, ${esc(y.label)}: pay, payroll taxes, benefits, PTO${c3 !== null ? ` · last 3 months <span class="pn-num">${money(c3)}</span>` : ''}` }, null),
+    kpi({ label: 'Staff cost ÷ collections', fmt: pct, value: share, why: 'none',
+      meter: share === null ? undefined : Math.min(share, 1), meterStatus: share === null ? 'new' : share <= T.staffCostHigh ? 'ok' : 'warn',
+      sub: `Collections <span class="pn-num">${money(y.collections)}</span> (Open Dental)${share3 !== null ? ` · last 3 months <span class="pn-num">${pct(share3)}</span>` : ''}${typical(pctRange(T.staffCostLow, T.staffCostHigh))}` }, null),
+    kpi({ label: 'Cost per clocked hour', value: hrs ? cost / hrs : null, why: ohHours && !ohHours.ok ? ohHours.why : 'none',
+      sub: hrs ? `<span class="pn-num">${Math.round(hrs).toLocaleString('en-US')}</span> hours on Open Dental's time clock, same 12 months. Paid time off the clock (PTO, holidays, salaried staff) raises it.` : 'Hours come from Open Dental\'s time clock.' }, null),
+  ];
+  const accts = oh.accounts.filter((a) => a.group === 'staff' && a.total !== 0).sort((a, x) => x.total - a.total);
+  const rows = accts.map((a) => [esc(a.name) + (a.guessed ? ' <span class="tdc-muted">(guess)</span>' : ''), money(a.total), y.collections > 0 ? pct(a.total / y.collections) : '—']);
+  return `<h2 class="tdc-section-title">Staff cost <span class="tdc-muted">· owner only</span></h2><section class="pn-kpis" aria-label="Staff cost">${cards.join('')}</section>
+<section class="pn-figure"><div class="pn-figcap"><span class="pn-figtitle">Staff accounts in QuickBooks, ${esc(y.label)}</span></div><div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Staff accounts table">${table(['Account', 'Cost', 'Of collections'], rows, { numCols: [1, 2], foot: ['All staff', money(cost), share === null ? '—' : pct(share)] })}</div>
+<p class="pn-note">Only owners see this. These are the QuickBooks accounts counted as staff; change which ones on ${set}. Your own pay is left out. The hourly costs in settings are now used only for the hygienist cost on the Hygiene page.</p></section>`;
+}
+
+function staffCostSection(sc, cmp, range, who, oh = null, ohHours = null) {
+  if (!isOwner(who)) return '';
+  if (oh && oh.ok && oh.year && oh.year.groups.staff > 0) return staffCostFromBooks(oh, ohHours, who);
+  if (!sc) return '';
   const T = tg(who);
   const head = `<h2 class="tdc-section-title">Staff cost <span class="tdc-muted">· owner only</span></h2>`;
   const b = esc(who.base || '');
@@ -1146,7 +1177,7 @@ function settingsPage({ who, range, settings, saved, errors = [], employees = nu
 ${msg}
 ${qbo ? qboCard(qbo, qboMsg, who) : ''}
 <form class="tdc-form pn-settings" method="post" action="${esc(who.base)}/settings">
-<section class="tdc-card"><h2>Hourly staff cost by job title</h2><p class="tdc-muted">An average for each job title, including payroll taxes and benefits if you want them counted. No one's own pay is stored. Leave blank to skip.</p>${rates}</section>
+<section class="tdc-card"><h2>Hourly staff cost by job title</h2><p class="tdc-muted">An average for each job title, including payroll taxes and benefits if you want them counted. No one's own pay is stored. Leave blank to skip. With QuickBooks connected, staff cost comes from your payroll accounts instead; these are then used only for the hygienist cost on the Hygiene page.</p>${rates}</section>
 <section class="tdc-card"><h2>Who is in which job title</h2>${staff}</section>
 ${qboAccounts(oh)}
 <section class="tdc-card"><h2>Goals and typical targets</h2><p class="tdc-muted">Shown next to the numbers. The collection rate and A/R over 90 days goals match the 2027 plan; the others are common rules of thumb. Change them to your own, or clear a box to go back to the usual value.</p>${tgts}</section>

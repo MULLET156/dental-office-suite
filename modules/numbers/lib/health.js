@@ -155,7 +155,15 @@ function vitals(g, T) {
     why: g.ar.ok ? null : g.ar.why, note: 'As of today.' });
 
   // 9. Staff cost (owner only)
-  if (g.sc && g.sc.cur && g.sc.cur.ok && Object.keys(g.sc.cur.titles).length) {
+  const ohs = g.oh && g.oh.ok && g.oh.year && g.oh.year.groups.staff > 0 ? g.oh : null;
+  if (ohs) { // QuickBooks payroll, last 12 full months (Ryan, 2026-12-13)
+    const y = ohs.year;
+    out.push({ id: 'staff', label: 'Staff cost ÷ collections', href: '/', fmt: 'pct', lowerIsBetter: true, owner: true,
+      value: y.collections > 0 && !y.missingCollections ? y.groups.staff / y.collections : null, prev: null, ly: null,
+      lo: null, hi: T.staffCostHigh, range: `${(T.staffCostLow * 100).toFixed(0)}–${(T.staffCostHigh * 100).toFixed(0)}%`, source: 'industry',
+      spark: ohs.months.map((m) => (m.collections > 0 ? m.groups.staff / m.collections : null)), why: y.collections > 0 && !y.missingCollections ? null : 'none',
+      note: 'Owner only. QuickBooks payroll, last 12 months.' });
+  } else if (g.sc && g.sc.cur && g.sc.cur.ok && Object.keys(g.sc.cur.titles).length) {
     const sh = (x, k) => (x && x.ok && g.cmp[k] && g.cmp[k].collections > 0 ? x.cost / g.cmp[k].collections : null);
     out.push({ id: 'staff', label: 'Staff cost ÷ collections', href: '/', fmt: 'pct', lowerIsBetter: true, owner: true,
       value: sh(g.sc.cur, 'cur'), prev: sh(g.sc.prev, 'prev'), ly: g.sc.ly ? sh(g.sc.ly, 'ly') : null,

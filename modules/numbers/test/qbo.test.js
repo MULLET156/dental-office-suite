@@ -186,6 +186,16 @@ test('QuickBooks: keys first, then connect (owner only), tokens kept in /config,
     assert.match(glance.text, /Profit before doctor pay/);
     assert.match(glance.text, /58\.9%/); // 53,000 ÷ 90,000
     assert.match(glance.text, /sorted by a guess/);
+    // Staff cost from QuickBooks payroll (Ryan, 2026-12-13): 12 months of the staff accounts,
+    // not hours × hourly rates. Wages 25,000 + payroll taxes 2,500 a month = 330,000; ÷ 1,080,000 = 30.6%.
+    assert.match(glance.text, /Staff cost, last 12 months/);
+    assert.match(glance.text, /\$330,000/);
+    assert.match(glance.text, /30\.6%/);
+    assert.match(glance.text, /Staff accounts in QuickBooks/);
+    assert.match(glance.text, /Payroll taxes/);
+    assert.match(glance.text, /Cost per clocked hour/);
+    assert.doesNotMatch(glance.text, /Put staff in job titles first/);
+    assert.doesNotMatch(glance.text, /Officer salary<\/td><td[^>]*>\$15,000/); // the owner's pay is not staff
 
     // Cash basis, to match collections.
     const plCall = intuit.calls.find((x) => /ProfitAndLoss/.test(x.path));
