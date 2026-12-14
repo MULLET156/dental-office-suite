@@ -89,3 +89,23 @@ test('quick picks: filled rows hide, Show all choices brings them back, No build
   const filled = require('../lib/pages').picksCard(r.fields, r.text.split(`___(${shade.label})`).join('X'));
   assert.match(filled.match(rowOpen)[0], /data-done="1" hidden/);
 });
+
+test('Redo from chart: rebuilds a visit-blocks note from the chart as it is now', async () => {
+  const { startApp, makeDraft, formState } = require('./helpers');
+  const t = await startApp();
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: '', noteStart: 'blocks' });
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Redo from chart/);
+    assert.match(page.text, /COMPOSITE #30 O/);
+    // The provider changes #30 from O to MO in Open Dental.
+    t.gateway.procs.find((p) => p.ProcNum === 902).Surf = 'MO';
+    const { version } = formState(page.text);
+    const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'typed by hand', noteType: 'group', action: 'redo' }) });
+    assert.match(r.location, /draft/);
+    page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /COMPOSITE #30 MO/);
+    assert.doesNotMatch(page.text, /typed by hand/);
+    assert.equal(t.gateway.writes().length, 0, 'nothing written to Open Dental');
+  } finally { await t.close(); }
+});
