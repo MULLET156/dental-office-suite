@@ -1,5 +1,5 @@
 {
- "version": "draft-2026-12-13-reviewed-5",
+ "version": "2026-12-13-ready",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -8,21 +8,26 @@
    "ControlType": "OneResponse",
    "ControlLabel": "Health history today",
    "ControlOptions": "Health history reviewed with patient; no changes\r\nHealth history reviewed and updated in Open Dental\r\nNew health history completed by patient and reviewed",
-   "fill": "visit"
+   "fill": "usual",
+   "usual": "Health history reviewed with patient; no changes"
   },
   {
    "Descript": "TDC Med Hx Notes",
    "ControlType": "Text",
    "ControlLabel": "Relevant medical history / changes (or none)",
    "ControlOptions": "",
-   "fill": "visit"
+   "fill": "visit",
+   "optional": true,
+   "note": "Optional: left out of the Smart Notes draft when nothing is said."
   },
   {
    "Descript": "TDC Premed",
    "ControlType": "OneResponse",
    "ControlLabel": "Antibiotic premedication",
-   "ControlOptions": "Premedication not indicated\r\nPremedication taken as prescribed before the visit\r\nPremedication indicated but not taken (see note)",
-   "fill": "visit"
+   "ControlOptions": "not indicated\r\ntaken as prescribed before the visit\r\nindicated but not taken (see note)",
+   "fill": "usual",
+   "usual": "not indicated",
+   "note": "Usual \"not indicated\"; ask when Open Dental shows a premed alert (Ryan)."
   },
   {
    "Descript": "TDC Vitals",
@@ -52,21 +57,24 @@
    "ControlType": "OneResponse",
    "ControlLabel": "How the patient tolerated treatment",
    "ControlOptions": "Patient tolerated the procedure well.\r\nPatient tolerated the procedure with mild discomfort.\r\nPatient was anxious; treatment completed with breaks.",
-   "fill": "visit"
+   "fill": "usual",
+   "usual": "Patient tolerated the procedure well."
   },
   {
    "Descript": "TDC Complications",
    "ControlType": "OneResponse",
    "ControlLabel": "Complications",
    "ControlOptions": "No complications.\r\nComplication noted (see below).",
-   "fill": "visit"
+   "fill": "usual",
+   "usual": "No complications."
   },
   {
    "Descript": "TDC Complication Detail",
    "ControlType": "Text",
    "ControlLabel": "Complication: what happened and what was done",
    "ControlOptions": "",
-   "fill": "visit"
+   "fill": "visit",
+   "note": "Smart Notes drops this blank when Complications is \"No complications.\""
   },
   {
    "Descript": "TDC POI",
@@ -81,7 +89,7 @@
    "ControlType": "OneResponse",
    "ControlLabel": "Prescription: drug, strength, quantity, directions",
    "ControlOptions": "None\r\nhydrocodone/acetaminophen 5/325 mg (Norco 5): quantity and directions",
-   "fill": "visit",
+   "fill": "usual",
    "usual": "None"
   },
   {
@@ -100,10 +108,10 @@
   },
   {
    "Descript": "TDC Assistant",
-   "ControlType": "Text",
+   "ControlType": "OneResponse",
    "ControlLabel": "Assisted by",
-   "ControlOptions": "",
-   "fill": "chart"
+   "ControlOptions": "Hailey\r\nRayanne",
+   "fill": "visit"
   },
   {
    "Descript": "TDC Hygienist",
@@ -311,17 +319,10 @@
    "Descript": "TDC Crown Material",
    "ControlType": "OneResponse",
    "ControlLabel": "Crown material (lab)",
-   "ControlOptions": "zirconia\r\nlithium disilicate (e.max)",
+   "ControlOptions": "lithium disilicate (e.max)\r\nzirconia",
    "fill": "usual",
    "usual": "lithium disilicate (e.max)",
    "note": "O'Brien bridges usually zirconia; lab crowns usually e.max (Ryan). Zirconia is used on most front teeth too; e.max is rare in house."
-  },
-  {
-   "Descript": "TDC Flap",
-   "ControlType": "OneResponse",
-   "ControlLabel": "Flap",
-   "ControlOptions": "no flap\r\nenvelope flap\r\nflap with vertical release",
-   "fill": "visit"
   },
   {
    "Descript": "TDC Bone Removal",
@@ -334,7 +335,7 @@
    "Descript": "TDC Sectioning",
    "ControlType": "OneResponse",
    "ControlLabel": "Sectioning",
-   "ControlOptions": "none\r\ntooth sectioned with a bur under irrigation",
+   "ControlOptions": "tooth sectioned with a bur under irrigation\r\nnone",
    "fill": "usual",
    "usual": "tooth sectioned with a bur under irrigation"
   },
@@ -409,7 +410,7 @@
    "Descript": "TDC Healing",
    "ControlType": "OneResponse",
    "ControlLabel": "Cover",
-   "ControlOptions": "cover screw\r\nhealing abutment\r\ncustom healing abutment\r\nimmediate provisional",
+   "ControlOptions": "healing abutment\r\ncover screw\r\ncustom healing abutment\r\nimmediate provisional",
    "fill": "visit",
    "usual": "healing abutment"
   },
@@ -648,7 +649,7 @@
    "Descript": "TDC Recare",
    "ControlType": "OneResponse",
    "ControlLabel": "Recare interval",
-   "ControlOptions": "3 months\r\n4 months\r\n6 months\r\n12 months",
+   "ControlOptions": "6 months\r\n3 months\r\n4 months\r\n12 months",
    "fill": "usual",
    "usual": "6 months"
   },
@@ -740,7 +741,9 @@
    "ControlType": "OneResponse",
    "ControlLabel": "Immediate or delayed implant?",
    "ControlOptions": "immediate (extraction and implant today)\r\ndelayed (healed site)",
-   "fill": "visit"
+   "fill": "visit",
+   "od": false,
+   "note": "Smart Notes only (picks Immediate or Delayed); not loaded into Open Dental, where they are two Auto Notes."
   },
   {
    "Descript": "TDC Socket Graft",
@@ -872,7 +875,7 @@
    "key": "open_dr",
    "AutoNoteName": "TDC 1 Open - Doctor visit",
    "folder": "Smart Notes",
-   "MainText": "Health history: [Prompt:\"TDC Med Hx\"]. [Prompt:\"TDC Med Hx Notes\"]\r\nPremedication: [Prompt:\"TDC Premed\"]\r\nVitals: [Prompt:\"TDC Vitals\"]\r\nChief complaint: [Prompt:\"TDC CC\"]\r\nPARQ for today's treatment (procedure, alternatives, risks and questions) reviewed with the patient; [Prompt:\"TDC Consent\"].",
+   "MainText": "[Prompt:\"TDC Med Hx\"]. [Prompt:\"TDC Med Hx Notes\"]\r\nPremedication: [Prompt:\"TDC Premed\"]\r\nVitals: [Prompt:\"TDC Vitals\"]\r\nChief complaint: [Prompt:\"TDC CC\"]\r\nPARQ for today's treatment (procedure, alternatives, risks and questions) reviewed with the patient; [Prompt:\"TDC Consent\"].",
    "codes": [],
    "board": [
     "health history",
@@ -885,7 +888,7 @@
    "key": "open_hyg",
    "AutoNoteName": "TDC 1 Open - Hygiene visit",
    "folder": "Smart Notes",
-   "MainText": "Health history: [Prompt:\"TDC Med Hx\"]. [Prompt:\"TDC Med Hx Notes\"]\r\nPremedication: [Prompt:\"TDC Premed\"]\r\nVitals: [Prompt:\"TDC Vitals\"]\r\nChief complaint: [Prompt:\"TDC CC\"]\r\nHome care: [Prompt:\"TDC Home Care\"]\r\nPARQ for today's treatment reviewed with the patient; [Prompt:\"TDC Consent\"]. Protective eyewear provided and worn.",
+   "MainText": "[Prompt:\"TDC Med Hx\"]. [Prompt:\"TDC Med Hx Notes\"]\r\nPremedication: [Prompt:\"TDC Premed\"]\r\nVitals: [Prompt:\"TDC Vitals\"]\r\nChief complaint: [Prompt:\"TDC CC\"]\r\nHome care: [Prompt:\"TDC Home Care\"]\r\nPARQ for today's treatment reviewed with the patient; [Prompt:\"TDC Consent\"]. Protective eyewear provided and worn.",
    "codes": [
     "D1110",
     "D1120",
