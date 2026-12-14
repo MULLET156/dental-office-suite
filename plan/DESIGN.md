@@ -432,14 +432,14 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 
 | Group | Tiles |
 |---|---|
-| Practice | Office, People, Modules (Ryan, 2026-12-14: no group with a single tile) |
+| Practice | Office, Users, Modules (Ryan, 2026-12-14: no group with a single tile; "Users", not "People", #210) |
 | Connections | Open Dental, AI, Web page services, QuickBooks Online, Other apps |
 | Apps | One tile per switched-on module that has its own settings (manifest `settings`, CONTRACT §4), in the module order, with the module's icon and name |
 | System | Status, Office address, Updates, Backup, History, Setup wizard (only until setup is done; then a quiet "Run the setup wizard again" link under the groups) |
 
 - **Compact Settings** (Ryan, 2026-12-13): small tiles at every width (name, icon, badge; the description is the tooltip). Each Settings page's opening explanation sits behind the **(i)** in its header. **Connections:** each service is a small card with an **on/off switch**: off is just the name and the switch (switching on asks for the key); on shows name and status, and tapping opens the details and buttons. Group help (what it's for, QuickBooks setup steps) sits behind the group's (i). **Updates:** one small tile per part (version, status, last check, Update now; auto-update and roll back under More).
 - **Every other Settings page** (Ryan, 2026-12-13): field hints hide behind a small (i) after the field's name. Office splits into folded cards (Practice and time zone, Clinic days, Closed dates, Logo) with one Save. Staff are small cards, with **+ Add a staff member** folded. Modules turn on and off with the same switch as Connections; Order and shortcuts, and Add a suite module, are folded. Add a provider, Make a backup (open until the first backup) and the Cloudflare token steps are folded too.
-- **Shorter Settings** (Ryan, 2026-12-13): **People** is one tile for Staff, Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
+- **Shorter Settings** (Ryan, 2026-12-13): **Users** (named "People" until #210, Ryan 2026-12-14) is one tile for each person (login, roles, module access, Open Dental provider), Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
 
 - **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.
 - **The status badge** (`.tdc-sbadge[data-status]`) is a dot and a few words, coloured by §2 and the tile rule:
