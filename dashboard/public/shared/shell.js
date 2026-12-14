@@ -361,6 +361,7 @@
   }
 
   function fillHeader(me, nav) {
+    applyWidth(nav.width);
     if (nav && nav.practice) {
       document.querySelectorAll('.tdc-brand').forEach(function (a) { a.setAttribute('aria-label', nav.practice + ' — Home'); });
       document.querySelectorAll('.tdc-brand img').forEach(function (img) { img.setAttribute('alt', nav.practice); });
@@ -1029,6 +1030,15 @@
     (window.requestAnimationFrame || setTimeout)(function () { fitQueued = false; fitActions(); });
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitActions(); });
+
+  // DESIGN.md §5 Page width (Ryan, 2026-12-14): Standard (1600px) or Full width, office-wide from
+  // /api/nav. Remembered for the next page so it doesn't jump while /api/nav loads.
+  function applyWidth(w) {
+    if (w === 'full') document.documentElement.setAttribute('data-tdc-width', 'full');
+    else document.documentElement.removeAttribute('data-tdc-width');
+    try { localStorage.setItem('tdc-width', w === 'full' ? 'full' : 'standard'); } catch (e) { /* private mode */ }
+  }
+  try { if (localStorage.getItem('tdc-width') === 'full') document.documentElement.setAttribute('data-tdc-width', 'full'); } catch (e) { /* private mode */ }
 
   function start() {
     hydrateIcons();

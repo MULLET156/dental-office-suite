@@ -486,6 +486,7 @@ function createApp(opts) {
       // DESIGN.md §5: the office's module order; a module's Alt number is its place here (Home 1).
       order: ['dashboard', ...orderIds()],
       canLock: !!user.pinHash,
+      width: config.pageWidth(), // DESIGN.md §5 Page width: shell.js applies it on every suite page
       practice: String(config.data.practiceName || '').trim() || 'Dental Office Suite', // #40: neutral until set
       // CONTRACT §6: the shared header shows a Demo data badge on every page.
       demo: !!(shared && shared.gatewayStatus()?.demo),
@@ -1145,7 +1146,7 @@ function createApp(opts) {
         H.send(res, 200, P.providersPage({ providers: providerList(), fromGateway: !!(shared && shared.providers()), colours: PROV_COLOURS, flash }));
         return;
       }
-      if (tab === 'office') { H.send(res, 200, P.officePage({ office: config.data.office, homeNames: config.data.homeNames, isOwner: me.roles.includes('owner'), header: officeHeaderNow(), practiceName: config.data.practiceName || '', logos: branding.state(), slots: LOGO_SLOTS, flash })); return; }
+      if (tab === 'office') { H.send(res, 200, P.officePage({ office: config.data.office, homeNames: config.data.homeNames, isOwner: me.roles.includes('owner'), header: officeHeaderNow(), practiceName: config.data.practiceName || '', logos: branding.state(), slots: LOGO_SLOTS, flash, pageWidth: config.pageWidth() })); return; }
       if (tab === 'history') { H.send(res, 200, P.historyPage({ entries: history.recent(200), names: Object.fromEntries(users.list().map((u) => [u.username, u.name])), tz: config.data.office?.tz || '', flash })); return; }
       errorOut(req, res, a, 404, 'Not found', 'There is no such page.');
       return;
@@ -1616,7 +1617,9 @@ function createApp(opts) {
         }
         config.setOffice({ tz: f.tz, days: list(f.days), closed: f.closed });
         if (meOwner && f.namesSeen === '1') config.setHomeNames(f.homeNames === '1');
-        go('/settings/office', 'ok', 'Office settings saved.');
+        const widthBefore = config.pageWidth();
+        if (f.pageWidth === 'full' || f.pageWidth === 'standard') config.setPageWidth(f.pageWidth);
+        go('/settings/office', 'ok', config.pageWidth() !== widthBefore ? `Office settings saved. Page width: ${config.pageWidth() === 'full' ? 'Full width' : 'Standard'}.` : 'Office settings saved.');
         return;
       }
       if (tab === 'address' && parts.length === 2) {

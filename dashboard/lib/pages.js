@@ -581,7 +581,7 @@ ${rows}
 ${removeForms}`);
 }
 
-function officePage({ office, header, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash }) {
+function officePage({ office, header, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash, pageWidth = 'standard' }) {
   const o = office || { tz: 'America/Los_Angeles', days: [1, 2, 3, 4, 5], closed: [] };
   return settingsLayout('office', `<p class="tdc-muted">Set once here, used by every module: the Daysheet, Treatment Finder and the others take the office's time zone, clinic days and closed dates from this page.${office ? '' : ' <strong>Not saved yet:</strong> until you save, each module uses its own defaults.'}</p>
 <form class="tdc-form tdc-office-form" method="post" action="/settings/office">
@@ -593,6 +593,11 @@ ${foldCard('days', 'Clinic days', [dayRange(o.days), 'info'], `<fieldset><legend
 `)}
 ${foldCard('closed', 'Closed dates', [`${o.closed.length} date${o.closed.length === 1 ? '' : 's'}`, 'info'], `<label>Closed dates <span class="tdc-hint">Holidays and other days the office is closed, one per line, like 2026-12-25. Past dates are ignored.</span>
 <textarea name="closed" rows="6" spellcheck="false">${esc(o.closed.join('\n'))}</textarea></label>`)}
+${foldCard('width', 'Page width', [pageWidth === 'full' ? 'Full width' : 'Standard', 'info'], `<fieldset class="tdc-choices"><legend class="tdc-sr">Page width</legend>
+<label class="tdc-choice" data-choice="standard"><input type="radio" name="pageWidth" value="standard"${pageWidth === 'full' ? '' : ' checked'}><span class="tdc-choice-text"><b>Standard</b><span>Pages up to 1600px wide, centred. Right for most monitors.</span></span></label>
+<label class="tdc-choice" data-choice="full"><input type="radio" name="pageWidth" value="full"${pageWidth === 'full' ? ' checked' : ''}><span class="tdc-choice-text"><b>Full width</b><span>Pages fill the whole window, for very wide monitors.</span></span></label>
+</fieldset>
+<p class="tdc-muted">For every suite page in the office. Forms, Settings and reading pages stay a comfortable width either way; phones and tablets don't change.</p>`)}
 ${isOwner ? `<input type="hidden" name="namesSeen" value="1"><label class="tdc-check"><input type="checkbox" name="homeNames" value="1"${homeNames ? ' checked' : ''}> Show patient names on Home <span class="tdc-hint">Off: home tiles show counts and times only, for screens patients can see. Names still show inside each app.</span></label>` : ''}
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save office settings</button></div>
 </form>

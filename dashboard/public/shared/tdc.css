@@ -231,6 +231,8 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 /* DESIGN.md §5 Width: forms and reading pages keep 1140px inside the 1600px suite (Settings,
    setup; a module opts a page in with <main class="tdc-main tdc-narrow">). */
 .tdc-main.tdc-narrow { max-width: var(--tdc-width-narrow); margin: 0 auto; }
+/* Page width: Full width (Settings → Office; shell.js sets the attribute from /api/nav). */
+html[data-tdc-width="full"] { --tdc-width: none; }
 @media (min-width: 1600px) {
   .tdc-main, .tdc-header-in, .tdc-header-phone { padding-left: 24px; padding-right: 24px; }
 }
