@@ -157,7 +157,8 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 
 - **Width (Ryan, 2026-12-14: use more of the screen):** suite pages are at most **1600px** wide, centred, with 16px side padding (24px from 1600px up). The header and module bar line up with the page. On a 1920px office monitor that leaves about 160px each side instead of 390px. Schedules, boards, lists and the glance cards use the extra room (more cards per row, more page buttons in the header before More).
 - **Narrow pages stay narrow:** forms and reading pages (Settings pages, setup, a single note or plan to read) keep **1140px** (`.tdc-main.tdc-narrow` or `--tdc-width-narrow`) so lines don't get too long. Text blocks inside wide pages stay at most about 75 characters per line.
-- The token is `--tdc-width` (1600px) and `--tdc-width-narrow` (1140px). The Hostinger apps keep 1140px until changed with them.
+- **Page width setting (Ryan, 2026-12-14):** Settings → Office has **Page width**, two choice cards: **Standard** (up to 1600px, the default) and **Full width** (the page fills the window, keeping its side padding; for very wide monitors). It applies to every suite page in the office. Narrow pages (forms, Settings, reading) stay 1140px either way, and phones and tablets are unchanged. Like the other office settings, it is recorded in settings history.
+- The tokens are `--tdc-width` (1600px, or `none` for Full width) and `--tdc-width-narrow` (1140px). The Hostinger apps keep 1140px until changed with them.
 - **Page background:** plain `--tdc-bg` (warm off-white) under the header on every page. Don't tint it with the page colour, and don't add a second line at the top of the page area. Sticky bars inside the page (like "Add to list") use the same plain background.
 - **Corners:** 10px on cards, tiles, buttons and inputs. Pill buttons use full rounding.
 - **Touch:** everything you can tap is at least 44px tall on tablets and phones (36px header pills are fine on desktop only).
@@ -565,7 +566,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
-- 2026-12-14: suite pages up to **1600px** wide (was 1140px); forms and reading pages stay 1140px (Ryan).
+- 2026-12-14: suite pages up to **1600px** wide (was 1140px); forms and reading pages stay 1140px; Settings → Office › Page width: Standard or Full width (Ryan).
 - 2026-12-13: status tiles, spaces between the count, label and badge so the spoken name matches (Lab, Office Tasks).
 - 2026-12-13: Names of people: never a patient's name in the page title (browser history) or the address; one-patient pages use the patient number, "Pt #8133 · Lab Tracker" (Ryan).
 - 2026-12-12: **suite header on one line** (Ryan): page buttons that don't fit go into More ▾; Settings, dark mode and Log out move into the initials ▾ menu; Lock stays visible. Hostinger apps unchanged.
