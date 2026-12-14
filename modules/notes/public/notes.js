@@ -327,7 +327,8 @@
     spots = findSpots();
     var text = ta.value, html = '', at = 0;
     spots.forEach(function (s2) {
-      html += escHtml(text.slice(at, s2.a)) + '<mark class="tdc-hl-' + s2.kind + '">' + escHtml(text.slice(s2.a, s2.b)) + '</mark>';
+      var act = activeRow && rowFor(s2) === activeRow ? ' tdc-hl-active' : '';
+      html += escHtml(text.slice(at, s2.a)) + '<mark class="tdc-hl-' + s2.kind + act + '">' + escHtml(text.slice(s2.a, s2.b)) + '</mark>';
       at = s2.b;
     });
     hl.innerHTML = html + escHtml(text.slice(at)) + '\n';
@@ -342,6 +343,12 @@
     for (var i = 0; i < rows.length; i++) if (rows[i].getAttribute('data-label') === spot.label) return rows[i];
     return null;
   }
+  // While a choice row has the focus (its box or a button), its spot in the note lights up green.
+  var activeRow = null;
+  document.addEventListener('focusin', function (e) {
+    var row = e.target.closest && e.target.closest('.tdc-pick');
+    if (row !== activeRow) { activeRow = row || null; paint(); }
+  });
   if (hl) {
     // The layer copies the text box's own measurements, so the marks sit exactly under the words.
     var cs = window.getComputedStyle(ta);

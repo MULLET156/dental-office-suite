@@ -38,6 +38,7 @@ test('route: changes the planned filling and its code, reads back, says the matr
     assert.equal(r.code, 'D2392');
     assert.equal(r.matrix, 'Garrison sectional matrix');
     assert.match(r.text, /#19 is now MO \(D2392, was D2391\)/);
+    assert.match(r.text, /fee didn't change with the code/, 'the fake keeps the fee, like Open Dental did live');
     assert.deepEqual(t.gateway.planChanges.at(-1), { PatNum: 8133, ProcNum: 970, surfaces: 'MO', procCode: 'D2392' });
     // #30 O is completed in the fake chart: Smart Notes doesn't change it.
     r = await post({ tooth: '30', surfaces: 'MO' });

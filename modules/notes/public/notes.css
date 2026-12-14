@@ -154,3 +154,7 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 /* Add or correct: compact (Ryan, 2026-12-14). */
 .tdc-form.tdc-revise textarea#additions { min-height: 64px; }
 .tdc-form.tdc-revise .tdc-btn-row { margin-top: 8px; }
+.tdc-stillneeded { margin-top: 6px; }
+.tdc-patient-checks { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: 0.95em; }
+/* The spot being filled right now (focus in its choice row). */
+.tdc-hl mark.tdc-hl-active { background: var(--tdc-ok-soft); box-shadow: 0 0 0 2px var(--tdc-ok); }
