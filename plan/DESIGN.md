@@ -259,6 +259,7 @@ A row of 4–6 tiles, one per status of the thing the page lists (Today / Overdu
 - Each tile shows **count · icon · label on one line**, 48px tall, 2px border in its status colour, soft background.
 - The selected tile is filled solid in its colour with white text, with a dark outline ring. **The other tiles stay in full colour**: never fade them with `opacity`, which pushes their words below 4.5:1 (issue #180).
 - **Markup** (issue #180): either `<button aria-pressed="true|false">` tiles (they filter the page), or `role="tab"` tiles inside a `role="tablist"` with `aria-selected`. Never `aria-selected` on a plain button (axe `aria-allowed-attr`). In a tablist, the phone **More** tab is a `role="tab"` too. The Dashboard's tiles use `aria-pressed`; the three apps already use the tablist pattern.
+- **Spoken name:** put a real space between the tile's parts (`<span class="tdc-stat-count">2</span> <span class="tdc-stat-label">Overdue</span> <span …>911</span>`). Without it, screen readers and axe hear "2Overdue", which no longer matches an `aria-label` such as "2 Overdue, 2 911" (*label-content-name-mismatch*, serious). An `aria-label` is only needed when it adds something the tile doesn't show; when it does, it starts with the visible words.
 - **A tile that is still loading** (or has no number yet: "Loading…", "—") is **`new` (grey)**, never `warn` or any other colour. A colour is only shown once the number is known (#251). If loading fails, it shows "Couldn't load" in `new` grey with a Retry link; it's `alert` only if the failure is itself something to fix today.
 - **What colour a tile is** (Ryan, 2026-12-01; issue #180):
   - **`alert` (red)** = needs action **today**: an overdue office task, a lab case late for a patient coming in, an item out of stock.
@@ -562,6 +563,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-13: status tiles, spaces between the count, label and badge so the spoken name matches (Lab, Office Tasks).
 - 2026-12-13: Names of people: never a patient's name in the page title (browser history) or the address; one-patient pages use the patient number, "Pt #8133 · Lab Tracker" (Ryan).
 - 2026-12-12: **suite header on one line** (Ryan): page buttons that don't fit go into More ▾; Settings, dark mode and Log out move into the initials ▾ menu; Lock stays visible. Hostinger apps unchanged.
 - 2026-12-12: the maintenance app is renamed **Office Tasks** (Ryan): same teal, new icon `checklist`; `wrench` is kept for a future equipment-maintenance app. The Lab Tracker's Hostinger app is retired (Ryan, 2026-12-12); the standalone apps are Supply Room and Office Tasks, and the Lab Tracker is the module only.
