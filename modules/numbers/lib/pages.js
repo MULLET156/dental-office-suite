@@ -965,6 +965,7 @@ function qboCard(st, msgKey, who) {
   const b = esc(who.base || '');
   const MSG = {
     connected: ['ok', 'Connected', 'Overhead and profit now show on At a glance.'],
+    refreshed: ['ok', 'Read again from QuickBooks', 'New and changed accounts show below and on At a glance.'],
     disconnected: ['ok', 'Disconnected', 'Practice Numbers no longer reads QuickBooks, and has forgotten its sign-in.'],
     denied: ['warn', 'Not connected', 'QuickBooks said you chose not to connect.'],
     state: ['alert', 'Not connected', 'That sign-in had expired or was started by someone else. Tap Connect QuickBooks again.'],
@@ -985,7 +986,8 @@ function qboCard(st, msgKey, who) {
     const since = st.connectedAt ? new Date(st.connectedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     inner = `<p>Connected${st.company ? ` to <strong>${esc(st.company)}</strong>` : ''}${since ? ` since ${esc(since)}` : ''}${st.sandbox ? ' (sandbox test company)' : ''}.</p>
 ${st.needsReconnect ? `<div class="tdc-callout" data-status="warn"><span data-icon="alert"></span><div><strong>Sign in again</strong>QuickBooks ended the connection. Reconnect to keep overhead up to date.</div></div>${connectBtn('Reconnect QuickBooks')}` : ''}
-<form method="post" action="${b}/qbo/disconnect"><button class="tdc-btn" type="submit">Disconnect</button></form>`;
+<div class="tdc-actions"><form method="post" action="${b}/qbo/refresh"><button class="tdc-btn" type="submit">Refresh from QuickBooks</button></form><form method="post" action="${b}/qbo/disconnect"><button class="tdc-btn" type="submit">Disconnect</button></form></div>
+<p class="tdc-muted">Practice Numbers reads QuickBooks again every hour. Refresh after you add or move accounts there.</p>`;
   }
   return `<section class="tdc-card" id="quickbooks"><h2>QuickBooks Online</h2>${msg}${inner}</section>`;
 }

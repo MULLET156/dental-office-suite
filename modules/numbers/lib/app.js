@@ -297,7 +297,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     who.prov = office.prov; // provider colours from Dashboard → Settings → Providers
     who.targets = targets.get().targets;
     if (office.tz) lastOffice = { tz: office.tz, days: office.days, closed: office.closed, prov: office.prov }; // for warming
-    const isPost = req.method === 'POST' && ['/settings', '/qbo/connect', '/qbo/disconnect'].includes(p);
+    const isPost = req.method === 'POST' && ['/settings', '/qbo/connect', '/qbo/disconnect', '/qbo/refresh'].includes(p);
     if (req.method !== 'GET' && req.method !== 'HEAD' && !isPost) return send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8', { Allow: 'GET, HEAD' });
 
     // CONTRACT §4: the manifest (requested as user "dashboard", role "system").
@@ -360,6 +360,13 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
         const q = url.searchParams;
         const r = await qbo.finish({ user: who.user, code: q.get('code'), state: q.get('state'), realmId: q.get('realmId'), error: q.get('error') });
         return back(r.ok ? 'connected' : r.why);
+      }
+      // Read QuickBooks again now, instead of waiting for the hourly cache (Ryan, 2026-12-13:
+      // a new account added in QuickBooks should show up straight away).
+      if (p === '/qbo/refresh' && isPost) {
+        await readBody(req, 4096).catch(() => null);
+        qbo.clear();
+        return back('refreshed');
       }
       if (p === '/qbo/disconnect' && isPost) {
         await readBody(req, 4096).catch(() => null);
