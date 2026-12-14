@@ -72,7 +72,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     if (draft.plan.writtenPlanNum) planNum = draft.plan.writtenPlanNum;
     else {
       // A new named plan carries the plan summary and suggested visits in its note (Smart Notes reads it).
-      const note = planNote(draft.plan, (l) => `${l.procCode}${l.tooth ? ` #${l.tooth}` : ''}${l.surfaces ? ` ${l.surfaces}` : ''}${l.toothRange ? ` #${l.toothRange}` : ''}`);
+      const note = planNote({ ...draft.plan, items: draft.plan.items.filter((l) => l.option !== 'B') }, (l) => `${l.procCode}${l.tooth ? ` #${l.tooth}` : ''}${l.surfaces ? ` ${l.surfaces}` : ''}${l.toothRange ? ` #${l.toothRange}` : ''}`);
       const r = await od.write('od_create_treatment_plan', { pat_num: patNum, heading: t.heading, ...(note ? { note } : {}) });
       planNum = Number(r.results && r.results.TreatPlanNum);
       if (!planNum) throw new ConfirmError('Open Dental did not return the new treatment plan. Check the chart before trying again.');
@@ -91,7 +91,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
   }
 
   for (const line of draft.plan.items) {
-    if (line.written) continue;
+    if (line.written || line.option === 'B') continue;
     if (line.trying && await adopt(line)) continue;
     const args = { pat_num: patNum, proc_code: line.procCode };
     if (line.tooth) args.tooth = line.tooth;
@@ -134,7 +134,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
    * surfaces in any order, not claimed by another line). If found, the line counts as written and,
    * for planned work, it is put on the plan. Returns true when found.
    */
-  async function adopt(line) {
+  async function adopt(line, onPlan = planNum) {
     let rows;
     try { rows = await plannedAndFindings(od, patNum); } catch { return false; }
     const before = new Set(draft.plan.before);
@@ -149,13 +149,74 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     line.written = { procNum: Number(hit.ProcNum) };
     line.trying = false;
     await save(draft);
-    if (line.kind !== FINDING && planNum) {
-      const a = { pat_num: patNum, treat_plan_num: planNum, proc_nums: [line.written.procNum] };
+    if (line.kind !== FINDING && onPlan) {
+      const a = { pat_num: patNum, treat_plan_num: onPlan, proc_nums: [line.written.procNum] };
       const d = line.priorityDefNum && priorities.find((x) => x.defNum === line.priorityDefNum);
       if (d) a.priority = d.name;
       await od.write('od_add_to_treatment_plan', a);
     }
     return true;
+  }
+
+  // Option B (Ryan, 2026-12-13): the alternative the patient hasn't chosen is kept as a Saved treatment plan
+  // with its codes, teeth and fees, never on the chart. Open Dental's API can't make inactive (TPi)
+  // procedures, so: plan the lines on a temporary inactive plan, save that as a Saved plan, then remove the
+  // temporary procedures and plan. Every step is saved in the draft, so a retry never repeats one.
+  const bLines = draft.plan.items.filter((l) => l.option === 'B' && l.kind !== FINDING);
+  let optionB = null;
+  if (bLines.length) {
+    const ob = draft.plan.optionB = { ...(draft.plan.optionB || {}) };
+    const heading = (ob.heading || 'Option B').slice(0, 200);
+    if (!ob.savedPlanNum) {
+      if (!ob.tempPlanNum) {
+        const r = await od.write('od_create_treatment_plan', { pat_num: patNum, heading });
+        ob.tempPlanNum = Number(r.results && r.results.TreatPlanNum);
+        if (!ob.tempPlanNum) throw new ConfirmError('Open Dental did not return the plan for Option B. Check the chart before trying again.');
+        draft.plan.optionB = ob; await save(draft);
+      }
+      for (const line of bLines) {
+        if (line.written) continue;
+        if (line.trying && await adopt(line, ob.tempPlanNum)) continue;
+        const args = { pat_num: patNum, proc_code: line.procCode, treat_plan_num: ob.tempPlanNum };
+        if (line.tooth) args.tooth = line.tooth;
+        if (line.surfaces) args.surfaces = line.surfaces;
+        if (line.toothRange) args.tooth_range = line.toothRange;
+        const d = line.priorityDefNum && priorities.find((x) => x.defNum === line.priorityDefNum);
+        if (d) args.priority = d.name;
+        if (line.dxDefNum) {
+          const dx = (await od.diagnoses()).find((x) => x.defNum === line.dxDefNum);
+          if (dx) args.diagnosis = dx.name;
+        }
+        line.trying = true; await save(draft);
+        let r;
+        try { r = await od.write('od_plan_procedure', args); } catch (e) { if (await adopt(line, ob.tempPlanNum)) continue; throw e; }
+        const procNum = Number(r.results && r.results.procedure && r.results.procedure.ProcNum);
+        if (!procNum) throw new ConfirmError(`Open Dental did not return the procedure number for ${line.procCode} (Option B). Check the chart before trying again.`);
+        line.written = { procNum };
+        line.trying = false;
+        await save(draft);
+      }
+      const s = await od.write('od_save_treatment_plan', { pat_num: patNum, treat_plan_num: ob.tempPlanNum, heading });
+      ob.savedPlanNum = Number(s.results && s.results.treatment_plan && s.results.treatment_plan.TreatPlanNum);
+      if (!ob.savedPlanNum) throw new ConfirmError('Open Dental did not return the Saved plan for Option B. Check the Treatment Plan module before trying again.');
+      ob.savedItems = (Array.isArray(s.results.items) ? s.results.items : []).map((i) => ({ procCode: String(i.ProcCode || ''), tooth: String(i.ToothNumTP || ''), surfaces: String(i.Surf || ''), fee: Number(i.FeeAmt) || 0, descript: String(i.Descript || '') }));
+      draft.plan.optionB = ob; await save(draft);
+    }
+    // Tidy up: the temporary planned procedures and the temporary plan go; the Saved plan stays.
+    for (const line of bLines) {
+      if (!line.written || line.tempRemoved) continue;
+      try { await od.write('od_remove_planned_procedure', { pat_num: patNum, proc_num: line.written.procNum }); }
+      catch (e) { if (!/not found|not treatment-planned/i.test(String(e.message))) throw e; }
+      line.tempRemoved = true; await save(draft);
+    }
+    if (ob.tempPlanNum && !ob.tempDeleted) {
+      try { await od.write('od_delete_treatment_plan', { pat_num: patNum, treat_plan_num: ob.tempPlanNum }); }
+      catch (e) { if (!/not found/i.test(String(e.message))) throw e; }
+      ob.tempDeleted = true; draft.plan.optionB = ob; await save(draft);
+    }
+    const want = bLines.map((l) => `${l.procCode}|${l.tooth || ''}`).sort().join(',');
+    const got = (ob.savedItems || []).map((i) => `${i.procCode.toUpperCase()}|${i.tooth}`).sort().join(',');
+    optionB = { savedPlanNum: ob.savedPlanNum, heading, items: ob.savedItems || [], ok: want === got };
   }
 
   // Read back from Open Dental for the person who confirmed.
@@ -177,7 +238,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
   } catch (e) {
     readBackError = `Everything was sent, but reading it back failed (${e.message}). Check the chart in Open Dental.`;
   }
-  const readBack = draft.plan.items.map((line) => {
+  const readBack = draft.plan.items.filter((l) => l.option !== 'B').map((line) => {
     const p = tp.get(line.written.procNum);
     const pri = priorities.find((d) => d.defNum === Number(p?.Priority));
     const finding = line.kind === FINDING;
@@ -195,7 +256,35 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
       kind: line.kind, bundleOf: line.bundleOf || '',
     };
   });
-  return { kind: PLAN, planNum, planHeading: t.type === 'new' ? t.heading : '', lines: readBack, readBackError, allOk: !readBackError && readBack.every((l) => l.ok) };
+  return { kind: PLAN, planNum, planHeading: t.type === 'new' ? t.heading : '', lines: readBack, optionB, readBackError, allOk: !readBackError && readBack.every((l) => l.ok) && (!optionB || optionB.ok) };
+}
+
+/**
+ * Undo a confirmed plan within UNDO_MINUTES (design doc): removes only what that Confirm wrote, from the
+ * history entry's numbers. Planned procedures that are still planned are removed; a new named plan is deleted
+ * once it is empty; Option B's Saved plan is deleted. Findings (conditions) can't be removed through Open
+ * Dental's API: they are listed for the person to delete in the chart. Returns what happened, line by line.
+ */
+const UNDO_MINUTES = 10;
+async function undoPlan({ od, entry }) {
+  const patNum = Number(entry.patNum);
+  const removed = []; const left = []; const findings = [];
+  for (const l of entry.lines || []) {
+    if (l.finding) { findings.push(l); continue; }
+    try {
+      await od.write('od_remove_planned_procedure', { pat_num: patNum, proc_num: l.procNum });
+      removed.push(l);
+    } catch (e) {
+      left.push({ ...l, why: /not treatment-planned/i.test(String(e.message)) ? 'no longer planned (completed or changed)' : 'Open Dental refused it' });
+    }
+  }
+  const plans = [];
+  for (const [num, what] of [[entry.createdPlanNum, 'plan'], [entry.optionB && entry.optionB.savedPlanNum, 'Option B']]) {
+    if (!num) continue;
+    try { await od.write('od_delete_treatment_plan', { pat_num: patNum, treat_plan_num: Number(num) }); plans.push({ num, what, ok: true }); }
+    catch (e) { plans.push({ num, what, ok: false, why: /still has planned/i.test(String(e.message)) ? 'it still has planned procedures' : 'Open Dental refused it' }); }
+  }
+  return { removed, left, findings, plans, allOk: !left.length && !findings.length && plans.every((p) => p.ok) };
 }
 
 async function confirmNote({ od, draft, today, save }) {
@@ -251,4 +340,5 @@ async function confirmDraft({ od, draft, who, policy, save, today, numbering = '
   throw new ConfirmError('Unknown draft type.');
 }
 
-module.exports = { confirmDraft, writeAllowed, parseWritePatNums, todaysCompleted, ConfirmError, CONFIRM_ROLES };
+module.exports = {
+  undoPlan, UNDO_MINUTES, confirmDraft, writeAllowed, parseWritePatNums, todaysCompleted, ConfirmError, CONFIRM_ROLES };

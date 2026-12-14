@@ -134,6 +134,12 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const x = o.procs.find((r) => r.ProcNum === Number(m[1]));
       if (!x) return jsonResponse(404, { error: { message: 'Procedure not found' } });
       if (method === 'PUT') Object.assign(x, body);
+      if (method === 'DELETE') {
+        if (x.ProcStatus !== 'TP') return jsonResponse(400, { error: { message: 'Only planned procedures can be deleted.' } });
+        o.procs.splice(o.procs.indexOf(x), 1);
+        o.attaches = o.attaches.filter((a2) => a2.ProcNum !== x.ProcNum);
+        return jsonResponse(200, { ok: true });
+      }
       return jsonResponse(200, procOut(x));
     }
     if (p === '/procnotes' && method === 'GET') return jsonResponse(200, o.notes.filter((n) => (!q.PatNum || String(n.PatNum) === q.PatNum) && (!q.ProcNum || String(n.ProcNum) === q.ProcNum)));
@@ -148,6 +154,26 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const t = { TreatPlanNum: nextPlan++, PatNum: Number(body.PatNum), Heading: body.Heading, Note: body.Note || '', TPStatus: 'Inactive' };
       o.plans.push(t);
       return jsonResponse(201, t);
+    }
+    if (p === '/treatplans/Saved' && method === 'POST') {
+      const src = o.plans.find((t) => t.TreatPlanNum === Number(body.TreatPlanNum));
+      if (!src) return jsonResponse(404, { error: { message: 'TreatPlan not found' } });
+      const t = { TreatPlanNum: nextPlan++, PatNum: src.PatNum, Heading: body.Heading || src.Heading, TPStatus: 'Saved', Signature: '' };
+      o.plans.push(t);
+      o.proctps = o.proctps || [];
+      for (const at of o.attaches.filter((x) => x.TreatPlanNum === src.TreatPlanNum)) {
+        const pr = o.procs.find((x) => x.ProcNum === at.ProcNum);
+        if (pr) o.proctps.push({ TreatPlanNum: t.TreatPlanNum, PatNum: t.PatNum, ProcNumOrig: pr.ProcNum, ProcCode: code(pr.CodeNum).ProcCode, Descript: code(pr.CodeNum).Descript, ToothNumTP: pr.ToothNum, Surf: pr.Surf, FeeAmt: pr.ProcFee, Priority: at.Priority });
+      }
+      return jsonResponse(201, t);
+    }
+    if (p === '/proctps' && method === 'GET') return jsonResponse(200, (o.proctps || []).filter((x) => !q.TreatPlanNum || String(x.TreatPlanNum) === q.TreatPlanNum));
+    if ((m = p.match(/^\/treatplans\/(\d+)$/)) && method === 'DELETE') {
+      const t = o.plans.find((x) => x.TreatPlanNum === Number(m[1]));
+      if (!t) return jsonResponse(404, { error: { message: 'TreatPlan not found' } });
+      o.plans.splice(o.plans.indexOf(t), 1);
+      o.attaches = o.attaches.filter((x) => x.TreatPlanNum !== t.TreatPlanNum);
+      return jsonResponse(200, { ok: true });
     }
     if (p === '/treatplanattaches' && method === 'GET') return jsonResponse(200, o.attaches.filter((a) => !q.TreatPlanNum || String(a.TreatPlanNum) === q.TreatPlanNum));
     if (p === '/treatplanattaches' && method === 'POST') {
@@ -251,8 +277,12 @@ function editForm(html, extra = {}) {
     const dxHidden = html.match(new RegExp(`name="l${i}\\.dxDefNum" value="(\\d+)"`));
     if (dx) { const s = dx[1].match(/value="(\d+)" selected/); f.set(`l${i}.dxDefNum`, s ? s[1] : '0'); } else if (dxHidden) f.set(`l${i}.dxDefNum`, dxHidden[1]);
     if (new RegExp(`name="l${i}\\.on" value="1" checked`).test(html)) f.set(`l${i}.on`, '1');
+    const opt = html.match(new RegExp(`name="l${i}\\.option"[^>]*>([\\s\\S]*?)</select>`));
+    if (opt) f.set(`l${i}.option`, /value="B" selected/.test(opt[1]) ? 'B' : '');
   }
   f.set('target', 'none');
+  const ob = html.match(/name="optionBHeading" value="([^"]*)"/);
+  if (ob) f.set('optionBHeading', ob[1]);
   for (const [k, v] of Object.entries(extra)) f.set(k, v);
   return f;
 }

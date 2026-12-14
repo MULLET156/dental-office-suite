@@ -8,7 +8,7 @@ const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify')
 const pages = require('./pages');
 const { makeDraft, normalizeLines, PLAN, NOTE, FINDING } = require('./drafting');
 const { parseBundles, unknownCodes, bundlesFromButtons, MAX_TEXT: BUNDLES_MAX } = require('./bundles');
-const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
+const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES, undoPlan, UNDO_MINUTES } = require('./writer');
 const { DEFAULT_MODEL } = require('./claude');
 const WORDS = require('./words');
 const { MIC_CHOICES, THREAD_CHOICES, MAX_AUDIO_BYTES } = require('./whisper');
@@ -277,7 +277,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const prev = byId.get(id);
         if (prev && prev.written) { raw.push(prev); continue; }
         // Kind, bundle and "was being written" come from the stored line, never from the form.
-        raw.push({ id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, dxDefNum: form.get(`l${i}.dxDefNum`) || 0, visit: form.get(`l${i}.visit`) || 0, reason: form.get(`l${i}.reason`) || '', note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', optional: prev ? prev.optional === true : false, off: prev && prev.optional ? form.get(`l${i}.on`) !== '1' : false, trying: prev ? prev.trying : false });
+        raw.push({ id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, dxDefNum: form.get(`l${i}.dxDefNum`) || 0, visit: form.get(`l${i}.visit`) || 0, reason: form.get(`l${i}.reason`) || '', option: form.get(`l${i}.option`) || '', note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', optional: prev ? prev.optional === true : false, off: prev && prev.optional ? form.get(`l${i}.on`) !== '1' : false, trying: prev ? prev.trying : false });
       }
       // Written lines are never dropped, even if the form lost them.
       for (const l of draft.plan.items) if (l.written && !raw.some((r) => r.id === l.id)) raw.push(l);
@@ -289,6 +289,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         else if (/^plan:\d+$/.test(target)) draft.plan.target = { type: 'existing', treatPlanNum: Number(target.slice(5)) };
         else draft.plan.target = { type: 'none' };
         if (form.has('summary')) draft.plan.summary = String(form.get('summary') || '').trim().slice(0, 1500);
+        if (form.has('optionBHeading')) draft.plan.optionB = { ...(draft.plan.optionB || {}), heading: String(form.get('optionBHeading') || '').trim().slice(0, 200) };
       }
     } else {
       draft.note.text = String(form.get('noteText') ?? draft.note.text).slice(0, 20000);
@@ -316,6 +317,15 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     return blanks.length ? `Fill in or delete these in the note first: ${blanks.join(', ')}.` : '';
   }
 
+  /** Plans this person may still undo: written in the last UNDO_MINUTES, not undone yet. */
+  function undoable(who) {
+    const since = new Date(now() - UNDO_MINUTES * 60000).toISOString();
+    const recent = store.listHistory({ limit: 200 }).filter((e) => e.time >= since);
+    const undone = new Set(recent.filter((e) => e.result === 'undone').map((e) => e.draftId));
+    return recent.filter((e) => e.result === 'written' && e.kind === PLAN && !undone.has(e.draftId)
+      && (e.confirmedBy?.user === who.user || who.roles.includes('owner')));
+  }
+
   function historyEntry(draft, result, extra) {
     return {
       time: new Date(now()).toISOString(), draftId: draft.id, kind: draft.kind, patNum: draft.patNum, result,
@@ -325,7 +335,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       micEdited: draft.micEdited,
       micSeconds: draft.micSeconds,
       claudeCalls: draft.claudeCalls,
-      lines: draft.kind === PLAN ? draft.plan.items.filter((l) => l.written).map((l) => ({ procNum: l.written.procNum, procCode: l.procCode, tooth: l.tooth, surfaces: l.surfaces })) : undefined,
+      lines: draft.kind === PLAN ? draft.plan.items.filter((l) => l.written && l.option !== 'B').map((l) => ({ procNum: l.written.procNum, procCode: l.procCode, tooth: l.tooth, surfaces: l.surfaces, ...(l.kind === FINDING ? { finding: true } : {}) })) : undefined,
+      // For Undo (numbers only): the named plan this Confirm made, and Option B's Saved plan.
+      createdPlanNum: draft.kind === PLAN && draft.plan.target && draft.plan.target.type === 'new' && draft.plan.writtenPlanNum ? draft.plan.writtenPlanNum : undefined,
+      optionB: draft.kind === PLAN && draft.plan.optionB && draft.plan.optionB.savedPlanNum ? { savedPlanNum: draft.plan.optionB.savedPlanNum, codes: (draft.plan.optionB.savedItems || []).map((i) => i.procCode + (i.tooth ? ` #${i.tooth}` : '')).slice(0, 20) } : undefined,
       noteProcNum: draft.kind === NOTE && draft.note.written ? draft.note.written.procNum : undefined,
       // Which template the note started from, and whether the reviewer changed Claude's text. No note text.
       noteSource: draft.kind === NOTE && draft.note.source ? { type: draft.note.source.type, names: draft.note.source.names } : undefined,
@@ -523,7 +536,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         await warmNames(entries.map((e) => e.patNum)).catch(() => {});
         pages.setNumbering((await numbering()).system);
       }
-      return send(res, 200, pages.historyPage(who, pageOpts(who), { entries, nameOf, all }));
+      const undoIds = new Set(undoable(who).map((e) => e.draftId));
+      return send(res, 200, pages.historyPage(who, pageOpts(who), { entries, nameOf, all, undoIds }));
     }
 
     // Everything below shows or changes patient information.
@@ -619,7 +633,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         store.deleteDraft(draft.id);
         store.addHistory(historyEntry(draft, 'written', { confirmedBy: { user: who.user, name: who.name }, readBackOk: result.allOk }));
         const rid = crypto.randomBytes(9).toString('base64url');
-        results.set(rid, { result, patNum: draft.patNum, user: who.user, at: now() });
+        results.set(rid, { result, patNum: draft.patNum, user: who.user, at: now(), draftId: draft.id });
         sweep();
         return redirect(res, `${who.base}/done/${rid}`);
       } catch (e) {
@@ -632,11 +646,31 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       }
     }
 
+    // ---- Undo (design doc): within UNDO_MINUTES, the person who confirmed (or the owner) can take a plan back out.
+    if (p === '/undo' && M === 'POST') {
+      const form = new URLSearchParams(await readBody(req, 4 * 1024));
+      const draftId = String(form.get('draftId') || '');
+      const entry = undoable(who).find((e) => e.draftId === draftId);
+      if (!entry) return send(res, 409, pages.messagePage(who, pageOpts(who), { title: 'Can\'t undo this', status: 'warn', text: `Undo works for ${UNDO_MINUTES} minutes after Confirm, for the person who confirmed (or the owner). Change it in Open Dental instead.` }));
+      if (writing.has(`undo:${draftId}`)) return redirect(res, `${who.base}/history`);
+      writing.add(`undo:${draftId}`);
+      try {
+        const u = await undoPlan({ od, entry });
+        store.addHistory({ time: new Date(now()).toISOString(), draftId, kind: PLAN, patNum: entry.patNum, result: 'undone', undoneBy: { user: who.user, name: who.name }, lines: u.removed.map((l) => ({ procNum: l.procNum, procCode: l.procCode, tooth: l.tooth, surfaces: l.surfaces })), undoLeft: u.left.length + u.findings.length, readBackOk: u.allOk });
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'undo', user: who.user, removed: u.removed.length, left: u.left.length + u.findings.length }));
+        const patient = await od.getPatient(entry.patNum).catch(() => null);
+        return send(res, 200, pages.undonePage(who, pageOpts(who), { undo: u, patient, patNum: entry.patNum }));
+      } finally {
+        writing.delete(`undo:${draftId}`);
+      }
+    }
+
     if ((m = p.match(/^\/done\/([A-Za-z0-9_-]{6,30})$/)) && M === 'GET') {
       const r = results.get(m[1]);
       if (!r || r.user !== who.user) return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'Already closed', status: 'ok', text: 'This result is no longer shown here. Check History, or the chart in Open Dental.' }));
       const patient = await od.getPatient(r.patNum).catch(() => null);
-      return send(res, 200, pages.donePage(who, pageOpts(who), { result: r.result, patient, patNum: r.patNum }));
+      const undo = r.result.kind === PLAN && undoable(who).some((e) => e.draftId === r.draftId) ? { draftId: r.draftId, until: r.at + UNDO_MINUTES * 60000 } : null;
+      return send(res, 200, pages.donePage(who, pageOpts(who), { result: r.result, patient, patNum: r.patNum, undo }));
     }
 
     return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'Not found', text: 'There is no page here.' }));

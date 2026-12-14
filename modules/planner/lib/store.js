@@ -55,7 +55,7 @@ function createStore({ dir, draftHours = 72, now = () => Date.now() }) {
       if (history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
       write(files.history, history);
     },
-    listHistory({ user, limit = 100 } = {}) { return history.filter((h) => !user || h.dictatedBy?.user === user || h.confirmedBy?.user === user).slice(0, limit).map(clone); },
+    listHistory({ user, limit = 100 } = {}) { return history.filter((h) => !user || h.dictatedBy?.user === user || h.confirmedBy?.user === user || h.undoneBy?.user === user).slice(0, limit).map(clone); },
     getSettings: () => ({ ...settings }),
     saveSettings(s) { settings = { ...settings, ...s }; write(files.settings, settings); return { ...settings }; },
     prune,
