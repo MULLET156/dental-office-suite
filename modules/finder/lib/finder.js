@@ -347,10 +347,23 @@ async function collect(data, f, { today, settings }) {
       limit: BIG,
     }).then((r) => { took(r); facts.nofuture = byNum(r.rows); sources.push(facts.nofuture); }));
   }
-  if (f.recall) {
-    tasks.push(data.report('recall_overdue', { limit: BIG }).then((r) => { took(r); facts.recall = byNum(r.rows); sources.push(facts.recall); }));
-  }
   await Promise.all(tasks);
+
+  // Recall overdue: the whole-office list stops at 5,000 rows (one per patient per recall type),
+  // so with other filters it's asked about the patients they found (opendental-claude #132:
+  // `patients` on recall_overdue). A gateway without it: the whole-office list, as before.
+  if (f.recall) {
+    const found = sources.length ? [...intersect(sources).keys()] : null;
+    let r = null;
+    if (found && found.length <= INS_BY_PATIENTS) {
+      r = found.length ? await data.byPatients('recall_overdue', found, { limit: BIG }).catch((e) => { if (e && (e.status === 400 || e.code === 'bad_input')) return null; throw e; })
+        : { rows: [], truncated: false };
+    }
+    if (!r) r = await data.report('recall_overdue', { limit: BIG });
+    took(r);
+    facts.recall = byNum(r.rows);
+    sources.push(facts.recall);
+  }
 
   // Carrier / benefits left: the whole-office insurance report is the slowest one, so with other
   // filters it's run for the patients they found only (up to INS_BY_PATIENTS of them).
