@@ -101,7 +101,7 @@
 .tdc-note-text { white-space: pre-wrap; font: inherit; margin: 12px 0 0; }
 
 /* Board / Insurance status (green once nothing is missing). Sticks to the top while scrolling the note. */
-.tdc-notestatus-wrap { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; margin: 0 0 8px; background: var(--tdc-bg); }
+.tdc-notestatus-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tdc-notestatus { display: flex; flex-wrap: wrap; gap: 8px; }
 .tdc-notestatus-item { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; text-decoration: none; font-size: 14px; }
 .tdc-notestatus-item [data-icon] { width: 18px; height: 18px; }
@@ -178,3 +178,8 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 @media (prefers-reduced-motion: reduce) { .tdc-burst { display: none; } }
 .tdc-proc-sub { margin-left: 32px; font-size: 1rem; }
 .tdc-proc-sub::before { content: '↳'; color: var(--tdc-muted); margin-right: -4px; }
+/* Note text with Board, Insurance, Redo and Save beside it (Ryan, 2026-12-14). */
+.tdc-notehead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+.tdc-notehead > label { margin: 0 8px 0 0; font-weight: 600; }
+.tdc-notehead .tdc-save-top { margin-left: auto; }
+.tdc-save-top[data-dirty="1"] { background: var(--tdc-accent); color: var(--tdc-on-solid, #fff); border-color: var(--tdc-accent); }

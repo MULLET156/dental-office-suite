@@ -254,7 +254,14 @@
       })
       .catch(function () {});
   }
-  ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(refresh, 500); });
+  ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(refresh, 500); markDirty(); });
+  // Save changes at the top shows when there's something to save (Ryan, 2026-12-14).
+  var saveTop = document.getElementById('save-top');
+  function markDirty() {
+    if (!saveTop || saveTop.getAttribute('data-dirty') === '1') return;
+    saveTop.setAttribute('data-dirty', '1');
+    saveTop.lastChild && saveTop.lastChild.nodeType === 3 ? (saveTop.lastChild.textContent = ' Save changes (not saved yet)') : (saveTop.textContent = 'Save changes (not saved yet)');
+  }
 
   // ---- Quick picks: swap the field's text in the note.
   function swap(row, next) {
@@ -288,6 +295,7 @@
     row.setAttribute('data-value', next);
     row.querySelectorAll('[data-pick]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pick') === next ? 'true' : 'false'); });
     markDone(row);
+    markDirty();
     clearTimeout(timer); refresh(); paint();
     return true;
   }
@@ -439,6 +447,7 @@
     row.querySelectorAll('[data-pick]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
   }
   function markDone(row) {
+    markDirty();
     row.setAttribute('data-done', '1');
     var chip = row.querySelector('.tdc-chip');
     if (chip && chip.textContent === 'Needs you') { chip.textContent = 'Filled in'; chip.setAttribute('data-status', 'ok'); }
