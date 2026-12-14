@@ -232,8 +232,10 @@ function statusOf(checks, blanks) {
 function statusBadge(kind, label, st) {
   return `<a class="tdc-notestatus-item ${st.ok ? 'tdc-badge-ok' : 'tdc-badge-alert'}" href="#before-confirm" data-kind="${kind}"><span data-icon="${st.ok ? 'shield-check' : 'alert'}"></span> <span class="tdc-notestatus-text">${label}: ${st.ok ? 'complete' : `${st.missing.length} missing`}</span></a>`;
 }
-function statusBar(status, url) {
-  return `<div class="tdc-notestatus" id="note-status" data-url="${esc(url)}" role="status" aria-live="polite">${statusBadge('board', 'Board', status.board)}${statusBadge('insurance', 'Insurance', status.insurance)}</div>`;
+function statusBar(status, url, redo = false) {
+  // Redo from chart sits right of the Insurance badge (Ryan, 2026-12-14). It's a button of the draft form.
+  const btn = redo ? `<button class="tdc-btn tdc-redo-btn" type="submit" name="action" value="redo" formnovalidate title="Changed today's procedures in Open Dental? Rebuilds the note from the chart; what's typed in the note is replaced."><span data-icon="refresh"></span> Redo from chart</button>` : '';
+  return `<div class="tdc-notestatus-wrap"><div class="tdc-notestatus" id="note-status" data-url="${esc(url)}" role="status" aria-live="polite">${statusBadge('board', 'Board', status.board)}${statusBadge('insurance', 'Insurance', status.insurance)}</div>${btn}</div>`;
 }
 
 const PICK_SOURCE = {
@@ -311,7 +313,7 @@ function picksCard(fields, text = '', { drafted = '', removeUrl = '', surfacesUr
   const waiting = list.filter((f) => f.kind !== 'surfaces' && open(f)).length;
   return `<section class="tdc-card tdc-picks" id="picks" aria-label="Quick picks"${removeUrl ? ` data-remove-url="${esc(removeUrl)}"` : ''}${surfacesUrl ? ` data-surfaces-url="${esc(surfacesUrl)}"` : ''}>
   <div class="tdc-picks-top"><h3 class="tdc-picks-h">Quick picks</h3><button type="button" class="tdc-btn" id="picks-all" aria-pressed="false" data-count="${list.length}">Show all choices (${list.length})</button></div>
-  <p class="tdc-muted">Tap a choice to put it in the note; it then hides. Show all choices to change anything, also what Smart Notes filled in. Predictions from this patient's earlier notes say where they came from.</p>
+  <p class="tdc-muted">Tap to put it in the note; done rows hide.</p>
   <p class="tdc-picks-empty" id="picks-empty"${waiting ? ' hidden' : ''}><span data-icon="check"></span> Nothing left to pick.</p>
   ${list.map(row).join('')}
 </section>`;
@@ -326,23 +328,18 @@ function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConf
   const src = n.source || { type: 'dictation', names: [] };
   const blanks = n.written ? [] : noteBlanks(n.text);
   const status = statusOf(checks, blanks);
-  body = `${n.written ? '' : statusBar(status, `${who.base}/draft/${d.id}/status`)}<div id="note-blanks"${blanks.length ? '' : ' hidden'}>${callout('warn', 'Blanks to fill in', ` Fill in or delete before Confirm: <span id="note-blanks-list">${esc(blanks.join(' · '))}</span>. They look like ___(Shade).`)}</div><div class="tdc-notework${n.written || !(n.fields || []).length ? '' : ' tdc-notework-2'}"><div class="tdc-card tdc-form tdc-notecard">
+  body = `${n.written ? '' : statusBar(status, `${who.base}/draft/${d.id}/status`, n.start === 'blocks')}<div class="tdc-notework${n.written || !(n.fields || []).length ? '' : ' tdc-notework-2'}"><div class="tdc-card tdc-form tdc-notecard">
   <div class="tdc-row-chips"><span class="tdc-chip" data-status="${src.type === 'dictation' ? 'new' : 'ok'}">Started from: ${esc(SOURCE_NAMES[src.type] || 'Dictation only')}${src.names && src.names.length ? ` · ${esc(src.names.join(', '))}` : ''}</span></div>
   <label for="note-text">Note text</label>
   <div class="tdc-hlwrap"><div class="tdc-hl" id="note-hl" aria-hidden="true"></div><textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false" aria-describedby="note-hl-hint">${esc(n.text)}</textarea></div>
   ${n.written ? '' : '<p class="tdc-muted" id="note-hl-hint"><mark class="tdc-hl-blank">Yellow</mark> still needs you; <mark class="tdc-hl-pick">blue</mark> can be changed. Tap one to open its choices.</p>'}
 </div>
-<div class="tdc-notework-left">${!n.written && n.start === 'blocks' ? `<div class="tdc-btn-row tdc-redo"><button class="tdc-btn" type="submit" name="action" value="redo" formnovalidate><span data-icon="refresh"></span> Redo from chart</button>
-  <span class="tdc-muted">Changed today's procedures in Open Dental? Rebuilds the note from the chart; what's typed in the note is replaced.</span></div>` : ''}${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
-  <label for="additions">Add or correct (say it with Wispr Flow, or type)</label>
-  <textarea id="additions" name="additions" rows="3" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="For example: two carps articaine 4% with epi, shade A2, tolerated well, PARQ given"></textarea>
-  ${micReady ? `<div class="tdc-btn-row tdc-mic-row">
-    <button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" data-target="additions" data-next="Update the note" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
-    <meter id="mic-level" min="0" max="1" value="0" hidden aria-label="Mic level"></meter>
-    <span class="tdc-muted" id="mic-status" role="status" aria-live="polite">Tap, speak, tap again. Speech is turned into text on the office server; nothing is kept.</span>
-  </div>` : ''}
-  <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="revise" formnovalidate><span data-icon="edit"></span> Update the note</button>
-  <span class="tdc-muted">Claude puts each piece in the right place and fills the matching blanks. Nothing you say is kept.</span></div>
+<div class="tdc-notework-left">${n.written ? '' : `<div class="tdc-card tdc-form tdc-revise" id="revise">
+  <label for="additions">Add or correct</label>
+  <textarea id="additions" name="additions" rows="2" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="Say it or type it: two carps articaine, shade A2, PARQ given"></textarea>
+  <div class="tdc-btn-row">${micReady ? `<button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" data-target="additions" data-next="Update the note" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
+    <meter id="mic-level" min="0" max="1" value="0" hidden aria-label="Mic level"></meter>` : ''}<button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="revise" formnovalidate><span data-icon="edit"></span> Update the note</button></div>
+  ${micReady ? '<span class="tdc-muted" id="mic-status" role="status" aria-live="polite"></span>' : ''}
 </div>`}
 ${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: `${who.base}/draft/${d.id}/remove-buildup`, surfacesUrl: `${who.base}/draft/${d.id}/surfaces` })}</div></div>
 <span id="before-confirm"></span>${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul id="before-confirm-list">${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'hold' ? 'alert' : c.group === 'board' ? 'warn' : 'info'}">${c.group === 'hold' ? 'Fix first' : c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'hold') ? 'Confirm waits for the "Fix first" ones. ' : ''}${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}
