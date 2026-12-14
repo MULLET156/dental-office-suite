@@ -1972,6 +1972,37 @@
    "prompt": "TDC Med Hx Notes",
    "when": "a medication or condition in Open Dental matters for today's procedures (for example blood thinners or bisphosphonates with extractions or implants, epinephrine-sensitive heart conditions with local anesthesia)",
    "then": "Smart Notes mentions it in the note, with what was done about it if said; it never adds anything not in the chart or dictation"
+  },
+  {
+   "id": "primary-teeth",
+   "prompt": "TDC Tooth",
+   "when": "tooth is a letter (A-T)",
+   "then": "note says \"primary tooth #K\"; primary extractions use simpler wording (no sectioning or nerve-risk lines; mobile/exfoliating, caries or ortho as reasons)"
+  },
+  {
+   "id": "several-fillings",
+   "prompt": "composite blocks",
+   "when": "more than one filling in the visit",
+   "then": "one composite block per tooth; shared steps once: anesthesia once per area, bond and composite once when the same"
+  },
+  {
+   "id": "child-anesthetic-max",
+   "prompt": "TDC Carpules",
+   "when": "patient is a child and the weight is in the chart",
+   "then": "warn before Confirm when the carpules are above the weight-based maximum for the anesthetic"
+  },
+  {
+   "id": "dictation-vs-chart",
+   "prompt": "TDC Tooth, TDC Surfaces",
+   "when": "dictation and the charted procedure disagree (tooth or surfaces)",
+   "then": "show both and hold Confirm until one is fixed"
+  },
+  {
+   "id": "insurance-reasons-hold",
+   "prompt": "checks before Confirm",
+   "when": "an insurance reason is missing",
+   "then": "hold Confirm until it is in the note (built in Smart Notes 0.7.0)"
   }
- ]
+ ],
+ "learning": "Later (Ryan, 2026-12-13): Smart Notes counts which option is picked for each prompt (counts only, no patients or text) and, when another option wins most of the last month, Settings suggests it as the new usual; the provider taps Yes or Keep. Never switches on its own."
 }

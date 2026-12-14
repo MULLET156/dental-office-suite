@@ -1,7 +1,8 @@
 'use strict';
 // Completeness checks before Confirm (design doc, plan #398). Plain rules, not AI guesses: each
 // rule looks at today's procedure codes and the note text and says what's missing. They never
-// block Confirm (blanks ___(X) do, in app.js); they point at what the board or insurers expect.
+// Board items only remind; insurance items hold Confirm until the note has the reason (Ryan,
+// 2026-12-13; app.js). Blanks ___(X) also hold Confirm.
 //
 // Board items: Oregon OAR 818-012-0070 (patient records). Insurance items: common reasons
 // claims come back. Wording is for the provider, short.

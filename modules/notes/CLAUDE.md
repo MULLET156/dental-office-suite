@@ -40,3 +40,4 @@ Module id `notes`, port 3109. Writes **clinical notes only** (the visit's group 
 - Names (DESIGN §5): `listName` "J. Smith" in lists and tiles, `patientName` "Jane Smith" only where one patient is open.
 - `lib/od.js` gateway client + core tools. `lib/store.js` the module's own records. `lib/tdc-verify.js` copied from the Dashboard's hello module.
 - `test/` — `node --test`, fake gateway and fake Claude in `test/helpers.js`; `test/demo.test.js` runs against the shared demo Open Dental (`NOTES_DEMO_GATEWAY`, CI job `demo`).
+- Checks before Confirm (`lib/checks.js`): `board` items only remind; `insurance` items hold Confirm until the note matches (0.7.0, Ryan 2026-12-13; `draftChecks` in app.js). Switch a rule off in Settings if it misfires.

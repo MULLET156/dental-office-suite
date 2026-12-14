@@ -229,7 +229,7 @@ ${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
   <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="revise" formnovalidate><span data-icon="edit"></span> Update the note</button>
   <span class="tdc-muted">Claude puts each piece in the right place and fills the matching blanks. Nothing you say is kept.</span></div>
 </div>`}
-${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul>${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'board' ? 'warn' : 'info'}">${c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">These don't stop Confirm. Add them above, or leave them if they don't apply.</p>`)}
+${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul>${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'board' ? 'warn' : 'info'}">${c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}
 <fieldset class="tdc-card tdc-form tdc-notetype">
   <legend>Where it goes</legend>
   <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on ${earlierDay ? `the procedures completed on ${esc(ymdDate(earlierDay))}` : "today's completed procedures"}</label>

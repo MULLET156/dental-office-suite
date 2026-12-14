@@ -402,6 +402,14 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     };
   }
 
+  /** The checks before Confirm for this draft (that day's completed and planned codes). */
+  async function draftChecks(draft, todayProcs) {
+    const procs = todayProcs || await todaysCompleted(od, draft.patNum, visitDay(draft));
+    const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
+    const codes = [...procs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
+    return checkNote(codes, draft.note.text, store.getSettings().checks);
+  }
+
   // ------------------------------------------------------------ pages
   async function renderDraft(res, who, draft, status = 200) {
     const flashKey = `${who.user}:${draft.id}`;
@@ -411,12 +419,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const todayProcs = await todaysCompleted(od, draft.patNum, visitDay(draft));
     const r = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'C', max_rows: 200 });
     const recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
-    let checks = [];
-    if (!draft.note.written) {
-      const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
-      const codes = [...todayProcs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
-      checks = checkNote(codes, draft.note.text, store.getSettings().checks);
-    }
+    const checks = draft.note.written ? [] : await draftChecks(draft, todayProcs);
     send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '' }));
   }
 
@@ -745,6 +748,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (!canConfirm(who)) { flashes.set(flashKey, 'Only a doctor, hygienist or owner can Confirm.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
       const pp = noteProblem(draft);
       if (pp) { flashes.set(flashKey, pp); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      // Insurance reasons hold Confirm until they're in the note (Ryan, 2026-12-13); board items only remind.
+      // A rule that doesn't fit the office can be switched off in Settings → Checks before Confirm.
+      const held = (await draftChecks(draft)).filter((c) => c.group === 'insurance');
+      if (held.length) { flashes.set(flashKey, `Add the reason insurance asks for first: ${held.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
       writing.add(draft.id);
       try {
         const save = async (d) => { store.saveDraft(d); };
