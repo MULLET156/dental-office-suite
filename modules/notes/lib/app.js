@@ -812,7 +812,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         if (!ok) return json(res, 200, { ok: false, text: `Open Dental doesn't read back as #${tooth} ${surfaces} (${code}). ${manual}` });
         const matrixUsual = (blocksData.load().prompts.get('TDC Matrix') || {}).usual || '';
         const matrix = blocksData.applyRules('TDC Matrix', matrixUsual, { proc: { code, tooth, surfaces } });
-        return json(res, 200, { ok: true, surfaces, code, before, matrix, text: `#${tooth} is now ${surfaces} (${code}${code !== before.code ? `, was ${before.code}` : ''}) in Open Dental.` });
+        // Open Dental doesn't reprice on a code change through the API (live check 2026-12-14, opendental-claude#142).
+        const feeStale = code !== before.code && String(now2.ProcFee ?? '') === String(hit.ProcFee ?? '');
+        return json(res, 200, { ok: true, surfaces, code, before, matrix, text: `#${tooth} is now ${surfaces} (${code}${code !== before.code ? `, was ${before.code}` : ''}) in Open Dental.${feeStale ? ' The fee didn\'t change with the code: check it in Open Dental.' : ''}` });
       } catch (e) {
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'surfaces-failed', user: who.user, code: e.code || e.name }));
         return json(res, 200, { ok: false, text: `Open Dental said: ${String(e.message || '').slice(0, 300)} ${manual}` });
