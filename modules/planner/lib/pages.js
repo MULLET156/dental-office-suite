@@ -179,7 +179,7 @@ ${list}`;
   </div>
 </form>` : '';
 
-  return layout(who, { title: 'New dictation', current: '/', ...opts, patNum: patient ? patient.PatNum : null }, `${pagehead({ icon: 'clipboard', title: 'New dictation', count: patient ? `#${patient.PatNum}` : '', help: 'Pick the patient, choose Treatment plan or Note, dictate with Wispr Flow (or type), then tap Draft. Claude makes a draft for you to check. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
+  return layout(who, { title: 'New dictation', current: '/', ...opts, patNum: patient ? patient.PatNum : null }, `${pagehead({ icon: 'clipboard', title: 'New dictation', count: patient ? `#${patient.PatNum}` : '', help: 'Pick the patient, dictate the findings and treatment plan with Wispr Flow or the office mic (or type), then tap Draft. Notes are written in Smart Notes. Claude makes a draft for you to check. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
 ${error ? callout('alert', 'Couldn\'t make a draft', `${esc(error)}`) : ''}
 ${notice ? callout('ok', notice) : ''}
 ${patient ? '' : todayList(who, today, nameOf)}
@@ -407,7 +407,7 @@ ${r.lines.map((l) => `<div class="tdc-row" data-status="${l.ok ? 'ok' : 'alert'}
 </section>`;
   }
   const head = r.allOk ? 'Written to Open Dental' : 'Written. Please check it in Open Dental';
-  return layout(who, { title: 'Written', ...opts, patNum }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the notes and plan in Open Dental as usual.' })}
+  return layout(who, { title: 'Written', ...opts, patNum }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the plan in Open Dental as usual.' })}
 ${r.readBackError ? callout('warn', 'Read-back failed', `${esc(r.readBackError)}`) : ''}
 ${callout('info', 'Not signed', 'Sign it in Open Dental as usual.')}
 ${rows}
