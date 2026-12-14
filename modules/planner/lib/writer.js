@@ -5,6 +5,25 @@
 // for the person who confirmed. Progress is saved after every step so a retry
 // never writes the same line twice.
 const { normalizeLines, sameSurfaces, planNote, PLAN, NOTE, FINDING } = require('./drafting');
+const examNote = require('../public/examnote');
+const crypto = require('node:crypto');
+const NOTE_MAX = 5000; // Open Dental's plan note limit in the core tool
+
+/** A short fingerprint of the exam-note block, so Undo can find it again without keeping any text. */
+function blockHash(t) { return crypto.createHash('sha256').update(String(t)).digest('hex').slice(0, 24); }
+
+/** The exam note as it goes into the plan note (Universal teeth, as Open Dental shows them). */
+function examBlock(plan, priorities, diagnoses, today) {
+  const lines = plan.items.filter((l) => !(l.optional && l.off)).map((l) => ({
+    kind: l.kind === FINDING ? 'finding' : 'plan', code: l.procCode, descript: l.descript || '',
+    tooth: l.tooth || '', surfaces: l.surfaces || '', range: l.toothRange || '',
+    priority: (priorities.find((d) => d.defNum === l.priorityDefNum) || {}).name || '',
+    dx: (diagnoses.find((d) => d.defNum === l.dxDefNum) || {}).name || '',
+    reason: l.reason || '', visit: l.visit || 0, optionB: l.option === 'B', off: false, seat: !!(l.bundleOf && /^N/i.test(l.procCode || '')),
+  }));
+  const text = examNote.build(lines, { summary: plan.summary });
+  return text ? `Exam note (Treatment Planner, ${today}):\n${text}` : '';
+}
 
 const CONFIRM_ROLES = ['owner', 'doctor', 'hygienist'];
 
@@ -219,6 +238,50 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     optionB = { savedPlanNum: ob.savedPlanNum, heading, items: ob.savedItems || [], ok: want === got };
   }
 
+  // The exam note goes at the end of the plan's note (Ryan, 2026-12-13): the new named plan, the
+  // plan picked, or the patient's Active plan. What the note already says is kept. Smart Notes
+  // reads it for the visit's note. Done once: a retry never adds it twice.
+  let exam = null;
+  if (!draft.plan.examNote) {
+    const block = examBlock(draft.plan, priorities, await od.diagnoses().catch(() => []), today || '');
+    if (block) {
+      try {
+        const plans = ((await od.read('od_get_treatment_plans', { pat_num: patNum, include_items: false })).results || []);
+        const target = planNum ? plans.find((p) => Number(p.TreatPlanNum) === Number(planNum)) : plans.find((p) => p.TPStatus === 'Active');
+        if (!target) exam = { ok: false, why: 'The patient has no Active plan in Open Dental yet.' };
+        else {
+          const before = String(target.Note || '').replace(/\s+$/, '');
+          if (before.includes(block)) {
+            draft.plan.examNote = { planNum: Number(target.TreatPlanNum), hash: blockHash(`\n\n${block}`), length: block.length + 2, added: false };
+          } else {
+            const sep = before ? '\n\n' : '';
+            const room = NOTE_MAX - before.length - sep.length;
+            if (room < 200) exam = { ok: false, why: 'The plan note is already full, so the exam note was not added. Copy it from the draft instead.' };
+            else {
+              const add = `${sep}${block.length > room ? `${block.slice(0, room - 1)}…` : block}`;
+              await od.write('od_update_treatment_plan', { pat_num: patNum, treat_plan_num: Number(target.TreatPlanNum), note: `${before}${add}` });
+              draft.plan.examNote = { planNum: Number(target.TreatPlanNum), hash: blockHash(add), length: add.length, added: true, emptyBefore: !before };
+            }
+          }
+          if (draft.plan.examNote) await save(draft);
+        }
+      } catch (e) {
+        exam = { ok: false, why: `The exam note could not be added to the plan note (${String(e.message).slice(0, 120)}). Copy it from the draft instead.` };
+      }
+    }
+  }
+  if (draft.plan.examNote && !exam) {
+    // Read back: the plan note now ends with the block.
+    try {
+      const plans = ((await od.read('od_get_treatment_plans', { pat_num: patNum, include_items: false })).results || []);
+      const p = plans.find((x) => Number(x.TreatPlanNum) === draft.plan.examNote.planNum);
+      const note = String(p && p.Note || '').replace(/\s+$/, '');
+      const tail = note.slice(-draft.plan.examNote.length);
+      exam = { ok: draft.plan.examNote.added === false || blockHash(tail) === draft.plan.examNote.hash, planNum: draft.plan.examNote.planNum, active: p && p.TPStatus === 'Active', heading: p ? p.Heading : '' };
+      if (!exam.ok) exam.why = 'The plan note did not read back as written. Check it in Open Dental.';
+    } catch (e) { exam = { ok: false, why: 'Reading the plan note back failed. Check it in Open Dental.' }; }
+  }
+
   // Read back from Open Dental for the person who confirmed.
   let tp = new Map();
   let attached = null;
@@ -256,7 +319,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
       kind: line.kind, bundleOf: line.bundleOf || '',
     };
   });
-  return { kind: PLAN, planNum, planHeading: t.type === 'new' ? t.heading : '', lines: readBack, optionB, readBackError, allOk: !readBackError && readBack.every((l) => l.ok) && (!optionB || optionB.ok) };
+  return { kind: PLAN, planNum, planHeading: t.type === 'new' ? t.heading : '', lines: readBack, optionB, exam, readBackError, allOk: !readBackError && readBack.every((l) => l.ok) && (!optionB || optionB.ok) && (!exam || exam.ok) };
 }
 
 /**
@@ -284,7 +347,24 @@ async function undoPlan({ od, entry }) {
     try { await od.write('od_delete_treatment_plan', { pat_num: patNum, treat_plan_num: Number(num) }); plans.push({ num, what, ok: true }); }
     catch (e) { plans.push({ num, what, ok: false, why: /still has planned/i.test(String(e.message)) ? 'it still has planned procedures' : 'Open Dental refused it' }); }
   }
-  return { removed, left, findings, plans, allOk: !left.length && !findings.length && plans.every((p) => p.ok) };
+  // The exam note added to an existing plan's note (a new plan's note went with the plan).
+  let note = null;
+  const ex = entry.examNote;
+  if (ex && ex.added && Number(ex.planNum) !== Number(entry.createdPlanNum)) {
+    note = { ok: false, why: 'the exam note is still at the end of the plan note; delete it there by hand' };
+    try {
+      const plans = ((await od.read('od_get_treatment_plans', { pat_num: patNum, include_items: false })).results || []);
+      const p = plans.find((x) => Number(x.TreatPlanNum) === Number(ex.planNum));
+      const text = String(p && p.Note || '').replace(/\s+$/, '');
+      if (p && blockHash(text.slice(-ex.length)) === ex.hash) {
+        const rest = text.slice(0, -ex.length).replace(/\s+$/, '');
+        // Open Dental can't empty a note from here: an empty note before stays a single space.
+        await od.write('od_update_treatment_plan', { pat_num: patNum, treat_plan_num: Number(ex.planNum), note: rest || ' ' });
+        note = { ok: true };
+      } else if (p) note = { ok: false, why: 'the plan note was changed since, so the exam note was left; delete it there by hand' };
+    } catch (e) { /* stays "left" */ }
+  }
+  return { removed, left, findings, plans, note, allOk: !left.length && !findings.length && plans.every((p) => p.ok) && (!note || note.ok) };
 }
 
 async function confirmDraft({ od, draft, who, policy, save, today, numbering = 'universal', requireDx = true }) {
@@ -298,4 +378,4 @@ async function confirmDraft({ od, draft, who, policy, save, today, numbering = '
 }
 
 module.exports = {
-  undoPlan, UNDO_MINUTES, confirmDraft, writeAllowed, parseWritePatNums, todaysCompleted, ConfirmError, CONFIRM_ROLES };
+  examBlock, blockHash, undoPlan, UNDO_MINUTES, confirmDraft, writeAllowed, parseWritePatNums, todaysCompleted, ConfirmError, CONFIRM_ROLES };

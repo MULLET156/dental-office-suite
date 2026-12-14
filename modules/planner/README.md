@@ -16,6 +16,8 @@ Nothing is ever signed. Sign plans in Open Dental as usual.
 
 **Exam note beside the plan (0.15.0):** the plan draft shows an **Exam note** panel next to the lines (below them on a phone): findings, then diagnosis and planned treatment tooth by tooth, Option B, and the plan summary. It follows every edit, so you can check nothing was missed. **Copy** puts it on the clipboard for the visit's note, and **Open Smart Notes** opens Smart Notes for the same patient in a new tab. Seat codes and unticked extras are left out of it.
 
+**The exam note goes into Open Dental (0.16.0):** when you Confirm, the exam note is added **to the end of the plan's note** in Open Dental: the patient's Active plan, the plan you picked, or the new named plan. Whatever the note already said is kept. Smart Notes can start the visit's note from it. It's added once (a retry never adds it twice), and **Undo** takes it back off the end, leaving the earlier note as it was (unless someone changed the note since; then Undo leaves it and says so). History keeps only the plan number and a fingerprint, never the text.
+
 **Notes are written in Smart Notes** (since 0.15.0, Ryan, 2026-12-13): Treatment Planner makes plans and findings only, and links to Smart Notes for the same patient. A note draft made before then shows a link to Smart Notes and can only be discarded.
 
 **Switching between the demo and your Open Dental** needs no restart: when you switch in Dashboard → Settings → Connections, Treatment Planner forgets everything it remembered from the old database and checks the new one within 30 seconds.

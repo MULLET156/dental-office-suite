@@ -334,6 +334,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       claudeCalls: draft.claudeCalls,
       lines: draft.kind === PLAN ? draft.plan.items.filter((l) => l.written && l.option !== 'B').map((l) => ({ procNum: l.written.procNum, procCode: l.procCode, tooth: l.tooth, surfaces: l.surfaces, ...(l.kind === FINDING ? { finding: true } : {}) })) : undefined,
       // For Undo (numbers only): the named plan this Confirm made, and Option B's Saved plan.
+      // The exam note added to a plan note, for Undo: plan number, a fingerprint and length only (no text).
+      examNote: draft.kind === PLAN && draft.plan.examNote ? draft.plan.examNote : undefined,
       createdPlanNum: draft.kind === PLAN && draft.plan.target && draft.plan.target.type === 'new' && draft.plan.writtenPlanNum ? draft.plan.writtenPlanNum : undefined,
       optionB: draft.kind === PLAN && draft.plan.optionB && draft.plan.optionB.savedPlanNum ? { savedPlanNum: draft.plan.optionB.savedPlanNum, codes: (draft.plan.optionB.savedItems || []).map((i) => i.procCode + (i.tooth ? ` #${i.tooth}` : '')).slice(0, 20) } : undefined,
       // Speed (design doc): seconds from opening the patient to Confirm, and % of the draft changed. Numbers only.
@@ -628,7 +630,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       writing.add(`undo:${draftId}`);
       try {
         const u = await undoPlan({ od, entry });
-        store.addHistory({ time: new Date(now()).toISOString(), draftId, kind: PLAN, patNum: entry.patNum, result: 'undone', undoneBy: { user: who.user, name: who.name }, lines: u.removed.map((l) => ({ procNum: l.procNum, procCode: l.procCode, tooth: l.tooth, surfaces: l.surfaces })), undoLeft: u.left.length + u.findings.length, readBackOk: u.allOk });
+        store.addHistory({ time: new Date(now()).toISOString(), draftId, kind: PLAN, patNum: entry.patNum, result: 'undone', undoneBy: { user: who.user, name: who.name }, lines: u.removed.map((l) => ({ procNum: l.procNum, procCode: l.procCode, tooth: l.tooth, surfaces: l.surfaces })), undoLeft: u.left.length + u.findings.length + (u.note && !u.note.ok ? 1 : 0), readBackOk: u.allOk });
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'undo', user: who.user, removed: u.removed.length, left: u.left.length + u.findings.length }));
         const patient = await od.getPatient(entry.patNum).catch(() => null);
         return send(res, 200, pages.undonePage(who, pageOpts(who), { undo: u, patient, patNum: entry.patNum }));
