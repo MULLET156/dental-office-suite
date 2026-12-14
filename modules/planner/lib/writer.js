@@ -287,56 +287,13 @@ async function undoPlan({ od, entry }) {
   return { removed, left, findings, plans, allOk: !left.length && !findings.length && plans.every((p) => p.ok) };
 }
 
-async function confirmNote({ od, draft, today, save }) {
-  const patNum = draft.patNum;
-  const text = String(draft.note.text || '').trim();
-  if (!text) throw new ConfirmError('The note is empty.');
-  if (text.length > 20000) throw new ConfirmError('The note is too long.');
-  let noteProcNum;
-  let covered = [];
-  if (draft.note.written) {
-    // Already written on an earlier try; only read back.
-    noteProcNum = draft.note.written.procNum;
-    covered = draft.note.written.covered || [];
-  } else if (draft.note.type === 'addendum') {
-    noteProcNum = Number(draft.note.procNum);
-    if (!noteProcNum) throw new ConfirmError('Pick the procedure the addendum goes on.');
-    await od.write('od_append_procedure_note', { pat_num: patNum, proc_num: noteProcNum, note: text });
-  } else {
-    const done = await todaysCompleted(od, patNum, today);
-    const available = new Set(done.map((p) => Number(p.ProcNum)));
-    const chosen = (Array.isArray(draft.note.procNums) ? draft.note.procNums : [...available]).map(Number).filter((n) => available.has(n));
-    if (!chosen.length) throw new ConfirmError("This patient has no completed procedures today, so there is nothing for a group note to cover. Set today's procedures complete in Open Dental first, then Confirm.");
-    const r = await od.write('od_add_group_note', { pat_num: patNum, proc_nums: chosen, note: text });
-    noteProcNum = Number(r.results && r.results.ProcNum);
-    covered = chosen;
-  }
-  if (!draft.note.written) {
-    draft.note.written = { procNum: noteProcNum || null, covered };
-    await save(draft);
-  }
-  // Read back: the newest note on that procedure must contain the text, unsigned.
-  let ok = false; let signed = null; let readBackError = '';
-  try {
-    if (!noteProcNum) throw new Error('Open Dental did not return the note\'s procedure number.');
-    const r = await od.read('od_get_procedure_notes', { pat_num: patNum, proc_num: noteProcNum });
-    const notes = (Array.isArray(r.results) ? r.results : []).sort((a, b) => Number(b.ProcNoteNum || 0) - Number(a.ProcNoteNum || 0));
-    const latest = notes[0];
-    ok = !!latest && norm(latest.Note).includes(norm(text));
-    signed = latest ? String(latest.isSigned) === 'true' : null;
-  } catch (e) {
-    readBackError = `The note was sent, but reading it back failed (${e.message}). Check the chart in Open Dental.`;
-  }
-  return { kind: NOTE, noteType: draft.note.type, procNum: noteProcNum, covered, ok, signed, readBackError, allOk: ok && signed !== true };
-}
-
-/** Runs Confirm. `save` persists progress. Returns the read-back. */
 async function confirmDraft({ od, draft, who, policy, save, today, numbering = 'universal', requireDx = true }) {
   if (!who.roles.some((r) => CONFIRM_ROLES.includes(r))) throw new ConfirmError('Only a doctor, hygienist or owner can Confirm. The draft is waiting for them.');
   const allowed = writeAllowed(policy, draft.patNum);
   if (!allowed.ok) throw new ConfirmError(allowed.why);
   if (draft.kind === PLAN) return confirmPlan({ od, draft, save, today, numbering, requireDx });
-  if (draft.kind === NOTE) return confirmNote({ od, draft, today, save });
+  // Notes are written in Smart Notes (2026-12-13); a note draft saved before then can't be confirmed here.
+  if (draft.kind === NOTE) throw new ConfirmError('Notes are written in Smart Notes now. Nothing was written. Discard this draft and dictate the note in Smart Notes.');
   throw new ConfirmError('Unknown draft type.');
 }
 

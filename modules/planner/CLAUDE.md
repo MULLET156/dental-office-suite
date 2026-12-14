@@ -32,7 +32,8 @@ Module id `planner` (was `voice`), port 3103; also the speech service `services/
 
 ## Map
 - `server.js` start-up and settings (`--check`). `runner.js` + `lib/runner.js` Docker entry and updates. `lib/shared-config.js` module.env. `lib/app.js` routes, stage guard, tiles. `lib/pages.js` HTML.
-- `lib/templates.js` Auto Notes / default notes parsing, blanks `___(X)` (Confirm refuses a note with blanks). Notes start from `autonote` (default), `default`, `both` or `dictation`; history keeps only the source type, names and whether the text was edited.
+- **Exam note panel** (Ryan, 2026-12-13): `public/examnote.js` `build(lines, {summary})` is used by the server (`pages.js` `examPanel`, `noteModel`) and the browser (`planner.js` reads `data-note` + the edited fields). Plain text, no names. Hand-off to Smart Notes proposed on #91 (through the plan note in Open Dental, no module-to-module calls).
+- **Plans only** (Ryan, 2026-12-13): notes are Smart Notes' job. `kind` is always `plan`; an old `note` draft can only be discarded (Confirm refuses).
 - `lib/drafting.js` Claude prompt, tools and draft clean-up; findings (kind `finding`, charted as conditions only via `od_chart_procedure`, which `lib/od.js` refuses for any other status) and code bundles (`lib/bundles.js`, Settings). Surfaces go out in Open Dental's order (`SURF_ORDER`); `lib/writer.js` adopts a procedure that was saved but failed the core's check, so it is never written twice (#38). `lib/claude.js` Messages API with fetch. `lib/writer.js` Confirm.
 - `lib/od.js` gateway client + core tools. `lib/store.js` the module's own records. `lib/tdc-verify.js` copied from the Dashboard's hello module.
 - `test/` — `node --test`, fake gateway and fake Claude in `test/helpers.js`; `test/demo.test.js` runs against the shared demo Open Dental (`VOICE_DEMO_GATEWAY`, CI job `demo`).

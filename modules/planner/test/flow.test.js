@@ -261,44 +261,6 @@ test('someone else changed the draft: no write, newest version shown', async () 
   } finally { await t.close(); }
 });
 
-test('note: group note on today\'s completed procedures, unsigned, read back', async () => {
-  const claude = fakeClaude(() => ({ draft: { note_text: 'Tooth 30: O composite. 2 carpules lidocaine 2% with epi 1:100k. Patient tolerated well.', warnings: [] } }));
-  const t = await startApp({ claude });
-  try {
-    const id = await makeDraft(t, { who: t.as.hygienist, kind: 'note', dictation: 'two carp lido with epi, O composite on thirty, tolerated well' });
-    const page = await t.request('GET', `/draft/${id}`, t.as.hygienist);
-    assert.match(page.text, /Group note on today(&#39;|')s completed procedures/);
-    assert.match(page.text, /name="proc" value="902" checked/);
-    const { version } = formState(page.text);
-    const f = new URLSearchParams({ version, noteText: 'Tooth 30: O composite. 2 carpules lidocaine 2% with epi 1:100k. Patient tolerated well.', noteType: 'group', proc: '902', action: 'confirm' });
-    const r = await t.request('POST', `/draft/${id}`, { ...t.as.hygienist, body: f });
-    assert.match(r.location || '', /done/, r.text);
-    const note = t.gateway.notes.find((n) => n.PatNum === 8133);
-    assert.match(note.Note, /lidocaine/);
-    assert.equal(note.isSigned, 'false');
-    const done = await t.request('GET', r.location.replace('/m/planner', ''), t.as.hygienist);
-    assert.match(done.text, /Group note covering 1 procedure/);
-
-    assert.match(done.text, /Unsigned/);
-    // The note text is not kept in history.
-    assert.ok(!fs.readFileSync(path.join(t.dir, 'history.json'), 'utf8').includes('lidocaine'));
-  } finally { await t.close(); }
-});
-
-test('note addendum appends to an earlier procedure note', async () => {
-  const claude = fakeClaude(() => ({ draft: { note_text: 'Addendum: patient called, no sensitivity.', warnings: [] } }));
-  const t = await startApp({ claude });
-  try {
-    const id = await makeDraft(t, { who: t.as.doctor, kind: 'note', dictation: 'addendum patient called no sensitivity' });
-    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    const { version } = formState(page.text);
-    const f = new URLSearchParams({ version, noteText: 'Addendum: patient called, no sensitivity.', noteType: 'addendum', addendumProc: '902', action: 'confirm' });
-    const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: f });
-    assert.match(r.location, /done/);
-    assert.ok(t.gateway.notes.some((n) => n.ProcNum === 902 && /no sensitivity/.test(n.Note)));
-  } finally { await t.close(); }
-});
-
 test('the dictation is never stored or logged; discarded drafts are deleted', async () => {
   const t = await startApp();
   try {
@@ -334,17 +296,6 @@ test('assistants only see their own drafts; confirmers see all', async () => {
     assert.equal((await t.request('GET', `/draft/${mine}`, t.as.hygienist)).status, 200);
     const tile = (await t.request('GET', '/tiles/drafts', t.as.doctor)).json();
     assert.equal(tile.items[0].text, '1 from others to confirm');
-  } finally { await t.close(); }
-});
-
-test('a note draft in the waiting list has one "Note" chip', async () => {
-  const claude = fakeClaude(() => ({ draft: { note_text: 'Made-up note.', warnings: [] } }));
-  const t = await startApp({ claude });
-  try {
-    await makeDraft(t, { who: t.as.doctor, kind: 'note', dictation: 'made-up note' });
-    const home = await t.request('GET', '/', t.as.doctor);
-    const row = home.text.slice(home.text.indexOf('id="waiting"'));
-    assert.equal((row.match(/<span class="tdc-chip">Note<\/span>/g) || []).length, 1);
   } finally { await t.close(); }
 });
 
@@ -473,5 +424,77 @@ test('#179: an extra Treatment Planner can\'t find in the code list is left out 
     assert.match(page.text, /N2740 \(added with D2740\) isn.{1,6}t in the office.{1,6}s code list/);
     assert.doesNotMatch(page.text, /value="N2740"/, 'no N2740 line');
     assert.doesNotMatch(page.text, /Fix \d+ line/, 'nothing blocks Confirm');
+  } finally { await t.close(); }
+});
+
+test('notes are in Smart Notes now (2026-12-13): Draft always makes a plan; an old note draft can only be discarded', async () => {
+  const t = await startApp();
+  try {
+    const home = await t.request('GET', '/?pat=8133', t.as.doctor);
+    assert.doesNotMatch(home.text, /data-kind="note"/, 'no Plan / Note switch');
+    assert.match(home.text, /href="\/m\/notes\/\?pat=8133"/, 'points to Smart Notes for the same patient');
+    // A form that still asks for a note gets a plan.
+    const r = await t.request('POST', '/draft', { ...t.as.doctor, body: new URLSearchParams({ pat: '8133', kind: 'note', dictation: 'Crown on thirty.' }) });
+    const id = r.location.split('/').pop();
+    const fs = require('node:fs'); const path = require('node:path');
+    const file = path.join(t.dir, 'drafts.json');
+    const all = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(all[id].kind, 'plan');
+    // A note draft saved before the change (made-up text): shown with the Smart Notes link; Confirm refuses; Discard works.
+    t.store.saveDraft({ ...all[id], id: 'oldnote1', kind: 'note', plan: undefined, note: { type: 'group', text: 'Made-up old note.', procNums: null } });
+    const page = await t.request('GET', '/draft/oldnote1', t.as.doctor);
+    assert.equal(page.status, 200);
+    assert.match(page.text, /Notes are in Smart Notes now/);
+    assert.match(page.text, /href="\/m\/notes\/\?pat=8133"/);
+    const before = t.gateway.writes().length;
+    await t.request('POST', '/draft/oldnote1', { ...t.as.doctor, body: new URLSearchParams({ action: 'confirm', version: String(all[id].version) }) });
+    assert.equal(t.gateway.writes().length, before, 'nothing written');
+    const gone = await t.request('POST', '/draft/oldnote1', { ...t.as.doctor, body: new URLSearchParams({ action: 'discard', version: String(t.store.getDraft('oldnote1').version) }) });
+    assert.match(gone.location || '', /discarded/);
+  } finally { await t.close(); }
+});
+
+test('exam note (2026-12-13): findings, diagnosis and treatment tooth by tooth; seat codes and unticked extras left out', () => {
+  const { build } = require('../public/examnote');
+  const text = build([
+    { kind: 'finding', code: '15105', descript: 'Caries/decay', tooth: '4', surfaces: 'DO' },
+    { kind: 'plan', code: 'D2740', descript: 'crown - porcelain/ceramic', tooth: '30', priority: '2', dx: 'Cracked Tooth', reason: 'fractured MO cusp', visit: 1 },
+    { kind: 'plan', code: 'D2950', descript: 'core buildup', tooth: '30', priority: '2', dx: 'Cracked Tooth', visit: 1 },
+    { kind: 'plan', code: 'N2740', descript: 'Crown Seat', tooth: '30', seat: true },
+    { kind: 'plan', code: 'D2393', descript: 'composite', tooth: '4', surfaces: 'DO', dx: 'Caries', off: true },
+    { kind: 'plan', code: 'D6010', descript: 'implant', tooth: '30', dx: 'Cracked Tooth', optionB: true },
+  ], { summary: 'Crown or implant on 30; patient chose the crown.' });
+  assert.match(text, /^Findings:\n- #4 DO: Caries\/decay/);
+  assert.match(text, /- #30: Cracked Tooth \(fractured MO cusp\)\n  Plan: D2740 crown - porcelain\/ceramic \(priority 2, visit 1\); D2950 core buildup \(priority 2, visit 1\)/);
+  assert.doesNotMatch(text, /N2740|D2393/);
+  assert.match(text, /Option B \(offered, saved plan\):\n- #30: Cracked Tooth\n  Plan: D6010 implant/);
+  assert.match(text, /Discussed: Crown or implant on 30/);
+  assert.equal(build([]), '');
+  assert.match(build([{ kind: 'plan', code: 'D0274', descript: 'bitewings' }]), /- Mouth: diagnosis not chosen yet/);
+});
+
+test('exam note panel sits beside the plan draft, with Copy and a link to Smart Notes for the same patient', async () => {
+  const t = await startApp();
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /class="tdc-plan-split"/);
+    assert.match(page.text, /<pre class="tdc-examnote-text" id="exam-note"[^>]*>Diagnosis and treatment planned:/);
+    assert.match(page.text, /href="\/m\/notes\/\?pat=8133" target="_blank" rel="noopener">Open Smart Notes/);
+    assert.match(page.text, /<script src="\/m\/planner\/static\/examnote\.js" defer><\/script>/);
+    assert.match(page.text, /data-note="\{&quot;kind&quot;:&quot;plan&quot;/);
+    const js = await t.request('GET', '/static/examnote.js', t.as.doctor);
+    assert.equal(js.status, 200);
+    assert.doesNotMatch(page.text, /<title>[^<]*Testpatient/);
+  } finally { await t.close(); }
+});
+
+test('a list Claude hands in as one JSON string is read as the list (seen with the real API, 2026-12-13)', async () => {
+  const claude = fakeClaude(() => ({ draft: { items: JSON.stringify([{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' }]), warnings: '[]' } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const d = t.store.getDraft(id);
+    assert.equal(d.plan.items.find((l) => l.procCode === 'D2740')?.priorityDefNum, 502);
   } finally { await t.close(); }
 });
