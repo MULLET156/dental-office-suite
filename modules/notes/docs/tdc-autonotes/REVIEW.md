@@ -74,4 +74,9 @@ Smart Notes picks these defaults from the procedure and the chart (`rules` in th
 - Insurance reasons missing: hold Confirm (Smart Notes 0.7.0).
 - Later: Smart Notes counts which options get picked and suggests new usuals in Settings; Ryan taps Yes or Keep, never automatic.
 
+## Open Dental clean-up (2026-12-13, Ryan asked, done on the doctor computer)
+- Exported every Auto Note first (Open Dental export file "AutoNotes backup 2026-12-13" on the doctor computer).
+- Deleted the 20 Auto Notes in the SORT and old TDC folders, then the 73 prompts no remaining Auto Note used (247 → 174; every remaining prompt is used).
+- Folders: SORT renamed ARCHIVE and every other folder moved inside it (subfolders kept); the old TDC folder renamed **Smart Notes**, empty, for these templates.
+
 **Review done.** Next: load into Open Dental (import file or the gateway), hand test on PatNum 8133, then the visit-blocks note start in Smart Notes.
