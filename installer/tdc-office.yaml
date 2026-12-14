@@ -159,6 +159,19 @@ services:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: daysheet } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/daysheet } }
 
+
+  # Office Tasks (dental-office-suite modules/tasks), 127.0.0.1:3107: the office checklist.
+  # No Open Dental, so no GATEWAY_URL and no gateway key. Off until Settings -> Modules.
+  tasks:
+    <<: *app
+    image: ghcr.io/mullet156/dental-office-suite/tasks:latest
+    environment:
+      TZ: *tz
+      PORT: "3107"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: tasks } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/tasks } }
   # Practice Numbers (dental-office-suite modules/numbers), 127.0.0.1:3104.
   numbers:
     <<: *app

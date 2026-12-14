@@ -44,6 +44,10 @@ services:
     environment:
       <<: *ci-module
 
+  tasks:
+    environment:
+      <<: *ci-module
+
   # No Anthropic key: drafting isn't tested here, only that it starts and opens.
   planner:
     environment:
