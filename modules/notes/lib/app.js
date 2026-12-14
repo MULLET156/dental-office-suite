@@ -777,6 +777,27 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (!draftCodes.has(draft.id)) await draftChecks(draft).catch(() => {});
       return json(res, 200, noteStatus(draft.id, text));
     }
+    // The procedure on that tooth to change: planned (today's appointment first, else the plan's only
+    // one), else one completed on the visit day (Ryan, 2026-12-14 11:56: "allow changes even if marked
+    // complete"; the gateway refuses one that's on a claim or paid). { hit, many, kind }.
+    async function targetProc(draft, tooth, test) {
+      const tp = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
+      const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
+      const onVisit = new Set((visit.planned_on_todays_appointment || []).map((x) => Number(x.procNum)).filter(Boolean));
+      const match = (x) => test(String(x.procCode || x.ProcCode)) && String(x.ToothNum || '').toUpperCase() === tooth;
+      const planned = (tp.results || []).filter(match);
+      const onApt = planned.filter((x) => onVisit.has(Number(x.ProcNum)));
+      if (onApt.length === 1 || (!onApt.length && planned.length === 1)) return { hit: onApt[0] || planned[0], kind: 'planned' };
+      if (planned.length > 1) return { many: planned.length, kind: 'planned' };
+      const done = (await todaysCompleted(od, draft.patNum, visitDay(draft))).filter(match);
+      if (done.length === 1) return { hit: done[0], kind: 'completed' };
+      return done.length > 1 ? { many: done.length, kind: 'completed' } : {};
+    }
+    async function procNow(patNum, procNum) {
+      const r = await od.read('od_get_procedures', { pat_num: patNum, max_rows: 500 });
+      return (r.results || []).find((x) => Number(x.ProcNum) === Number(procNum)) || null;
+    }
+
     // Surfaces (Ryan, 2026-12-14): change a planned composite's surfaces and its code in Open Dental.
     if ((m = p.match(/^\/draft\/([A-Za-z0-9_-]{6,30})\/surfaces$/)) && M === 'POST') {
       const draft = store.getDraft(m[1]);
@@ -790,22 +811,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const allowed = writeAllowed(policy(), draft.patNum);
       if (!allowed.ok) return json(res, 200, { ok: false, text: allowed.why });
       const manual = `Change the filling on #${tooth} in Open Dental, then tap Redo from chart.`;
-      const tp = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
-      const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
-      const onVisit = new Set((visit.planned_on_todays_appointment || []).map((x) => Number(x.procNum)).filter(Boolean));
-      const fills = (tp.results || []).filter((x) => COMPOSITE.test(String(x.procCode || x.ProcCode)) && String(x.ToothNum || '').toUpperCase() === tooth);
-      const pick = fills.filter((x) => onVisit.has(Number(x.ProcNum)));
-      const hit = pick.length === 1 ? pick[0] : !pick.length && fills.length === 1 ? fills[0] : null;
-      if (!hit) {
-        const done = (await todaysCompleted(od, draft.patNum, visitDay(draft))).some((x) => COMPOSITE.test(String(x.procCode || x.ProcCode)) && String(x.ToothNum).toUpperCase() === tooth);
-        return json(res, 200, { ok: false, text: done ? `The filling on #${tooth} is already marked complete, so Smart Notes can't change it. ${manual}` : fills.length > 1 ? `There are ${fills.length} planned fillings on #${tooth}. ${manual}` : `No planned filling on #${tooth}.` });
-      }
+      const { hit, many, kind } = await targetProc(draft, tooth, (c) => COMPOSITE.test(c));
+      if (!hit) return json(res, 200, { ok: false, text: many ? `There are ${many} ${kind} fillings on #${tooth}. ${manual}` : `No planned or completed filling on #${tooth} today.` });
       const code = compositeCode(tooth, surfaces);
       const before = { surfaces: String(hit.Surf || ''), code: String(hit.procCode || hit.ProcCode) };
       try {
         await od.planChange({ patNum: draft.patNum, procNum: Number(hit.ProcNum), surfaces, ...(code !== before.code ? { procCode: code } : {}) });
-        const again = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
-        const now2 = (again.results || []).find((x) => Number(x.ProcNum) === Number(hit.ProcNum));
+        const now2 = await procNow(draft.patNum, hit.ProcNum);
         const ok = now2 && String(now2.Surf || '').toUpperCase() === surfaces && String(now2.procCode || now2.ProcCode) === code;
         draftCodes.delete(draft.id);
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'surfaces-changed', user: who.user, ok: !!ok }));
@@ -814,7 +826,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const matrix = blocksData.applyRules('TDC Matrix', matrixUsual, { proc: { code, tooth, surfaces } });
         // Open Dental doesn't reprice on a code change through the API (live check 2026-12-14, opendental-claude#142).
         const feeStale = code !== before.code && String(now2.ProcFee ?? '') === String(hit.ProcFee ?? '');
-        return json(res, 200, { ok: true, surfaces, code, before, matrix, text: `#${tooth} is now ${surfaces} (${code}${code !== before.code ? `, was ${before.code}` : ''}) in Open Dental.${feeStale ? ' The fee didn\'t change with the code: check it in Open Dental.' : ''}` });
+        const fee = code !== before.code && !feeStale && now2.ProcFee !== undefined ? ` Fee now $${Number(now2.ProcFee).toFixed(2)}.` : '';
+        return json(res, 200, { ok: true, surfaces, code, before, matrix, text: `#${tooth} is now ${surfaces} (${code}${code !== before.code ? `, was ${before.code}` : ''}) in Open Dental${kind === 'completed' ? ' (completed today)' : ''}.${fee}${feeStale ? ' The fee didn\'t change with the code: check it in Open Dental.' : ''}` });
       } catch (e) {
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'surfaces-failed', user: who.user, code: e.code || e.name }));
         return json(res, 200, { ok: false, text: `Open Dental said: ${String(e.message || '').slice(0, 300)} ${manual}` });
@@ -833,26 +846,16 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (REMOVE_BUILDUP_PATNUMS !== 'all' && !REMOVE_BUILDUP_PATNUMS.includes(draft.patNum)) return json(res, 200, { ok: false, text: `Smart Notes does this on the test patient only until the first one checks out. ${manual}` });
       const allowed = writeAllowed(policy(), draft.patNum);
       if (!allowed.ok) return json(res, 200, { ok: false, text: allowed.why });
-      // The planned buildup on that tooth: the one on today's appointment first, else the plan's only one.
-      const tp = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
-      const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
-      const onVisit = new Set((visit.planned_on_todays_appointment || []).map((x) => Number(x.procNum)).filter(Boolean));
-      const buildups = (tp.results || []).filter((x) => String(x.procCode || x.ProcCode) === 'D2950' && String(x.ToothNum || '').toUpperCase() === tooth);
-      const pick = buildups.filter((x) => onVisit.has(Number(x.ProcNum)));
-      const hit = pick.length ? pick : buildups.length === 1 ? buildups : [];
-      if (!hit.length) {
-        const done = (await todaysCompleted(od, draft.patNum, visitDay(draft))).some((x) => String(x.procCode || x.ProcCode) === 'D2950' && String(x.ToothNum).toUpperCase() === tooth);
-        const why = done ? `The buildup on #${tooth} is already marked complete, so Smart Notes can't take it off. Change it in Open Dental (it may already be on a claim).`
-          : buildups.length > 1 ? `There are ${buildups.length} planned buildups on #${tooth}. ${manual}` : `No planned buildup on #${tooth}.`;
-        return json(res, 200, { ok: !done && buildups.length < 2, text: why });
-      }
+      const { hit: one, many, kind } = await targetProc(draft, tooth, (c) => c === 'D2950');
+      if (!one) return json(res, 200, { ok: !many, text: many ? `There are ${many} ${kind} buildups on #${tooth}. ${manual}` : `No buildup on #${tooth} in the plan or done today.` });
+      const hit = [one];
       try {
         for (const x of hit) await od.planChange({ patNum: draft.patNum, procNum: Number(x.ProcNum), remove: true });
-        const again = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
-        const still = (again.results || []).some((x) => hit.some((h) => Number(h.ProcNum) === Number(x.ProcNum)));
+        const after = await procNow(draft.patNum, one.ProcNum);
+        const still = !!after && !/^(D|6)$/.test(String(after.ProcStatus));
         draftCodes.delete(draft.id);
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'buildup-removed', user: who.user, ok: !still }));
-        return json(res, 200, still ? { ok: false, text: `Open Dental still shows the buildup on #${tooth}. ${manual}` } : { ok: true, text: `Buildup on #${tooth} taken off the treatment plan in Open Dental.` });
+        return json(res, 200, still ? { ok: false, text: `Open Dental still shows the buildup on #${tooth}. ${manual}` } : { ok: true, text: kind === 'completed' ? `Buildup on #${tooth} (completed today) deleted in Open Dental.` : `Buildup on #${tooth} taken off the treatment plan in Open Dental.` });
       } catch (e) {
         const notAllowed = e.status === 404 || /unknown action|not allowed|preset/i.test(String(e.message || ''));
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'buildup-remove-failed', user: who.user, code: e.code || e.name }));
