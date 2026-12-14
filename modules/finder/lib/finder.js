@@ -74,7 +74,9 @@ function parseCodes(v) {
 // treatment counts only if planned in the last 12 months ("otherwise it's likely out of date").
 // Generic CDT codes only (plan item 6).
 const COMMON = [
-  { id: 'clearance', label: 'Full mouth clearance', hint: '6+ extractions and a denture or partial, planned in the last year', query: 'cat=extraction&count_min=6&with=removable&within=12&sort=planned&dir=desc' },
+  // At TDC dentures are rarely planned with the extractions (12-13: 8 patients with 6+ extractions
+  // planned in the last year, 1 with a denture or partial), so the denture isn't required.
+  { id: 'clearance', label: 'Full mouth clearance', hint: '6+ extractions planned in the last year', query: 'cat=extraction&count_min=6&within=12&sort=planned&dir=desc' },
   { id: 'crowns', label: 'Crowns planned', hint: 'one or more, planned in the last year', query: 'cat=crown&within=12&sort=planned&dir=desc' },
   { id: 'few-ext', label: 'A few extractions', hint: '1 to 3, planned in the last year', query: 'cat=extraction&count_min=1&count_max=3&within=12' },
   { id: 'few-fill', label: 'A few fillings', hint: '1 to 4, planned in the last year', query: 'cat=filling&count_min=1&count_max=4&within=12' },
@@ -86,6 +88,9 @@ const COMMON = [
   { id: 'nightguard', label: 'Night guards', hint: 'D9944, planned in the last year', query: 'codes=D9944&within=12' },
   { id: 'checkup', label: 'Due for a checkup, treatment waiting', hint: 'recall overdue, with treatment planned in the last year', query: 'recall=1&within=12&sort=planned&dir=desc' },
 ];
+
+// Real Open Dental answers dates as "2025-10-01T00:00:00", the demo as "2025-10-01".
+const day = (v) => (v && /^\d{4}-\d\d-\d\d/.test(String(v)) && !String(v).startsWith('0001') ? String(v).slice(0, 10) : null);
 
 /** URLSearchParams -> filters (anything invalid is dropped). */
 function parseFilters(q) {
@@ -449,8 +454,8 @@ function preRow(n, facts, xr) {
     name: nameOf(src),
     planned: p ? p.total : 0,
     benefits: i && i.Remaining !== null && i.Remaining !== undefined ? Number(i.Remaining) : null,
-    lastVisit: x ? x.LastVisit || null : nf ? nf.LastVisit || null : null,
-    nextVisit: x ? x.NextVisit || 'none' : nf ? 'none' : null,
+    lastVisit: day(x ? x.LastVisit : nf ? nf.LastVisit : null),
+    nextVisit: x ? day(x.NextVisit) || 'none' : nf ? 'none' : null,
     xrayDue: xr.get(n) || [],
   };
 }
@@ -493,14 +498,14 @@ async function details(data, pats, { facts = {}, xr = new Map(), fpOk = null, f 
       carrier: i ? i.Carrier || '' : '',
       benefitsMax: i && i.AnnualMax !== null && i.AnnualMax !== undefined && Number(i.AnnualMax) > 0 ? Number(i.AnnualMax) : null,
       insured: Boolean(i),
-      lastVisit: x ? x.LastVisit || null : nf ? nf.LastVisit || null : null,
+      lastVisit: day(x ? x.LastVisit : nf ? nf.LastVisit : null),
       // a date, 'none', or 'booked' (has one; the date needs finder_patients)
-      nextVisit: x ? x.NextVisit || 'none' : nofutureAll ? (nf ? 'none' : 'booked') : null,
+      nextVisit: x ? day(x.NextVisit) || 'none' : nofutureAll ? (nf ? 'none' : 'booked') : null,
       // when that next appointment was made (finder_patients NextVisitBooked, opendental-claude #122)
-      nextBooked: x && x.NextVisit && x.NextVisitBooked ? String(x.NextVisitBooked).slice(0, 10) : null,
+      nextBooked: x && x.NextVisit ? day(x.NextVisitBooked) : null,
       age: x && x.Age !== undefined && x.Age !== null ? Number(x.Age) : null,
       provider: x ? x.Provider || '' : '',
-      recallDue: rc ? rc.DateDue || null : null,
+      recallDue: day(rc && rc.DateDue),
       recallType: rc ? rc.RecallType || '' : '',
       xrayDue: xr.get(n) || [],
     };
