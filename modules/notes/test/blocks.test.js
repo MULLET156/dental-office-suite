@@ -93,3 +93,15 @@ test('blocks note start with dictation: one call fills the blanks, with the blan
     assert.equal(seen.length, 1);
   } finally { await t.close(); }
 });
+
+test('hygiene restorative: a hygienist\'s filling uses the restorative hygienist wording and both names (Ryan, 2026-12-13)', () => {
+  const r = assemble([{ code: 'D2391', tooth: '30', surfaces: 'O' }], { age: 40, who: { name: 'Hy Gienist', roles: ['hygienist'] } });
+  assert.ok(r.names.includes('TDC 3 Composite - Restorative hygienist'));
+  assert.ok(!r.names.includes('TDC 3 Composite'));
+  assert.match(r.text, /Patient gave verbal consent for a restorative hygienist to place the filling\./);
+  assert.match(r.text, /All caries removed and preparation refined by Dr\. Millet\./);
+  assert.match(r.text, /Dr\. Millet checked the cavosurface margins, interproximal contacts and occlusion/);
+  assert.match(r.text, /Hy Gienist, RDH \/ Ryan Millet, DDS$/);
+  const dr = assemble([{ code: 'D2391', tooth: '30', surfaces: 'O' }], { age: 40, who: doc });
+  assert.ok(dr.names.includes('TDC 3 Composite'));
+});

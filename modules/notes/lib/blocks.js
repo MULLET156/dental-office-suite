@@ -54,7 +54,7 @@ const quadrantOf = (t) => {
 };
 
 /** Blocks for today's procedures, in order: [{ key, proc }] (proc only on per-procedure blocks). */
-function blocksFor(procs, data = load()) {
+function blocksFor(procs, data = load(), opts = {}) {
   const keyed = [];
   const once = new Set();
   let hygiene = false;
@@ -75,6 +75,8 @@ function blocksFor(procs, data = load()) {
         if (code === 'D7952') { once.add('sinus'); continue; }
         k = ext ? 'implant_immediate' : 'implant_delayed';
       }
+      // Hygiene restorative (Ryan, 2026-12-13): a hygienist's note uses the restorative hygienist's composite block.
+      if (k === 'composite' && opts.rdh && data.notes.has('composite_rdh')) k = 'composite_rdh';
       if (!data.notes.has(k)) continue;
       doctorWork = doctorWork || !['prophy', 'prophy_child', 'perio_maint', 'srp', 'ging_scaling', 'fluoride', 'sealant', 'sdf', 'hydroxyapatite', 'laser', 'perio_chart', 'imaging'].includes(k);
       keyed.push({ key: k, proc: p });
@@ -173,7 +175,9 @@ function trimRisks(text, tooth) {
  */
 function assemble(procs, facts = {}, data = load()) {
   const list = (Array.isArray(procs) ? procs : []).filter((p) => p && p.code && String(p.code) !== '~GRP~');
-  const { blocks, hygiene, sinus } = blocksFor(list, data);
+  const roles = (facts.who && facts.who.roles) || [];
+  const rdh = roles.includes('hygienist') && !roles.includes('doctor');
+  const { blocks, hygiene, sinus } = blocksFor(list, data, { rdh });
   const perio = list.some((p) => ['D4910', 'D4341', 'D4342'].includes(String(p.code)));
   const parts = [];
   const names = [];
@@ -194,6 +198,10 @@ function assemble(procs, facts = {}, data = load()) {
       if (!asks.has(label)) asks.set(label, { blank: label, question: prompt.ControlLabel || label, options: prompt.options || [], many: prompt.ControlType === 'MultiResponse' });
       return `___(${label})`;
     });
+    // Restorative hygienist: the close names both, as on the office's Allie_Restorative note.
+    if (rdh && blocks.some((x) => x.key === 'composite_rdh') && /^close_/.test(b.key)) {
+      text = text.replace(/^.*; assisted by .*$/m, `${facts.who.name || '___(Hygienist)'}, RDH / Ryan Millet, DDS`);
+    }
     parts.push(text.trim());
   }
   const text = parts.join('\n\n');

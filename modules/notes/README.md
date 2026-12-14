@@ -23,6 +23,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 **TDC visit blocks** (0.8.0, test): in Settings → Smart Notes → *Notes start from*, choose **TDC visit blocks (test)**. Smart Notes then builds the note itself from the office's reviewed blocks (opening, anesthesia once, one block per procedure, closing), with the office's usual materials and the rules by tooth and surface (matrix, injection, risks by jaw, consent under 18, front-tooth crowns). Nothing dictated: the note is ready in about a second, with blanks ___(X) to fill. Dictated: one Claude call fills the blanks. Confirm works as before. These blocks don't need anything in Open Dental yet.
 
+**Hygiene restorative** (0.8.2): with *TDC visit blocks*, a filling note started by a hygienist uses the restorative hygienist wording from the office's own Allie_Restorative note (verbal consent for a restorative hygienist, caries removed and prep refined by Dr. Millet, Dr. Millet checks margins, contacts and occlusion) and ends with both names.
+
 **Coming next:** signing group notes (#5); notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm

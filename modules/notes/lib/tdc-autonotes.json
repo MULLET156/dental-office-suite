@@ -1,5 +1,5 @@
 {
- "version": "draft-2026-12-13-reviewed-4",
+ "version": "draft-2026-12-13-reviewed-5",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -731,7 +731,7 @@
    "Descript": "TDC Bond",
    "ControlType": "OneResponse",
    "ControlLabel": "Bonding agent",
-   "ControlOptions": "Scotchbond Universal Plus\r\nOptiBond Solo",
+   "ControlOptions": "Scotchbond Universal Plus\r\nOptiBond Solo Plus",
    "fill": "usual",
    "usual": "Scotchbond Universal Plus"
   },
@@ -1616,6 +1616,25 @@
    "board": [],
    "insurance": [],
    "note": ""
+  },
+  {
+   "key": "composite_rdh",
+   "AutoNoteName": "TDC 3 Composite - Restorative hygienist",
+   "folder": "TDC 5 Restorative",
+   "MainText": "COMPOSITE #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"], placed by the restorative hygienist\r\nDx: [Prompt:\"TDC Dx Filling\"], [Prompt:\"TDC Caries Depth\"].\r\nPatient gave verbal consent for a restorative hygienist to place the filling.\r\nAll caries removed and preparation refined by Dr. Millet.\r\nIsolation [Prompt:\"TDC Isolation\"]. Matrix: [Prompt:\"TDC Matrix\"].\r\nUltra-Etch, [Prompt:\"TDC Bond\"]; [Prompt:\"TDC Composite\"] shade [Prompt:\"TDC Shade\"], placed in increments and light-cured. Contacts flossed, occlusion adjusted, polished.\r\nDr. Millet checked the cavosurface margins, interproximal contacts and occlusion; any needed adjustments were made. Patient satisfied with the restoration.",
+   "codes": [
+    "D2330",
+    "D2331",
+    "D2332",
+    "D2335",
+    "D2391",
+    "D2392",
+    "D2393",
+    "D2394"
+   ],
+   "board": [],
+   "insurance": [],
+   "note": "Hygiene restorative (Ryan, 2026-12-13), wording from the office's Allie_Restorative Auto Note: the doctor removes caries and refines the prep, the restorative hygienist places the composite, the doctor checks margins, contacts and occlusion. Used instead of TDC 3 Composite when a hygienist starts the note."
   }
  ],
  "code_map": {
