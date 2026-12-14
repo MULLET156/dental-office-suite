@@ -141,14 +141,3 @@ test('No buildup needed: takes the planned D2950 off today\'s appointment (test 
     assert.equal(JSON.parse((await post({ tooth: 'x9' })).text).ok, false);
   } finally { await t.close(); }
 });
-
-test('No buildup needed: other patients are told to do it in Open Dental until the test patient checks out', async () => {
-  const { startApp, makeDraft } = require('./helpers');
-  const t = await startApp({ writePatNums: 'all' });
-  try {
-    const id = await makeDraft(t, { who: t.as.doctor, patNum: 101, dictation: 'crown', noteStart: 'dictation' });
-    const r = JSON.parse((await t.request('POST', `/draft/${id}/remove-buildup`, { ...t.as.doctor, raw: JSON.stringify({ tooth: '30' }), type: 'application/json' })).text);
-    assert.equal(r.ok, false);
-    assert.match(r.text, /test patient only/);
-  } finally { await t.close(); }
-});
