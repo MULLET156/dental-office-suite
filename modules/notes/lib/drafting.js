@@ -202,7 +202,7 @@ async function todaysVisit(od, patNum, today) {
     let planned = [];
     if (nums.size) {
       const r = await od.read('od_get_procedures', { pat_num: patNum, status: 'TP', max_rows: 300 });
-      planned = (r.results || []).filter((p) => nums.has(Number(p.AptNum))).map((p) => ({ code: p.procCode || p.ProcCode, descript: p.descript || '', tooth: p.ToothNum || '', surfaces: p.Surf || '' }));
+      planned = (r.results || []).filter((p) => nums.has(Number(p.AptNum))).map((p) => ({ code: p.procCode || p.ProcCode, descript: p.descript || '', tooth: p.ToothNum || '', surfaces: p.Surf || '', procNum: Number(p.ProcNum) || null }));
     }
     return {
       todays_appointments: apts.map((x) => ({ time: String(x.AptDateTime).slice(11, 16), status: x.AptStatus, procedures: x.ProcDescript || '' })),

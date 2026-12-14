@@ -2,7 +2,7 @@
 
 Read the shared plan first: **`plan/`** (in this repo) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/13-smart-notes.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
-Module id `notes`, port 3109. Writes **clinical notes only** (the visit's group note, or appending to a procedure note): `lib/od.js` `WRITE_TOOLS`. Started from Voice Charting 0.7.1 (now Treatment Planner); its plan code was removed in 0.2.1 (plans are Treatment Planner's).
+Module id `notes`, port 3109. Writes **clinical notes** (the visit's group note, or appending to a procedure note) and one chart change: removing a **planned** buildup (D2950) on today's appointment when the note says none was needed (`/draft/:id/remove-buildup`, `REMOVE_BUILDUP_PATNUMS`, Ryan 2026-12-14, opendental-claude#142): `lib/od.js` `WRITE_TOOLS`. Started from Voice Charting 0.7.1 (now Treatment Planner); its plan code was removed in 0.2.1 (plans are Treatment Planner's).
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
@@ -47,3 +47,4 @@ Module id `notes`, port 3109. Writes **clinical notes only** (the visit's group 
 - Safety holds (0.11.0): `lib/safety.js` — `doseCheck` (under 18: weight from the note, AAPD mg/kg maximums, group `hold`) and `mismatchCheck` (note's `#tooth SURF` vs today's charted procedures, group `hold`). `hold` items stop Confirm (app.js) and count in the Board badge. `blocks.assemble` adds `Weight: ___(Weight) lb` for kids with carpules (vitals aren't readable through the gateway).
 - Learning usuals (0.11.0): `lib/learning.js` `observe()` at Confirm (only `usual`/`learned` picks, counts per drafting login in `data/learning.json`: label, option, time), `suggestions()` on the home page (30 days, ≥5, majority); Yes → `store.setUsual`, used by `blocks.assemble` (`facts.usuals`, source `learned`); Keep → not asked again for that option.
 - Auto Notes install (0.11.0): `lib/autonotes-set.js` builds the gateway `autonotes_install` body from `lib/tdc-autonotes.json` (od:false prompts out, folder "Smart Notes"); Settings card: Check (dry run) → owner's Add with the checked `version`.
+- Note page (0.12.0): two columns ≥1100 px (`.tdc-notework-2`); highlight layer `#note-hl` behind a see-through `#note-text` (copies its computed measurements; marks for `___(X)` and each pick's `data-value`); tap a mark → its Quick pick row. Rows carry `data-prefix`/`data-suffix` (from `note.drafted`) so a pick finds its line after the blank changed.

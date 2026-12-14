@@ -247,7 +247,31 @@ const PICK_SOURCE = {
 /** Quick picks (Ryan, 2026-12-14): every filled or blank field with its choices, one tap to change. */
 // Quick picks (Ryan, 2026-12-14): only what still needs you shows; a row hides once it's picked or
 // typed. "Show all choices" brings every row back, the ones Smart Notes filled in too.
-function picksCard(fields, text = '') {
+// The text just before and after ___(Label) on its drafted line ("Vitals: " … ""), so a pick can
+// still find its spot after the blank itself was changed.
+function aroundBlank(drafted, label) {
+  const blank = `___(${label})`;
+  const line = String(drafted || '').split('\n').find((l) => l.includes(blank));
+  if (!line) return null;
+  const at = line.indexOf(blank);
+  return { before: line.slice(Math.max(0, at - 30), at).split(')').pop(), after: line.slice(at + blank.length, at + blank.length + 12).split('___(')[0] };
+}
+
+// What was filled into a blank: the drafted line around ___(Label), found again in the note now.
+function filledValue(drafted, text, label) {
+  const a = aroundBlank(drafted, label);
+  if (!a) return '';
+  const { before, after } = a;
+  const t = String(text || '');
+  const i = before ? t.indexOf(before) : -1;
+  if (i < 0) return '';
+  const rest = t.slice(i + before.length).split('\n')[0];
+  const end = after.trim() ? rest.indexOf(after) : -1;
+  const v = (end >= 0 ? rest.slice(0, end) : rest).trim();
+  return v.length <= 200 && !v.includes('___(') ? v : '';
+}
+
+function picksCard(fields, text = '', { drafted = '', removeUrl = '' } = {}) {
   if (!Array.isArray(fields) || !fields.length) return '';
   const order = { blank: 0, alert: 1, history: 2, rule: 3, learned: 4, usual: 5 };
   const list = [...fields].sort((a, b) => (order[a.source] ?? 6) - (order[b.source] ?? 6));
@@ -257,17 +281,23 @@ function picksCard(fields, text = '') {
   const row = (f) => {
     const src = PICK_SOURCE[f.source] || PICK_SOURCE.usual;
     const name = `${f.question}${f.where ? ` ${f.where}` : ''}`;
-    const opts = [...new Set([...(f.value && !(f.options || []).includes(f.value) ? [f.value] : []), ...(f.options || [])])];
     const done = !open(f);
+    // The value in the note now: a filled blank's words, or the option the note has.
+    let now = f.value || '';
+    if (done && !now && (f.source === 'blank' || f.source === 'alert')) now = filledValue(drafted, t, f.label);
+    if (now && !t.includes(now)) now = (f.options || []).find((o) => t.includes(o)) || now;
+    const typed = now && !(f.options || []).includes(now) ? now : '';
+    const opts = [...new Set([...(f.value && !(f.options || []).includes(f.value) ? [f.value] : []), ...(f.options || [])])];
     const noBuildup = f.label === 'Dx Buildup' && f.where ? `<button type="button" data-nobuildup="${esc(f.where.replace(/^#/, ''))}" aria-pressed="false">No buildup needed</button>` : '';
-    return `<div class="tdc-pick" data-label="${esc(f.label)}" data-where="${esc(f.where || '')}" data-value="${esc(f.value || '')}"${done ? ' data-done="1" hidden' : ''}>
+    const around = aroundBlank(drafted, f.label);
+    return `<div class="tdc-pick" data-label="${esc(f.label)}" data-where="${esc(f.where || '')}" data-value="${esc(now)}"${around ? ` data-prefix="${esc(around.before)}" data-suffix="${esc(around.after)}"` : ''}${done ? ' data-done="1" hidden' : ''}>
   <div class="tdc-pick-q"><strong>${esc(name)}</strong> <span class="tdc-chip" data-status="${done && f.source === 'blank' ? 'ok' : src.status}">${f.source === 'history' ? '<span data-icon="spark"></span> ' : ''}${esc(done && f.source === 'blank' ? 'Filled in' : src.text)}</span>${f.from ? ` <span class="tdc-muted">${esc(f.from)}</span>` : ''}</div>
-  ${opts.length || noBuildup ? `<div class="tdc-seg tdc-pick-opts" role="group" aria-label="${esc(name)}">${opts.map((o) => `<button type="button" data-pick="${esc(o)}" aria-pressed="${o === f.value ? 'true' : 'false'}">${esc(o)}</button>`).join('')}${noBuildup}</div>` : ''}
-  ${!f.many && (f.source === 'blank' || !opts.length) ? `<div class="tdc-pick-type"><input type="text" maxlength="200" aria-label="Type ${esc(name)}" placeholder="Type it"> <button type="button" class="tdc-btn" data-pick-typed>Fill</button></div>` : ''}
+  ${opts.length || noBuildup ? `<div class="tdc-seg tdc-pick-opts" role="group" aria-label="${esc(name)}">${opts.map((o) => `<button type="button" data-pick="${esc(o)}" aria-pressed="${o === now ? 'true' : 'false'}">${esc(o)}</button>`).join('')}${noBuildup}</div>` : ''}
+  ${!f.many && (f.source === 'blank' || !opts.length) ? `<div class="tdc-pick-type"><input type="text" maxlength="200" aria-label="Type ${esc(name)}" placeholder="Type it" value="${esc(typed)}"> <button type="button" class="tdc-btn" data-pick-typed>${typed ? 'Change' : 'Fill'}</button></div>` : ''}
 </div>`;
   };
   const waiting = list.filter(open).length;
-  return `<section class="tdc-card tdc-picks" id="picks" aria-label="Quick picks">
+  return `<section class="tdc-card tdc-picks" id="picks" aria-label="Quick picks"${removeUrl ? ` data-remove-url="${esc(removeUrl)}"` : ''}>
   <div class="tdc-picks-top"><h3 class="tdc-picks-h">Quick picks</h3><button type="button" class="tdc-btn" id="picks-all" aria-pressed="false" data-count="${list.length}">Show all choices (${list.length})</button></div>
   <p class="tdc-muted">Tap a choice to put it in the note; it then hides. Show all choices to change anything, also what Smart Notes filled in. Predictions from this patient's earlier notes say where they came from.</p>
   <p class="tdc-picks-empty" id="picks-empty"${waiting ? ' hidden' : ''}><span data-icon="check"></span> Nothing left to pick.</p>
@@ -284,12 +314,13 @@ function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConf
   const src = n.source || { type: 'dictation', names: [] };
   const blanks = n.written ? [] : noteBlanks(n.text);
   const status = statusOf(checks, blanks);
-  body = `${n.written ? '' : statusBar(status, `${who.base}/draft/${d.id}/status`)}<div id="note-blanks"${blanks.length ? '' : ' hidden'}>${callout('warn', 'Blanks to fill in', ` Fill in or delete before Confirm: <span id="note-blanks-list">${esc(blanks.join(' · '))}</span>. They look like ___(Shade).`)}</div><div class="tdc-card tdc-form">
+  body = `${n.written ? '' : statusBar(status, `${who.base}/draft/${d.id}/status`)}<div id="note-blanks"${blanks.length ? '' : ' hidden'}>${callout('warn', 'Blanks to fill in', ` Fill in or delete before Confirm: <span id="note-blanks-list">${esc(blanks.join(' · '))}</span>. They look like ___(Shade).`)}</div><div class="tdc-notework${n.written || !(n.fields || []).length ? '' : ' tdc-notework-2'}"><div class="tdc-card tdc-form tdc-notecard">
   <div class="tdc-row-chips"><span class="tdc-chip" data-status="${src.type === 'dictation' ? 'new' : 'ok'}">Started from: ${esc(SOURCE_NAMES[src.type] || 'Dictation only')}${src.names && src.names.length ? ` · ${esc(src.names.join(', '))}` : ''}</span></div>
   <label for="note-text">Note text</label>
-  <textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false">${esc(n.text)}</textarea>
+  <div class="tdc-hlwrap"><div class="tdc-hl" id="note-hl" aria-hidden="true"></div><textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false" aria-describedby="note-hl-hint">${esc(n.text)}</textarea></div>
+  ${n.written ? '' : '<p class="tdc-muted" id="note-hl-hint"><mark class="tdc-hl-blank">Yellow</mark> still needs you; <mark class="tdc-hl-pick">blue</mark> can be changed. Tap one to open its choices.</p>'}
 </div>
-${n.written ? '' : picksCard(n.fields, n.text)}
+${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: `${who.base}/draft/${d.id}/remove-buildup` })}</div>
 ${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
   <label for="additions">Add or correct (say it with Wispr Flow, or type)</label>
   <textarea id="additions" name="additions" rows="3" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="For example: two carps articaine 4% with epi, shade A2, tolerated well, PARQ given"></textarea>

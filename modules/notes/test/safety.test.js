@@ -109,3 +109,46 @@ test('Redo from chart: rebuilds a visit-blocks note from the chart as it is now'
     assert.equal(t.gateway.writes().length, 0, 'nothing written to Open Dental');
   } finally { await t.close(); }
 });
+
+test('No buildup needed: takes the planned D2950 off today\'s appointment (test patient first), then the hold clears', async () => {
+  const { startApp, makeDraft, TODAY } = require('./helpers');
+  const t = await startApp();
+  try {
+    t.gateway.appointments = [{ AptNum: 70, PatNum: 8133, AptDateTime: `${TODAY} 09:00:00`, AptStatus: 'Scheduled', ProcDescript: 'Crn #30' }];
+    t.gateway.procs.push({ ProcNum: 950, PatNum: 8133, CodeNum: 13, ProcStatus: 'TP', ProcDate: TODAY, ToothNum: '30', Surf: '', Priority: 0, ProcFee: 300, AptNum: 70 });
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: '', noteStart: 'blocks' });
+    const post = (body, who = t.as.doctor) => t.request('POST', `/draft/${id}/remove-buildup`, { ...who, raw: JSON.stringify(body), type: 'application/json' });
+    const status = (text) => t.request('POST', `/draft/${id}/status`, { ...t.as.doctor, raw: JSON.stringify({ text }), type: 'application/json' }).then((r) => JSON.parse(r.text));
+    await t.request('GET', `/draft/${id}`, t.as.doctor);
+    let st = await status('No core buildup needed on #30.');
+    assert.ok(st.board.missing.some((x) => /no buildup on #30/.test(x)), 'held while the buildup is planned');
+
+    // Not allowed by the gateway yet: nothing changes, the provider is told what to do.
+    t.gateway.denyChartChanges = true;
+    let r = JSON.parse((await post({ tooth: '30' })).text);
+    assert.equal(r.ok, false);
+    assert.match(r.text, /doesn't let Smart Notes change the plan yet/);
+    assert.ok(t.gateway.procs.some((p) => p.ProcNum === 950));
+
+    t.gateway.denyChartChanges = false;
+    r = JSON.parse((await post({ tooth: '30' })).text);
+    assert.deepEqual(r, { ok: true, text: "Buildup on #30 taken off today's plan in Open Dental." });
+    assert.deepEqual(t.gateway.deleted, [950]);
+    st = await status('No core buildup needed on #30.');
+    assert.ok(!st.board.missing.some((x) => /no buildup/.test(x)), 'the hold clears once it is off the plan');
+    assert.equal(st.insurance.ok, true);
+
+    assert.equal(JSON.parse((await post({ tooth: 'x9' })).text).ok, false);
+  } finally { await t.close(); }
+});
+
+test('No buildup needed: other patients are told to do it in Open Dental until the test patient checks out', async () => {
+  const { startApp, makeDraft } = require('./helpers');
+  const t = await startApp({ writePatNums: 'all' });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 101, dictation: 'crown', noteStart: 'dictation' });
+    const r = JSON.parse((await t.request('POST', `/draft/${id}/remove-buildup`, { ...t.as.doctor, raw: JSON.stringify({ tooth: '30' }), type: 'application/json' })).text);
+    assert.equal(r.ok, false);
+    assert.match(r.text, /test patient only/);
+  } finally { await t.close(); }
+});
