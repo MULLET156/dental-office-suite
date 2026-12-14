@@ -320,8 +320,7 @@ function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConf
   <div class="tdc-hlwrap"><div class="tdc-hl" id="note-hl" aria-hidden="true"></div><textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false" aria-describedby="note-hl-hint">${esc(n.text)}</textarea></div>
   ${n.written ? '' : '<p class="tdc-muted" id="note-hl-hint"><mark class="tdc-hl-blank">Yellow</mark> still needs you; <mark class="tdc-hl-pick">blue</mark> can be changed. Tap one to open its choices.</p>'}
 </div>
-${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: `${who.base}/draft/${d.id}/remove-buildup` })}</div>
-${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
+<div class="tdc-notework-left">${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
   <label for="additions">Add or correct (say it with Wispr Flow, or type)</label>
   <textarea id="additions" name="additions" rows="3" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="For example: two carps articaine 4% with epi, shade A2, tolerated well, PARQ given"></textarea>
   ${micReady ? `<div class="tdc-btn-row tdc-mic-row">
@@ -334,6 +333,7 @@ ${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
   ${n.start === 'blocks' ? `<div class="tdc-btn-row tdc-redo"><button class="tdc-btn" type="submit" name="action" value="redo" formnovalidate><span data-icon="refresh"></span> Redo from chart</button>
   <span class="tdc-muted">Changed today's procedures in Open Dental (surfaces, a buildup)? This rebuilds the note from the chart as it is now. What's typed in the note is replaced; anything in the box above is added again.</span></div>` : ''}
 </div>`}
+${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: `${who.base}/draft/${d.id}/remove-buildup` })}</div></div>
 <span id="before-confirm"></span>${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul id="before-confirm-list">${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'hold' ? 'alert' : c.group === 'board' ? 'warn' : 'info'}">${c.group === 'hold' ? 'Fix first' : c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'hold') ? 'Confirm waits for the "Fix first" ones. ' : ''}${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}
 <fieldset class="tdc-card tdc-form tdc-notetype">
   <legend>Where it goes</legend>
