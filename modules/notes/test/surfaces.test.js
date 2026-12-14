@@ -74,3 +74,19 @@ test('Next visit: what is next on the plan, then Hygiene recare', () => {
   const r = assemble([{ code: 'D2391', tooth: '30', surfaces: 'O' }], { age: 40, who: { name: 'Dee Octor', roles: ['doctor'] }, nextPlan: 'composite #3 MO' });
   assert.deepEqual(r.fields.find((f) => f.label === 'NV').options, ['composite #3 MO', 'Hygiene recare']);
 });
+
+test('the "nothing is marked complete yet" check goes once today\'s work is complete', async () => {
+  const { startApp, makeDraft, TODAY } = require('./helpers');
+  const t = await startApp();
+  try {
+    t.gateway.procs = t.gateway.procs.filter((p) => !(p.PatNum === 8133 && p.ProcStatus === 'C'));
+    t.gateway.appointments = [{ AptNum: 70, PatNum: 8133, AptDateTime: `${TODAY} 09:00:00`, AptStatus: 'Scheduled', ProcDescript: 'Comp #30' }];
+    t.gateway.procs.push({ ProcNum: 975, PatNum: 8133, CodeNum: 5, ProcStatus: 'TP', ProcDate: TODAY, ToothNum: '30', Surf: 'O', Priority: 0, ProcFee: 150, AptNum: 70, ProvNum: 1 });
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: '', noteStart: 'blocks' });
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /nothing is marked complete yet/);
+    t.gateway.procs.find((p) => p.ProcNum === 975).ProcStatus = 'C';
+    page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.doesNotMatch(page.text, /nothing is marked complete yet/);
+  } finally { await t.close(); }
+});

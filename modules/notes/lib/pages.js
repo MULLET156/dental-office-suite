@@ -390,7 +390,7 @@ ${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or o
     ${procsBlock(todayProcs, plannedProcs, chosen, n.written, earlierDay)}
     <div class="tdc-row-sub">Dictated by <strong>${esc(d.dictatedBy.name)}</strong> · ${esc(rowDate(d.createdAt))} ${esc(rowTime(d.createdAt))}${d.editedBy ? ` · last edited by <strong>${esc(d.editedBy.name)}</strong>` : ''}</div>
     ${n.written ? '' : `<div class="tdc-row-sub tdc-stillneeded" id="note-blanks"${blanks.length ? '' : ' hidden'}><span class="tdc-chip" data-status="warn">Still to fill</span> <span id="note-blanks-list">${esc(blanks.join(' · '))}</span></div>`}
-    ${(() => { const ws = (d.warnings || []).filter((w) => !/^Fill in before Confirm:/.test(w)); return ws.length ? `<ul class="tdc-patient-checks">${ws.map((w) => `<li><span class="tdc-chip" data-status="warn">Check</span> ${esc(w)}</li>`).join('')}</ul>` : ''; })()}
+    ${(() => { const ws = (d.warnings || []).filter((w) => !/^Fill in before Confirm:/.test(w) && !(todayProcs.length && /^Drafted from today's planned work/.test(w))); return ws.length ? `<ul class="tdc-patient-checks">${ws.map((w) => `<li><span class="tdc-chip" data-status="warn">Check</span> ${esc(w)}</li>`).join('')}</ul>` : ''; })()}
   </div>
 </div>
 </section>
