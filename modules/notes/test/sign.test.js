@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { startApp, fakeGateway } = require('./helpers');
+const { startApp, fakeGateway, makeDraft } = require('./helpers');
 
 const TEXT = 'Tooth 30: O composite. 2 carpules lidocaine 2% with epi 1:100k. Consent given. Tolerated well.';
 
@@ -127,5 +127,19 @@ test('sign: group notes show no Sign yet (Open Dental refuses it, #5)', async ()
     assert.equal(r.status, 200);
     assert.doesNotMatch(r.text, /Sign as /);
     assert.match(r.text, /Group notes can(&#39;|')t be signed from Smart Notes yet/);
+  } finally { await t.close(); }
+});
+
+test('one-patient pages show the patient number in the title, never the name (DESIGN §5)', async () => {
+  const t = await startApp({ gateway: withNotes(fakeGateway()) });
+  try {
+    await linkProviders(t);
+    const pages = [await t.request('GET', '/unsigned/902?pat=8133', t.as.doctor), await t.request('GET', '/?pat=8133', t.as.doctor)];
+    const id = await makeDraft(t, { who: t.as.doctor });
+    pages.push(await t.request('GET', `/draft/${id}`, t.as.doctor));
+    for (const r of pages) {
+      const title = r.text.match(/<title>([^<]*)<\/title>/)[1];
+      assert.equal(title, 'Pt #8133 · Smart Notes');
+    }
   } finally { await t.close(); }
 });

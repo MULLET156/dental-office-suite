@@ -149,6 +149,9 @@ ${rows || `<div class="tdc-empty"><p>No appointments ${isToday ? 'today' : 'that
 </section>`;
 }
 
+/** One-patient pages: the patient number in the title, never the name (DESIGN §5, Ryan 2026-12-13). */
+const ptTitle = (patNum) => (Number(patNum) > 0 ? `Pt #${Number(patNum)}` : 'Smart Notes');
+
 function homePage(who, opts, { micReady = false, patient, search, results, noteStart = 'autonote', dictation, error, notice, drafts, nameOf, canConfirm, today = null, day = '' }) {
   const b = esc(who.base);
   let step1;
@@ -193,7 +196,7 @@ ${list}`;
   </div>
 </form>` : '';
 
-  return layout(who, { title: 'Smart Notes', current: '/', ...opts }, `${pagehead({ icon: 'note', title: 'Smart Notes', count: patient ? `#${patient.PatNum}` : '', help: 'Tap a patient from today\'s list to start their note from today\'s work, or find any patient. Previous day goes back (up to 30 days) to write a note after the visit day. Add details by voice or typing, check, then Confirm. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
+  return layout(who, { title: patient ? ptTitle(patient.PatNum) : 'Smart Notes', current: '/', ...opts }, `${pagehead({ icon: 'note', title: 'Smart Notes', count: patient ? `#${patient.PatNum}` : '', help: 'Tap a patient from today\'s list to start their note from today\'s work, or find any patient. Previous day goes back (up to 30 days) to write a note after the visit day. Add details by voice or typing, check, then Confirm. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
 ${error ? callout('alert', 'Couldn\'t make a draft', `${esc(error)}`) : ''}
 ${notice ? callout('ok', notice) : ''}
 ${patient ? '' : todayList(who, today, nameOf)}
@@ -243,7 +246,7 @@ ${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul>
   const confirmBlock = canConfirm
     ? `<button class="tdc-btn tdc-btn-primary tdc-btn-big" type="submit" name="action" value="confirm" id="confirm-btn"><span data-icon="check"></span> Confirm and write to Open Dental</button>`
     : '';
-  return layout(who, { title: 'Review draft', ...opts }, `${pagehead({ icon: 'note', title: 'Note draft', count, help: 'Check every line against what was said. Edit anything, then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
+  return layout(who, { title: ptTitle(draft.patNum), ...opts }, `${pagehead({ icon: 'note', title: 'Note draft', count, help: 'Check every line against what was said. Edit anything, then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
 ${error ? callout('alert', 'Not written', `${esc(error)}`) : ''}
 ${earlierDay ? callout('info', `Note for ${ymdDate(earlierDay)}`, `Drafted from that day's work. The group note goes on the procedures completed on ${ymdDate(earlierDay)}.`) : ''}
 ${writeNote ? callout('info', 'Testing', `${esc(writeNote)}`) : ''}
@@ -292,7 +295,7 @@ function donePage(who, opts, { result, patient, patNum }) {
 </div>
 </section>`;
   const head = r.allOk ? 'Written to Open Dental' : 'Written. Please check it in Open Dental';
-  return layout(who, { title: 'Written', ...opts }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the note in Open Dental as usual.' })}
+  return layout(who, { title: ptTitle(patNum), ...opts }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the note in Open Dental as usual.' })}
 ${r.readBackError ? callout('warn', 'Read-back failed', `${esc(r.readBackError)}`) : ''}
 ${callout('info', 'Not signed', 'Sign it in Open Dental as usual.')}
 ${rows}
@@ -359,7 +362,7 @@ function signPage(who, opts, v) {
   const what = `${v.code === '~GRP~' ? 'Group note' : v.code}${v.tooth ? ` #${T(v.tooth)}` : ''}${v.surf ? ` ${v.surf}` : ''}`;
   const blanks = noteBlanks(v.text);
   const can = !v.signBlocked && !blanks.length;
-  return layout(who, { title: 'Review note', current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Review note', count: `${esc(name)} · ${esc(ymdDate(v.date))}`, help: 'Read the note exactly as it is in Open Dental. Sign adds a line saying you reviewed and signed it, with the time and your login, and signs it in Open Dental. Nothing else changes.' })}
+  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Review note', count: `${esc(name)} · ${esc(ymdDate(v.date))}`, help: 'Read the note exactly as it is in Open Dental. Sign adds a line saying you reviewed and signed it, with the time and your login, and signs it in Open Dental. Nothing else changes.' })}
 ${v.error ? callout('alert', 'Not signed', esc(v.error)) : ''}
 <section class="tdc-card" aria-label="The note">
   <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span></div>
@@ -378,7 +381,7 @@ ${can ? '<p class="tdc-muted">By signing you confirm you read this note and it i
 function signedPage(who, opts, v) {
   const b = esc(who.base);
   const name = v.patient ? patientName(v.patient) : `Patient #${v.patNum}`;
-  return layout(who, { title: 'Signed', current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Signed', count: `${esc(name)} · ${esc(ymdDate(v.date))}` })}
+  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Signed', count: `${esc(name)} · ${esc(ymdDate(v.date))}` })}
 ${callout('ok', 'Signed in Open Dental', 'Read back from Open Dental: the note is signed, with the line below at the end.')}
 <section class="tdc-card" aria-label="Signed note">
   <pre class="tdc-note-text">${esc((v.signed && v.signed.note) || '')}</pre>
