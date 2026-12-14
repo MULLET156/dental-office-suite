@@ -387,3 +387,13 @@ test('order and visits: Claude suggests visits and reasons; a new plan carries t
     assert.match(plan.Note, /Suggested visits:\nVisit 1: D2740 #30 \(cracked MO cusp\)\nVisit 2: D2393 #3 MOD \(MOD caries\)/);
   } finally { await t.close(); }
 });
+
+test('priority from what was said: "two", "Priority 2", "phase two" and "P2" all mean the office priority "2"', () => {
+  const { matchPriority } = require('../lib/drafting');
+  const pri = [{ defNum: 1, name: '1' }, { defNum: 2, name: '2' }, { defNum: 9, name: 'Urgent' }, { defNum: 10, name: '10' }];
+  for (const said of ['2', 'two', 'Priority 2', 'priority two', 'Phase two', 'P2', 'second']) assert.equal(matchPriority(pri, said)?.defNum, 2, said);
+  assert.equal(matchPriority(pri, 'urgent').defNum, 9);
+  assert.equal(matchPriority(pri, 'ten').defNum, 10);
+  assert.equal(matchPriority(pri, 'soon'), null);
+  assert.equal(matchPriority(pri, ''), null);
+});

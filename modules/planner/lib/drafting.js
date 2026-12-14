@@ -46,6 +46,22 @@ function cleanRange(v) {
 }
 
 /** Problems that must be fixed before Confirm, for one plan line. Teeth are Universal here. */
+const NUMBER_WORDS = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', first: '1', second: '2', third: '3', fourth: '4', fifth: '5' };
+/**
+ * An office priority from what Claude or the dictation said: "2", "two", "Priority 2", "phase two",
+ * "P2" all mean the priority named "2"; "urgent" means "Urgent". Null when none fits.
+ */
+function matchPriority(priorities, said) {
+  const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim();
+  const want = norm(said);
+  if (!want) return null;
+  const exact = priorities.find((d) => norm(d.name) === want);
+  if (exact) return exact;
+  const bare = want.replace(/^(priority|phase|pri|p)\s*/, '').trim();
+  const num = NUMBER_WORDS[bare] || bare;
+  return priorities.find((d) => norm(d.name) === num) || null;
+}
+
 function lineProblems(line, codeInfo, priorities, system = 'universal') {
   if (line.optional && line.off) return []; // unticked extra: not written, nothing to fix
   const p = [];
@@ -118,7 +134,7 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
     if (line.kind === FINDING) line.priorityDefNum = 0;
     else if (Number.isInteger(defNum) && defNum > 0) line.priorityDefNum = defNum;
     else if (raw.priority) {
-      const hit = priorities.find((d) => d.name.toLowerCase() === String(raw.priority).trim().toLowerCase());
+      const hit = matchPriority(priorities, raw.priority);
       if (hit) line.priorityDefNum = hit.defNum;
     }
     // Diagnosis (Treatment Planner, Ryan 2026-12-12): a DefNum from the page, or a name from Claude.
@@ -165,7 +181,7 @@ Today is ${today}. ${numberingText(system)}
 - ${system === 'fdi' ? '"Crown on thirty-six" = a crown on tooth 36. "MOD composite on one six" = a three-surface composite on tooth 16 with surfaces MOD.' : '"Crown on thirty" = a crown on tooth 30. "MOD composite on three" = a three-surface composite on tooth 3 with surfaces MOD.'}
 - Composite codes depend on surface count and whether the tooth is anterior (${system === 'fdi' ? '11-13, 21-23, 31-33, 41-43' : '6-11, 22-27'}) or posterior.
 - "Bitewings" / "BWX" / "four bitewings" = bitewing radiographs (two bitewings if they say two). "FMX" = full mouth series. "Pano" = panoramic film. "PA" = periapical.
-- "Phase one/two/three" and "priority one/two" mean the office treatment priority with that name (for example "2"). "Urgent" means the priority named Urgent, if the office has one. Use the exact names from the office's priority list (given below); leave the priority empty if none fits.
+- "Phase one/two/three" and "priority one/two" mean the office treatment priority with that name (for example "2"). "Urgent" means the priority named Urgent, if the office has one. Use the exact names from the office's priority list (in the Open Dental data, "priorities"); answer with the name only, for example "2", not "Priority 2". Leave it empty if none fits. A priority the dictation states always wins over the suggested order below.
 - The office places and restores implants and mills CEREC crowns in house.
 
 Rules:
@@ -180,7 +196,7 @@ This is a TREATMENT PLAN. Make one line per procedure.
 - The chart already planned (TP) and the treatment plans are given below. If a line repeats something already planned on the same tooth, keep it but add a warning.
 - Only fill plan_heading if they asked for a new named plan (for example "new plan, option B implant"). Otherwise leave it empty.
 - A short per-line note only if one was dictated for that procedure.
-- DIAGNOSIS: give every planned line the office diagnosis it treats, using the exact names from the office's diagnosis list (given with the priorities below), for example Caries for a filling on decay, Cracked Tooth for a crown on a cracked tooth, Irrevers. Pulp. or Abscess for an extraction or endo referral. Take it from what was said (the findings); if nothing said fits, leave it empty and add a warning, never guess.
+- DIAGNOSIS: give every planned line the office diagnosis it treats, using the exact names from the office's diagnosis list (in the Open Dental data, with the priorities), for example Caries for a filling on decay, Cracked Tooth for a crown on a cracked tooth, Irrevers. Pulp. or Abscess for an extraction or endo referral. Take it from what was said (the findings); if nothing said fits, leave it empty and add a warning, never guess.
 - ORDER AND VISITS: suggest an order of treatment and group it into visits. Urgent first (pain, infection, fractures, extractions), then disease control (caries, SRP), then restorative grouped by quadrant (several fillings in one quadrant in one visit; a buildup with its crown on the same tooth), then prosthetic and implant work, then elective. Give each line a visit number (1 = first) and its office priority to match. Keep visits a sensible length; follow the dictation when it states the order.
 - REASON per line in a few words, from what was said (the finding or diagnosis). Empty if nothing was said.
 - SUMMARY: a short plan summary for the plan note: the main findings and diagnoses, the suggested order and why, options discussed (for example implant versus bridge) and the patient's decision only if it was said.
@@ -601,4 +617,4 @@ function planNote(plan, describe = (l) => l.procCode) {
   return parts.join('\n\n').slice(0, 5000);
 }
 
-module.exports = { planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
+module.exports = { matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
