@@ -979,3 +979,30 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
   input[type="checkbox"]:checked, .tdc-anim-pop, .tdc-anim-shake, .tdc-stamp { animation: none; }
   .tdc-anim-out { animation: none; opacity: .5; }
 }
+/* ---------- Settings → Modules and updates (Ryan, 2026-12-14) ----------
+   Slim rows, one per part: name · version | status | Update now · on/off | Details. */
+.tdc-prows { list-style: none; margin: 12px 0 16px; padding: 0; border: 1px solid var(--tdc-line); border-radius: 12px; background: var(--tdc-surface); overflow: hidden; }
+.tdc-prow { position: relative; border-top: 1px solid var(--tdc-line); }
+.tdc-prow:first-child { border-top: 0; }
+.tdc-prow-main { display: grid; grid-template-columns: minmax(160px, 1.2fr) minmax(0, 2fr) auto; align-items: center; gap: 4px 12px; padding: 6px 12px; min-height: 44px; }
+.tdc-prow[data-module] .tdc-prow-main { box-shadow: inset 4px 0 0 var(--tdc-accent); }
+.tdc-prow-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdc-prow-status { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; font-size: 13px; }
+.tdc-prow-acts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.tdc-prow-acts form { margin: 0; }
+/* Details is a small button at the end of the row itself, so a closed row stays one line. */
+.tdc-prow:has(.tdc-prow-more) .tdc-prow-main { padding-right: 112px; }
+.tdc-prow-more > summary { list-style: none; cursor: pointer; position: absolute; top: 5px; right: 12px; display: inline-flex; align-items: center; height: 34px; padding: 0 10px; border: 1px solid var(--tdc-line); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--tdc-muted); background: var(--tdc-surface); }
+@media (pointer: coarse) { .tdc-prow-more > summary { height: var(--tdc-touch); top: 0; } }
+.tdc-prow-more > summary::-webkit-details-marker { display: none; }
+.tdc-prow-more > summary::before { content: "▸ "; }
+.tdc-prow-more[open] > summary::before { content: "▾ "; }
+.tdc-prow-more > summary:hover { color: var(--tdc-ink); }
+.tdc-prow-body { padding: 4px 16px 14px; border-top: 1px dashed var(--tdc-line); background: var(--tdc-bg); }
+.tdc-prow-body .tdc-upd-note { margin: 8px 0; }
+@media (max-width: 640px) {
+  .tdc-prow-main { grid-template-columns: minmax(0, 1fr) auto; }
+  .tdc-prow-status { grid-column: 1 / -1; grid-row: 2; }
+}
+.tdc-prow-acts .tdc-btn { min-height: 34px; padding: 0 12px; font-size: 14px; }
+@media (pointer: coarse) { .tdc-prow-acts .tdc-btn { min-height: var(--tdc-touch); } }

@@ -37,7 +37,7 @@ async function office(t) {
 
 test('Update all: counts what is newer, leaves pinned parts, asks once, Dashboard last, shows progress', async (t) => {
   const { ctx, cookie, put } = await office(t);
-  let page = (await ctx.req('GET', '/settings/updates', { cookie })).text;
+  let page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   assert.match(page, /3 updates available/);
   assert.match(page, /Gateway v0\.18\.0 → v0\.19\.0/);
   assert.match(page, /Dental Daysheet v0\.8\.3 → v0\.8\.4/);
@@ -54,7 +54,7 @@ test('Update all: counts what is newer, leaves pinned parts, asks once, Dashboar
   assert.equal(json(path.join(ctx.modulesDir, 'insurance', 'update.json')).request, null, 'pinned: not asked');
   assert.equal(fs.existsSync(path.join(ctx.modulesDir, 'finder', 'update.json')), false, 'current: not asked');
   assert.equal(fs.existsSync(path.join(ctx.selfUpdateDir, 'update.json')), false, 'the Dashboard waits for the others');
-  page = (await ctx.req('GET', '/settings/updates', { cookie })).text;
+  page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   assert.match(page, /data-update-all data-tdc-pending/);
   assert.match(page, /Dental Dashboard waits for the others/);
   assert.match(page, /Gateway …/);
@@ -69,7 +69,7 @@ test('Update all: counts what is newer, leaves pinned parts, asks once, Dashboar
   put('daysheet', { running: '0.8.3', previous: '0.8.4', lastCheck: later, result: 'rolled-back:0.8.4' });
   fs.writeFileSync(path.join(ctx.modulesDir, 'gateway', 'update.json'), JSON.stringify({ autoUpdate: true, pin: null, request: null }));
   fs.writeFileSync(path.join(ctx.modulesDir, 'daysheet', 'update.json'), JSON.stringify({ autoUpdate: true, pin: null, request: null }));
-  page = (await ctx.req('GET', '/settings/updates', { cookie })).text;
+  page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   assert.equal(req('dashboard'), 'update-now', 'now the Dashboard is asked');
   assert.match(page, /Gateway ✓ v0\.19\.0/);
   assert.match(page, /Dental Daysheet rolled back/);
@@ -86,7 +86,7 @@ test('Update all: the Dashboard is asked after 5 minutes even if a part never an
   assert.equal(fs.existsSync(path.join(ctx.selfUpdateDir, 'update.json')), false);
   ctx.clock.t += 6 * 60 * 1000;
   const again = (await login(ctx, OWNER.username, OWNER.password)).cookie; // idle sign-out after 6 minutes
-  await ctx.req('GET', '/settings/updates', { cookie: again });
+  await ctx.req('GET', '/settings/modules', { cookie: again });
   assert.equal(json(path.join(ctx.selfUpdateDir, 'update.json')).request, 'update-now');
 });
 
@@ -94,7 +94,7 @@ test('Update all: owner only; nothing to do when everything is current', async (
   const { ctx, cookie } = await office(t);
   await addUser(ctx, cookie, { username: 'adm', roles: ['admin'] });
   const adm = (await login(ctx, 'adm', 'staff-password-1')).cookie;
-  const page = (await ctx.req('GET', '/settings/updates', { cookie: adm })).text;
+  const page = (await ctx.req('GET', '/settings/modules', { cookie: adm })).text;
   assert.ok(!page.includes('popovertarget="dlg-update-all"'), 'no button for an admin');
   await ctx.post('/settings/updates/all', {}, { cookie: adm });
   assert.equal(fs.existsSync(path.join(ctx.modulesDir, 'gateway', 'update.json')), false);
@@ -104,14 +104,14 @@ test('Update all: owner only; nothing to do when everything is current', async (
   try {
     ctx.clock.t += 31 * 60 * 1000; // past the 30-minute release cache
     const again = (await login(ctx, OWNER.username, OWNER.password)).cookie;
-    const p2 = (await ctx.req('GET', '/settings/updates', { cookie: again })).text;
+    const p2 = (await ctx.req('GET', '/settings/modules', { cookie: again })).text;
     assert.ok(p2.includes('Everything is up to date'));
     assert.match(p2, /popovertarget="dlg-update-all" disabled/);
     // GitHub not answering: say so, never "up to date".
     for (const k of Object.keys(LATEST)) delete LATEST[k];
     ctx.clock.t += 31 * 60 * 1000;
     const again2 = (await login(ctx, OWNER.username, OWNER.password)).cookie;
-    assert.match((await ctx.req('GET', '/settings/updates', { cookie: again2 })).text, /Couldn(&#39;|')t check for new versions/);
+    assert.match((await ctx.req('GET', '/settings/modules', { cookie: again2 })).text, /Couldn(&#39;|')t check for new versions/);
   } finally {
     Object.assign(LATEST, saved);
   }

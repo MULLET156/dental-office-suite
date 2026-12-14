@@ -136,15 +136,16 @@ test('Settings home: tiles in groups with a badge each, Modules with the practic
   assert.ok(!home.includes('id="sg-modules"'));
   const practice = home.slice(home.indexOf('id="sg-practice"'), home.indexOf('id="sg-connections"'));
   for (const id of ['office', 'people', 'modules']) assert.match(practice, new RegExp(`data-tile="${id}"`), id);
-  for (const id of ['office', 'people', 'opendental', 'ai', 'scrapers', 'links', 'modules', 'status', 'updates', 'backup', 'history', 'wizard']) {
+  for (const id of ['office', 'people', 'opendental', 'ai', 'scrapers', 'links', 'modules', 'status', 'backup', 'history', 'wizard']) {
+    // Ryan, 2026-12-14: Updates is part of the Modules and updates tile.
     assert.match(home, new RegExp(`class="tdc-settile"[^>]*data-tile="${id}">[\\s\\S]*?<span class="tdc-sbadge" data-status="(ok|info|new|warn|alert)">`), id);
   }
   assert.ok(!/tdc-settings-tabs/.test(home), 'no pill row');
-  assert.match(home, /data-tile="updates"><span class="tdc-settile-head"><span data-icon="refresh">/, 'Updates has its own icon, not a chevron');
+  assert.ok(!home.includes('data-tile="updates"'), 'no separate Updates tile');
+  assert.match(home, /data-tile="modules"><span class="tdc-settile-head"><span data-icon="grid"><\/span>Modules and updates/);
   assert.match(home, /data-tile="links">[\s\S]*?<span class="tdc-sbadge" data-status="new">Not set<\/span>/, 'Other apps: Not set, not "0 of 0"');
   assert.match(home, /data-tile="backup">[\s\S]*?<span class="tdc-sbadge" data-status="(warn|new)">None yet<\/span>/);
   assert.match(home, /data-tile="status">[\s\S]*?tdc-sbadge/);
-  assert.match(home, /data-tile="updates">[\s\S]*?Nightly · automatic/);
   assert.match(home, /class="tdc-needs" data-status="warn" role="status">[\s\S]*?No settings backup yet/);
   // Sub-pages: "‹ Settings" back to the tiles, no pills.
   const sub = (await ctx.req('GET', '/settings/office', { cookie })).text;
@@ -156,7 +157,7 @@ test('Settings home: tiles in groups with a badge each, Modules with the practic
   assert.match(people, /<span class="tdc-settings-here">People<\/span>/);
   assert.match(people, /<nav class="tdc-tabs" aria-label="People"><a href="\/settings\/staff">Staff<\/a><a href="\/settings\/providers" aria-current="page">Providers<\/a><a href="\/settings\/sessions">Login times<\/a><\/nav>/);
   const tiles = (await ctx.req('GET', '/settings/tiles', { cookie })).text;
-  assert.match(tiles, /<nav class="tdc-tabs" aria-label="Modules">[\s\S]*?href="\/settings\/tiles" aria-current="page">Home tiles</);
+  assert.match(tiles, /<nav class="tdc-tabs" aria-label="Modules and updates">[\s\S]*?href="\/settings\/tiles" aria-current="page">Home tiles</);
   // The wizard tile goes once setup is done; a quiet link stays at the bottom.
   ctx.app.config.data.wizard = { ...(ctx.app.config.data.wizard || {}), done: true };
   const done = (await ctx.req('GET', '/settings', { cookie })).text;

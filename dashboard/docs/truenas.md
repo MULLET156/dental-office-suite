@@ -133,7 +133,7 @@ You don't do anything. Once a day at 3 am (`UPDATE_HOUR`), the Dashboard checks 
 
 Logins survive the switch, so nobody is logged out by an update.
 
-You can also switch automatic updates off, update now, or roll back in **Settings → Updates** (owner only). To hold a version whatever the Settings page says, add `AUTO_UPDATE: "off"` to the app's YAML: Settings → Updates then shows **set in the install file**. To roll back by hand, set the image to a version, like `ghcr.io/mullet156/dental-office-suite/dashboard:0.10.0`, with `AUTO_UPDATE: "off"`, and delete the `code` folder in `dental-office-suite/dashboard`.
+You can also switch automatic updates off, update now, or roll back in **Settings → Modules and updates** (owner only; a part's **Details**). To hold a version whatever the Settings page says, add `AUTO_UPDATE: "off"` to the app's YAML: Settings → Updates then shows **set in the install file**. To roll back by hand, set the image to a version, like `ghcr.io/mullet156/dental-office-suite/dashboard:0.10.0`, with `AUTO_UPDATE: "off"`, and delete the `code` folder in `dental-office-suite/dashboard`.
 
 ## Using it from outside the office (later)
 
