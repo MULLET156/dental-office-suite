@@ -78,7 +78,7 @@ test('Update the note: what was said fills the blanks; nothing said is stored', 
     assert.equal(u.status, 303);
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /articaine 4%/);
-    assert.doesNotMatch(page.text, /id="note-blanks"/);
+    assert.match(page.text, /id="note-blanks" hidden>/);
     const fs = require('node:fs'); const path = require('node:path');
     for (const f of ['drafts.json', 'history.json']) {
       const file = path.join(t.dir, f);

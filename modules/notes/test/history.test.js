@@ -59,7 +59,7 @@ test('draft page: Board and Insurance status badges, quick picks, and the live s
     assert.match(page.text, /id="note-status"/);
     assert.match(page.text, /Board: \d+ missing/);
     assert.match(page.text, /Quick picks/);
-    assert.doesNotMatch(page.text, /id="note-blanks"/, 'the blanks show as yellow marks and in the Board badge, not a separate box');
+    assert.match(page.text, /class="tdc-row-sub tdc-stillneeded" id="note-blanks"><span class="tdc-chip" data-status="warn">Still to fill<\/span>/, 'Still to fill sits in the patient box');
     assert.match(page.text, /data-pick="A2"/);
     let r = await t.request('POST', `/draft/${id}/status`, { ...t.as.doctor, raw: JSON.stringify({ text: 'Composite placed. ___(Shade)' }), type: 'application/json' });
     let j = JSON.parse(r.text);

@@ -371,10 +371,11 @@ ${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or o
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(patient ? patientName(patient) : `Patient #${d.patNum}`)} <span class="tdc-id">#${esc(d.patNum)}</span></p>
     <div class="tdc-row-sub">Dictated by <strong>${esc(d.dictatedBy.name)}</strong> · ${esc(rowDate(d.createdAt))} ${esc(rowTime(d.createdAt))}${d.editedBy ? ` · last edited by <strong>${esc(d.editedBy.name)}</strong>` : ''}</div>
+    ${n.written ? '' : `<div class="tdc-row-sub tdc-stillneeded" id="note-blanks"${blanks.length ? '' : ' hidden'}><span class="tdc-chip" data-status="warn">Still to fill</span> <span id="note-blanks-list">${esc(blanks.join(' · '))}</span></div>`}
+    ${(() => { const ws = (d.warnings || []).filter((w) => !/^Fill in before Confirm:/.test(w)); return ws.length ? `<ul class="tdc-patient-checks">${ws.map((w) => `<li><span class="tdc-chip" data-status="warn">Check</span> ${esc(w)}</li>`).join('')}</ul>` : ''; })()}
   </div>
 </div>
 </section>
-${(() => { const ws = (d.warnings || []).filter((w) => !/^Fill in before Confirm:/.test(w)); return ws.length ? callout('warn', 'Please check', `<ul>${ws.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`) : ''; })()}
 <form method="post" action="${b}/draft/${esc(d.id)}" id="draft-form" autocomplete="off">
 <input type="hidden" name="version" value="${esc(d.version)}">
 ${body}
