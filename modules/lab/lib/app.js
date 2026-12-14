@@ -191,7 +191,7 @@ function rowChips(c, e, settings, today) {
   const t = X.typeOf(settings, e.type);
   const st = X.caseState(c, e, settings, today);
   return [
-    `<span class="tdc-chip">${esc(t ? t.name : 'No case type')}</span>`,
+    t ? `<span class="tdc-chip">${esc(t.name)}</span>` : '',
     e.teeth.length ? `<span class="tdc-chip">${esc(X.teethLabel(e.teeth))}</span>` : '',
     `<span class="tdc-chip">${esc(c.lab || 'Lab')}</span>`,
     sendPill(c, e, st, today),
@@ -262,7 +262,7 @@ function boardPage(who, all, today, store, query = {}) {
     const n911 = t.id === 'overdue' ? list.filter((c) => seatRisk(c, today, st(c))).length : 0;
     // Zero overdue is a normal day: show it green, not red (DESIGN.md §5 tile colours).
     const status = t.id === 'overdue' && !list.length ? 'ok' : t.id === 'hold' && !list.length ? 'new' : t.status;
-    return `<button class="tdc-stat" type="submit" name="t" value="${t.id}" data-status="${status}" aria-pressed="${t === tile}" aria-label="${esc(t.label)}: ${list.length}${n911 ? `, ${n911} of them 911` : ''}"><span class="tdc-stat-count">${list.length}</span><span data-icon="${t.icon}"></span><span class="tdc-stat-label" data-short="${esc(t.short)}">${esc(t.label)}</span>${n911 ? `<span class="tdc-stat-badge">${n911} 911</span>` : ''}</button>`;
+    return `<button class="tdc-stat" type="submit" name="t" value="${t.id}" data-status="${status}" aria-pressed="${t === tile}" aria-label="${list.length} ${esc(t.label)}${n911 ? `, ${n911} 911` : ''}"><span class="tdc-stat-count">${list.length}</span><span data-icon="${t.icon}"></span><span class="tdc-stat-label" data-short="${esc(t.short)}">${esc(t.label)}</span>${n911 ? `<span class="tdc-stat-badge">${n911} 911</span>` : ''}</button>`;
   }).join('');
   const haystack = (c) => { const e = ex(c); return [c.patient, c.lastName, c.lab, typeName(c), X.teethLabel(e.teeth), e.labNo, e.tracking, e.notes, ...Object.values(e.fields || {})].join(' ').toLowerCase(); };
   // Rush first, then by date, as in the Hostinger app.
@@ -380,7 +380,7 @@ function photosCard(who, c, list, tz) {
 ${list.length ? `<ul class="lab-photos">${list.map((ph, i) => `<li><a href="${b}/case/${c.labCaseNum}/photo/${ph.id}" target="_blank" rel="noopener"><img src="${b}/case/${c.labCaseNum}/photo/${ph.id}" alt="Photo ${i + 1}" loading="lazy"></a>
 <form method="post" action="${b}/case/${c.labCaseNum}/photo/${ph.id}/delete"><small class="tdc-help">${esc(fmtStamp(ph.at, tz))}</small> <button class="tdc-btn" type="submit">Delete</button></form></li>`).join('')}</ul>` : '<p class="tdc-help">Shade photos, the prep, the case when it comes back. They stay on the office server.</p>'}
 <form class="tdc-form" method="post" action="${b}/case/${c.labCaseNum}/photos" enctype="multipart/form-data">
-<div class="tdc-field"><label for="lab-photo">Add a photo (JPEG, PNG or WebP, up to 12 MB)</label><input id="lab-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></div>
+<div class="tdc-field lab-file"><label for="lab-photo">Add a photo (JPEG, PNG or WebP, up to 12 MB)</label><input id="lab-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></div>
 <div class="tdc-btn-row"><button class="tdc-btn" type="submit">Add photo</button></div></form></section>`;
 }
 
@@ -451,7 +451,7 @@ function casePage(who, c, today, flash, extra = {}) {
   const cancelled = Boolean(e.cancelled || /^CANCELLED/i.test(c.instructions || ''));
   const n = c.labCaseNum;
   const chips = [
-    `<span class="tdc-chip">${esc(t ? t.name : 'No case type')}</span>`,
+    t ? `<span class="tdc-chip">${esc(t.name)}</span>` : '',
     e.teeth.length ? `<span class="tdc-chip">${esc(X.teethLabel(e.teeth))}</span>` : '',
     `<span class="tdc-chip">${esc(c.lab || 'Lab')}</span>`,
     st.inHouse ? '<span class="tdc-chip" data-status="info">Made here</span>' : sendPill(c, e, st, today),
@@ -479,7 +479,7 @@ ${!st.inHouse && c.sent ? `<div><dt>Sent</dt><dd>${esc(when(c.sent, today))}${e.
 ${c.instructions ? `<h4>Instructions (Open Dental)</h4><p class="lab-instructions">${esc(c.instructions)}</p>` : ''}
 ${SET.current(settings).odSummary && !cancelled ? `<form class="lab-actions" method="post" action="${b}/case/${n}/odsync"><p class="tdc-help">The Lab Tracker keeps these instructions up to date after every change here; what was typed stays under "== Notes ==".</p><button class="tdc-btn" type="submit">Update Open Dental now</button></form>` : ''}
 <p class="tdc-help"><a href="${b}/labs">Labs</a>: phone, email, address and turnarounds.</p></section>`;
-  return page(who, c.patient, `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}
+  return page(who, Number(c.patNum) > 0 ? `Pt #${Number(c.patNum)}` : 'Lab case', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}
 <header class="tdc-pagehead"><h2><span data-icon="flask"></span>${esc(c.patient)}</h2><span class="tdc-count">Pt #${esc(c.patNum)}</span>
 <div class="tdc-row-chips lab-headchips">${chips}</div>
 <p class="tdc-help">Lab case ${n}${c.created ? ` · made ${esc(dayLabel(c.created, today))}` : ''}${c.doctor ? ' · ' + esc(c.doctor) : ''}</p></header>
@@ -741,12 +741,12 @@ function settingsPage(who, store, job, doctors = [], flash = null, odLabs = []) 
 <dl class="tdc-details"><div><dt>Cases with tracker fields here</dt><dd>${n}</dd></div><div><dt>Case types</dt><dd>${st.types ? `${st.types.length} (the office's own list)` : 'The standard list'}</dd></div>${st.importedAt ? `<div><dt>Last import</dt><dd>${esc(new Date(st.importedAt).toISOString().slice(0, 10))}${st.importedCases === 0 ? ' (case types and lists only, no cases)' : Number.isInteger(st.importedCases) ? ` (${st.importedCases} cases)` : ''}</dd></div>` : ''}</dl>
 ${job && job.state !== 'done' ? `<p><a class="tdc-btn tdc-btn-primary" href="${b}/settings/import">See the import in progress</a></p>` : `<ol class="lab-steps-list"><li>In the Hostinger Lab Tracker: <strong>Setup → Backup, import &amp; export → Full backup (.json)</strong>.</li><li>Choose that file here. You'll see what matches before anything is saved.</li></ol>
 <form class="tdc-form" method="post" action="${b}/settings/import" enctype="multipart/form-data">
-<div class="tdc-field"><label for="lab-backup">Backup file (.json)</label><input id="lab-backup" type="file" name="backup" accept=".json,application/json" required></div>
+<div class="tdc-field lab-file"><label for="lab-backup">Backup file (.json)</label><input id="lab-backup" type="file" name="backup" accept=".json,application/json" required></div>
 <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Check the file</button></div></form>`}
 </section>
 ${st.importedIds ? `<section class="tdc-card"><h3>Photos from the Hostinger app</h3>
 <p>After the cases: in the Hostinger Lab Tracker, <strong>Setup → Backup, import &amp; export → Photos for the new Lab Tracker (.json)</strong>. It may make several files of about 20 MB; import each one here. Importing a file twice adds nothing.</p>
-<form class="tdc-form" method="post" action="${b}/settings/photos" enctype="multipart/form-data"><div class="tdc-field"><label for="lab-phfile">Photos file (.json)</label><input id="lab-phfile" type="file" name="photos" accept=".json,application/json" required></div>
+<form class="tdc-form" method="post" action="${b}/settings/photos" enctype="multipart/form-data"><div class="tdc-field lab-file"><label for="lab-phfile">Photos file (.json)</label><input id="lab-phfile" type="file" name="photos" accept=".json,application/json" required></div>
 <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Import the photos</button></div></form></section>` : ''}
 ${listsCards(who, st, doctors, odLabs)}`);
 }
@@ -1004,7 +1004,7 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
         const old = open.filter((c) => c.created && c.created < cutoff).sort((a, z) => a.created.localeCompare(z.created));
         if (form.get('confirm') !== 'yes') {
           const st = store.settings();
-          const row = (c) => { const t = X.typeOf(st, (store.getCase(c.labCaseNum) || {}).type); return `<a class="tdc-row" data-status="new" href="${esc(who.base)}/case/${c.labCaseNum}"><div class="tdc-row-main"><p class="tdc-row-title">${esc(c.patient)}</p><div class="tdc-row-chips"><span class="tdc-chip">${esc(t ? t.name : 'No case type')}</span><span class="tdc-chip">${esc(c.lab || 'Lab')}</span></div></div><div class="tdc-row-side"><div>Made ${esc(dayLabel(c.created, today))}</div>${c.received ? '<div>Received</div>' : c.sent ? '<div>Sent</div>' : '<div>Not sent</div>'}</div></a>`; };
+          const row = (c) => { const t = X.typeOf(st, (store.getCase(c.labCaseNum) || {}).type); return `<a class="tdc-row" data-status="new" href="${esc(who.base)}/case/${c.labCaseNum}"><div class="tdc-row-main"><p class="tdc-row-title">${esc(c.patient)}</p><div class="tdc-row-chips">${t ? `<span class="tdc-chip">${esc(t.name)}</span>` : ''}<span class="tdc-chip">${esc(c.lab || 'Lab')}</span></div></div><div class="tdc-row-side"><div>Made ${esc(dayLabel(c.created, today))}</div>${c.received ? '<div>Received</div>' : c.sent ? '<div>Sent</div>' : '<div>Not sent</div>'}</div></a>`; };
           return send(res, 200, page(who, 'Clean up', `<header class="tdc-pagehead"><h2><span data-icon="check"></span>Old cases still on the board</h2><span class="tdc-count">${old.length}</span><p class="tdc-help">Made more than ${months} months ago, never seated in Open Dental and not marked delivered here.</p></header>
 ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</strong> takes them off the board. Open Dental isn't changed, and each one can be put back from its page. Check the list first: open any that may still be at the lab.</p>
 <form method="post" action="${esc(who.base)}/settings/cleanup"><input type="hidden" name="months" value="${months}"><input type="hidden" name="confirm" value="yes"><div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Mark these ${old.length} delivered</button> <a class="tdc-btn" href="${esc(who.base)}/settings">Cancel</a></div></form></section>

@@ -137,13 +137,13 @@ test('board: status tiles count and filter, as in the Hostinger app', async () =
   let r = await call(mod.port, 'GET', '/');
   assert.match(r.text, /<form class="tdc-stats"/);
   // Active = being made here (in-house, not ready); no tile pressed shows every open case
-  assert.match(r.text, /value="active" data-status="accent" aria-pressed="false" aria-label="Active: 1"/);
+  assert.match(r.text, /value="active" data-status="accent" aria-pressed="false" aria-label="1 Active"/);
   assert.match(r.text, /<h2><span data-icon="list"><\/span>Open cases<\/h2><span class="tdc-count">5 cases<\/span>/);
-  assert.match(r.text, /value="out" data-status="info" aria-pressed="false" aria-label="Sent out: 2"/);
-  assert.match(r.text, /value="overdue" data-status="alert" aria-pressed="false" aria-label="Overdue: 2, 2 of them 911"><span class="tdc-stat-count">2<\/span>/);
+  assert.match(r.text, /value="out" data-status="info" aria-pressed="false" aria-label="2 Sent out"/);
+  assert.match(r.text, /value="overdue" data-status="alert" aria-pressed="false" aria-label="2 Overdue, 2 911"><span class="tdc-stat-count">2<\/span>/);
   assert.match(r.text, /<span class="tdc-stat-badge">2 911<\/span>/);
-  assert.match(r.text, /value="ready" data-status="ok" aria-pressed="false" aria-label="Ready to deliver: 1"/);
-  assert.match(r.text, /value="hold" data-status="new" aria-pressed="false" aria-label="On hold: 0"/);
+  assert.match(r.text, /value="ready" data-status="ok" aria-pressed="false" aria-label="1 Ready to deliver"/);
+  assert.match(r.text, /value="hold" data-status="new" aria-pressed="false" aria-label="0 On hold"/);
   assert.match(r.text, /data-short="Ready"/);
   r = await call(mod.port, 'GET', '/?t=ready');
   assert.match(r.text, /<h2><span data-icon="list"><\/span>Ready to deliver<\/h2><span class="tdc-count">1 case<\/span>/);
@@ -151,7 +151,7 @@ test('board: status tiles count and filter, as in the Hostinger app', async () =
   assert.doesNotMatch(r.text, /B\. Sampleton/);
   await call(mod.port, 'POST', '/case/704/details', { form: { hold: 'on' } });
   r = await call(mod.port, 'GET', '/?t=hold');
-  assert.match(r.text, /aria-label="On hold: 1"/);
+  assert.match(r.text, /aria-label="1 On hold"/);
   assert.match(r.text, /D\. Dummer[\s\S]*?data-status="warn">On hold</);
 });
 
@@ -323,4 +323,15 @@ test('hold and an extra check for one case, as in the Hostinger app (no Open Den
   await call(mod.port, 'POST', '/case/701/hold', { form: { on: '0' } });
   assert.strictEqual(mod.store.getCase(701).hold, undefined);
   assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT' || c.method === 'POST').length, 0);
+});
+
+test('#142: the case page title has the patient number, never the name; no "No case type" chip; tile labels start with what they show', async () => {
+  const r = await call(mod.port, 'GET', '/case/703');
+  const title = (r.text.match(/<title>([^<]*)<\/title>/) || [])[1];
+  assert.match(title, /^Pt #\d+ · Lab Tracker$/);
+  const board = await call(mod.port, 'GET', '/');
+  assert.doesNotMatch(board.text, /<span class="tdc-chip">No case type<\/span>/);
+  for (const m of board.text.matchAll(/<button class="tdc-stat"[^>]*aria-label="([^"]*)"[^>]*><span class="tdc-stat-count">(\d+)<\/span>/g)) assert.ok(m[1].startsWith(m[2] + ' '), m[1]);
+  const photo = r.text.match(/<div class="tdc-field lab-file"><label for="lab-photo">/);
+  assert.ok(photo);
 });
