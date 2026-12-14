@@ -31,7 +31,7 @@ test('Settings → Modules: on/off on the row, suite modules to add, Coming soon
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   let page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
-  assert.match(page, /<h2>Suite modules<\/h2>/);
+  assert.match(page, /<h2 class="tdc-fold-t">Add a suite module<\/h2>/);
   assert.match(page, /data-module="daysheet">[\s\S]*?aria-label="Add Dental Daysheet">Add<\/button>/);
   assert.match(page, /tdc-soon" data-module="lab">[\s\S]*?Coming soon/);
   assert.ok(!/aria-label="Add Lab Tracker"/.test(page));
@@ -47,7 +47,7 @@ test('Settings → Modules: on/off on the row, suite modules to add, Coming soon
   page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   const row = page.slice(page.indexOf('<strong>Dental Daysheet</strong>'));
   assert.ok(row.indexOf('action="/settings/modules/daysheet/switch"') < row.indexOf('<details>'), 'switch before the details');
-  assert.match(row, /aria-label="Turn off Dental Daysheet">Turn off</);
+  assert.match(row, /role="switch" aria-checked="true" aria-label="Turn off Dental Daysheet"/);
   await ctx.post('/settings/modules/daysheet/switch', { on: '0' }, { cookie });
   assert.equal(ctx.app.config.module('daysheet').enabled, false);
   assert.match((await ctx.req('GET', '/settings/history', { cookie })).text, /Dental Daysheet turned off/);

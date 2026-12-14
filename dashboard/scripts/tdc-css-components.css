@@ -764,3 +764,21 @@ details.tdc-fold > summary::after { order: 4; }
 #update-all { padding: 12px 16px; }
 #update-all h2 { font-size: 16px; }
 #update-all p { margin: 6px 0; }
+
+/* More compact Settings pages (Ryan, 2026-12-13). */
+.tdc-info-sm { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; font-size: 11px; vertical-align: 1px; cursor: pointer; }
+@media (pointer: coarse) { .tdc-info-sm { width: 26px; height: 26px; } }
+.tdc-hint-box:not([hidden]) { display: block; margin: 4px 0 2px; padding: 6px 10px; border-radius: 8px; background: var(--tdc-sunk); font-weight: 400; }
+.tdc-office-form { display: grid; gap: 10px; }
+.tdc-office-form details.tdc-fold[open] { grid-column: auto; }
+.tdc-staff-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; align-items: start; margin-bottom: 12px; }
+.tdc-staff-list > details.tdc-card { margin: 0; padding: 10px 14px; }
+.tdc-staff-list > details[open] { grid-column: 1 / -1; }
+details.tdc-tech { margin-top: 10px; }
+details.tdc-tech > summary { cursor: pointer; font-size: 13px; }
+main > details.tdc-fold { margin: 0 0 10px; }
+.tdc-label-line { display: inline-flex; align-items: center; flex-wrap: wrap; }
+.tdc-mod { padding: 10px 14px; }
+.tdc-mod > details > summary { font-size: 14px; }
+main > details.tdc-card:not(.tdc-fold) { padding: 10px 14px; }
+main > details.tdc-card:not(.tdc-fold) > summary { min-height: 32px; }
