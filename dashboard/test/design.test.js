@@ -55,8 +55,10 @@ test('every app accent from DESIGN.md is set, light and dark', () => {
   assert.match(css, /:root:not\(\[data-theme="light"\]\)/);
 });
 
-test('content width is 1140px for header and page', () => {
-  assert.match(css, /--tdc-width: 1140px/);
+test('content width is 1600px for header and page; forms and reading pages 1140px (DESIGN §5, #239)', () => {
+  assert.match(css, /--tdc-width: 1600px/);
+  assert.match(css, /--tdc-width-narrow: 1140px/);
+  assert.match(css, /\.tdc-main\.tdc-narrow \{ max-width: var\(--tdc-width-narrow\); margin: 0 auto; \}/);
   assert.match(css, /\.tdc-main, \.tdc-header-in, \.tdc-header-phone \{ width: 100%; max-width: var\(--tdc-width\)/);
 });
 
@@ -90,4 +92,13 @@ test('header line and page banner follow the page colour (DESIGN.md 2026-11-16)'
   for (const k of ['list', 'log', 'setup', 'money', 'warn', 'tool']) assert.ok(css2.includes(`body[data-page-kind="${k}"]`), k);
   assert.match(css2, /\.tdc-find select \{[^}]*background: var\(--tdc-sunk\)/);
   assert.ok(shell.includes('function pageColour()'));
+});
+
+test('Settings pages are narrow (1140px), Home is wide (DESIGN §5, #239)', async (t) => {
+  const { startAll, setupOwner } = require('./helpers');
+  const ctx = await startAll({ hello: false });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  for (const p of ['/settings', '/settings/staff', '/settings/modules']) assert.match((await ctx.req('GET', p, { cookie })).text, /<main class="tdc-main tdc-narrow">/, p);
+  assert.doesNotMatch((await ctx.req('GET', '/', { cookie })).text, /tdc-main tdc-narrow/);
 });

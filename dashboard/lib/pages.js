@@ -233,7 +233,7 @@ function settingsLayout(tab, inner, flash) {
   if (lead) inner = inner.slice(lead[0].length);
   return layout({
     title: `${label} · Settings`, pageKind: 'setup', // DESIGN.md: Setup pages take the Setup grey
-    body: `<main class="tdc-main">
+    body: `<main class="tdc-main tdc-narrow">
 <header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">${esc(set ? set[0] : label)}</span></h2>${lead ? `<p class="tdc-help">${lead[1]}</p>` : ''}</header>
 ${tabs}
 ${msg(flash)}
@@ -285,7 +285,7 @@ ${apps.map((a) => `<a class="tdc-settile" href="${esc(a.href)}" data-tile="app-$
 </section>` : '';
   return layout({
     title: 'Settings', pageKind: 'setup',
-    body: `<main class="tdc-main">
+    body: `<main class="tdc-main tdc-narrow">
 <header class="tdc-pagehead"><h2><span data-icon="settings"></span>Settings</h2></header>
 ${msg(flash)}
 ${banner}
@@ -955,7 +955,7 @@ function wizardPage({ step, steps, wizard, shared, flash, office, practiceName, 
   const skip = `<button class="tdc-btn" type="submit" name="action" value="skip" formnovalidate>Skip, do this later</button>`;
   const shell = (title, intro, inner) => layout({
     title: `Setup: ${title}`, pageKind: 'setup',
-    body: `<main class="tdc-main">
+    body: `<main class="tdc-main tdc-narrow">
 <header class="tdc-pagehead"><h2><span data-icon="settings"></span>Set up ${esc(BRAND)}</h2></header>
 ${progress}
 ${msg(flash)}
