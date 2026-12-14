@@ -526,11 +526,39 @@
   }
 
   // ---------- Phone: bottom tab bar + More sheet ----------
+  // The three modules each role reaches for most; the office order fills any gap.
+  var ROLE_TABS = {
+    front: ['daysheet', 'finder', 'insurance'], doctor: ['daysheet', 'planner', 'notes'], hygiene: ['daysheet', 'notes', 'planner'],
+    assistant: ['daysheet', 'lab', 'notes'], admin: ['daysheet', 'finder', 'numbers'], owner: ['daysheet', 'numbers', 'planner'],
+  };
+  function tabbarMods(me, mods) {
+    var want = [];
+    ['doctor', 'hygiene', 'assistant', 'front', 'admin', 'owner'].forEach(function (r) {
+      if ((me.roles || []).indexOf(r) >= 0) (ROLE_TABS[r] || []).forEach(function (id) { if (want.indexOf(id) < 0) want.push(id); });
+    });
+    var byId = {}; mods.forEach(function (m) { byId[m.id] = m; });
+    var pick = want.filter(function (id) { return byId[id] && !byId[id].external; });
+    mods.forEach(function (m) { if (pick.indexOf(m.id) < 0 && m.id !== 'dashboard' && !m.external) pick.push(m.id); });
+    return [byId.dashboard].concat(pick.slice(0, 3).map(function (id) { return byId[id]; }));
+  }
   function buildMore(me, nav) {
     var scrim = el('div', { 'class': 'tdc-more-scrim', hidden: '' });
     var sheet = el('div', { 'class': 'tdc-more-sheet', role: 'dialog', 'aria-label': 'More', hidden: '' });
     var actionsSlot = el('div', { 'class': 'tdc-more-actions' });
     sheet.appendChild(actionsSlot);
+    // Apps first (Ryan, 2026-12-13): every module this person can open, in the office order.
+    var mods = modulesOf(nav);
+    if (mods.length > 1) {
+      var apps = el('div', { 'class': 'tdc-more-list tdc-more-apps' });
+      apps.appendChild(el('h3', { text: 'Apps' }));
+      mods.forEach(function (m) {
+        var a = withIcon(el('a', { href: hrefOf(m), 'data-module': m.id }, [m.name]), m.icon);
+        if (m.external) { a.target = '_blank'; a.rel = 'noopener'; }
+        if (m.id === parts.moduleId) a.setAttribute('aria-current', 'page');
+        apps.appendChild(a);
+      });
+      sheet.appendChild(apps);
+    }
     if ((nav.links || []).some(function (l) { return ORDER.indexOf(l.id) < 0; })) {
       var others = el('div', { 'class': 'tdc-more-list' });
       others.appendChild(el('h3', { text: 'Other apps' }));
@@ -555,13 +583,18 @@
     parts.sheet = sheet; parts.sheetActions = actionsSlot;
 
     // The tab bar: the page's status tiles, or Home when there are none.
+    // Pages without status tiles (Ryan, 2026-12-13): Home and the three modules this person's
+    // role uses most, then More.
     var bar = document.querySelector('.tdc-stats');
     if (!bar) {
-      bar = el('nav', { 'class': 'tdc-stats tdc-tabbar-only', 'aria-label': 'Tabs' });
-      var home = el('a', { 'class': 'tdc-stat', 'data-status': 'accent', href: '/' }, [el('span', { 'class': 'tdc-stat-count' }), el('span', { 'class': 'tdc-stat-label', text: 'Home' })]);
-      withIcon(home, 'home');
-      if (location.pathname === '/') home.setAttribute('aria-current', 'page');
-      bar.appendChild(home);
+      bar = el('nav', { 'class': 'tdc-stats tdc-tabbar-only', 'aria-label': 'Apps' });
+      tabbarMods(me, mods).forEach(function (m) {
+        var t = el('a', { 'class': 'tdc-stat', 'data-status': 'accent', href: hrefOf(m), 'data-module': m.id }, [el('span', { 'class': 'tdc-stat-count' }), el('span', { 'class': 'tdc-stat-label', text: m.short })]);
+        withIcon(t, m.icon);
+        if (m.external) { t.target = '_blank'; t.rel = 'noopener'; }
+        if (m.id === 'dashboard' ? location.pathname === '/' : m.id === parts.moduleId) t.setAttribute('aria-current', 'page');
+        bar.appendChild(t);
+      });
       document.body.appendChild(bar);
     }
     var more = el('button', { type: 'button', 'class': 'tdc-stat tdc-stat-more', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' }, [el('span', { 'class': 'tdc-stat-count' }), el('span', { 'class': 'tdc-stat-label', text: 'More' })]);
@@ -846,6 +879,8 @@
     busyForms();
     autoRefresh();
     Promise.all([getJson('/api/me'), getJson('/api/nav')]).then(function (r) {
+      // Links to another module (data-tdc-needs="notes") show only when this person can open it.
+      document.documentElement.setAttribute('data-tdc-mods', ' ' + (r[1].modules || []).map(function (m) { return m.id; }).join(' ') + ' ');
       fillHeader(r[0], r[1]);
       place();
       if (phoneMq && phoneMq.addEventListener) phoneMq.addEventListener('change', place);

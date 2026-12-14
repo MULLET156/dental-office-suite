@@ -14,6 +14,7 @@
     { id: 'notes', name: 'Smart Notes', icon: 'note' }
   ];
   var SHOWN_ITEMS = 3;
+  var phoneOpen = false;
   var RANK = { alert: 0, warn: 1, normal: 2, down: 3, loading: 4, calm: 5 };
 
   function el(tag, attrs, text) {
@@ -218,6 +219,18 @@
     }
     start.hidden = !start.textContent;
 
+    // Phones (Ryan, 2026-12-13): Needs you today already lists what matters, so the tiles fold
+    // into one "All tiles" line under it; tap to open them. Desktop is unchanged.
+    var fold = document.getElementById('tiles-fold');
+    var section = document.getElementById('tiles-section');
+    if (fold) {
+      var shown = list.filter(function (s) { return !(s.kind === 'calm' && !editing); }).length;
+      fold.hidden = editing || !shown;
+      fold.querySelector('span').textContent = 'All tiles (' + shown + ')';
+      section.classList.toggle('tdc-tiles-folded', !editing && !!shown && !phoneOpen);
+      fold.setAttribute('aria-expanded', phoneOpen ? 'true' : 'false');
+    }
+
     var tools = document.getElementById('home-tools');
     tools.textContent = '';
     tools.hidden = !tiles.length;
@@ -325,6 +338,8 @@
       setInterval(function () { if (!document.hidden) loadAppRow(row, t); }, (t.refreshSeconds || 120) * 1000);
     });
     document.getElementById('tiles-section').hidden = !tiles.length;
+    var fold = document.getElementById('tiles-fold');
+    if (fold) fold.addEventListener('click', function () { phoneOpen = !phoneOpen; draw(); });
     document.getElementById('no-tiles').hidden = !!(r.tiles.length || nav.links.length);
     tiles.forEach(function (t) {
       var card = el('section', { 'class': 'tdc-card tdc-tile', 'data-module': t.module, 'aria-label': t.title });

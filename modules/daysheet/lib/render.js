@@ -231,7 +231,14 @@ ${p.xrays.map((x) => `<div class="tdc-row" data-status="${x.status}">
     ? `${h3('Lab cases for this visit')}${p.labsHere.length ? `<section class="tdc-list">${p.labsHere.map(lab).join('')}</section>` : '<div class="tdc-empty"><p>No lab case</p>No open lab case is tied to this appointment.</div>'}${p.labsOther.length ? `${h3('Other open lab cases')}<section class="tdc-list">${p.labsOther.map(lab).join('')}</section>` : ''}`
     : p.labsOther.length ? `${h3('Open lab cases')}<section class="tdc-list">${p.labsOther.map(lab).join('')}</section>` : '';
 
+  // Patient-first links (Ryan, 2026-12-13): straight to this patient in Smart Notes and the
+  // Treatment Planner. The Dashboard's shell hides a link when that module is off or not allowed.
+  const go = `<div class="tdc-btn-row tdc-patlinks" style="margin:10px 0 0">
+<a class="tdc-btn" data-tdc-needs="notes" data-icon="note" href="/m/notes/?pat=${esc(p.patNum)}">Start note</a>
+<a class="tdc-btn" data-tdc-needs="planner" data-icon="clipboard" href="/m/planner/?pat=${esc(p.patNum)}">Plan treatment</a>
+</div>`;
   return `${head}
+${go}
 ${h3(`Planned, not scheduled <span class="tdc-mono" style="margin-left:auto;font-size:16px">${esc(money(p.total))}</span>`, ';display:flex;gap:10px;align-items:baseline')}
 ${planned}
 ${ins}
