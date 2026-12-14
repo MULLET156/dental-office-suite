@@ -396,6 +396,29 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 - **Printouts** show the words (`tdc-shared.css` does it), never the icons.
 - Every other row (lab cases, supplies, tasks, claims…) keeps word chips.
 
+### Sounds and little celebrations (Ryan, 2026-12-14)
+
+- **One on/off for each device**, **Sound off / Sound on** in the initials menu and the phone's More sheet. It's on by default at low volume and uses `localStorage` `tdc-sound`, the same key as Office Tasks' own button. Sounds are short tones made in the browser (no files), and they play only after the person's own tap.
+- **Sounds** (`TDC.sound(kind)`):
+  - `tick`: a checkbox or switch turned on;
+  - `untick`: one turned off;
+  - `chime`: something finished, like a note signed, a plan written, a lab case received or a call scheduled;
+  - `finish`: a whole list done;
+  - `whoosh`: undo;
+  - `bonk`: a save failed.
+- **Animations:** every checkbox pops when ticked. `TDC.celebrate(el, kind)` plays the sound and animates `el`: a small pop, a shake for `bonk`, a slide for `whoosh`, plus a little burst for `finish`. With reduced motion there are no animations.
+- **A page reached by the person's own action** (a form that came back here; not a reload, not a page refreshing itself) marks its moment with `data-tdc-celebrate="chime"` on an element; the shell plays it once. A red `.tdc-msg-error` after a save gets the bonk.
+- **Where they're used:**
+  - every checkbox and switch;
+  - Daysheet To do (`finish` for the last item);
+  - Office Tasks (shared sounds);
+  - Lab case messages;
+  - Treatment Planner Written / Undone;
+  - Smart Notes Signed;
+  - Insurance Saved and checked;
+  - Treatment Finder call status and call notes.
+- Practice Numbers and anything a patient might watch stay silent.
+
 ### Moving around on phones and between modules (Ryan, 2026-12-13)
 
 - **Bottom bar on pages without status tiles:** Home and the three modules the person's role uses most, then More. Defaults: front Daysheet · Finder · Insurance; doctor Daysheet · Planner · Notes; hygiene Daysheet · Notes · Planner; assistant Daysheet · Lab · Notes; admin Daysheet · Finder · Numbers; owner Daysheet · Numbers · Planner. People with several roles get their clinical role's choice first. Modules that are off or not allowed are skipped, and the office order fills the gap. Pages with status tiles keep the tiles as their bar.

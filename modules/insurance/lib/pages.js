@@ -67,8 +67,9 @@ ${inner}
 </body></html>`;
 }
 
-function pagehead({ icon, title, count = '', help = '', status = '' }) {
-  return `<header class="tdc-pagehead"${status ? ` data-status="${status}"` : ''}>
+function pagehead({ icon, title, count = '', help = '', status = '', celebrate = '' }) {
+  // celebrate: the Dashboard shell plays that sound once when the person's own action led here (Ryan, 2026-12-14).
+  return `<header class="tdc-pagehead"${status ? ` data-status="${status}"` : ''}${celebrate ? ` data-tdc-celebrate="${celebrate}"` : ''}>
   <h2><span data-icon="${icon}"></span>${esc(title)}</h2>
   ${count ? `<span class="tdc-count">${esc(count)}</span>` : ''}
   ${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}
@@ -357,7 +358,7 @@ ${draftForm(who, draft, rest)}`);
 function donePage(who, opts, { result, patient, patNum }) {
   const b = esc(who.base);
   const head = result.allOk ? 'Saved and checked' : 'Saved: check Open Dental';
-  return layout(who, { title: head, ...opts }, `${pagehead({ icon: !result.allOk ? 'alert' : ['card', 'booklet', 'verify'].includes(result.kind) ? 'shield-check' : 'check', title: head, count: `#${patNum}`, status: result.allOk ? 'ok' : 'warn' })}
+  return layout(who, { title: head, ...opts }, `${pagehead({ icon: !result.allOk ? 'alert' : ['card', 'booklet', 'verify'].includes(result.kind) ? 'shield-check' : 'check', title: head, count: `#${patNum}`, status: result.allOk ? 'ok' : 'warn', celebrate: result.allOk ? 'chime' : 'bonk' })}
 ${result.readBackError ? callout('warn', result.readBackError) : ''}
 <section class="tdc-card"><h3>${esc(patientName(patient) || `Patient #${patNum}`)}: read back from Open Dental</h3>
 <table class="tdc-table"><tbody>${result.checks.map((c) => `<tr><th scope="row">${esc(c.what)}</th><td>${esc(c.value)}</td><td>${c.ok ? '<span class="tdc-badge-ok">✓ Matches</span>' : '<span class="tdc-badge-alert">Doesn\'t match</span>'}</td></tr>`).join('')}</tbody></table>

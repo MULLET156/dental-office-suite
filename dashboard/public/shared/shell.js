@@ -42,6 +42,8 @@
     grid: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
     link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    'sound-off': '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
     moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     alert: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/>',
@@ -95,6 +97,115 @@
       n.setAttribute('data-icon-done', '');
       n.insertAdjacentHTML('afterbegin', icon(n.getAttribute('data-icon')));
     });
+  }
+
+  // ---------- Sounds and little celebrations (Ryan, 2026-12-14) ----------
+  // Short, quiet tones made in the browser (no sound files), on by default at low volume, one
+  // on/off per device in the account menu (localStorage "tdc-sound", the same key Office Tasks
+  // uses). They play only after a person's own tap: a page refreshing itself never makes a sound.
+  var SOUND_KEY = 'tdc-sound';
+  var AC = null;
+  function soundOn() { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { return true; } }
+  function audio() {
+    if (!soundOn()) return null;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+    } catch (e) { AC = null; }
+    return AC && AC.state !== 'closed' ? AC : null;
+  }
+  var VOL = 0.07; // low: heard at the chair, not across the room
+  function tone(ac, f, t0, dur, type, vol, f2) {
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime((vol || 1) * VOL, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  var SOUNDS = {
+    tick: function (ac, t) { tone(ac, 1760, t, 0.07, 'triangle', 0.8); },
+    untick: function (ac, t) { tone(ac, 1100, t, 0.06, 'triangle', 0.5); },
+    chime: function (ac, t) { tone(ac, 880, t, 0.16, 'sine'); tone(ac, 1318.5, t + 0.09, 0.32, 'sine'); },
+    finish: function (ac, t) { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(ac, f, t + i * 0.09, 0.45, 'sine', 1.1); }); },
+    whoosh: function (ac, t) { tone(ac, 900, t, 0.22, 'sine', 0.6, 300); },
+    bonk: function (ac, t) { tone(ac, 196, t, 0.16, 'triangle', 1.2); tone(ac, 147, t + 0.1, 0.22, 'triangle', 1.2); },
+  };
+  function sound(kind) {
+    var ac = audio();
+    if (!ac || !SOUNDS[kind]) return;
+    try { SOUNDS[kind](ac, ac.currentTime + 0.01); } catch (e) { /* no sound is fine */ }
+  }
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // TDC.celebrate(el, 'chime' | 'finish' | 'tick' | 'whoosh' | 'bonk'): the sound plus a one-time
+  // animation on el (a pop, a burst for "finish", a shake for "bonk").
+  function celebrate(target, kind) {
+    kind = kind || 'chime';
+    sound(kind);
+    if (!target || reduceMotion) return;
+    var cls = kind === 'bonk' ? 'tdc-anim-shake' : kind === 'whoosh' ? 'tdc-anim-out' : 'tdc-anim-pop';
+    target.classList.remove(cls); void target.offsetWidth; target.classList.add(cls);
+    setTimeout(function () { target.classList.remove(cls); }, 900);
+    if (kind === 'finish') burst(target);
+  }
+  function burst(target) {
+    var r = target.getBoundingClientRect();
+    var box = el('div', { 'class': 'tdc-burst', 'aria-hidden': 'true' });
+    box.style.left = (r.left + r.width / 2) + 'px';
+    box.style.top = (r.top + Math.min(r.height / 2, 40)) + 'px';
+    for (var i = 0; i < 14; i++) {
+      var d = el('i');
+      var a = (Math.PI * 2 * i) / 14, dist = 40 + (i % 3) * 18;
+      d.style.setProperty('--dx', Math.round(Math.cos(a) * dist) + 'px');
+      d.style.setProperty('--dy', Math.round(Math.sin(a) * dist) + 'px');
+      d.style.setProperty('--c', 'var(--tdc-' + ['ok', 'accent', 'info', 'warn'][i % 4] + ')');
+      box.appendChild(d);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 900);
+  }
+  function renderSoundBtns() {
+    document.querySelectorAll('[data-tdc-sound-btn]').forEach(function (b) {
+      b.innerHTML = icon(soundOn() ? 'sound-off' : 'sound');
+      b.appendChild(document.createTextNode(soundOn() ? 'Sound off' : 'Sound on'));
+    });
+  }
+  function soundBtn() {
+    var b = el('button', { type: 'button', 'data-tdc-sound-btn': '' });
+    b.addEventListener('click', function () {
+      try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch (e) { /* private mode */ }
+      renderSoundBtns();
+      if (soundOn()) sound('chime');
+    });
+    b.innerHTML = icon(soundOn() ? 'sound-off' : 'sound');
+    b.appendChild(document.createTextNode(soundOn() ? 'Sound off' : 'Sound on'));
+    return b;
+  }
+  // Every checkbox and switch the person taps: a tick (and the box's pop, in CSS).
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!e.isTrusted || !t || t.type !== 'checkbox' || t.hasAttribute('data-tdc-quiet')) return;
+    sound(t.checked ? 'tick' : 'untick');
+  }, true);
+  document.addEventListener('click', function (e) {
+    var sw = e.isTrusted && e.target.closest && e.target.closest('.tdc-switch');
+    if (sw && !sw.disabled) sound('tick');
+  }, true);
+  // A page reached by the person's own action (a Save, Confirm or Sign that came back here), not
+  // a reload or a page refreshing itself, can mark its moment: data-tdc-celebrate="chime" on an
+  // element plays once. A red message after a save gets the bonk and a shake.
+  function pageMoments() {
+    var navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    var fresh = !navEntry || navEntry.type !== 'reload';
+    var fromHere = document.referrer && document.referrer.indexOf(location.origin) === 0;
+    if (!fresh || !fromHere) return;
+    var m = document.querySelector('[data-tdc-celebrate]');
+    if (m) { celebrate(m, m.getAttribute('data-tdc-celebrate')); return; }
+    var bad = document.querySelector('main .tdc-msg-alert, main .tdc-msg-error');
+    if (bad) celebrate(bad, 'bonk');
   }
 
   // ---------- Theme (DESIGN.md §6) ----------
@@ -294,10 +405,12 @@
     var themeBtn = el('button', { type: 'button', 'data-tdc-theme-btn': '' });
     themeBtn.addEventListener('click', toggleTheme);
     acctMenu.appendChild(themeBtn);
+    acctMenu.appendChild(soundBtn());
     acctMenu.appendChild(postForm('/logout', 'Log out', 'logout'));
     acctBtn.addEventListener('click', function (e) { e.stopPropagation(); toggle(acctBtn, acctMenu); });
     row1.appendChild(el('div', { 'class': 'tdc-pop tdc-acct' }, [acctBtn, acctMenu]));
     applyTheme(storedTheme());
+    renderSoundBtns();
 
     // Phone: initials ▾ opens the More sheet.
     parts.userBtn.appendChild(el('span', { 'class': 'tdc-initials', text: initials(me.name) }));
@@ -574,6 +687,7 @@
     var t = el('button', { type: 'button', 'data-tdc-theme-btn': '' });
     t.addEventListener('click', toggleTheme);
     acct.appendChild(t);
+    acct.appendChild(soundBtn());
     if (nav.canLock) acct.appendChild(postForm('/lock', 'Lock', 'lock', '', true));
     acct.appendChild(postForm('/logout', 'Log out', 'logout'));
     sheet.appendChild(acct);
@@ -809,6 +923,9 @@
     hydrateIcons: hydrateIcons,
     infoButtons: infoButtons,
     toast: toast,
+    sound: sound,
+    soundOn: soundOn,
+    celebrate: celebrate,
     ready: new Promise(function (res, rej) { resolveReady = res; rejectReady = rej; })
   };
   window.TDC.ready.catch(function () {});
@@ -915,6 +1032,7 @@
 
   function start() {
     hydrateIcons();
+    try { pageMoments(); } catch (e) { /* never in the way */ }
     swapLogos();
     infoButtons();
     hintButtons();

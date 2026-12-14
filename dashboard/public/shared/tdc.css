@@ -960,3 +960,22 @@ main > details.tdc-fold { margin: 0 0 10px; }
 .tdc-mod > details > summary { font-size: 14px; }
 main > details.tdc-card:not(.tdc-fold) { padding: 10px 14px; }
 main > details.tdc-card:not(.tdc-fold) > summary { min-height: 32px; }
+
+/* Little celebrations (Ryan, 2026-12-14): checkboxes pop when ticked; TDC.celebrate() adds a pop,
+   a shake (failed save), a slide-out, or a small burst for "all done". Plain fades with reduced motion. */
+@keyframes tdc-pop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes tdc-pop-sm { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes tdc-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes tdc-out { to { opacity: .35; transform: translateX(12px); } }
+@keyframes tdc-burst { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; } }
+input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
+.tdc-anim-pop { animation: tdc-pop-sm .35s ease-out; }
+.tdc-anim-shake { animation: tdc-shake .4s ease-in-out; }
+.tdc-anim-out { animation: tdc-out .3s ease-in forwards; }
+.tdc-burst { position: fixed; width: 0; height: 0; pointer-events: none; z-index: 1000; }
+.tdc-burst i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--c); animation: tdc-burst .75s cubic-bezier(.2, .7, .3, 1) forwards; }
+.tdc-stamp { display: inline-block; animation: tdc-pop .4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"]:checked, .tdc-anim-pop, .tdc-anim-shake, .tdc-stamp { animation: none; }
+  .tdc-anim-out { animation: none; opacity: .5; }
+}

@@ -76,8 +76,10 @@
         var row = form.closest('.tdc-row');
         if (row) row.setAttribute('data-status', { '': 'new', called: 'info', scheduled: 'ok', declined: 'warn' }[d.status] || 'new');
         toast(d.label + (d.status ? ' · saved' : ''));
+        // Sound and a pop (the Dashboard shell, Ryan 2026-12-14): Scheduled gets the chime.
+        if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(btn, d.status === 'scheduled' ? 'chime' : d.status ? 'tick' : 'untick');
       })
-      .catch(function () { toast('Could not save. Try again.'); });
+      .catch(function () { if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(btn, 'bonk'); toast('Could not save. Try again.'); });
   });
 
   // ---- Searching… (#13): say it's working the moment a search starts, and stop double searches.
@@ -215,6 +217,7 @@
           var n = (Number((sum.textContent.match(/(\d+)\s*$/) || [])[1]) || 0) + 1;
           sum.textContent = 'Call notes · ' + n;
           toast('Note added to Open Dental');
+          if (window.TDC && window.TDC.sound) window.TDC.sound('chime');
         })
         .catch(function (err) {
           yes.disabled = false; yes.textContent = 'Confirm';

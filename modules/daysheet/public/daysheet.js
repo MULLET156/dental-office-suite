@@ -273,6 +273,13 @@ document.addEventListener('submit', function (e) {
       done.value = ticked ? '0' : '1';
       btn.textContent = ticked ? 'Undo' : 'Done';
       btn.disabled = false;
+      // Sound and a pop (the Dashboard shell, Ryan 2026-12-14): the last open item of the list
+      // gets the little "all done" burst.
+      if (window.TDC && window.TDC.celebrate) {
+        var list = row.parentElement;
+        var open = list ? list.querySelectorAll('[data-todo]:not([data-status="ok"])').length : 1;
+        window.TDC.celebrate(chip || row, ticked ? (open ? 'chime' : 'finish') : 'untick');
+      }
     })
     .catch(function () { f.submit(); });
 }, true); // capture: handled before the shell's "Working…" (it skips forms already handled)

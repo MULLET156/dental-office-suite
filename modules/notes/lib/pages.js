@@ -76,8 +76,9 @@ ${inner}
 </body></html>`;
 }
 
-function pagehead({ icon, title, count = '', help = '', status = '' }) {
-  return `<header class="tdc-pagehead"${status ? ` data-status="${status}"` : ''}>
+function pagehead({ icon, title, count = '', help = '', status = '', celebrate = '' }) {
+  // celebrate: the Dashboard shell plays that sound once when the person's own action led here (Ryan, 2026-12-14).
+  return `<header class="tdc-pagehead"${status ? ` data-status="${status}"` : ''}${celebrate ? ` data-tdc-celebrate="${celebrate}"` : ''}>
   <h2><span data-icon="${icon}"></span>${esc(title)}</h2>
   ${count ? `<span class="tdc-count">${esc(count)}</span>` : ''}
   ${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}
@@ -514,7 +515,7 @@ ${can ? '<p class="tdc-muted">By signing you confirm you read this note and it i
 function signedPage(who, opts, v) {
   const b = esc(who.base);
   const name = v.patient ? patientName(v.patient) : `Patient #${v.patNum}`;
-  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Signed', count: `${esc(name)} · ${esc(ymdDate(v.date))}` })}
+  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', ...opts }, `${pagehead({ icon: 'note', title: 'Signed', celebrate: 'chime', count: `${esc(name)} · ${esc(ymdDate(v.date))}` })}
 ${callout('ok', 'Signed in Open Dental', 'Read back from Open Dental: the note is signed, with the line below at the end.')}
 <section class="tdc-card" aria-label="Signed note">
   <pre class="tdc-note-text">${esc((v.signed && v.signed.note) || '')}</pre>
