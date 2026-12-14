@@ -1,5 +1,5 @@
 {
- "version": "2026-12-13-ready",
+ "version": "2026-12-14-od-names",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -738,7 +738,7 @@
    "fill": "visit"
   },
   {
-   "Descript": "TDC Post-op Check",
+   "Descript": "TDC Post op Check",
    "ControlType": "Text",
    "ControlLabel": "Post-op findings",
    "ControlOptions": "",
@@ -849,7 +849,7 @@
    "usual": "no CBCT or photos needed"
   },
   {
-   "Descript": "TDC Post-op Area",
+   "Descript": "TDC Post op Area",
    "ControlType": "Text",
    "ControlLabel": "Area or tooth and what was done",
    "ControlOptions": "",
@@ -1447,7 +1447,7 @@
    "key": "implant_check",
    "AutoNoteName": "TDC 3 Implant - Integration check",
    "folder": "Smart Notes",
-   "MainText": "IMPLANT INTEGRATION CHECK #[Prompt:\"TDC Tooth\"]: tissue [Prompt:\"TDC Post-op Check\"]. Stability (Implantest): [Prompt:\"TDC ISQ\"]. PA taken: [Prompt:\"TDC Xray Findings\"]",
+   "MainText": "IMPLANT INTEGRATION CHECK #[Prompt:\"TDC Tooth\"]: tissue [Prompt:\"TDC Post op Check\"]. Stability (Implantest): [Prompt:\"TDC ISQ\"]. PA taken: [Prompt:\"TDC Xray Findings\"]",
    "codes": [
     "D6011.1",
     "6011.1"
@@ -1486,7 +1486,7 @@
    "key": "postop",
    "AutoNoteName": "TDC 3 Post-op check",
    "folder": "Smart Notes",
-   "MainText": "POST-OP CHECK [Prompt:\"TDC Post-op Area\"]: [Prompt:\"TDC Post-op Check\"]",
+   "MainText": "POST-OP CHECK [Prompt:\"TDC Post op Area\"]: [Prompt:\"TDC Post op Check\"]",
    "codes": [
     "N4101"
    ],

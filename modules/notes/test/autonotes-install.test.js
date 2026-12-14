@@ -12,6 +12,8 @@ test('the set: Open Dental fields only, od:false prompts left out, all into the 
   assert.deepEqual(Object.keys(s.prompts[0]).sort(), ['ControlLabel', 'ControlOptions', 'ControlType', 'Descript']);
   assert.deepEqual([...new Set(s.autonotes.map((a) => a.folder))], ['Smart Notes']);
   assert.ok(s.autonotes.every((a) => a.AutoNoteName.startsWith('TDC ')));
+  // Open Dental takes prompt names with letters, numbers, underscores and spaces only (live, 2026-12-14).
+  for (const p of s.prompts) assert.match(p.Descript, /^[A-Za-z0-9_ ]+$/, p.Descript);
   // Every prompt an Auto Note uses is in the set.
   const have = new Set(s.prompts.map((p) => p.Descript));
   for (const a of s.autonotes) for (const m of a.MainText.matchAll(/\[Prompt:"([^"]+)"\]/g)) assert.ok(have.has(m[1]), `${a.AutoNoteName} uses ${m[1]}`);
