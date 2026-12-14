@@ -1,5 +1,5 @@
 {
- "version": "draft-2026-12-13-reviewed-3",
+ "version": "draft-2026-12-13-reviewed-4",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -311,10 +311,10 @@
    "Descript": "TDC Crown Material",
    "ControlType": "OneResponse",
    "ControlLabel": "Crown material (lab)",
-   "ControlOptions": "lithium disilicate (e.max)\r\nzirconia",
+   "ControlOptions": "zirconia\r\nlithium disilicate (e.max)",
    "fill": "usual",
    "usual": "lithium disilicate (e.max)",
-   "note": "O'Brien: crowns usually e.max, bridges usually zirconia (Ryan)."
+   "note": "O'Brien bridges usually zirconia; lab crowns usually e.max (Ryan). Zirconia is used on most front teeth too; e.max is rare in house."
   },
   {
    "Descript": "TDC Flap",
@@ -1881,5 +1881,97 @@
  "code_map_notes": {
   "implant_immediate_or_delayed": "Ask \"Immediate or delayed?\" (TDC Implant Timing), then TDC 3 Implant - Immediate or TDC 3 Implant - Delayed. D7952 (vertical sinus lift) is done with the implant: the TDC Sinus line.",
   "consults": "One consult note per type; Smart Notes picks it from the consult code (N6010 implant, N9244 sedation, N9998 cosmetic, D9310 other). Old D6010.1, D9248.1, D9998 are retired in Open Dental."
- }
+ },
+ "rules": [
+  {
+   "id": "matrix-one-surface",
+   "prompt": "TDC Matrix",
+   "when": "composite with one surface only: O, B/F or L (no M or D)",
+   "then": "no matrix"
+  },
+  {
+   "id": "matrix-posterior-proximal",
+   "prompt": "TDC Matrix",
+   "when": "composite with M or D on a back tooth",
+   "then": "Garrison sectional matrix"
+  },
+  {
+   "id": "matrix-anterior-proximal",
+   "prompt": "TDC Matrix",
+   "when": "composite with M or D on a front tooth (6-11, 22-27)",
+   "then": "Mylar strip"
+  },
+  {
+   "id": "composite-deep-posterior",
+   "prompt": "TDC Composite",
+   "when": "back tooth and caries depth is deep dentin",
+   "then": "G-aenial Bulk Fill"
+  },
+  {
+   "id": "liner-only-deep",
+   "prompt": "TDC Liner",
+   "when": "caries depth is not deep dentin",
+   "then": "no liner, not asked; ask only when deep"
+  },
+  {
+   "id": "injection-upper",
+   "prompt": "TDC Injection",
+   "when": "upper tooth (1-16)",
+   "then": "buccal infiltration"
+  },
+  {
+   "id": "injection-lower-molar",
+   "prompt": "TDC Injection",
+   "when": "lower molar (17-19, 30-32)",
+   "then": "inferior alveolar nerve block"
+  },
+  {
+   "id": "injection-lower-other",
+   "prompt": "TDC Injection",
+   "when": "lower premolar or front tooth (20-29)",
+   "then": "buccal infiltration unless said"
+  },
+  {
+   "id": "no-la-cleanings",
+   "prompt": "(block) TDC 2 Local anesthesia",
+   "when": "visit is only a prophy, perio maintenance or exam",
+   "then": "no local anesthesia block unless said"
+  },
+  {
+   "id": "risks-by-jaw",
+   "prompt": "risk lines in extraction and implant notes",
+   "when": "always",
+   "then": "nerve injury with numbness only for lower back teeth; sinus involvement only for upper back teeth"
+  },
+  {
+   "id": "anterior-crown-bonded",
+   "prompt": "TDC Intaglio, TDC Cementation",
+   "when": "crown on a front tooth (6-11, 22-27)",
+   "then": "bonded protocol: zirconia sandblasted, Katana Cleaner, Monobond Plus; tooth Ultra-Etch, Scotchbond Universal Plus, RelyX Universal. Zirconia is usual on front teeth too; e.max is rare."
+  },
+  {
+   "id": "minor-consent",
+   "prompt": "TDC Consent",
+   "when": "patient under 18 (from the birthdate)",
+   "then": "consent given by parent or guardian"
+  },
+  {
+   "id": "perio-recare",
+   "prompt": "TDC Recare",
+   "when": "perio maintenance or SRP in the visit",
+   "then": "no 6-month default; ask 3 or 4 months"
+  },
+  {
+   "id": "premed-from-alerts",
+   "prompt": "TDC Premed",
+   "when": "Open Dental shows no premed alert",
+   "then": "premedication not indicated; ask only when there is an alert"
+  },
+  {
+   "id": "relevant-medications",
+   "prompt": "TDC Med Hx Notes",
+   "when": "a medication or condition in Open Dental matters for today's procedures (for example blood thinners or bisphosphonates with extractions or implants, epinephrine-sensitive heart conditions with local anesthesia)",
+   "then": "Smart Notes mentions it in the note, with what was done about it if said; it never adds anything not in the chart or dictation"
+  }
+ ]
 }
