@@ -17,6 +17,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 9. **Sign** (new in 0.5.0): on **Unsigned notes**, tap **Review** to read a note exactly as it is in Open Dental. If it's your note, tap **Sign as …**: Smart Notes adds the line *Reviewed and signed by Dr. …, date and time (Smart Notes, signed in as your login)* and signs it in Open Dental, then reads it back. Only the note's own provider can sign, only the text they just read, and never twice. Smart Notes keeps a signing record (who, when, which note, a fingerprint of the text; no note text). Works for every patient since 0.6.0 (first signature checked on the test patient 2026-12-13). **Group notes** can't be signed from Smart Notes yet: Open Dental's API refuses it that way (live test 2026-12-13); the Connector is looking for another way (#5). Sign group notes in Open Dental for now.
 
+**Page titles** (0.6.1): a page about one patient shows *Pt #1234 · Smart Notes* in the browser tab and its history, never the patient's name.
+
 **Coming next:** signing group notes (#5); notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm
