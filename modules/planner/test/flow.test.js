@@ -488,3 +488,13 @@ test('exam note panel sits beside the plan draft, with Copy and a link to Smart 
     assert.doesNotMatch(page.text, /<title>[^<]*Testpatient/);
   } finally { await t.close(); }
 });
+
+test('a list Claude hands in as one JSON string is read as the list (seen with the real API, 2026-12-13)', async () => {
+  const claude = fakeClaude(() => ({ draft: { items: JSON.stringify([{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' }]), warnings: '[]' } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const d = t.store.getDraft(id);
+    assert.equal(d.plan.items.find((l) => l.procCode === 'D2740')?.priorityDefNum, 502);
+  } finally { await t.close(); }
+});

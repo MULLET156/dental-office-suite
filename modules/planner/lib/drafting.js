@@ -436,6 +436,10 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
   const bundles = kind === PLAN ? mergeBundles(parseBundles(settings.bundles).bundles, bundlesFromButtons(buttonList)) : [];
   const extras = optionalText(bundles);
   let answer = await askClaude({ claude, od, kind, patNum, dictation: text, model: settings.model, words: settings.words, findings: settings.findings, buttons: buttonsText(buttonList), extras, today, numbering, stats });
+  // Seen with the real API (2026-12-13): a list handed in as one JSON string. Read it as the list.
+  for (const k of ['items', 'findings', 'warnings']) {
+    if (typeof answer[k] === 'string') { try { const v = JSON.parse(answer[k]); answer[k] = Array.isArray(v) ? v : []; } catch { answer[k] = []; } }
+  }
   const warnings = (Array.isArray(answer.warnings) ? answer.warnings : []).map((w) => String(w).slice(0, 300)).slice(0, 10);
   const nowIso = new Date().toISOString();
   const draft = {
