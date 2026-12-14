@@ -342,7 +342,7 @@ function unsignedPage(who, opts, { rows, truncated, days, everyone, canEveryone,
   } else if (!rows.length) {
     body = `<div class="tdc-empty"><p>All signed</p>No unsigned notes in the last ${days} days.</div>`;
   } else {
-    body = `${callout('info', 'Review, then sign', 'Tap Review to read a note in full. Signing it here, on your own tap, is on for the test patient first; sign the others in Open Dental until it has been checked.')}
+    body = `${callout('info', 'Review, then sign', 'Tap Review to read a note in full, then sign your own notes on your own tap.')}
 ${truncated ? callout('warn', 'Not all shown', 'There are more than 300. The oldest are listed first.') : ''}
 <section aria-label="Unsigned notes">${list}</section>`;
   }
@@ -547,7 +547,7 @@ ${speed ? speedCard(speed) : ''}
     <tr><th>Open Dental</th><td>${openDental === 'demo' ? '<span class="tdc-badge-ok">Demo database</span>' : openDental === 'real' ? '<span class="tdc-badge-alert">The practice\'s Open Dental</span>' : '<span class="tdc-badge">Not connected</span>'}${demoOnly ? ' <span class="tdc-badge">test setup: demo only</span>' : ''}</td></tr>
     <tr><th>Writes allowed to</th><td class="tdc-mono">${openDental === 'demo' ? 'Any patient (demo data)' : writePatNums === 'all' ? 'Any patient (after Confirm)' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</td></tr>
     <tr><th>Who can Confirm</th><td>Doctor, hygienist, owner</td></tr>
-    <tr><th>Signing</th><td>Only the note's own provider, on their own tap, after reading it (Unsigned notes → Review). Test patient only until the first signature is checked.</td></tr>
+    <tr><th>Signing</th><td>Only the note's own provider, on their own tap, after reading it (Unsigned notes → Review).</td></tr>
   </tbody></table>
 </div>
 <form class="tdc-card tdc-form" method="post" action="${b}/settings">
