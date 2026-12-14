@@ -40,7 +40,7 @@ const GROUP_SIGN_PATNUMS = 'all'; // live check on 8133 passed 2026-12-14 11:08 
 // "No buildup needed" also takes the planned buildup off today's appointment (Ryan, 2026-12-14):
 // the test patient first, then 'all' once it checks out live (opendental-claude#142).
 // Changing or removing work completed today (gateway 0.46.0): the test patient first (Connector, #142).
-const COMPLETED_CHANGE_PATNUMS = [8133];
+const COMPLETED_CHANGE_PATNUMS = 'all'; // live check on 8133 passed 2026-12-14 12:54 (gateway 0.46.0)
 const REMOVE_BUILDUP_PATNUMS = 'all'; // live check on 8133 passed 2026-12-14 11:07 (gateway 0.45.0 plan_change)
 const sha256 = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 const cleanNote = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
