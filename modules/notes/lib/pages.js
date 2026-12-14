@@ -234,7 +234,8 @@ function statusOf(checks, blanks) {
 // Hover (or focus) shows what's missing (Ryan, 2026-12-14).
 function statusBadge(kind, label, st) {
   const tip = st.ok ? `${label}: nothing missing.` : st.missing.join('\n');
-  return `<a class="tdc-notestatus-item ${st.ok ? 'tdc-badge-ok' : 'tdc-badge-alert'}" href="#before-confirm" data-kind="${kind}" aria-describedby="tip-${kind}"><span data-icon="${st.ok ? 'shield-check' : 'alert'}"></span> <span class="tdc-notestatus-text">${label}: ${st.ok ? 'complete' : `${st.missing.length} missing`}</span><span class="tdc-tip" role="tooltip" id="tip-${kind}">${esc(tip)}</span></a>`;
+  // Just red or green with its name (Ryan, 2026-12-14); what's missing is in the balloon.
+  return `<span class="tdc-notestatus-item ${st.ok ? 'tdc-badge-ok' : 'tdc-badge-alert'}" tabindex="0" data-kind="${kind}" aria-label="${label}: ${st.ok ? 'complete' : `${st.missing.length} missing`}" aria-describedby="tip-${kind}"><span data-icon="${st.ok ? 'shield-check' : 'alert'}"></span> <span class="tdc-notestatus-text">${label}</span><span class="tdc-tip" role="tooltip" id="tip-${kind}">${esc(tip)}</span></span>`;
 }
 function statusBar(status, url, redo = false) {
   // Redo from chart sits right of the Insurance badge (Ryan, 2026-12-14). It's a button of the draft form.
@@ -352,11 +353,11 @@ function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], r
   const status = statusOf(checks, blanks);
   body = `<div class="tdc-notework${n.written || !(n.fields || []).length ? '' : ' tdc-notework-2'}"><div class="tdc-card tdc-form tdc-notecard">
   <div class="tdc-row-chips"><span class="tdc-chip" data-status="${src.type === 'dictation' ? 'new' : 'ok'}">Started from: ${esc(SOURCE_NAMES[src.type] || 'Dictation only')}${src.names && src.names.length ? ` · ${esc(src.names.join(', '))}` : ''}</span></div>
-  <div class="tdc-notehead"><label for="note-text">Note text</label>${n.written ? '' : `${statusBar(status, `${who.base}/draft/${d.id}/status`, n.start === 'blocks')}<button class="tdc-btn tdc-save-top" type="submit" name="action" value="save" id="save-top" data-icon="check">Save changes</button>`}</div>
+  <div class="tdc-notehead"><label for="note-text">Note text</label>${n.written ? '' : statusBar(status, `${who.base}/draft/${d.id}/status`, false)}</div>
   <div class="tdc-hlwrap"><div class="tdc-hl" id="note-hl" aria-hidden="true"></div><textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false" aria-describedby="note-hl-hint">${esc(n.text)}</textarea></div>
   ${n.written ? '' : '<p class="tdc-muted" id="note-hl-hint"><mark class="tdc-hl-blank">Yellow</mark> still needs you; <mark class="tdc-hl-pick">blue</mark> can be changed. Tap one to open its choices.</p>'}
 </div>
-<div class="tdc-notework-left">${n.written ? '' : `<div class="tdc-card tdc-form tdc-revise" id="revise">
+<div class="tdc-notework-left">${n.written ? '' : `<div class="tdc-btn-row tdc-leftbar"><button class="tdc-btn tdc-save-top" type="submit" name="action" value="save" id="save-top" data-icon="check">Save changes</button>${n.start === 'blocks' ? '<button class="tdc-btn tdc-redo-btn" type="submit" name="action" value="redo" formnovalidate title="Changed today&#39;s procedures in Open Dental? Rebuilds the note from the ticked procedures; what&#39;s typed in the note is replaced."><span data-icon="refresh"></span> Redo from chart</button>' : ''}</div>`}${n.written ? '' : `<div class="tdc-card tdc-form tdc-revise" id="revise">
   <label for="additions">Add or correct</label>
   <textarea id="additions" name="additions" rows="2" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="Say it or type it: two carps articaine, shade A2, PARQ given"></textarea>
   <div class="tdc-btn-row">${micReady ? `<button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" data-target="additions" data-next="Update the note" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
@@ -364,7 +365,7 @@ function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], r
   ${micReady ? '<span class="tdc-muted" id="mic-status" role="status" aria-live="polite"></span>' : ''}
 </div>`}
 ${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: `${who.base}/draft/${d.id}/remove-buildup`, surfacesUrl: `${who.base}/draft/${d.id}/surfaces` })}</div></div>
-<span id="before-confirm"></span>${n.written ? '' : `<div id="before-confirm-box"${checks.length ? '' : ' hidden'}>`}${n.written ? '' : callout('info', 'Before you Confirm', `<ul id="before-confirm-list">${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'hold' ? 'alert' : c.group === 'board' ? 'warn' : 'info'}">${c.group === 'hold' ? 'Fix first' : c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'hold') ? 'Confirm waits for the "Fix first" ones. ' : ''}${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}${n.written ? '' : '</div>'}
+
 <fieldset class="tdc-card tdc-form tdc-notetype tdc-notetype-small">
   <legend>Where it goes</legend>
   <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on the ticked procedures</label>

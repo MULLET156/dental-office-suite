@@ -261,7 +261,7 @@
             var n = document.createElement('span'); n.setAttribute('data-icon', ok ? 'shield-check' : 'alert');
             icon.replaceWith(n); if (window.TDC && window.TDC.hydrateIcons) window.TDC.hydrateIcons(a);
           }
-          a.querySelector('.tdc-notestatus-text').textContent = (k === 'board' ? 'Board' : 'Insurance') + ': ' + (ok ? 'complete' : j[k].missing.length + ' missing');
+          a.setAttribute('aria-label', (k === 'board' ? 'Board' : 'Insurance') + ': ' + (ok ? 'complete' : j[k].missing.length + ' missing'));
           var tip = a.querySelector('.tdc-tip');
           if (tip) tip.textContent = ok ? (k === 'board' ? 'Board' : 'Insurance') + ': nothing missing.' : j[k].missing.join('\n');
         });
