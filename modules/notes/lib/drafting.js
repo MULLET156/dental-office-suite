@@ -286,10 +286,10 @@ async function askClaude({ claude, od, patNum, dictation = '', model, words, tod
 }
 
 /** Build a stored draft from Claude's answer. */
-async function makeDraft({ claude, od, store, patNum, dictation, who, today, settings, numbering = 'universal', noteStart = 'dictation' }) {
+async function makeDraft({ claude, od, store, patNum, dictation, who, today, settings, numbering = 'universal', noteStart = 'dictation', onlyProcNums = null }) {
   const text = String(dictation || '').trim();
   if (text.length > MAX_DICTATION) throw new Error(`The dictation is too long (over ${MAX_DICTATION} characters). Split it into two drafts.`);
-  if (noteStart === 'blocks') return makeBlocksDraft({ claude, od, store, patNum, dictation: text, who, today, settings, usuals: store && store.getLearning ? store.getLearning(who.user).usuals : {} });
+  if (noteStart === 'blocks') return makeBlocksDraft({ claude, od, store, patNum, dictation: text, who, today, settings, onlyProcNums, usuals: store && store.getLearning ? store.getLearning(who.user).usuals : {} });
   const started = Date.now();
   const stats = {};
   let answer = await askClaude({ claude, od, patNum, dictation: text, model: settings.model, words: settings.words, today, numbering, noteStart, stats });
@@ -312,7 +312,7 @@ async function makeDraft({ claude, od, store, patNum, dictation, who, today, set
     claudeCalls: stats.calls || 0,
   };
   const noteText = (await composeAutoNote(od, answer, draft.warnings) ?? String(answer.note_text || '')).trim().slice(0, 20000);
-  draft.note = { type: 'group', text: noteText, procNums: null, start: noteStart, source: await noteSource(od, answer, noteStart, draft.warnings), draftedHash: textHash(noteText), drafted: noteText };
+  draft.note = { type: 'group', text: noteText, procNums: onlyProcNums, start: noteStart, source: await noteSource(od, answer, noteStart, draft.warnings), draftedHash: textHash(noteText), drafted: noteText };
   const blanks = noteBlanks(noteText);
   if (blanks.length) draft.warnings.push(`Fill in before Confirm: ${blanks.join(', ')}.`);
   return draft;
@@ -332,14 +332,15 @@ function ageOn(birthdate, day) {
  * blocks (lib/blocks.js): no Claude call when nothing was dictated; with a dictation, one call fills
  * the blanks (reviseNote). Same draft shape as the other starts, so checks and Confirm are unchanged.
  */
-async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, today, settings, usuals = {} }) {
+async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, today, settings, usuals = {}, onlyProcNums = null }) {
   const started = Date.now();
   const warnings = [];
   const { todaysCompleted } = require('./writer');
   const { assemble } = require('./blocks');
   const { readAlerts } = require('./alerts');
   const { readHistory, predict } = require('./history');
-  const done = await todaysCompleted(od, patNum, today);
+  // Redo from chart with some procedures unticked (Ryan, 2026-12-14): only the ticked ones.
+  const done = (await todaysCompleted(od, patNum, today)).filter((p) => !onlyProcNums || onlyProcNums.includes(Number(p.ProcNum)));
   let procs = done.map((p) => ({ code: String(p.procCode || p.ProcCode || ''), tooth: String(p.ToothNum || ''), surfaces: String(p.Surf || '') }));
   if (!procs.length) {
     const v = await todaysVisit(od, patNum, today);
@@ -371,7 +372,7 @@ async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, toda
     draftSeconds: Math.round((Date.now() - started) / 100) / 10,
     claudeCalls: calls,
   };
-  draft.note = { type: 'group', text: noteText, procNums: null, start: 'blocks', source: { type: 'blocks', names: built.names.slice(0, 10) }, draftedHash: textHash(noteText), drafted: noteText, fields: built.fields };
+  draft.note = { type: 'group', text: noteText, procNums: onlyProcNums, start: 'blocks', source: { type: 'blocks', names: built.names.slice(0, 10) }, draftedHash: textHash(noteText), drafted: noteText, fields: built.fields };
   const blanks = noteBlanks(noteText);
   if (blanks.length) draft.warnings.push(`Fill in before Confirm: ${blanks.join(', ')}.`);
   return draft;

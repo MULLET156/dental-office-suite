@@ -137,7 +137,7 @@ function todayList(who, today, nameOf) {
   const rows = today.rows.map((a) => `<form class="tdc-row" method="post" action="${b}/draft" data-status="${a.draftId ? 'new' : a.written ? 'ok' : 'none'}">
   <input type="hidden" name="pat" value="${esc(a.patNum)}">${isToday ? '' : `<input type="hidden" name="day" value="${esc(today.day)}">`}
   <div class="tdc-row-main"><p class="tdc-row-title">${esc(nameOf(a.patNum) || `#${a.patNum}`)}</p>
-    <div class="tdc-row-chips"><span class="tdc-chip">${esc(a.time)}</span>${a.procedures ? `<span class="tdc-chip">${esc(String(a.procedures).slice(0, 80))}</span>` : ''}${a.status ? `<span class="tdc-chip" data-status="${/complete/i.test(a.status) ? 'ok' : 'info'}">${esc(a.status)}</span>` : ''}${a.written ? '<span class="tdc-chip" data-status="ok">Note written</span>' : ''}</div></div>
+    <div class="tdc-row-chips"><span class="tdc-chip">${esc(a.time)}</span>${a.procedures ? `<span class="tdc-chip">${esc(String(a.procedures).slice(0, 80))}</span>` : ''}${a.status ? `<span class="tdc-chip" data-status="info">Appointment: ${esc(String(a.status).toLowerCase())}</span>` : ''}${a.written ? '<span class="tdc-chip" data-status="ok">Note written</span>' : a.draftId ? '<span class="tdc-chip" data-status="warn">Note started, not written</span>' : '<span class="tdc-chip" data-status="alert">No note yet</span>'}</div></div>
   <div class="tdc-row-act">${a.draftId ? `<a class="tdc-btn" href="${b}/draft/${esc(a.draftId)}">Open note</a>` : `<button class="tdc-btn${a.written ? '' : ' tdc-btn-primary'}" type="submit"><span data-icon="edit"></span> ${a.written ? 'Another note' : 'Start note'}</button>`}</div>
 </form>`).join('\n');
   const title = isToday ? "Today's patients" : `Patients on ${ymdDate(today.day)}`;
@@ -319,7 +319,24 @@ function picksCard(fields, text = '', { drafted = '', removeUrl = '', surfacesUr
 </section>`;
 }
 
-function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '', micReady = false }) {
+// Today's procedures under the patient's name (Ryan, 2026-12-14): big, code and plain words, and a
+// tick for each one the note goes on. The ticks belong to the draft form (form="draft-form").
+function procsBlock(done, planned, chosen, written, earlierDay) {
+  const line = (p) => `<span class="tdc-proc-what"><span class="tdc-proc-code tdc-mono">${esc(p.procCode || p.ProcCode || p.code || '')}</span> ${p.ToothNum || p.tooth ? `<strong>#${esc(T(p.ToothNum || p.tooth))}${p.Surf || p.surfaces ? ` ${esc(p.Surf || p.surfaces)}` : ''}</strong> ` : ''}${esc(p.descript || '')}</span>`;
+  if (done.length) {
+    return `<fieldset class="tdc-procs"><legend>${earlierDay ? `Completed on ${esc(ymdDate(earlierDay))}` : 'Completed today'}: the note goes on the ticked ones</legend>
+${done.map((p) => `<label class="tdc-proc"><input type="checkbox" name="proc" value="${esc(p.ProcNum)}"${!chosen || chosen.has(Number(p.ProcNum)) ? ' checked' : ''}${written ? ' disabled' : ''} form="draft-form"> ${line(p)}</label>`).join('')}
+</fieldset>`;
+  }
+  if (planned.length) {
+    return `<div class="tdc-procs"><p class="tdc-procs-h">Planned for today, not marked complete yet</p>
+${planned.map((p) => `<div class="tdc-proc">${line(p)}</div>`).join('')}
+<p class="tdc-muted">Set them complete in Open Dental before Confirm; the note goes on completed procedures.</p></div>`;
+  }
+  return `<p class="tdc-muted">${earlierDay ? `No completed procedures on ${esc(ymdDate(earlierDay))}.` : 'No procedures today yet.'} Set the work complete in Open Dental, then Confirm.</p>`;
+}
+
+function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '', micReady = false }) {
   const b = esc(who.base);
   const d = draft;
   let body;
@@ -346,10 +363,7 @@ ${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: 
 <fieldset class="tdc-card tdc-form tdc-notetype">
   <legend>Where it goes</legend>
   <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on ${earlierDay ? `the procedures completed on ${esc(ymdDate(earlierDay))}` : "today's completed procedures"}</label>
-  <div data-show-for="group">
-  ${todayProcs.length ? todayProcs.map((p) => `<label class="tdc-check"><input type="checkbox" name="proc" value="${esc(p.ProcNum)}"${!chosen || chosen.has(Number(p.ProcNum)) ? ' checked' : ''}> <span class="tdc-mono">${esc(p.procCode || p.ProcCode)}</span> ${p.ToothNum ? `#${esc(T(p.ToothNum))} ` : ''}${p.Surf ? `${esc(p.Surf)} ` : ''}<span class="tdc-muted">${esc(p.descript || '')}</span></label>`).join('')
-  : `<p class="tdc-muted">${earlierDay ? `No completed procedures on ${esc(ymdDate(earlierDay))}. Set that day's work complete in Open Dental` : 'No completed procedures today yet. Set today\'s work complete in Open Dental'}, then come back and Confirm (or save the draft for later).</p>`}
-  </div>
+  <div data-show-for="group"><p class="tdc-muted">On the procedures ticked under the patient's name.</p></div>
   <label class="tdc-check"><input type="radio" name="noteType" value="addendum"${n.type === 'addendum' ? ' checked' : ''}> Addendum to an earlier procedure's note</label>
   <div data-show-for="addendum">
   <select name="addendumProc" aria-label="Procedure for the addendum"><option value="">Choose a procedure…</option>${recentProcs.map((p) => `<option value="${esc(p.ProcNum)}"${Number(n.procNum) === Number(p.ProcNum) ? ' selected' : ''}>${esc(ymdDate(String(p.ProcDate).slice(0, 10)))} · ${esc(p.procCode || p.ProcCode)}${p.ToothNum ? ` #${esc(T(p.ToothNum))}` : ''}${p.Surf ? ` ${esc(p.Surf)}` : ''}</option>`).join('')}</select>
@@ -369,7 +383,8 @@ ${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or o
 <h3 class="tdc-gh" data-nofold><span>Patient</span></h3>
 <div class="tdc-row" data-status="accent">
   <div class="tdc-row-main">
-    <p class="tdc-row-title">${esc(patient ? patientName(patient) : `Patient #${d.patNum}`)} <span class="tdc-id">#${esc(d.patNum)}</span></p>
+    <p class="tdc-row-title tdc-pt-name">${esc(patient ? patientName(patient) : `Patient #${d.patNum}`)} <span class="tdc-id">#${esc(d.patNum)}</span></p>
+    ${procsBlock(todayProcs, plannedProcs, chosen, n.written, earlierDay)}
     <div class="tdc-row-sub">Dictated by <strong>${esc(d.dictatedBy.name)}</strong> · ${esc(rowDate(d.createdAt))} ${esc(rowTime(d.createdAt))}${d.editedBy ? ` · last edited by <strong>${esc(d.editedBy.name)}</strong>` : ''}</div>
     ${n.written ? '' : `<div class="tdc-row-sub tdc-stillneeded" id="note-blanks"${blanks.length ? '' : ' hidden'}><span class="tdc-chip" data-status="warn">Still to fill</span> <span id="note-blanks-list">${esc(blanks.join(' · '))}</span></div>`}
     ${(() => { const ws = (d.warnings || []).filter((w) => !/^Fill in before Confirm:/.test(w)); return ws.length ? `<ul class="tdc-patient-checks">${ws.map((w) => `<li><span class="tdc-chip" data-status="warn">Check</span> ${esc(w)}</li>`).join('')}</ul>` : ''; })()}
