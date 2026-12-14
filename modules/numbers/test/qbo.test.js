@@ -212,13 +212,20 @@ test('QuickBooks: keys first, then connect (owner only), tokens kept in /config,
     assert.equal(kept['50'], 'lab');
     assert.equal(kept['60'], 'staff');
     assert.doesNotMatch((await s.req('/settings')).text, /name="keep_guesses"/);
-    // Suggested hourly costs from QuickBooks payroll, and the button that uses them.
-    const st = (await s.req('/settings')).text;
-    assert.match(st, /Use the QuickBooks numbers/);
-    assert.match(st, /QuickBooks numbers: each job title's payroll accounts/);
-    const use = await s.req('/settings', { method: 'POST', body: 'use_qbo_rates=1&rate_front=40' });
+    // Each person's hourly pay, loaded with the QuickBooks staff costs, and the button that uses them.
+    let st = (await s.req('/settings')).text;
+    assert.match(st, /name="pay_11"/);
+    assert.doesNotMatch(st, /Use these hourly costs/); // nobody has pay yet
+    const use = await s.req('/settings', { method: 'POST', body: 'emp_11=hygienist&pay_11=30&emp_12=assistant&rate_front=40&use_qbo_rates=1' });
     assert.equal(use.status, 303);
-    assert.match((await s.req('/settings')).text, /name="rate_front" value="40"/); // no QuickBooks number for it: the typed value stays
+    st = (await s.req('/settings')).text;
+    assert.match(st, /name="pay_11" value="30"/);
+    assert.match(st, /Use these hourly costs/);
+    assert.match(st, /Cost per hour worked = hourly pay ×/);
+    assert.match(st, /No hourly pay yet<\/strong>[^<]*Quixley/); // in a job title with hours, but no pay
+    assert.match(st, /name="rate_hygienist" value="\d+(\.\d+)?"/); // filled from her pay
+    assert.match(st, /name="rate_front" value="40"/); // nobody with pay in it: the typed value stays
+    assert.equal((await s.req('/settings', { method: 'POST', body: 'pay_11=9999' })).status, 400);
     // Refresh from QuickBooks: the next page reads the books again instead of the hourly cache.
     const plBefore = intuit.calls.filter((x) => /ProfitAndLoss/.test(x.path)).length;
     assert.match((await s.req('/settings')).text, /Refresh from QuickBooks/);
@@ -279,29 +286,26 @@ test('QuickBooks: a new refresh token is saved; an ended connection asks to reco
   } finally { await s.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('suggested hourly costs from QuickBooks payroll: wages by title + a share of payroll taxes and benefits ÷ clocked hours', () => {
+test('cost per hour worked: each person\'s pay × (QuickBooks staff costs ÷ pay × clocked hours)', () => {
   const R = require('../lib/rates');
-  assert.equal(R.titleOf('61401 Salaries / Wages - Hygienist'), 'hygienist');
-  assert.equal(R.titleOf('61500 Salaries / Wages - Assistant'), 'assistant');
-  assert.equal(R.titleOf('61301 Salaries / Wages - Front Office'), 'front');
-  assert.equal(R.titleOf('61300 Salaries / Wages - Aux Staff'), 'other');
-  assert.equal(R.titleOf('62100 Payroll Taxes - Staff'), null);
-  // Invented books: hygienist wages 60,000, assistant 30,000, shared 9,000 (10% of wages).
+  // Invented books: 132,000 of staff accounts; pay × hours = 30 × 1,000 + 25 × 1,200 + 40 × 300 = 72,000 → loading 1.8333.
   const oh = { ok: true, year: { label: 'Jan – Dec 2026' }, accounts: [
-    { name: 'Wages - Hygienist', group: 'staff', total: 60000 },
-    { name: 'Wages - Assistant', group: 'staff', total: 30000 },
-    { name: 'Payroll taxes', group: 'staff', total: 9000 },
-    { name: 'Rent', group: 'facility', total: 50000 },
+    { name: 'Wages', group: 'staff', total: 110000 }, { name: 'Payroll taxes', group: 'staff', total: 22000 }, { name: 'Rent', group: 'facility', total: 50000 },
   ] };
-  const hours = [{ EmployeeNum: 1, FName: 'Zorbelle', Hours: 1000 }, { EmployeeNum: 2, FName: 'Quixley', Hours: 1100 }, { EmployeeNum: 3, FName: 'Vantoby', Hours: 50 }];
-  const s = R.suggest(oh, hours, { 1: 'hygienist', 2: 'assistant' });
+  const hours = [{ EmployeeNum: 1, FName: 'Zorbelle', Hours: 1000 }, { EmployeeNum: 2, FName: 'Quixley', Hours: 1200 }, { EmployeeNum: 3, FName: 'Vantoby', Hours: 300 },
+    { EmployeeNum: 4, FName: 'Plimbo', Hours: 80 }, { EmployeeNum: 5, FName: 'Owner', Hours: 10 }];
+  const settings = { employees: { 1: 'hygienist', 2: 'assistant', 3: 'hygienist', 4: 'front' }, pay: { 1: 30, 2: 25, 3: 40, 5: 99 } };
+  const s = R.suggest(oh, hours, settings);
   assert.equal(s.ok, true);
-  assert.equal(s.titles.hygienist.rate, 66); // (60,000 + 6,000) ÷ 1,000
-  assert.equal(s.titles.assistant.rate, 30); // (30,000 + 3,000) ÷ 1,100
-  assert.equal(s.titles.front.rate, null);
-  assert.equal(s.titles.front.why, 'nopay');
-  assert.deepEqual(s.unassigned, [{ name: 'Vantoby', hours: 50 }]);
-  // Pay with nobody clocked in that title: no rate, and says why.
-  assert.equal(R.suggest(oh, hours, { 1: 'hygienist' }).titles.assistant.why, 'nobody');
-  assert.equal(R.suggest({ ok: false }, hours, {}).ok, false);
+  assert.equal(s.books, 132000);
+  assert.equal(s.payCost, 72000);
+  assert.equal(s.people.find((p) => p.name === 'Zorbelle').cost, 55); // 30 × 1.8333
+  assert.equal(s.titles.assistant.rate, 45.83); // 25 × 1.8333
+  assert.equal(s.titles.hygienist.rate, 59.23); // (55 × 1,000 + 73.33 × 300) ÷ 1,300
+  assert.deepEqual(s.missing, [{ id: '4', name: 'Plimbo', hours: 80 }]); // a job title but no pay
+  assert.ok(!s.people.some((p) => p.name === 'Owner')); // not in a job title: not counted
+  // Without QuickBooks: pay only.
+  const n = R.suggest(null, hours, settings);
+  assert.equal(n.loading, null);
+  assert.equal(n.titles.assistant.rate, 25);
 });
