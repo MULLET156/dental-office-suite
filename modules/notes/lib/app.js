@@ -450,7 +450,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const r = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'C', max_rows: 200 });
     const recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
     const checks = draft.note.written ? [] : await draftChecks(draft, todayProcs);
-    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '' }));
+    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: !!mic && mic.status().status === 'ready' }));
   }
 
   async function homeData(who, url) {

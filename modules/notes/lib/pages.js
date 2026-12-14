@@ -305,7 +305,7 @@ function picksCard(fields, text = '', { drafted = '', removeUrl = '' } = {}) {
 </section>`;
 }
 
-function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '' }) {
+function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '', micReady = false }) {
   const b = esc(who.base);
   const d = draft;
   let body;
@@ -324,6 +324,11 @@ ${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: 
 ${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
   <label for="additions">Add or correct (say it with Wispr Flow, or type)</label>
   <textarea id="additions" name="additions" rows="3" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="For example: two carps articaine 4% with epi, shade A2, tolerated well, PARQ given"></textarea>
+  ${micReady ? `<div class="tdc-btn-row tdc-mic-row">
+    <button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" data-target="additions" data-next="Update the note" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
+    <meter id="mic-level" min="0" max="1" value="0" hidden aria-label="Mic level"></meter>
+    <span class="tdc-muted" id="mic-status" role="status" aria-live="polite">Tap, speak, tap again. Speech is turned into text on the office server; nothing is kept.</span>
+  </div>` : ''}
   <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="revise" formnovalidate><span data-icon="edit"></span> Update the note</button>
   <span class="tdc-muted">Claude puts each piece in the right place and fills the matching blanks. Nothing you say is kept.</span></div>
   ${n.start === 'blocks' ? `<div class="tdc-btn-row tdc-redo"><button class="tdc-btn" type="submit" name="action" value="redo" formnovalidate><span data-icon="refresh"></span> Redo from chart</button>
