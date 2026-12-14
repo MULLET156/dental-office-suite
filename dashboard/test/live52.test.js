@@ -86,7 +86,7 @@ test('one password for Replace or Remove the Claude key (#52)', async (t) => {
     assert.match(box, new RegExp(`name="do" value="${act}"`));
   }
   assert.match(page, /popovertarget="dlg-key-claude">Replace key</);
-  assert.match(page, /popovertarget="dlg-rm-claude">Remove key</);
+  assert.match(page, /role="switch" aria-checked="true"[^>]*data-opens="dlg-rm-claude"/, 'switching off asks to remove the key');
   // Wrong password: nothing removed.
   await ctx.post('/settings/connections/anthropic', { password: 'wrong-one', do: 'remove' }, { cookie });
   assert.match(fs.readFileSync(path.join(ctx.modulesDir, 'planner', 'module.env'), 'utf8'), /ANTHROPIC_API_KEY/);

@@ -383,13 +383,13 @@
     if (cur && cur.id !== 'dashboard') parts.chip.innerHTML = icon(cur.icon);
     rememberPage(mods);
 
-    // 1. Module bar at the very top of the page, above the header (Ryan, 2026-12-03; wider than
-    // 640px). It scrolls away; the header stays pinned as before.
+    // 1. Module bar right under the header, small, on one line (Ryan, 2026-12-13; was above the
+    // header since 2026-12-03; wider than 640px).
     var bar = el('nav', { 'class': 'tdc-modbar', 'aria-label': 'Modules' });
     var inner = el('div', { 'class': 'tdc-modbar-in' });
     mods.forEach(function (m) { inner.appendChild(pillLink(m, 'tdc-modbar-pill')); });
     bar.appendChild(inner);
-    parts.header.parentNode.insertBefore(bar, parts.header);
+    parts.header.insertAdjacentElement('afterend', bar);
 
     // 2. Go to… (Ctrl/⌘ + K, or the module name on desktop).
     var scrim = el('div', { 'class': 'tdc-scrim tdc-goto-scrim', hidden: '' });
@@ -713,6 +713,26 @@
       title.insertAdjacentElement('afterend', b);
     });
   }
+
+  // (i) buttons inside a page (Ryan, 2026-12-13): <button class="tdc-info" data-tdc-toggle
+  // aria-controls="x"> shows or hides the help box #x. One listener for every page.
+  // On/off switches that open a confirm dialog (data-opens="dialog id"): inside a <summary>
+  // the click must not also open or close the card.
+  document.addEventListener('click', function (e) {
+    var sw = e.target.closest && e.target.closest('.tdc-switch[data-opens]');
+    if (!sw || sw.disabled) return;
+    e.preventDefault();
+    var d = document.getElementById(sw.getAttribute('data-opens'));
+    if (d && d.showPopover) d.showPopover();
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tdc-toggle][aria-controls]');
+    if (!b) return;
+    var box = document.getElementById(b.getAttribute('aria-controls'));
+    if (!box) return;
+    box.hidden = !box.hidden;
+    b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+  });
 
   // ---------- Page colour (DESIGN.md §2) ----------
   // The header line and page banner follow the page: the selected status tile,

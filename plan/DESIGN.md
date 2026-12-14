@@ -217,7 +217,7 @@ Staff should know which module they're in **without reading**, and reach any oth
 - **Bottom line:** the 4px page-colour line stays as it is, below everything else.
 - The accent band is identity only. Status still comes only from status colours, so a red tile in a magenta module still means "today".
 
-**Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) at the **very top of every suite page, above the header** (Ryan, 2026-12-03). It's the first thing on the page and scrolls away; the header stays pinned as before:
+**Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) **right under the header, small, on one line** (Ryan, 2026-12-13; it was above the header from 2026-12-03). Pills are 28px tall (36px on touch screens); if they don't fit, the strip scrolls sideways:
 - **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Tasks. Each pill is the module icon in its accent and a short name.
 - **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
 - **Current module:** filled in its accent with white text, `aria-current="page"`.
@@ -411,6 +411,7 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 | Apps | One tile per switched-on module that has its own settings (manifest `settings`, CONTRACT §4), in the module order, with the module's icon and name |
 | System | Status, Office address, Updates, Backup, History, Setup wizard (only until setup is done; then a quiet "Run the setup wizard again" link under the groups) |
 
+- **Compact Settings** (Ryan, 2026-12-13): small tiles at every width (name, icon, badge; the description is the tooltip). Each Settings page's opening explanation sits behind the **(i)** in its header. **Connections:** each service is a small card with an **on/off switch**: off is just the name and the switch (switching on asks for the key); on shows name and status, and tapping opens the details and buttons. Group help (what it's for, QuickBooks setup steps) sits behind the group's (i). **Updates:** one small tile per part (version, status, last check, Update now; auto-update and roll back under More).
 - **Shorter Settings** (Ryan, 2026-12-13): **People** is one tile for Staff, Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
 
 - **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.
