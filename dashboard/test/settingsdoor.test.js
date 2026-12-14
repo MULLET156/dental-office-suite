@@ -13,7 +13,7 @@ test('Settings → Apps lists the hello module\'s settings page, between Modules
   assert.match(page, /id="sg-apps"/, 'the Apps group is there');
   assert.match(page, /<a class="tdc-settile" href="\/m\/hello\/settings" data-tile="app-hello" data-module="hello">/);
   assert.match(page, /A sample settings page\./);
-  assert.ok(page.indexOf('sg-modules') < page.indexOf('sg-apps') && page.indexOf('sg-apps') < page.indexOf('sg-system'), 'Apps sits between Modules and System');
+  assert.ok(page.indexOf('sg-connections') < page.indexOf('sg-apps') && page.indexOf('sg-apps') < page.indexOf('sg-system'), 'Apps sits between Connections and System');
   const opened = await ctx.req('GET', '/m/hello/settings', { cookie });
   assert.equal(opened.status, 200);
   assert.match(opened.text, /href="\/settings">← Settings/);

@@ -243,12 +243,14 @@ ${inner}
 }
 
 // /settings: the list page (on phones, instead of the pills). status: { tabId: 'one line' }.
-// Settings home (Dashboard #52, Ryan's canvas, 2026-12-01): tiles in four groups. Each tile
+// Settings home (Dashboard #52, Ryan's canvas, 2026-12-01): tiles in groups (Practice, Connections, Apps, System). Each tile
 // says what the section is for and shows one status badge; "Things need you" sits above.
 const SETTINGS_TILES = [
   ['Practice', [
     ['office', '/settings/office', 'Office', 'home', 'Name, logo, clinic days, closed dates, time zone.'],
     ['people', '/settings/staff', 'People', 'user', 'Staff logins and roles, providers and their colours, login times.'],
+    // Ryan, 2026-12-14: Modules sat alone in its own group; it belongs with the practice.
+    ['modules', '/settings/modules', 'Modules', 'grid', 'Turn each part on or off, its order, and the tiles on Home.'],
   ]],
   ['Connections', [
     ['opendental', '/settings/connections#od', 'Open Dental', 'database', 'Which database the suite reads and writes.'],
@@ -256,9 +258,6 @@ const SETTINGS_TILES = [
     ['scrapers', '/settings/connections#scrapers', 'Web page services', 'search', 'Read supplier product pages that turn servers away.'],
     ['quickbooks', '/settings/connections#quickbooks', 'QuickBooks Online', 'chart', 'The practice\'s books, read-only, for overhead and profit in Practice Numbers.'],
     ['links', '/settings/links', 'Other apps', 'link', 'Tiles from the Supply Room and Office Tasks.'],
-  ]],
-  ['Modules', [
-    ['modules', '/settings/modules', 'Modules', 'grid', 'Turn each part on or off, its order, and the tiles on Home.'],
   ]],
   ['System', [
     ['status', '/settings/status', 'Status', 'pulse', 'Is every part running.'],
@@ -294,7 +293,7 @@ ${SETTINGS_TILES.map(([group, tiles]) => `<section class="tdc-set-group" aria-la
 <div class="tdc-settiles">
 ${tiles.filter(([id]) => badges[id] !== null).map(([id, href, label, icon, what]) => `<a class="tdc-settile" href="${href}" title="${esc(what)}" data-tile="${id}"><span class="tdc-settile-head"><span data-icon="${icon}"></span>${esc(label)}</span><span class="tdc-settile-desc">${esc(what)}</span>${badges[id] ? sbadge(badges[id]) : ''}</a>`).join('\n')}
 </div>
-</section>${group === 'Modules' ? `\n${appsGroup}` : ''}`).join('\n')}
+</section>${group === 'Connections' ? `\n${appsGroup}` : ''}`).join('\n')}
 ${badges.wizard === null ? '<p class="tdc-muted tdc-set-foot"><a href="/settings/wizard">Run the setup wizard again</a></p>' : ''}
 </main>`,
   });

@@ -126,12 +126,16 @@ test('recheck (CONTRACT §8): every module that\'s on gets the file after any Op
   assert.ok(!/data-recheck/.test((await ctx.req('GET', '/settings/connections', { cookie: later })).text));
 });
 
-test('Settings home: tiles in four groups with a badge each, Things need you, no pill row', async (t) => {
+test('Settings home: tiles in groups with a badge each, Modules with the practice, Things need you, no pill row', async (t) => {
   const ctx = await startAll({ hello: false, shared: true });
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const home = (await ctx.req('GET', '/settings', { cookie })).text;
-  for (const g of ['Practice', 'Connections', 'Modules', 'System']) assert.match(home, new RegExp(`<h3 class="tdc-gh" data-nofold[^>]*><span>${g}</span></h3>`));
+  for (const g of ['Practice', 'Connections', 'System']) assert.match(home, new RegExp(`<h3 class="tdc-gh" data-nofold[^>]*><span>${g}</span></h3>`));
+  // Ryan, 2026-12-14: no group with only the Modules tile; it sits with Office and People.
+  assert.ok(!home.includes('id="sg-modules"'));
+  const practice = home.slice(home.indexOf('id="sg-practice"'), home.indexOf('id="sg-connections"'));
+  for (const id of ['office', 'people', 'modules']) assert.match(practice, new RegExp(`data-tile="${id}"`), id);
   for (const id of ['office', 'people', 'opendental', 'ai', 'scrapers', 'links', 'modules', 'status', 'updates', 'backup', 'history', 'wizard']) {
     assert.match(home, new RegExp(`class="tdc-settile"[^>]*data-tile="${id}">[\\s\\S]*?<span class="tdc-sbadge" data-status="(ok|info|new|warn|alert)">`), id);
   }

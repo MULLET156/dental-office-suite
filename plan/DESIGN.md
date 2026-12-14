@@ -405,13 +405,12 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 
 ### Settings and other pages with many tabs (issues #105, #251; Ryan approved the Settings and Connections redesign 2026-12-01, Dashboard #52)
 
-**Settings is a page of tiles, not a row of pills.** Four groups, each a `.tdc-gh` heading (`data-nofold`) over a grid of **settings tiles** (`.tdc-settiles` / `.tdc-settile` in `tdc-shared.css`):
+**Settings is a page of tiles, not a row of pills.** Four groups (Practice, Connections, Apps, System), each a `.tdc-gh` heading (`data-nofold`) over a grid of **settings tiles** (`.tdc-settiles` / `.tdc-settile` in `tdc-shared.css`):
 
 | Group | Tiles |
 |---|---|
-| Practice | Office, People |
+| Practice | Office, People, Modules (Ryan, 2026-12-14: no group with a single tile) |
 | Connections | Open Dental, AI, Web page services, QuickBooks Online, Other apps |
-| Modules | Modules |
 | Apps | One tile per switched-on module that has its own settings (manifest `settings`, CONTRACT §4), in the module order, with the module's icon and name |
 | System | Status, Office address, Updates, Backup, History, Setup wizard (only until setup is done; then a quiet "Run the setup wizard again" link under the groups) |
 
@@ -566,6 +565,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-14: Settings home, the Modules tile joins Office and People in Practice; no Modules group of its own (Ryan).
 - 2026-12-14: suite pages up to **1600px** wide (was 1140px); forms and reading pages stay 1140px; Settings → Office › Page width: Standard or Full width (Ryan).
 - 2026-12-13: status tiles, spaces between the count, label and badge so the spoken name matches (Lab, Office Tasks).
 - 2026-12-13: Names of people: never a patient's name in the page title (browser history) or the address; one-patient pages use the patient number, "Pt #8133 · Lab Tracker" (Ryan).
