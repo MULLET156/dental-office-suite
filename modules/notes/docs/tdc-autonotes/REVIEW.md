@@ -57,4 +57,14 @@ Ryan's answers, applied to `tdc-autonotes-draft.json` (each prompt's `usual` is 
 - Implant provisional: printed in SprintRay OnX Tough 2, shade A2, bonded to a Blue Sky Bio SkyBase Ti-base (0.8 / 1.8 / 2.8 / 3.8 mm; usually 1.8 or 2.8); designed in house, printed and bonded before the appointment, delivered right after surgery.
 - Child prophy: fluoride varnish almost always. BWX: every year for adults.
 
+## Rules by tooth, surface and patient (Ryan, 2026-12-13)
+Smart Notes picks these defaults from the procedure and the chart (`rules` in the draft):
+- Matrix: none on a one-surface O, B/F or L filling; Garrison when M or D is involved on a back tooth; Mylar strip for M or D on a front tooth (6-11, 22-27).
+- G-aenial Bulk Fill for deep back fillings; liner asked only when deep.
+- Injection: upper teeth buccal infiltration; lower molars IANB; lower premolars and front teeth infiltration unless said. No anesthesia block on cleanings or exams unless said.
+- Risks by jaw: nerve numbness only for lower back teeth, sinus only for upper back teeth.
+- Front-tooth crowns: bonded protocol. Zirconia is usual on front teeth too; e.max is rare.
+- Under 18: consent by parent or guardian. Perio maintenance or SRP: recare 3 or 4 months, asked. Premed asked only when Open Dental shows an alert.
+- Medications or conditions that matter for today's work (blood thinners, bisphosphonates, heart conditions with epinephrine) are mentioned in the note, only from the chart or what was said.
+
 **Review done.** Next: load into Open Dental (import file or the gateway), hand test on PatNum 8133, then the visit-blocks note start in Smart Notes.
