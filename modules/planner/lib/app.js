@@ -6,7 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
-const { makeDraft, normalizeLines, PLAN, NOTE, FINDING } = require('./drafting');
+const { makeDraft, normalizeLines, cleanOptions, PLAN, NOTE, FINDING } = require('./drafting');
 const { parseBundles, unknownCodes, bundlesFromButtons, MAX_TEXT: BUNDLES_MAX } = require('./bundles');
 const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
 const { DEFAULT_MODEL } = require('./claude');
@@ -277,14 +277,27 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const prev = byId.get(id);
         if (prev && prev.written) { raw.push(prev); continue; }
         // Kind, bundle and "was being written" come from the stored line, never from the form.
-        raw.push({ id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, dxDefNum: form.get(`l${i}.dxDefNum`) || 0, visit: form.get(`l${i}.visit`) || 0, reason: form.get(`l${i}.reason`) || '', note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', optional: prev ? prev.optional === true : false, off: prev && prev.optional ? form.get(`l${i}.on`) !== '1' : false, trying: prev ? prev.trying : false });
+        raw.push({ id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, dxDefNum: form.get(`l${i}.dxDefNum`) || 0, visit: form.get(`l${i}.visit`) || 0, reason: form.get(`l${i}.reason`) || '', note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', optional: prev ? prev.optional === true : false, off: prev && prev.optional ? form.get(`l${i}.on`) !== '1' : false, option: form.has(`l${i}.option`) ? form.get(`l${i}.option`) : (prev ? prev.option : ''), attached: prev ? prev.attached : [], trying: prev ? prev.trying : false });
       }
       // Written lines are never dropped, even if the form lost them.
       for (const l of draft.plan.items) if (l.written && !raw.some((r) => r.id === l.id)) raw.push(l);
       // Typed teeth are in the office's numbering; lines already written stay as stored.
       draft.plan.items = await normalizeLines(od, raw, await od.priorities(), store.newId, { from: system, system, requireDx: store.getSettings().requireDx !== false });
+      // Options: names from the form; an option left without lines of its own is dropped.
+      if (Array.isArray(draft.plan.options) && draft.plan.options.length) {
+        const named = draft.plan.options.map((o) => ({ letter: o.letter, name: form.has(`opt.${o.letter}`) ? String(form.get(`opt.${o.letter}`)) : o.name }));
+        if (draft.plan.writtenPlans) {
+          // Plans already made keep their options; only names typed before the first Confirm count.
+          for (const l of draft.plan.items) if (l.option && !draft.plan.options.some((o) => o.letter === l.option)) l.option = '';
+        } else {
+          draft.plan.options = cleanOptions(named, draft.plan.items);
+          if (draft.plan.options.length) draft.plan.target = { type: 'new', heading: String(form.get('heading') || '').trim().slice(0, 140) };
+        }
+      }
       const target = String(form.get('target') || 'none');
-      if (!draft.plan.writtenPlanNum) {
+      if (draft.plan.options && draft.plan.options.length) {
+        if (form.has('summary') && !draft.plan.writtenPlans) draft.plan.summary = String(form.get('summary') || '').trim().slice(0, 1500);
+      } else if (!draft.plan.writtenPlanNum) {
         if (target === 'new') draft.plan.target = { type: 'new', heading: String(form.get('heading') || '').trim().slice(0, 200) };
         else if (/^plan:\d+$/.test(target)) draft.plan.target = { type: 'existing', treatPlanNum: Number(target.slice(5)) };
         else draft.plan.target = { type: 'none' };
@@ -305,6 +318,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   function planProblem(draft) {
     if (draft.kind !== PLAN) return '';
     const t = draft.plan.target;
+    if (draft.plan.options && draft.plan.options.length && !t.heading) return 'Give the plans a name (each option is written as its own new plan).';
     if (t.type === 'new' && !t.heading && !draft.plan.writtenPlanNum) return 'Give the new plan a name, or choose the Active plan.';
     return '';
   }

@@ -91,3 +91,6 @@
 
 /* Live words while the office mic listens: a preview line under the mic row (text colour from tdc-muted). */
 .tdc-mic-live { min-height: 1.5em; margin: 0.25rem 0 0; font-style: italic; overflow-wrap: anywhere; }
+
+/* Option A/B: the options box on the plan draft. */
+.tdc-options { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }

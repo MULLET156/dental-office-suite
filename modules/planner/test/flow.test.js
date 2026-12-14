@@ -397,3 +397,46 @@ test('priority from what was said: "two", "Priority 2", "phase two" and "P2" all
   assert.equal(matchPriority(pri, 'soon'), null);
   assert.equal(matchPriority(pri, ''), null);
 });
+
+test('Option A/B: one dictation, one new named plan per option; shared lines on both, each procedure charted once', async () => {
+  const answer = { items: [
+    { proc_code: 'D0274', diagnosis: 'Caries' },
+    { proc_code: 'D6010', tooth: '19', option: 'A', diagnosis: 'Caries' },
+    { proc_code: 'D2740', tooth: '19', option: 'B', diagnosis: 'Caries' },
+  ], options: [{ letter: 'A', name: 'Implant' }, { letter: 'B', name: 'Crown' }], summary: 'Broken 19: implant or crown.', warnings: [] };
+  const t = await startApp({ claude: fakeClaude(() => ({ draft: answer })) });
+  try {
+    const plansBefore = t.gateway.plans.length;
+    const procsBefore = t.gateway.procs.length;
+    const id = await makeDraft(t, { who: t.as.doctor });
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Option A name<input name="opt\.A" value="Implant"/);
+    assert.match(page.text, /Treatment plan – Option B: Crown/);
+    assert.match(page.text, /name="l\d+\.option"/);
+    const form = editForm(page.text, { action: 'confirm' });
+    form.set('heading', 'Lower left');
+    for (const [k] of [...form]) if (/^l\d+\.dxDefNum$/.test(k)) form.set(k, '601');
+    const done = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: form });
+    assert.match(done.location || '', /done/, done.text);
+    const made = t.gateway.plans.slice(plansBefore);
+    assert.deepEqual(made.map((p) => p.Heading), ['Lower left – Option A: Implant', 'Lower left – Option B: Crown']);
+    assert.match(made[0].Note, /^Option A: Implant\. Offered with Option B \(Crown\)\./);
+    assert.match(made[0].Note, /Broken 19/);
+    const procs = t.gateway.procs.slice(procsBefore);
+    assert.equal(procs.length, 3, 'each procedure charted once');
+    const on = (plan) => new Set(t.gateway.attaches.filter((a) => a.TreatPlanNum === plan.TreatPlanNum).map((a) => procs.find((p) => p.ProcNum === a.ProcNum)?.CodeNum));
+    assert.deepEqual([...on(made[0])].sort(), [3, 4], 'A: bitewings + implant');
+    assert.deepEqual([...on(made[1])].sort(), [1, 3], 'B: bitewings + crown');
+    const res = await t.request('GET', done.location.replace('/m/planner', ''), t.as.doctor);
+    assert.doesNotMatch(res.text, /data-status="alert"/, 'every line read back OK');
+  } finally { await t.close(); }
+});
+
+test('Option A/B: an option with no lines of its own is dropped; fewer than two means no options', () => {
+  const { cleanOptions } = require('../lib/drafting');
+  const items = [{ option: 'A' }, { option: '' }, { option: 'C' }];
+  assert.deepEqual(cleanOptions([{ letter: 'a', name: 'Implant' }, { letter: 'B', name: 'Bridge' }, { letter: 'C' }], items), [{ letter: 'A', name: 'Implant' }, { letter: 'C', name: '' }]);
+  const one = [{ option: 'A' }, { option: 'B', kind: 'finding' }];
+  assert.deepEqual(cleanOptions([{ letter: 'A' }, { letter: 'B' }], one), []);
+  assert.equal(one[0].option, '', 'lines go back to "every option"');
+});

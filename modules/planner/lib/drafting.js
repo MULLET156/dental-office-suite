@@ -126,6 +126,9 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
       optional: raw.optional === true && !raw.written,
       off: raw.optional === true && raw.off === true && !raw.written,
       without: (Array.isArray(raw.without) ? raw.without : []).map((c) => String(c).trim().toUpperCase()).filter((c) => /^[A-Z0-9.\-]{1,15}$/.test(c)).slice(0, 6),
+      // Option A/B (2026-12-13): "" = in every option; a letter = only in that option's plan.
+      option: /^[A-D]$/.test(String(raw.option || '').trim().toUpperCase()) && raw.kind !== FINDING ? String(raw.option).trim().toUpperCase() : '',
+      attached: Array.isArray(raw.attached) ? raw.attached.filter((x) => /^[A-D]$/.test(x)) : [],
       trying: raw.trying === true,
       written: raw.written && Number(raw.written.procNum) > 0 ? { procNum: Number(raw.written.procNum) } : null,
     };
@@ -199,6 +202,7 @@ This is a TREATMENT PLAN. Make one line per procedure.
 - DIAGNOSIS: give every planned line the office diagnosis it treats, using the exact names from the office's diagnosis list (in the Open Dental data, with the priorities), for example Caries for a filling on decay, Cracked Tooth for a crown on a cracked tooth, Irrevers. Pulp. or Abscess for an extraction or endo referral. Take it from what was said (the findings); if nothing said fits, leave it empty and add a warning, never guess.
 - ORDER AND VISITS: suggest an order of treatment and group it into visits. Urgent first (pain, infection, fractures, extractions), then disease control (caries, SRP), then restorative grouped by quadrant (several fillings in one quadrant in one visit; a buildup with its crown on the same tooth), then prosthetic and implant work, then elective. Give each line a visit number (1 = first) and its office priority to match. Keep visits a sensible length; follow the dictation when it states the order.
 - REASON per line in a few words, from what was said (the finding or diagnosis). Empty if nothing was said.
+- OPTIONS: only when the dictation offers alternatives ("option A implant on nineteen, option B bridge eighteen to twenty"), list them in options (letter A, B, C or D and a short name such as "Implant") and give each alternative's lines its letter in option. Lines that belong to every option (an exam, a filling elsewhere) leave option empty. Never invent options; with no alternatives, options stays empty and every option field is empty.
 - SUMMARY: a short plan summary for the plan note: the main findings and diagnoses, the suggested order and why, options discussed (for example implant versus bridge) and the patient's decision only if it was said.
 - FINDINGS: what the dentist saw, such as decay, a fracture, a missing filling or a cracked tooth ("decay on four DO", "fractured cusp on nineteen"), go in findings, one per tooth, with the office's condition code (see the finding codes below, or lookup_procedure_code; never invent one) and the surfaces if said. A finding is charted as a condition, not planned. If they also say what to do about it ("decay on four, plan a DO composite"), make both a finding and an item. Don't turn a planned procedure into a finding unless a finding was said.
 - Some offices add extra codes to certain procedures automatically (for example a seat code with a crown). Treatment Planner adds those itself after your draft: don't add them, and don't warn that they are missing.`;
@@ -267,8 +271,13 @@ function claudeTools(kind, { noteStart = 'dictation' } = {}) {
             visit: { type: 'integer', description: 'Suggested visit number, 1 = first. 0 if not suggested.' },
             reason: { type: 'string', description: 'Why this procedure, in a few words, from the findings said (e.g. "fractured MO cusp"). Empty if not said.' },
             without: { type: 'array', items: { type: 'string' }, description: 'Extras the dictation left out for this line (e.g. ["D2950"] for "crown only"). Usually empty.' },
+            option: { type: 'string', description: 'The option letter (A, B, C, D) if this line belongs to one alternative only; empty if it is in every option or there are no options.' },
             note: { type: 'string' },
           }, ['proc_code']),
+        },
+        options: {
+          type: 'array', description: 'Alternatives the dentist offered (at most 4); empty if none.',
+          items: obj({ letter: { type: 'string', description: 'A, B, C or D.' }, name: { type: 'string', description: 'A short name, e.g. "Implant" or "Bridge".' } }, ['letter']),
         },
         findings: {
           type: 'array', description: 'Findings to chart as conditions (decay, fracture...), at most 20. Empty if none were said.',
@@ -466,7 +475,7 @@ async function applyBundles(od, items, bundles, priorities, newId) {
       const own = items.find((x) => x !== line && !taken.has(x) && !x.written && x.kind !== FINDING && x.procCode === code && same(x, line));
       if (own) {
         taken.add(own);
-        Object.assign(own, { bundleOf: line.procCode, optional, off });
+        Object.assign(own, { bundleOf: line.procCode, optional, off, option: line.option });
         if (off) own.problems = [];
         out.push(own);
         continue;
@@ -474,13 +483,37 @@ async function applyBundles(od, items, bundles, priorities, newId) {
       if (out.some((x) => x.procCode === code && same(x, line))) continue;
       if (!optional && line.without.includes(code)) continue;
       const info = await od.lookupCode(code);
-      const raw = { procCode: code, tooth: line.tooth, toothRange: line.toothRange, priorityDefNum: line.priorityDefNum, dxDefNum: line.dxDefNum, visit: line.visit, bundleOf: line.procCode, optional, off };
+      const raw = { procCode: code, tooth: line.tooth, toothRange: line.toothRange, priorityDefNum: line.priorityDefNum, dxDefNum: line.dxDefNum, visit: line.visit, option: line.option, bundleOf: line.procCode, optional, off };
       if (info && String(info.TreatArea).toLowerCase() === 'surf') raw.surfaces = line.surfaces;
       if (info && ['mouth', 'none'].includes(String(info.TreatArea).toLowerCase())) { raw.tooth = ''; raw.toothRange = ''; }
       out.push(...await normalizeLines(od, [raw], priorities, newId, { from: 'stored' }));
     }
   }
   return out;
+}
+
+/**
+ * Option A/B: the letters that have lines of their own, with their names, in letter order.
+ * An option without lines of its own would be the same plan as the rest, so it's dropped; with
+ * fewer than two left there are no options. Lines naming a dropped letter go in every option.
+ */
+function cleanOptions(options, items) {
+  const names = new Map();
+  for (const o of Array.isArray(options) ? options : []) {
+    const L = String(o && o.letter || '').trim().toUpperCase();
+    if (/^[A-D]$/.test(L) && !names.has(L)) names.set(L, String(o.name || '').replace(/\s+/g, ' ').trim().slice(0, 60));
+  }
+  const used = new Set(items.filter((l) => l.option && l.kind !== FINDING).map((l) => l.option));
+  let out = [...used].sort().map((L) => ({ letter: L, name: names.get(L) || '' }));
+  if (out.length < 2) out = [];
+  const keep = new Set(out.map((o) => o.letter));
+  for (const l of items) if (!keep.has(l.option)) l.option = '';
+  return out;
+}
+
+/** The plan heading for one option: "Treatment plan – Option A: Implant". */
+function optionHeading(heading, o) {
+  return `${heading} – Option ${o.letter}${o.name ? `: ${o.name}` : ''}`.slice(0, 200);
 }
 
 /** Build a stored draft from Claude's answer. */
@@ -527,6 +560,11 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
       target: heading ? { type: 'new', heading } : { type: 'none' },
       items: [...findingLines, ...await applyBundles(od, items, bundles, priorities, store.newId)].slice(0, 40),
     };
+    draft.plan.options = cleanOptions(answer.options, draft.plan.items);
+    if (draft.plan.options.length) {
+      // Options are written as one new named plan each, so the target is always a new plan.
+      draft.plan.target = { type: 'new', heading: heading || 'Treatment plan' };
+    } else for (const l of draft.plan.items) l.option = '';
     if (!draft.plan.items.length) draft.warnings.push('Claude found no procedures in the dictation. Add lines below, or discard.');
   } else {
     const noteText = (await composeAutoNote(od, answer, draft.warnings) ?? String(answer.note_text || '')).trim().slice(0, 20000);
@@ -599,8 +637,12 @@ async function composeAutoNote(od, answer, warnings) {
  * suggested visits from the final lines. Smart Notes reads this note for the exam note.
  * Plain text, at most 5000 characters (Open Dental's limit in the core tool).
  */
-function planNote(plan, describe = (l) => l.procCode) {
+function planNote(plan, describe = (l) => l.procCode, option = null) {
   const parts = [];
+  if (option) {
+    const others = (plan.options || []).filter((o) => o.letter !== option.letter).map((o) => `Option ${o.letter}${o.name ? ` (${o.name})` : ''}`);
+    parts.push(`Option ${option.letter}${option.name ? `: ${option.name}` : ''}.${others.length ? ` Offered with ${others.join(', ')}.` : ''}`);
+  }
   const summary = String(plan.summary || '').trim();
   if (summary) parts.push(summary);
   const lines = (plan.items || []).filter((l) => l.kind !== FINDING && l.procCode);
@@ -617,4 +659,4 @@ function planNote(plan, describe = (l) => l.procCode) {
   return parts.join('\n\n').slice(0, 5000);
 }
 
-module.exports = { matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
+module.exports = { cleanOptions, optionHeading, matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };

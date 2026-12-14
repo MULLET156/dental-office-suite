@@ -4,7 +4,7 @@
 // never sign, and read back what they wrote), then reads the result back again
 // for the person who confirmed. Progress is saved after every step so a retry
 // never writes the same line twice.
-const { normalizeLines, sameSurfaces, planNote, PLAN, NOTE, FINDING } = require('./drafting');
+const { normalizeLines, sameSurfaces, planNote, optionHeading, PLAN, NOTE, FINDING } = require('./drafting');
 
 const CONFIRM_ROLES = ['owner', 'doctor', 'hygienist'];
 
@@ -66,13 +66,32 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
 
   let planNum = null;
   const t = draft.plan.target || { type: 'none' };
-  if (t.type === 'existing') {
+  const options = Array.isArray(draft.plan.options) ? draft.plan.options : [];
+  const describe = (l) => `${l.procCode}${l.tooth ? ` #${l.tooth}` : ''}${l.surfaces ? ` ${l.surfaces}` : ''}${l.toothRange ? ` #${l.toothRange}` : ''}`;
+  // Option A/B: one new named plan per option ("Treatment plan – Option A: Implant"). Each holds
+  // its own lines and the lines in every option; each procedure is charted once.
+  const optionPlans = draft.plan.writtenPlans || {};
+  if (options.length) {
+    if (t.type !== 'new' || !t.heading) throw new ConfirmError('Options are written as new named plans: give them a name. Nothing was written.');
+    for (const o of options) {
+      if (optionPlans[o.letter]) continue;
+      const mine = { ...draft.plan, items: draft.plan.items.filter((l) => !l.option || l.option === o.letter) };
+      const note = planNote(mine, describe, o);
+      const r = await od.write('od_create_treatment_plan', { pat_num: patNum, heading: optionHeading(t.heading, o), ...(note ? { note } : {}) });
+      const num = Number(r.results && r.results.TreatPlanNum);
+      if (!num) throw new ConfirmError(`Open Dental did not return the plan for Option ${o.letter}. Check the chart before trying again.`);
+      optionPlans[o.letter] = num;
+      draft.plan.writtenPlans = optionPlans;
+      await save(draft);
+    }
+    planNum = optionPlans[options[0].letter];
+  } else if (t.type === 'existing') {
     planNum = Number(t.treatPlanNum);
   } else if (t.type === 'new') {
     if (draft.plan.writtenPlanNum) planNum = draft.plan.writtenPlanNum;
     else {
       // A new named plan carries the plan summary and suggested visits in its note (Smart Notes reads it).
-      const note = planNote(draft.plan, (l) => `${l.procCode}${l.tooth ? ` #${l.tooth}` : ''}${l.surfaces ? ` ${l.surfaces}` : ''}${l.toothRange ? ` #${l.toothRange}` : ''}`);
+      const note = planNote(draft.plan, describe);
       const r = await od.write('od_create_treatment_plan', { pat_num: patNum, heading: t.heading, ...(note ? { note } : {}) });
       planNum = Number(r.results && r.results.TreatPlanNum);
       if (!planNum) throw new ConfirmError('Open Dental did not return the new treatment plan. Check the chart before trying again.');
@@ -80,6 +99,10 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
       await save(draft);
     }
   }
+  /** The plan a line is first written onto: its option's plan, or the first option's for shared lines. */
+  const planFor = (line) => (options.length ? (optionPlans[line.option] || planNum) : planNum);
+  /** Every plan a line belongs on (letters), for options. */
+  const lettersFor = (line) => (line.option && optionPlans[line.option] ? [line.option] : options.map((o) => o.letter));
 
   // What this patient already had planned or charted as findings, before anything from this draft
   // was written. A line that
@@ -106,7 +129,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
         // Findings are charted as conditions, never planned and never on a treatment plan.
         r = await od.write('od_chart_procedure', { ...args, status: 'condition' });
       } else {
-        if (planNum) args.treat_plan_num = planNum;
+        if (planFor(line)) args.treat_plan_num = planFor(line);
         if (line.priorityDefNum) {
           // The core tool sends Open Dental the priority's definition number (DefNum).
           const d = priorities.find((x) => x.defNum === line.priorityDefNum);
@@ -126,7 +149,22 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     if (!procNum) throw new ConfirmError(`Open Dental did not return the procedure number for ${line.procCode}. Check the chart before trying again.`);
     line.written = { procNum };
     line.trying = false;
+    if (options.length) line.attached = [line.option && optionPlans[line.option] ? line.option : options[0].letter];
     await save(draft);
+  }
+
+  // Options: lines that are in every option go on the other options' plans too (once each).
+  for (const line of draft.plan.items) {
+    if (!options.length || line.kind === FINDING || !line.written) continue;
+    for (const L of lettersFor(line)) {
+      if ((line.attached || []).includes(L)) continue;
+      const a = { pat_num: patNum, treat_plan_num: optionPlans[L], proc_nums: [line.written.procNum] };
+      const d = line.priorityDefNum && priorities.find((x) => x.defNum === line.priorityDefNum);
+      if (d) a.priority = d.name;
+      await od.write('od_add_to_treatment_plan', a);
+      line.attached = [...(line.attached || []), L];
+      await save(draft);
+    }
   }
 
   /**
@@ -148,9 +186,10 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     if (!hit) return false;
     line.written = { procNum: Number(hit.ProcNum) };
     line.trying = false;
+    if (options.length) line.attached = [line.option && optionPlans[line.option] ? line.option : options[0].letter];
     await save(draft);
-    if (line.kind !== FINDING && planNum) {
-      const a = { pat_num: patNum, treat_plan_num: planNum, proc_nums: [line.written.procNum] };
+    if (line.kind !== FINDING && planFor(line)) {
+      const a = { pat_num: patNum, treat_plan_num: planFor(line), proc_nums: [line.written.procNum] };
       const d = line.priorityDefNum && priorities.find((x) => x.defNum === line.priorityDefNum);
       if (d) a.priority = d.name;
       await od.write('od_add_to_treatment_plan', a);
@@ -171,8 +210,17 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     }
     if (planNum) {
       const plans = await od.read('od_get_treatment_plans', { pat_num: patNum });
-      const plan = (plans.results || []).find((p) => Number(p.TreatPlanNum) === planNum);
-      attached = new Set((Array.isArray(plan?.items) ? plan.items : []).map((i) => Number(i.ProcNum)));
+      const on = (num) => {
+        const plan = (plans.results || []).find((p) => Number(p.TreatPlanNum) === num);
+        return new Set((Array.isArray(plan?.items) ? plan.items : []).map((i) => Number(i.ProcNum)));
+      };
+      if (options.length) {
+        const byLetter = Object.fromEntries(options.map((o) => [o.letter, on(optionPlans[o.letter])]));
+        attached = { has: (procNum, line) => lettersFor(line).every((L) => byLetter[L].has(procNum)) };
+      } else {
+        const set = on(planNum);
+        attached = { has: (procNum) => set.has(procNum) };
+      }
     }
   } catch (e) {
     readBackError = `Everything was sent, but reading it back failed (${e.message}). Check the chart in Open Dental.`;
@@ -187,15 +235,16 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
       && (!line.surfaces || sameSurfaces(p.Surf, line.surfaces))
       && (finding || !line.priorityDefNum || Number(p.Priority) === line.priorityDefNum)
       && (finding || !line.dxDefNum || Number(p.Dx) === line.dxDefNum)
-      && (finding || !attached || attached.has(line.written.procNum));
+      && (finding || !attached || attached.has(line.written.procNum, line));
     return {
       procNum: line.written.procNum, ok, procCode: line.procCode, descript: line.descript,
       tooth: p ? p.ToothNum : line.tooth, surfaces: p ? p.Surf : line.surfaces, toothRange: line.toothRange,
       priority: pri && !finding ? pri.name : '', fee: p && !finding ? Number(p.ProcFee) : null,
-      kind: line.kind, bundleOf: line.bundleOf || '',
+      kind: line.kind, bundleOf: line.bundleOf || '', option: line.option || '',
     };
   });
-  return { kind: PLAN, planNum, planHeading: t.type === 'new' ? t.heading : '', lines: readBack, readBackError, allOk: !readBackError && readBack.every((l) => l.ok) };
+  const planHeading = options.length ? options.map((o) => optionHeading(t.heading, o)).join(' · ') : (t.type === 'new' ? t.heading : '');
+  return { kind: PLAN, planNum, planNums: options.length ? options.map((o) => optionPlans[o.letter]) : (planNum ? [planNum] : []), planHeading, lines: readBack, readBackError, allOk: !readBackError && readBack.every((l) => l.ok) };
 }
 
 async function confirmNote({ od, draft, today, save }) {

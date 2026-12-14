@@ -221,7 +221,7 @@ function extraName(line) {
   return d ? d.charAt(0).toLowerCase() + d.slice(1, 60) : line.procCode;
 }
 
-function planLine(line, i, priorities, diagnoses = []) {
+function planLine(line, i, priorities, diagnoses = [], options = []) {
   if (line.written) {
     return `<div class="tdc-row" data-status="ok">
   <div class="tdc-row-main">
@@ -249,6 +249,7 @@ function planLine(line, i, priorities, diagnoses = []) {
       ${line.kind === 'finding' || !diagnoses.length ? `<input type="hidden" name="l${i}.dxDefNum" value="${esc(line.dxDefNum || 0)}">` : `<label class="tdc-line-pri">Diagnosis${dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses)}</label>`}
       ${line.kind === 'finding' ? `<input type="hidden" name="l${i}.visit" value="0"><input type="hidden" name="l${i}.reason" value="">` : `<label class="tdc-line-pri">Visit<input name="l${i}.visit" type="number" min="0" max="20" inputmode="numeric" value="${esc(line.visit || '')}" aria-label="Suggested visit"></label>
       <label class="tdc-line-note">Why<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" placeholder="e.g. fractured MO cusp"></label>`}
+      ${options.length && line.kind !== 'finding' ? `<label class="tdc-line-pri">Option<select name="l${i}.option"><option value="">Every option</option>${options.map((o) => `<option value="${esc(o.letter)}"${line.option === o.letter ? ' selected' : ''}>${esc(`Option ${o.letter}${o.name ? `: ${o.name}` : ''}`)}</option>`).join('')}</select></label>` : ''}
       <label class="tdc-line-note">Note<input name="l${i}.note" value="${esc(line.note)}" maxlength="2000"></label>
     </div>
     ${bad ? `<ul class="tdc-problems">${line.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
@@ -270,11 +271,18 @@ function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plan
     const planOptions = plans.filter((p) => p.TPStatus !== 'Saved');
     body = `<section class="tdc-list" aria-label="Plan lines">
 <h3 class="tdc-gh" data-nofold><span>Procedures</span><span class="tdc-gcount">${d.plan.items.length}</span></h3>
-${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, diagnoses)).join('\n') : '<div class="tdc-empty"><p>No lines yet</p>Tap “Add a line” to type one in.</div>'}
+${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, diagnoses, d.plan.options || [])).join('\n') : '<div class="tdc-empty"><p>No lines yet</p>Tap “Add a line” to type one in.</div>'}
 </section>
 <div class="tdc-btn-row"><button class="tdc-btn" type="submit" name="action" value="add" formnovalidate><span data-icon="plus"></span> Add a line</button><button class="tdc-btn" type="submit" name="action" value="add-finding" formnovalidate><span data-icon="plus"></span> Add a finding</button></div>
 <div class="tdc-card tdc-form">
-  <label>Put these on
+  ${(d.plan.options || []).length ? `<fieldset class="tdc-options"><legend>Options</legend>
+    <p class="tdc-muted">Confirm makes one new named plan per option. Each holds its own lines and the lines marked “Every option”; each procedure is charted once.</p>
+    ${d.plan.options.map((o) => `<label>Option ${esc(o.letter)} name<input name="opt.${esc(o.letter)}" value="${esc(o.name)}" maxlength="60" placeholder="e.g. Implant"></label>`).join('\n    ')}
+    <input type="hidden" name="target" value="new">
+    <label>Plan name<input name="heading" value="${esc(t.heading || '')}" maxlength="140" placeholder="Treatment plan"></label>
+    <p class="tdc-muted">Written as: ${d.plan.options.map((o) => `<b>${esc(`${t.heading || 'Treatment plan'} – Option ${o.letter}${o.name ? `: ${o.name}` : ''}`)}</b>`).join(', ')}</p>
+    ${d.plan.writtenPlans ? `<p class="tdc-muted">Plans already made: ${esc(Object.entries(d.plan.writtenPlans).map(([L, n]) => `Option ${L} (TreatPlanNum ${n})`).join(', '))}.</p>` : ''}
+  </fieldset>` : `<label>Put these on
     <select name="target" id="target-select">
       <option value="none"${t.type === 'none' ? ' selected' : ''}>The patient's Active plan (no named plan)</option>
       <option value="new"${t.type === 'new' ? ' selected' : ''}>A new named plan…</option>
@@ -282,7 +290,7 @@ ${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, di
     </select>
   </label>
   <label id="heading-field"${t.type === 'new' ? '' : ' data-hidden-unless="new"'}>New plan name<input name="heading" value="${esc(t.type === 'new' ? t.heading : '')}" maxlength="200" placeholder="Phase 1 – Urgent"></label>
-  ${d.plan.writtenPlanNum ? `<p class="tdc-muted">The new plan was already made (TreatPlanNum ${esc(d.plan.writtenPlanNum)}).</p>` : ''}
+  ${d.plan.writtenPlanNum ? `<p class="tdc-muted">The new plan was already made (TreatPlanNum ${esc(d.plan.writtenPlanNum)}).</p>` : ''}`}
   <label>Plan summary: findings, order and why, options discussed
     <textarea name="summary" rows="4" maxlength="1500" placeholder="Written into the new plan's note in Open Dental, with the suggested visits">${esc(d.plan.summary || '')}</textarea></label>
   <p class="tdc-muted">Goes into the plan's note, with the visits, only when Confirm makes a <b>new named plan</b>. Smart Notes uses it for the exam note.</p>
