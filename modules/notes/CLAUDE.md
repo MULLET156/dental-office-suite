@@ -2,7 +2,7 @@
 
 Read the shared plan first: **`plan/`** (in this repo) (README, PLAN, CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/13-smart-notes.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
-Module id `notes`, port 3109. Writes **clinical notes** (the visit's group note, or appending to a procedure note) and one chart change: removing a **planned** buildup (D2950) on today's appointment when the note says none was needed (`/draft/:id/remove-buildup`, `REMOVE_BUILDUP_PATNUMS`, Ryan 2026-12-14, opendental-claude#142): `lib/od.js` `WRITE_TOOLS`. Started from Voice Charting 0.7.1 (now Treatment Planner); its plan code was removed in 0.2.1 (plans are Treatment Planner's).
+Module id `notes`, port 3109. Writes **clinical notes** (the visit's group note, or appending to a procedure note) and one chart change: removing a **planned** buildup (D2950) on today's appointment when the note says none was needed (`/draft/:id/remove-buildup` → gateway action `plan_change` 0.45.0 via `od.planChange`, `REMOVE_BUILDUP_PATNUMS`, Ryan 2026-12-14, opendental-claude#142): `lib/od.js` `WRITE_TOOLS`. Started from Voice Charting 0.7.1 (now Treatment Planner); its plan code was removed in 0.2.1 (plans are Treatment Planner's).
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.

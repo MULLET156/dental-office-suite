@@ -788,23 +788,30 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (REMOVE_BUILDUP_PATNUMS !== 'all' && !REMOVE_BUILDUP_PATNUMS.includes(draft.patNum)) return json(res, 200, { ok: false, text: `Smart Notes does this on the test patient only until the first one checks out. ${manual}` });
       const allowed = writeAllowed(policy(), draft.patNum);
       if (!allowed.ok) return json(res, 200, { ok: false, text: allowed.why });
+      // The planned buildup on that tooth: the one on today's appointment first, else the plan's only one.
+      const tp = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
       const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
-      const hit = (visit.planned_on_todays_appointment || []).filter((x) => String(x.code) === 'D2950' && String(x.tooth).toUpperCase() === tooth && x.procNum);
+      const onVisit = new Set((visit.planned_on_todays_appointment || []).map((x) => Number(x.procNum)).filter(Boolean));
+      const buildups = (tp.results || []).filter((x) => String(x.procCode || x.ProcCode) === 'D2950' && String(x.ToothNum || '').toUpperCase() === tooth);
+      const pick = buildups.filter((x) => onVisit.has(Number(x.ProcNum)));
+      const hit = pick.length ? pick : buildups.length === 1 ? buildups : [];
       if (!hit.length) {
         const done = (await todaysCompleted(od, draft.patNum, visitDay(draft))).some((x) => String(x.procCode || x.ProcCode) === 'D2950' && String(x.ToothNum).toUpperCase() === tooth);
-        return json(res, 200, { ok: !done, text: done ? `The buildup on #${tooth} is already marked complete, so Smart Notes can't take it off. Change it in Open Dental (it may already be on a claim).` : `No planned buildup on #${tooth} today.` });
+        const why = done ? `The buildup on #${tooth} is already marked complete, so Smart Notes can't take it off. Change it in Open Dental (it may already be on a claim).`
+          : buildups.length > 1 ? `There are ${buildups.length} planned buildups on #${tooth}. ${manual}` : `No planned buildup on #${tooth}.`;
+        return json(res, 200, { ok: !done && buildups.length < 2, text: why });
       }
       try {
-        for (const x of hit) await od.write('od_remove_planned_procedure', { pat_num: draft.patNum, proc_num: x.procNum });
-        const again = await todaysVisit(od, draft.patNum, visitDay(draft));
-        const still = (again.planned_on_todays_appointment || []).some((x) => hit.some((h) => h.procNum === x.procNum));
+        for (const x of hit) await od.planChange({ patNum: draft.patNum, procNum: Number(x.ProcNum), remove: true });
+        const again = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
+        const still = (again.results || []).some((x) => hit.some((h) => Number(h.ProcNum) === Number(x.ProcNum)));
         draftCodes.delete(draft.id);
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'buildup-removed', user: who.user, ok: !still }));
-        return json(res, 200, still ? { ok: false, text: `Open Dental still shows the buildup on #${tooth}. ${manual}` } : { ok: true, text: `Buildup on #${tooth} taken off today's plan in Open Dental.` });
+        return json(res, 200, still ? { ok: false, text: `Open Dental still shows the buildup on #${tooth}. ${manual}` } : { ok: true, text: `Buildup on #${tooth} taken off the treatment plan in Open Dental.` });
       } catch (e) {
-        const notAllowed = e.status === 403 || /forbidden|not allowed|preset/i.test(String(e.code || e.message));
+        const notAllowed = e.status === 404 || /unknown action|not allowed|preset/i.test(String(e.message || ''));
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'buildup-remove-failed', user: who.user, code: e.code || e.name }));
-        return json(res, 200, { ok: false, text: notAllowed ? `The gateway doesn't let Smart Notes change the plan yet. ${manual}` : `Open Dental said: ${String(e.message || '').slice(0, 200)} ${manual}` });
+        return json(res, 200, { ok: false, text: notAllowed ? `The gateway doesn't let Smart Notes change the plan yet. ${manual}` : `Open Dental said: ${String(e.message || '').slice(0, 300)} ${manual}` });
       }
     }
     if ((m = p.match(/^\/draft\/([A-Za-z0-9_-]{6,30})$/))) {
