@@ -260,7 +260,7 @@ How and when to move (keeping each repo's history, redirecting the old repos, th
 | 3 | **Voice Charting**, with dictation by Wispr Flow | Voice, Connector |
 | 4 | **Practice Numbers** | Numbers |
 | 5 | **One-file install** (`tdc-office.yaml`): gateway, Dashboard and every module, setup wizard, on/off switches, automatic keys, every key and setting in the Dashboard (Connections, Status, Updates, Backup; issue #70), INSTALL/UPDATE/BACKUP docs. It starts now with the parts that exist and grows as each module is ready. | Installer, Dashboard, Connector |
-| 6 | **Standalone apps become modules** (kickoffs ready; Ryan starts the agents as phase 5 nears done): Lab Tracker first (module built, its Hostinger app retired 2026-12-12), then Supply Room and Office Tasks. See "Standalone apps become modules". | Lab, Supply, Office Tasks |
+| 6 | **Standalone apps become modules** (kickoffs ready; Ryan starts the agents as phase 5 nears done): Lab Tracker first (module built, its Hostinger app retired 2026-12-12), then Office Tasks; Supply Room not before 2027 (Ryan, 2026-12-13). See "Standalone apps become modules". | Lab, Supply, Office Tasks |
 | 7 | **Windows install** for offices without a Docker host: the same apps on a Windows server, after the modules are mostly done | Installer |
 
 Agents merge their own PRs, so several can run at once. Ryan follows along in STATUS.md and the merged PRs.
