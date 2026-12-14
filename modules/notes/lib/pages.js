@@ -210,6 +210,52 @@ ${waitingRows(who, drafts, nameOf, canConfirm)}
 }
 
 // ---------------------------------------------------------------- draft review
+/** Board / Insurance status (Ryan, 2026-12-14): each turns green once nothing it needs is missing. */
+function statusOf(checks, blanks) {
+  const board = checks.filter((c) => c.group === 'board').map((c) => c.text);
+  const insurance = checks.filter((c) => c.group === 'insurance').map((c) => c.text);
+  if (blanks.length) board.unshift(`Fill in: ${blanks.join(', ')}`);
+  return { board: { ok: !board.length, missing: board }, insurance: { ok: !insurance.length, missing: insurance } };
+}
+function statusBadge(kind, label, st) {
+  return `<a class="tdc-notestatus-item ${st.ok ? 'tdc-badge-ok' : 'tdc-badge-alert'}" href="#before-confirm" data-kind="${kind}"><span data-icon="${st.ok ? 'shield-check' : 'alert'}"></span> <span class="tdc-notestatus-text">${label}: ${st.ok ? 'complete' : `${st.missing.length} missing`}</span></a>`;
+}
+function statusBar(status, url) {
+  return `<div class="tdc-notestatus" id="note-status" data-url="${esc(url)}" role="status" aria-live="polite">${statusBadge('board', 'Board', status.board)}${statusBadge('insurance', 'Insurance', status.insurance)}</div>`;
+}
+
+const PICK_SOURCE = {
+  blank: { status: 'warn', text: 'Needs you' },
+  alert: { status: 'alert', text: 'Open Dental alert' },
+  history: { status: 'info', text: 'From this patient' },
+  rule: { status: 'ok', text: 'By tooth' },
+  usual: { status: 'new', text: 'Usual' },
+};
+/** Quick picks (Ryan, 2026-12-14): every filled or blank field with its choices, one tap to change. */
+function picksCard(fields) {
+  if (!Array.isArray(fields) || !fields.length) return '';
+  const order = { blank: 0, alert: 1, history: 2, rule: 3, usual: 4 };
+  const list = [...fields].sort((a, b) => (order[a.source] ?? 5) - (order[b.source] ?? 5));
+  const row = (f) => {
+    const src = PICK_SOURCE[f.source] || PICK_SOURCE.usual;
+    const name = `${f.question}${f.where ? ` ${f.where}` : ''}`;
+    const opts = [...new Set([...(f.value && !(f.options || []).includes(f.value) ? [f.value] : []), ...(f.options || [])])];
+    return `<div class="tdc-pick" data-label="${esc(f.label)}" data-where="${esc(f.where || '')}" data-value="${esc(f.value || '')}">
+  <div class="tdc-pick-q"><strong>${esc(name)}</strong> <span class="tdc-chip" data-status="${src.status}">${f.source === 'history' ? '<span data-icon="spark"></span> ' : ''}${esc(src.text)}</span>${f.from ? ` <span class="tdc-muted">${esc(f.from)}</span>` : ''}</div>
+  ${opts.length ? `<div class="tdc-seg tdc-pick-opts" role="group" aria-label="${esc(name)}">${opts.map((o) => `<button type="button" data-pick="${esc(o)}" aria-pressed="${o === f.value ? 'true' : 'false'}">${esc(o)}</button>`).join('')}</div>` : ''}
+  ${!f.many && (f.source === 'blank' || !opts.length) ? `<div class="tdc-pick-type"><input type="text" maxlength="200" aria-label="Type ${esc(name)}" placeholder="Type it"> <button type="button" class="tdc-btn" data-pick-typed>Fill</button></div>` : ''}
+</div>`;
+  };
+  const needs = list.filter((f) => f.source === 'blank' || f.source === 'alert');
+  const rest = list.filter((f) => !(f.source === 'blank' || f.source === 'alert'));
+  return `<section class="tdc-card tdc-picks" id="picks" aria-label="Quick picks">
+  <h3 class="tdc-picks-h">Quick picks</h3>
+  <p class="tdc-muted">Tap a choice to change it in the note. Predictions from this patient's earlier notes say where they came from.</p>
+  ${needs.length ? `<h4 class="tdc-picks-sub">Needs you (${needs.length})</h4>${needs.map(row).join('')}` : ''}
+  ${rest.length ? `<details class="tdc-picks-more"${needs.length ? '' : ' open'}><summary class="tdc-picks-sub">Filled in (${rest.length}): tap to check or change</summary>${rest.map(row).join('')}</details>` : ''}
+</section>`;
+}
+
 function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '' }) {
   const b = esc(who.base);
   const d = draft;
@@ -218,18 +264,20 @@ function draftPage(who, opts, { draft, patient, todayProcs, recentProcs, canConf
   const chosen = Array.isArray(n.procNums) ? new Set(n.procNums.map(Number)) : null;
   const src = n.source || { type: 'dictation', names: [] };
   const blanks = n.written ? [] : noteBlanks(n.text);
-  body = `${blanks.length ? callout('warn', 'Blanks to fill in', ` Fill in or delete before Confirm: ${esc(blanks.join(' · '))}. They look like ___(Shade).`) : ''}<div class="tdc-card tdc-form">
+  const status = statusOf(checks, blanks);
+  body = `${n.written ? '' : statusBar(status, `${who.base}/draft/${d.id}/status`)}${blanks.length ? callout('warn', 'Blanks to fill in', ` Fill in or delete before Confirm: ${esc(blanks.join(' · '))}. They look like ___(Shade).`) : ''}<div class="tdc-card tdc-form">
   <div class="tdc-row-chips"><span class="tdc-chip" data-status="${src.type === 'dictation' ? 'new' : 'ok'}">Started from: ${esc(SOURCE_NAMES[src.type] || 'Dictation only')}${src.names && src.names.length ? ` · ${esc(src.names.join(', '))}` : ''}</span></div>
   <label for="note-text">Note text</label>
   <textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false">${esc(n.text)}</textarea>
 </div>
+${n.written ? '' : picksCard(n.fields)}
 ${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
   <label for="additions">Add or correct (say it with Wispr Flow, or type)</label>
   <textarea id="additions" name="additions" rows="3" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="For example: two carps articaine 4% with epi, shade A2, tolerated well, PARQ given"></textarea>
   <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="revise" formnovalidate><span data-icon="edit"></span> Update the note</button>
   <span class="tdc-muted">Claude puts each piece in the right place and fills the matching blanks. Nothing you say is kept.</span></div>
 </div>`}
-${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul>${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'board' ? 'warn' : 'info'}">${c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}
+<span id="before-confirm"></span>${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul id="before-confirm-list">${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'board' ? 'warn' : 'info'}">${c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}
 <fieldset class="tdc-card tdc-form tdc-notetype">
   <legend>Where it goes</legend>
   <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on ${earlierDay ? `the procedures completed on ${esc(ymdDate(earlierDay))}` : "today's completed procedures"}</label>
@@ -576,4 +624,5 @@ ${callout(status, title, `${esc(text)}`)}
 <div class="tdc-btn-row"><a class="tdc-btn" href="${esc(who.base)}/">Today's patients</a></div>`);
 }
 
-module.exports = { layout, homePage, draftPage, donePage, historyPage, unsignedPage, signPage, signedPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, ymdDate, setTimeZone, getTimeZone, setNumbering };
+module.exports = {
+  statusOf, layout, homePage, draftPage, donePage, historyPage, unsignedPage, signPage, signedPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, ymdDate, setTimeZone, getTimeZone, setNumbering };

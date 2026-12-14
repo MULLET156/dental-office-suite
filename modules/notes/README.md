@@ -27,6 +27,12 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 **Premed alerts** (0.9.0): Smart Notes reads the patient's medical alerts in Open Dental (the Chart's patient info: the Premedicate flag and "premed: …" lines that Flex forms put in Med Urgent). With a premed alert, the note's premedication line asks whether it was taken and shows the alert (for example *Premedication: ___ (Open Dental premed alert: Knee)*), and a warning says so; it is never filled as "not indicated". A penicillin allergy with amoxicillin in the note is flagged too. Nothing is stored.
 
+**Faster notes** (0.10.0):
+- **Board and Insurance checks at the top.** Two badges sit above the draft: red with what's missing, green once the note has it. They update as you type or tap. Tap a red one to jump to the list.
+- **Quick picks under the note.** Every choice in the note shows as a row of buttons; tap one to swap it in the note. "Needs you" lists the blanks first (with a box to type, for things like blood pressure); "Filled in" folds the rest away until you want to check or change them. Each row says where its value came from: *Usual*, *By tooth* (for example no matrix on a one-surface filling), *Open Dental alert*, or *From this patient*.
+- **From this patient's earlier notes.** For visit blocks, Smart Notes reads the patient's earlier notes and fills what they already say: the shade used on that tooth (or another tooth), the implant size and Ti-base on that tooth, the diagnosis written when it was planned, and if the patient had plain anesthetic or no topical before (with a warning so you see it). The row shows which note it came from, like *May 1, 2025 note, #3*. Other note starts give the same hints to Claude.
+- **Add or correct** gets those hints too, so saying "same shade as last time" fills the shade.
+
 **Coming next:** signing group notes (#5); notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm

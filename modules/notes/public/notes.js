@@ -214,3 +214,73 @@
     }, 2000);
   }
 })();
+
+// Quick picks and the live Board / Insurance status (Ryan, 2026-12-14).
+(function () {
+  var ta = document.getElementById('note-text');
+  var bar = document.getElementById('note-status');
+  if (!ta) return;
+
+  // ---- Live status: re-check a moment after typing stops. The text is sent only to this module.
+  var timer = null;
+  function refresh() {
+    if (!bar) return;
+    fetch(bar.getAttribute('data-url'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: ta.value }), credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j) return;
+        ['board', 'insurance'].forEach(function (k) {
+          var a = bar.querySelector('[data-kind="' + k + '"]');
+          if (!a || !j[k]) return;
+          var ok = j[k].ok;
+          a.className = 'tdc-notestatus-item ' + (ok ? 'tdc-badge-ok' : 'tdc-badge-alert');
+          var icon = a.querySelector('[data-icon]');
+          if (icon && icon.getAttribute('data-icon') !== (ok ? 'shield-check' : 'alert')) {
+            var n = document.createElement('span'); n.setAttribute('data-icon', ok ? 'shield-check' : 'alert');
+            icon.replaceWith(n); if (window.TDC && window.TDC.hydrateIcons) window.TDC.hydrateIcons(a);
+          }
+          a.querySelector('.tdc-notestatus-text').textContent = (k === 'board' ? 'Board' : 'Insurance') + ': ' + (ok ? 'complete' : j[k].missing.length + ' missing');
+          a.title = ok ? '' : j[k].missing.join('\n');
+        });
+      })
+      .catch(function () {});
+  }
+  ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(refresh, 500); });
+
+  // ---- Quick picks: swap the field's text in the note.
+  function swap(row, next) {
+    var label = row.getAttribute('data-label');
+    var where = row.getAttribute('data-where');
+    var cur = row.getAttribute('data-value');
+    var text = ta.value;
+    var blank = '___(' + label + ')';
+    var from = where ? Math.max(0, text.indexOf(where)) : 0;
+    var at = -1, len = 0;
+    if (cur) { at = text.indexOf(cur, from); if (at < 0) at = text.indexOf(cur); len = cur.length; }
+    if (at < 0) { at = text.indexOf(blank, from); if (at < 0) at = text.indexOf(blank); len = blank.length; }
+    if (at < 0) {
+      if (window.TDC && window.TDC.toast) window.TDC.toast('That part of the note was edited by hand. Change it in the text.');
+      return false;
+    }
+    ta.value = text.slice(0, at) + next + text.slice(at + len);
+    row.setAttribute('data-value', next);
+    row.querySelectorAll('[data-pick]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pick') === next ? 'true' : 'false'); });
+    clearTimeout(timer); refresh();
+    return true;
+  }
+  document.querySelectorAll('.tdc-pick').forEach(function (row) {
+    row.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pick]');
+      if (b) { swap(row, b.getAttribute('data-pick')); return; }
+      if (e.target.closest('[data-pick-typed]')) {
+        var input = row.querySelector('.tdc-pick-type input');
+        var v = input && input.value.trim();
+        if (v && swap(row, v)) input.value = '';
+      }
+    });
+    var input = row.querySelector('.tdc-pick-type input');
+    if (input) input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); var v = input.value.trim(); if (v && swap(row, v)) input.value = ''; }
+    });
+  });
+})();

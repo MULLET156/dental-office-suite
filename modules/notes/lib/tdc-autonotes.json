@@ -141,7 +141,13 @@
    "ControlType": "Text",
    "ControlLabel": "Number of carpules",
    "ControlOptions": "",
-   "fill": "visit"
+   "fill": "visit",
+   "picks": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
   },
   {
    "Descript": "TDC Injection",
@@ -265,7 +271,17 @@
    "ControlType": "Text",
    "ControlLabel": "Shade",
    "ControlOptions": "",
-   "fill": "visit"
+   "fill": "visit",
+   "picks": [
+    "A1",
+    "A2",
+    "A3",
+    "A3.5",
+    "B1",
+    "B2",
+    "C2",
+    "D2"
+   ]
   },
   {
    "Descript": "TDC Cement",

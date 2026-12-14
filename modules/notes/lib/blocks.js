@@ -168,6 +168,21 @@ function trimRisks(text, tooth) {
   return s.replace(/ \((lower|upper)\)/g, '');
 }
 
+// Prompts that are never offered as picks (who is writing, the tooth itself).
+const NOT_PICKS = new Set(['TDC Provider', 'TDC Hygienist', 'TDC Tooth', 'TDC Surfaces', 'TDC Quadrant', 'TDC Side', 'TDC Impaction', 'TDC Post-op Area', 'TDC Med Hx Notes', 'TDC Complication Detail']);
+// History wins over the office's usual for these (the patient's own earlier note is more specific).
+const HISTORY_OVERRIDES = new Set(['TDC Abutment', 'TDC Anesthetic', 'TDC Topical']);
+/** The history prediction for one prompt, or null. */
+function histFor(name, tooth, patient) {
+  if (name === 'TDC Shade') return tooth.Shade || null;
+  if (name === 'TDC Implant') return tooth.Implant || null;
+  if (name === 'TDC Abutment' && tooth.Abutment) return { value: `screw-retained Cercon 4D abutment crown on a ${tooth.Abutment.value}`, from: tooth.Abutment.from };
+  if (/^TDC Dx\b/.test(name)) return tooth.Dx || null;
+  if (name === 'TDC Anesthetic') return patient.Anesthetic || null;
+  if (name === 'TDC Topical') return patient.Topical || null;
+  return null;
+}
+
 /**
  * Build the note from the blocks. Returns { text, names, blanks, prompts } where `prompts` lists each
  * blank with its question and options (for Claude to fill from the dictation).
@@ -184,9 +199,12 @@ function assemble(procs, facts = {}, data = load()) {
   const allergies = Array.isArray(alerts.allergies) ? alerts.allergies : [];
   const warnings = [];
   if (premed.length) warnings.push(`Premed alert in Open Dental: ${premed.join('; ')}. Say whether it was taken.`);
+  const hist = facts.history || {};
+  if (Array.isArray(hist.warnings)) warnings.push(...hist.warnings);
   const parts = [];
   const names = [];
   const asks = new Map();
+  const fields = [];
   for (const b of blocks) {
     const note = data.notes.get(b.key);
     if (!note) continue;
@@ -195,18 +213,33 @@ function assemble(procs, facts = {}, data = load()) {
     let text = String(note.MainText).replace(/\r\n/g, '\n');
     if (b.proc && /^ext_|^implant_/.test(b.key)) text = trimRisks(text, b.proc.tooth);
     if (b.proc && isPrimary(b.proc.tooth)) text = text.replace(/#\[Prompt:"TDC Tooth"\]/g, 'primary tooth #[Prompt:"TDC Tooth"]');
+    const where = b.proc && b.proc.tooth ? `#${b.proc.tooth}` : '';
+    const toothHist = (b.proc && hist.byTooth instanceof Map && hist.byTooth.get(String(b.proc.tooth).trim())) || {};
     text = text.replace(PROMPT_RE, (all, name) => {
       const prompt = data.prompts.get(name) || { fill: 'visit', options: [], ControlLabel: name };
+      const label = name.replace(/^TDC /, '');
+      const field = (value, source, from = '') => {
+        // Picks the reviewer can change with one tap (Ryan, 2026-12-14). Facts from the procedure aren't picks.
+        if (prompt.fill === 'proc' || NOT_PICKS.has(name)) return;
+        if (!value && !(prompt.options || []).length && prompt.ControlType !== 'Text') return;
+        if (prompt.od === false) return;
+        const options = prompt.ControlType === 'Text' ? (prompt.picks || []) : (prompt.options || []);
+        fields.push({ id: `f${fields.length + 1}`, label, question: prompt.ControlLabel || label, where, value, options: options.slice(0, 12), many: prompt.ControlType === 'MultiResponse', source, from });
+      };
       // Premed alert in Open Dental (Ryan, 2026-12-13): never the "not indicated" default; ask, and show the alert.
       if (name === 'TDC Premed' && premed.length) {
         if (!asks.has('Premed')) asks.set('Premed', { blank: 'Premed', question: prompt.ControlLabel || 'Premedication', options: ['taken as prescribed before the visit', 'indicated but not taken (see note)'], many: false });
+        fields.push({ id: `f${fields.length + 1}`, label: 'Premed', question: 'Premedication (Open Dental alert)', where: '', value: '', options: ['taken as prescribed before the visit', 'indicated but not taken (see note)'], many: false, source: 'alert', from: premed.join('; ') });
         return `___(Premed) (Open Dental premed alert: ${premed.join('; ')})`;
       }
-      const v = applyRules(name, valueFor(name, prompt, ctx), ctx);
-      if (v) return v;
+      // The patient's own history (Ryan, 2026-12-14): an earlier note on this tooth, or a deviation the patient needed.
+      const h = histFor(name, toothHist, hist.patient || {});
+      const ruled = applyRules(name, valueFor(name, prompt, ctx), ctx);
+      if (h && (!ruled || HISTORY_OVERRIDES.has(name))) { field(h.value, 'history', h.from); return h.value; }
+      if (ruled) { field(ruled, ruled === prompt.usual ? 'usual' : 'rule'); return ruled; }
       if (prompt.optional) return ''; // optional and nothing to say: left out
-      const label = name.replace(/^TDC /, '');
       if (!asks.has(label)) asks.set(label, { blank: label, question: prompt.ControlLabel || label, options: prompt.options || [], many: prompt.ControlType === 'MultiResponse' });
+      field('', 'blank');
       return `___(${label})`;
     });
     // No complication: the detail blank goes (Ryan, 2026-12-13).
@@ -222,7 +255,7 @@ function assemble(procs, facts = {}, data = load()) {
   if (allergies.some((a) => /penicillin|amoxicillin/i.test(a)) && /amoxicillin/i.test(text)) {
     warnings.push(`Allergy in Open Dental: ${allergies.filter((a) => /penicillin|amoxicillin/i.test(a)).join(', ')}. The note says amoxicillin: check the antibiotic.`);
   }
-  return { text, names, prompts: [...asks.values()], warnings, version: data.version };
+  return { text, names, prompts: [...asks.values()], fields: fields.slice(0, 60), warnings, version: data.version };
 }
 
 module.exports = { assemble, blocksFor, load, DRAFT_FILE, _test: { sideOf, quadrantOf, trimRisks, applyRules } };
