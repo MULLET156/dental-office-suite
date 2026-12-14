@@ -21,6 +21,7 @@ const WRITE_TOOLS = new Set([
   'od_chart_procedure', // findings only: write() refuses any status but condition
   // Option B as a Saved plan, and Undo (Ryan, 2026-12-13): only writer.js, after Confirm or Undo.
   'od_save_treatment_plan', 'od_delete_treatment_plan', 'od_remove_planned_procedure',
+  'od_update_treatment_plan', // the exam note at the end of the plan note (Ryan, 2026-12-13)
 ]);
 
 const byName = (list) => new Map(list.map((t) => [t.name, t]));

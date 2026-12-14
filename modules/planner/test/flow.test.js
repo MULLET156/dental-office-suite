@@ -498,3 +498,47 @@ test('a list Claude hands in as one JSON string is read as the list (seen with t
     assert.equal(d.plan.items.find((l) => l.procCode === 'D2740')?.priorityDefNum, 502);
   } finally { await t.close(); }
 });
+
+test('exam note at Confirm (Ryan, 2026-12-13): added to the end of the Active plan note, keeping what was there; never twice; Undo takes it back off', async () => {
+  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth', reason: 'fractured MO cusp' }], findings: [{ proc_code: '15105', tooth: '3', surfaces: 'MOD' }], summary: 'Made-up summary.', warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const active = t.gateway.plans.find((p) => p.PatNum === 8133 && p.TPStatus === 'Active');
+    const before = active.Note;
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
+    assert.match(r.location, /done/);
+    assert.ok(active.Note.startsWith(`${before}\n\nExam note (Treatment Planner, `), 'what was there is kept, the exam note follows');
+    assert.match(active.Note, /Findings:\n- #3 MOD: Caries\/decay/);
+    assert.match(active.Note, /- #30: Cracked Tooth \(fractured MO cusp\)\n  Plan: D2740 crown - porcelain\/ceramic \(priority 2\)/);
+    assert.doesNotMatch(active.Note, /Testpatient|Rae/, 'no patient name');
+    const done = await t.request('GET', r.location.replace(/^.*\/done\//, '/done/'), t.as.doctor);
+    assert.match(done.text, /Added to the end of the Active plan.{1,6}s note in Open Dental/);
+    // History has no note text, only the plan number and a fingerprint.
+    const hist = JSON.stringify(t.store.listHistory({ limit: 5 }));
+    assert.doesNotMatch(hist, /Cracked Tooth \(fractured|Made-up note/);
+    assert.match(hist, /"examNote":\{"planNum":2,"hash":"[0-9a-f]{24}"/);
+    // Undo: the exam note comes off the end; the earlier note stays exactly.
+    const u = await t.request('POST', '/undo', { ...t.as.doctor, body: new URLSearchParams({ draftId: id }) });
+    assert.equal(u.status, 200);
+    assert.match(u.text, /Taken off the end of the plan note/);
+    assert.equal(active.Note, before);
+  } finally { await t.close(); }
+});
+
+test('exam note: an empty Active plan note gets just the exam note; someone editing the note afterwards means Undo leaves it', async () => {
+  const t = await startApp();
+  try {
+    const active = t.gateway.plans.find((p) => p.PatNum === 8133 && p.TPStatus === 'Active');
+    active.Note = '';
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
+    assert.match(active.Note, /^Exam note \(Treatment Planner, /);
+    active.Note += '\nMade-up line someone typed after.';
+    const u = await t.request('POST', '/undo', { ...t.as.doctor, body: new URLSearchParams({ draftId: id }) });
+    assert.match(u.text, /the plan note was changed since/);
+    assert.match(active.Note, /Made-up line someone typed after/);
+  } finally { await t.close(); }
+});

@@ -377,6 +377,7 @@ function undonePage(who, opts, { undo, patient, patNum }) {
 <section class="tdc-list" aria-label="Removed"><h3 class="tdc-gh" data-status="ok" data-nofold><span>Removed</span><span class="tdc-gcount">${u.removed.length}</span></h3>${u.removed.map((l) => line(l)).join('') || '<div class="tdc-empty"><p>Nothing</p></div>'}</section>
 ${u.left.length || u.findings.length ? `<section class="tdc-list" aria-label="Left"><h3 class="tdc-gh" data-status="warn" data-nofold><span>Left in Open Dental: remove by hand if needed</span><span class="tdc-gcount">${u.left.length + u.findings.length}</span></h3>${u.left.map((l) => line(l, l.why)).join('')}${u.findings.map((l) => line(l, 'finding (condition): Open Dental only lets these be deleted in the chart')).join('')}</section>` : ''}
 ${plans ? `<section class="tdc-list" aria-label="Plans">${plans}</section>` : ''}
+${u.note ? `<section class="tdc-list" aria-label="Exam note"><div class="tdc-row" data-status="${u.note.ok ? 'ok' : 'warn'}"><div class="tdc-row-main"><p class="tdc-row-title">Exam note in the plan note</p><div class="tdc-row-sub">${u.note.ok ? 'Taken off the end of the plan note; what was there before stays.' : `Not removed: ${esc(u.note.why)}.`}</div></div></div></section>` : ''}
 <p><a class="tdc-btn" href="${esc(who.base)}/history">History</a></p>`);
 }
 
@@ -411,6 +412,7 @@ ${r.lines.map((l) => `<div class="tdc-row" data-status="${l.ok ? 'ok' : 'alert'}
 ${r.readBackError ? callout('warn', 'Read-back failed', `${esc(r.readBackError)}`) : ''}
 ${callout('info', 'Not signed', 'Sign it in Open Dental as usual.')}
 ${rows}
+${r.exam ? `<section class="tdc-list" aria-label="Exam note"><div class="tdc-row" data-status="${r.exam.ok ? 'ok' : 'warn'}"><div class="tdc-row-main"><p class="tdc-row-title">Exam note</p><div class="tdc-row-sub">${r.exam.ok ? `Added to the end of the ${r.exam.active ? 'Active plan' : `plan “${esc(r.exam.heading || `#${r.exam.planNum}`)}”`}'s note in Open Dental. What it already said was kept. Smart Notes can start the visit's note from it.` : esc(r.exam.why)}</div></div></div></section>` : ''}
 ${r.optionB ? `<section class="tdc-list" aria-label="Option B">
 <h3 class="tdc-gh" data-status="${r.optionB.ok ? 'ok' : 'alert'}" data-nofold><span>${esc(r.optionB.heading)} · Saved plan #${esc(String(r.optionB.savedPlanNum))}</span><span class="tdc-gcount">${r.optionB.items.length}</span></h3>
 ${r.optionB.items.map((i) => `<div class="tdc-row" data-status="${r.optionB.ok ? 'ok' : 'alert'}"><div class="tdc-row-main"><p class="tdc-row-title"><span class="tdc-mono">${esc(i.procCode)}</span> ${esc(i.descript)}</p><div class="tdc-row-chips">${i.tooth ? `<span class="tdc-chip">#${esc(T(i.tooth))}</span>` : ''}${i.surfaces ? `<span class="tdc-chip">${esc(i.surfaces)}</span>` : ''}<span class="tdc-chip">Saved plan, not on the chart</span></div></div><div class="tdc-row-side"><div>${esc(money(i.fee))}</div><div class="tdc-muted">fee</div></div></div>`).join('\n')}

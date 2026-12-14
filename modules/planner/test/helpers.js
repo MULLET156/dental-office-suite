@@ -62,7 +62,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { ProcNum: 902, PatNum: 8133, CodeNum: 5, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '30', Surf: 'O', Priority: 0, ProcFee: 150 },
     ],
     notes: [],
-    plans: [{ TreatPlanNum: 1, PatNum: 101, Heading: 'Active Treatment Plan', TPStatus: 'Active' }],
+    plans: [{ TreatPlanNum: 1, PatNum: 101, Heading: 'Active Treatment Plan', TPStatus: 'Active' }, { TreatPlanNum: 2, PatNum: 8133, Heading: 'Active Treatment Plan', Note: 'Made-up note: wait on #19 until January.', TPStatus: 'Active' }],
     attaches: [],
     calls: [], // every call: { method, path }
     failPlanAfter: Infinity, // make od_plan_procedure fail after this many POSTs
@@ -154,6 +154,14 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const t = { TreatPlanNum: nextPlan++, PatNum: Number(body.PatNum), Heading: body.Heading, Note: body.Note || '', TPStatus: 'Inactive' };
       o.plans.push(t);
       return jsonResponse(201, t);
+    }
+    let tm;
+    if ((tm = p.match(/^\/treatplans\/(\d+)$/)) && method === 'PUT') {
+      const t = o.plans.find((x) => x.TreatPlanNum === Number(tm[1]));
+      if (!t) return jsonResponse(404, { error: { message: 'TreatPlan not found' } });
+      if (body.Note !== undefined) t.Note = body.Note;
+      if (body.Heading !== undefined) t.Heading = body.Heading;
+      return jsonResponse(200, t);
     }
     if (p === '/treatplans/Saved' && method === 'POST') {
       const src = o.plans.find((t) => t.TreatPlanNum === Number(body.TreatPlanNum));
