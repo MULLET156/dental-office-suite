@@ -23,7 +23,7 @@ test('surfaces: letters by tooth, clean order, the code follows', () => {
   assert.equal(compositeCode('8', 'MI'), 'D2335', 'incisal angle');
 });
 
-test('route: changes the planned filling and its code, reads back, says the matrix; refuses completed ones', async () => {
+test('route: changes the planned filling and its code, reads back, says the matrix; completed today goes to the gateway, which decides', async () => {
   const t = await startApp();
   try {
     t.gateway.procs.push({ ProcNum: 970, PatNum: 8133, CodeNum: 5, ProcStatus: 'TP', ProcDate: TODAY, ToothNum: '19', Surf: 'O', Priority: 0, ProcFee: 150 });
@@ -40,10 +40,14 @@ test('route: changes the planned filling and its code, reads back, says the matr
     assert.match(r.text, /#19 is now MO \(D2392, was D2391\)/);
     assert.match(r.text, /fee didn't change with the code/, 'the fake keeps the fee, like Open Dental did live');
     assert.deepEqual(t.gateway.planChanges.at(-1), { PatNum: 8133, ProcNum: 970, surfaces: 'MO', procCode: 'D2392' });
-    // #30 O is completed in the fake chart: Smart Notes doesn't change it.
+    // #30 O is completed today: Smart Notes sends it; until the gateway allows completed ones, its answer shows.
     r = await post({ tooth: '30', surfaces: 'MO' });
     assert.equal(r.ok, false);
-    assert.match(r.text, /already marked complete/);
+    assert.match(r.text, /Only planned procedures change here/);
+    t.gateway.allowCompleted = true;
+    r = await post({ tooth: '30', surfaces: 'MO' });
+    assert.equal(r.ok, true, r.text);
+    assert.match(r.text, /\(completed today\)/);
     r = await post({ tooth: '19', surfaces: 'I' });
     assert.equal(r.ok, false);
     assert.match(r.text, /Pick 1 to 5 of M O D B L/);

@@ -378,6 +378,48 @@
     window.addEventListener('resize', fit);
     fit();
   }
+  // ---- A little celebration on each pick (Ryan, 2026-12-14: "an explosion graphic … and an audio
+  // byte, like the one on the task manager"). Same chimes and the same Sound on/off (tdc-sound) as
+  // Office Tasks; no burst when the device asks for reduced motion.
+  var AC = null, lastS = -1;
+  function soundOn() { try { return localStorage.getItem('tdc-sound') !== 'off'; } catch (e) { return true; } }
+  function primeAudio() { if (!soundOn()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } }
+  function tone(f, t0, dur, type, vol) {
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.18, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  var SOUNDS = [
+    function (t) { [523.25, 659.25, 783.99].forEach(function (f, i) { tone(f, t + i * 0.09, 0.35); }); },
+    function (t) { tone(1318.5, t, 0.9, 'sine', 0.15); tone(2637, t, 0.6, 'sine', 0.05); },
+    function (t) { tone(880, t, 0.12, 'triangle'); tone(1174.66, t + 0.11, 0.2, 'triangle'); },
+    function (t) { [1567.98, 2093, 2637, 3135.96].forEach(function (f, i) { tone(f, t + i * 0.05, 0.25, 'sine', 0.08); }); }
+  ];
+  function chime() {
+    if (!soundOn()) return; primeAudio(); if (!AC) return;
+    try { var i; do { i = Math.floor(Math.random() * SOUNDS.length); } while (i === lastS); lastS = i; SOUNDS[i](AC.currentTime + 0.02); } catch (e) { /* no sound */ }
+  }
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function burst(el) {
+    var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : el;
+    if (still || !r || (!r.width && !r.height)) return;
+    var box = document.createElement('div');
+    box.className = 'tdc-burst'; box.setAttribute('aria-hidden', 'true');
+    box.style.left = (r.left + r.width / 2) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
+    for (var k = 0; k < 22; k++) {
+      var sp = document.createElement('span');
+      var a = (Math.PI * 2 * k) / 22 + Math.random() * 0.3, d = 55 + Math.random() * 55;
+      sp.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px'); sp.style.setProperty('--dy', Math.round(Math.sin(a) * d) + 'px');
+      sp.className = 'tdc-burst-' + (k % 4);
+      box.appendChild(sp);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 850);
+  }
+  function celebrate(el) { burst(el); chime(); }
+  document.addEventListener('pointerdown', primeAudio, { once: true });
+
   // Picked rows hide (Ryan, 2026-12-14); "Show all choices" brings every row back.
   var allBtn = document.getElementById('picks-all');
   var empty = document.getElementById('picks-empty');
@@ -422,6 +464,7 @@
       .then(function (j) {
         if (window.TDC && window.TDC.toast) window.TDC.toast(j.text, j.ok ? 'ok' : 'warn');
         if (!j.ok) return;
+        celebrate(btn);
         var old = row.getAttribute('data-value') || '';
         if (old) {
           var re = new RegExp('#' + tooth + ' ' + old + '(?![A-Za-z])', 'g');
@@ -464,18 +507,19 @@
       if (sb) { sb.setAttribute('aria-pressed', sb.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
       if (e.target.closest('[data-surf-apply]')) { applySurfaces(row); return; }
       var nb = e.target.closest('[data-nobuildup]');
-      if (nb) { noBuildup(row, nb.getAttribute('data-nobuildup')); return; }
+      if (nb) { var at4 = nb.getBoundingClientRect(); noBuildup(row, nb.getAttribute('data-nobuildup')); celebrate(at4); return; }
       var b = e.target.closest('[data-pick]');
-      if (b) { swap(row, b.getAttribute('data-pick')); return; }
+      if (b) { var at = b.getBoundingClientRect(); if (swap(row, b.getAttribute('data-pick'))) celebrate(at); return; }
       if (e.target.closest('[data-pick-typed]')) {
         var input = row.querySelector('.tdc-pick-type input');
         var v = input && input.value.trim();
-        if (v && swap(row, v)) typedDone(row);
+        var at2 = e.target.closest('[data-pick-typed]').getBoundingClientRect();
+        if (v && swap(row, v)) { typedDone(row); celebrate(at2); }
       }
     });
     var input = row.querySelector('.tdc-pick-type input');
     if (input) input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); var v = input.value.trim(); if (v && swap(row, v)) typedDone(row); }
+      if (e.key === 'Enter') { e.preventDefault(); var at3 = input.getBoundingClientRect(); var v = input.value.trim(); if (v && swap(row, v)) { typedDone(row); celebrate(at3); } }
     });
   });
 })();

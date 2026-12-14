@@ -115,7 +115,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const x = o.procs.find((r) => r.ProcNum === Number(body.ProcNum));
       if (!x) return jsonResponse(404, { error: { message: 'Procedure not found.', code: 'not_found' } });
       if (x.PatNum !== Number(body.PatNum)) return jsonResponse(403, { error: { message: 'Procedure belongs to a different patient. Nothing was changed.', code: 'forbidden' } });
-      if (x.ProcStatus !== 'TP') return jsonResponse(403, { error: { message: 'Only planned procedures change here. Change completed work in Open Dental.', code: 'forbidden' } });
+      if (x.ProcStatus !== 'TP' && !(o.allowCompleted && x.ProcStatus === 'C')) return jsonResponse(403, { error: { message: 'Only planned procedures change here. Change completed work in Open Dental.', code: 'forbidden' } });
       const before = procOut(x);
       o.planChanges = [...(o.planChanges || []), { ...body }];
       if (body.remove === true) { o.procs.splice(o.procs.indexOf(x), 1); return jsonResponse(200, { removed: before }); }
