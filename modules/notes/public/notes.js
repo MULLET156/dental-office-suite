@@ -314,7 +314,15 @@
     return out;
   }
   function escHtml(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  // The note box grows with its text, so the whole note shows without scrolling inside it.
+  function fit() {
+    var cs2 = window.getComputedStyle(ta);
+    var borders = (parseFloat(cs2.borderTopWidth) || 0) + (parseFloat(cs2.borderBottomWidth) || 0);
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + borders) + 'px';
+  }
   function paint() {
+    fit();
     if (!hl) return;
     spots = findSpots();
     var text = ta.value, html = '', at = 0;
@@ -358,6 +366,10 @@
     });
     window.addEventListener('resize', paint);
     paint();
+  } else {
+    ta.addEventListener('input', fit);
+    window.addEventListener('resize', fit);
+    fit();
   }
   // Picked rows hide (Ryan, 2026-12-14); "Show all choices" brings every row back.
   var allBtn = document.getElementById('picks-all');
