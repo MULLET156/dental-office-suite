@@ -28,4 +28,28 @@ Ryan's answers, applied to `tdc-autonotes-draft.json` (each prompt's `usual` is 
 - Night guard: Primescan scan, designed by SprintRay (AI design), printed and finished in house on the office 3D printer, SprintRay NightGuard Flex 2 in Ocean Blue (hard at room temp, thermoflexible). Usual maxillary; mandibular fairly common.
 - Doctor exams: usual EO/IO within normal limits, oral cancer screening negative (filled unless a finding is said).
 
-**Still to review:** crown prep and seat (lab), core buildup, post and core, re-cement, surgical and impacted extractions, referral, implant uncover and provisional, consult, perio charting, perio maintenance, sealants, SDF, hydroxyapatite, child prophy, nitrous, oral sedation, post-op check, comprehensive and limited exams, dispensed items.
+## Second pass (2026-12-13 evening)
+- Crown/bridge seat codes in use (checked in Open Dental): N2740 Crown Seat - Porcelain/Ceramic, N6740 Bridge Seat - Ceramic; implant N6058 Implant Crown Seat, N6068 Implant Bridge Seat, N6057 Custom Abutment Seat; veneer N2962. N4119, N4127, D9981 are retired -> replace in the Crown - Seat code list.
+- Seat later: provisional milled while they wait (Telio CAD). Seat later mostly for long bridges (O'Brien Dental Lab) or a row of anterior crowns (made in house later). Gluma dropped from the seat note.
+- Core buildup: same composite as fillings (TDC Composite, usual G-aenial Universal Injectable) with the same bond.
+- Post and core: rare, fiber post.
+- Seat-later from O'Brien: crowns usually e.max, bridges usually zirconia.
+- Veneers: yes -> add veneer prep and veneer seat blocks.
+- Veneers: O'Brien, e.max; temps and seat later. Temps: spot etch and composite.
+- Bonded cementation protocol (veneers and all anterior crowns): intaglio — zirconia: sandblasted, Katana Cleaner, Monobond; e.max: red high-strength (hydrofluoric acid) etch, Katana Cleaner, Monobond. Tooth: blue etch (Ultra-Etch), primer and bond, RelyX Universal cement. Use this in the other crown notes (anterior crowns, seat visits).
+- Surgical extraction: usually sectioned, no flap, 4-0 chromic gut. Flap rare, more common for wisdom teeth.
+- Posterior same-day zirconia crowns: RelyX Luting Plus; intaglio sandblasted and Katana Cleaner (all zirconia crowns). Monobond only with the bonded protocol.
+- Bonded protocol products: e.max etch = IPS Ceramic Etching Gel (5% HF); Monobond Plus; tooth bond Scotchbond Universal Plus; RelyX Universal cement.
+- Oral sedation: triazolam, usually 2 x 0.25 mg tablets = 0.5 mg; check the Rx from the sedation consult in case the dose was changed.
+- Nitrous: usual up to 50% N2O at 6 L/min total flow.
+- Implant uncover: NV Pro laser; only for delayed implants left with a cover screw.
+- Implant crown: screw-retained, Cercon 4D abutment block on a TrueBase Ti-base (GH1-GH4 cuff height, usually GH2).
+- Perio charting: full chart yearly for adults. Perio maintenance interval: 3-4 months, ask (no usual).
+- Office does sealants, SDF, child prophy, and D2991 = Curodont (the product used; name the block "Curodont (D2991)").
+- Home-care products: split the hygiene close into three lines — Products discussed / Purchased / Given free. Free: toothbrush and floss, end-tuft brushes, Superfloss, interproximal brushes, CocoFloss samples. Sold: Fluorimax 5000, CariFree products, CocoFloss, water flossers, electric toothbrushes.
+- Comprehensive exam: FMX, intraoral scan (Primescan), full perio chart every time; CBCT only if needed; intraoral photos only if needed (scan shows the same).
+- Limited exam: simpler format — complaint, findings, plan (not SOAP).
+- Post-op check: general, any procedure.
+- Consults: one consult note per type of consult; Smart Notes picks the note from the planned code it's for.
+
+**Still to review:** sealants and SDF wording, child prophy, impacted extractions (wisdom teeth), referrals, implant provisional, socket graft visit, radiographs reasons.
