@@ -59,11 +59,14 @@ Only the Dashboard handles logins. It strips any incoming `X-TDC-*` headers from
 | `X-TDC-Office` | `tz=America/Los_Angeles;days=1,2,3,4;closed=2026-12-24,2026-12-25;prov=1:blue,2:teal` (see below) |
 | `X-TDC-Time` | Unix time in milliseconds |
 | `X-TDC-Sig` | hex HMAC-SHA256 (see below) |
+| `X-TDC-Prov` | `3`: the user's Open Dental ProvNum, from Dashboard → Settings → Users; empty when the user isn't a provider (#210) |
+| `X-TDC-Sig2` | hex HMAC-SHA256 over the same six values **plus** `prov` (see below) |
 
 **Signature:** `HMAC-SHA256(MODULE_SECRET, time + "\n" + method + "\n" + pathAndQuery + "\n" + user + "\n" + roles + "\n" + base)`
 - The HMAC key is the `MODULE_SECRET` string exactly as written in `.env` (the hex text itself, as UTF-8), not the decoded bytes.
 - `pathAndQuery` is the request target exactly as the module receives it (`req.url` in Node): the path after the prefix is removed, plus the query string.
 - The six values are joined with a single `\n`; `method` is upper-case. The result is lower-case hex.
+- **`X-TDC-Sig2`** (#210, Ryan 2026-12-14) = `HMAC-SHA256(MODULE_SECRET, time + "\n" + method + "\n" + pathAndQuery + "\n" + user + "\n" + roles + "\n" + base + "\n" + prov)`, same key and rules as `X-TDC-Sig`. `X-TDC-Sig` stays exactly as it is, so a module that doesn't use the provider changes nothing. A module that **uses** `X-TDC-Prov` must check `X-TDC-Sig2` and treat a missing or wrong one as "no provider"; it never trusts `X-TDC-Prov` alone. Reference: `verify(..., { withProv: true })` in `tdc-verify.js` returns `prov`; `check-module.js` has a case for it. Modules drop their own login → provider lists once the Dashboard sends it (Smart Notes' *Who is which provider* moves to the Dashboard once).
 - `X-TDC-Name` is not signed. Names with non-ASCII letters (José) are percent-encoded; decode with `decodeURIComponent`.
 - `X-TDC-Office` is not signed either (it grants nothing). It carries the office settings from Dashboard → Settings → Office, the one place they're set: `tz` the office time zone (IANA name); `days` the clinic days, 0 = Sunday … 6 = Saturday; `closed` the closed dates in the next 12 months, `yyyy-MM-dd`, comma-separated, at most 60. Parts are separated by `;`, and any part may be missing or empty. A module **uses these instead of its own settings**, and falls back to its own defaults when the header or a part is missing (an older Dashboard, `/health`, tests). `prov` (issue #87) gives each provider's colour from Dashboard → Settings → Providers: `<ProvNum>:<colour>` pairs, comma-separated, where the colour is one of `blue`, `teal`, `purple`, `magenta`, `brown`, `slate` (DESIGN.md §2). A provider that isn't listed uses the module's own fallback. Avoiding two providers with the same colour on the same day is the module's job. Use the CSS tokens `--tdc-prov-<colour>` and `--tdc-prov-<colour>-tint` from `/shared/tdc.css` (light and dark), never Open Dental's own colour. Reference parser: `officeFromHeaders(req)` in `tdc-verify.js`, returning `{ tz, days, closed, prov }` (`prov` as `{ 1: 'blue', … }`).
 - Reference code: `examples/hello-module/tdc-verify.js` in `dashboard/`. Check a module with `scripts/check-module.js` there.
@@ -74,6 +77,8 @@ Only the Dashboard handles logins. It strips any incoming `X-TDC-*` headers from
 - The Dashboard calls `/tiles/*` **as the logged-in staff member** (their own `X-TDC-User` and `X-TDC-Roles`), so a tile can be personal, like *My drafts waiting*. It only asks for a tile when the user has one of the tile's `roles`; the module still checks roles itself.
 
 **Roles:** `owner`, `admin`, `doctor`, `hygienist`, `assistant`, `front`. A module checks roles itself for each page and action.
+
+**Users and module access** (#210, Ryan 2026-12-14): **Dashboard → Settings → Users** is the one place for each person: login, roles, **which modules they can open** (chosen person by person: the roles suggest the starting set when a user is added, then the owner or an admin ticks modules on or off for that user), their **Open Dental provider** (one per user, unique; hidden providers left out), and optional links to their **Open Dental employee** (EmployeeNum) and **QuickBooks employee** (an id only, never pay; owner only). The Dashboard enforces module access everywhere (module bar, Go to, `/m/<id>/`, tiles); no header changes for it. Modules keep their own action rules on top (in Treatment Planner, only doctor, hygienist and owner can Confirm).
 
 **Sessions** (Dashboard): an HttpOnly, Secure, `SameSite=Strict` cookie. Sessions log out after 12 hours, or after a role-dependent idle time (default 30 minutes). Each user has a password, plus an optional 4–6 digit PIN for quick unlock on a shared tablet. For any request other than GET or HEAD, the Dashboard checks that `Origin` matches its own site.
 
@@ -101,7 +106,7 @@ Each module serves `GET /manifest.json`:
 }
 ```
 
-`opendental` is `"read"` (default when missing), `"write"` (Treatment Planner: planned procedures, conditions and plans; Smart Notes: clinical notes only (the visit's group note), and it signs a note only on its own provider's tap; Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only, Dental Daysheet: plan BWX/FMX on that day's appointment only) or `"none"` (§1).
+`opendental` is `"read"` (default when missing), `"write"` (Treatment Planner: planned procedures, conditions and plans; Smart Notes: clinical notes (the visit's group note), and it signs a note only on its own provider's tap; it also takes a planned buildup (D2950) off today's appointment when the provider taps **No buildup needed** (planned only, the open patient, read back; #236), and changes the surfaces or code of, or removes, a procedure **completed today that isn't billed yet** (gateway `plan_change`, opendental-claude#142; never anything on a claim); Lab Tracker, Insurance, Treatment Finder: call notes as commlogs only, Dental Daysheet: plan BWX/FMX on that day's appointment only) or `"none"` (§1).
 
 `uses` (optional, #273): `["ai"]`, `["scrapers"]`, `["quickbooks"]` or any of them together. It says which shared **Connections** groups the module needs keys for (§8). Missing = none. Treatment Planner, Smart Notes and Insurance declare `"ai"`; the Supply Room declares `"ai"` and `"scrapers"` once it is a module; Practice Numbers declares `"quickbooks"` (#391).
 
@@ -261,6 +266,8 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 - CI that runs `npm test` on Windows and Linux
 
 ## Changes
+
+- 2026-12-14: **Users, module access and the provider header** (Ryan approved, #210): Dashboard → Settings → **Users** is the one place for login, roles, per-user module access, the Open Dental provider and optional employee links; new signed `X-TDC-Prov` with `X-TDC-Sig2` (§3). Additive: `X-TDC-Sig` is unchanged. **Smart Notes writes** (Ryan approved, #236): No buildup needed takes a planned D2950 off today's appointment, and same-day unbilled completed procedures can be corrected or removed through the gateway's `plan_change` (§4). Still contract version 1.
 
 - 2026-12-13: wording only: §5b's standalone apps are Supply Room and Office Tasks; the Lab Tracker's Hostinger app is retired and the Lab Tracker is the `lab` module (Ryan, 2026-12-12, #97). Still contract version 1.
 - 2026-12-12: **App icons** `clipboard` (Treatment Planner), `note` (Smart Notes), `checklist` (Office Tasks) added to §4's set (Ryan approved, #65). **Office Tasks' module id is `tasks`** (was `maintenance`; Ryan, 2026-12-12, #56), port 3107. Still contract version 1.
