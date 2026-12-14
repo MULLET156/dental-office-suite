@@ -246,9 +246,11 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
           H.gather(data, { owner, settings: owner ? targets.get() : null }),
         ]);
         g.oh = oh;
+        // Staff cost from QuickBooks payroll: the same 12 months of time-clock hours, for cost per clocked hour.
+        const ohHours = oh && oh.ok && oh.year ? (await data.staffHours({ cur: { from: oh.year.from, to: oh.year.to } })).cur : null;
         const vitals = H.vitals(g, who.targets);
         const moves = H.changes(vitals);
-        return pages.glancePage({ who, range, cmp, sched, trend, lastMonthGross, today, wd, goal, hours, sc, vitals, moves, oh });
+        return pages.glancePage({ who, range, cmp, sched, trend, lastMonthGross, today, wd, goal, hours, sc, vitals, moves, oh, ohHours });
       },
       '/per-day': async () => {
         // One fetch covers the last 12 months against a year earlier, and the weeks 52 weeks back.
