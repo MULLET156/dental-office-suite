@@ -101,7 +101,8 @@
 .tdc-note-text { white-space: pre-wrap; font: inherit; margin: 12px 0 0; }
 
 /* Board / Insurance status (green once nothing is missing). Sticks to the top while scrolling the note. */
-.tdc-notestatus { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; margin: 0 0 8px; background: var(--tdc-bg); }
+.tdc-notestatus-wrap { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; margin: 0 0 8px; background: var(--tdc-bg); }
+.tdc-notestatus { display: flex; flex-wrap: wrap; gap: 8px; }
 .tdc-notestatus-item { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; text-decoration: none; font-size: 14px; }
 .tdc-notestatus-item [data-icon] { width: 18px; height: 18px; }
 
@@ -150,3 +151,6 @@ html .tdc-form .tdc-hlwrap textarea#note-text.tdc-hl-on { position: relative; ba
 .tdc-notecard .tdc-row-chips .tdc-chip { white-space: normal; max-width: 100%; }
 /* The note grows to fit all of its text: no scrolling inside the box (Ryan, 2026-12-14). */
 html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none; }
+/* Add or correct: compact (Ryan, 2026-12-14). */
+.tdc-form.tdc-revise textarea#additions { min-height: 64px; }
+.tdc-form.tdc-revise .tdc-btn-row { margin-top: 8px; }

@@ -10,6 +10,7 @@ const { makeDraft, reviseNote, todaysVisit, historyHints, ageOn, NOTE } = requir
 const { safetyChecks } = require('./safety');
 const { observe, suggestions } = require('./learning');
 const { installSet, describe: describeInstall } = require('./autonotes-set');
+const { COMPOSITE, lettersFor, cleanSurfaces, compositeCode } = require('./surfaces');
 const blocksData = require('./blocks');
 /** The office usual for each pick label (lib/tdc-autonotes.json). */
 function usualDefaults() {
@@ -776,6 +777,48 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (!draftCodes.has(draft.id)) await draftChecks(draft).catch(() => {});
       return json(res, 200, noteStatus(draft.id, text));
     }
+    // Surfaces (Ryan, 2026-12-14): change a planned composite's surfaces and its code in Open Dental.
+    if ((m = p.match(/^\/draft\/([A-Za-z0-9_-]{6,30})\/surfaces$/)) && M === 'POST') {
+      const draft = store.getDraft(m[1]);
+      if (!draft || !canConfirm(who)) return json(res, 404, { ok: false, text: 'Draft not found.' });
+      let body;
+      try { body = JSON.parse(String(await readBody(req, 2 * 1024)) || '{}'); } catch { body = {}; }
+      const tooth = String(body.tooth || '').trim().toUpperCase();
+      if (!/^(\d{1,2}|[A-T])$/.test(tooth)) return json(res, 400, { ok: false, text: 'Which tooth?' });
+      const surfaces = cleanSurfaces(tooth, body.surfaces);
+      if (!surfaces) return json(res, 200, { ok: false, text: `Pick 1 to 5 of ${lettersFor(tooth).join(' ')} for #${tooth}.` });
+      const allowed = writeAllowed(policy(), draft.patNum);
+      if (!allowed.ok) return json(res, 200, { ok: false, text: allowed.why });
+      const manual = `Change the filling on #${tooth} in Open Dental, then tap Redo from chart.`;
+      const tp = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
+      const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
+      const onVisit = new Set((visit.planned_on_todays_appointment || []).map((x) => Number(x.procNum)).filter(Boolean));
+      const fills = (tp.results || []).filter((x) => COMPOSITE.test(String(x.procCode || x.ProcCode)) && String(x.ToothNum || '').toUpperCase() === tooth);
+      const pick = fills.filter((x) => onVisit.has(Number(x.ProcNum)));
+      const hit = pick.length === 1 ? pick[0] : !pick.length && fills.length === 1 ? fills[0] : null;
+      if (!hit) {
+        const done = (await todaysCompleted(od, draft.patNum, visitDay(draft))).some((x) => COMPOSITE.test(String(x.procCode || x.ProcCode)) && String(x.ToothNum).toUpperCase() === tooth);
+        return json(res, 200, { ok: false, text: done ? `The filling on #${tooth} is already marked complete, so Smart Notes can't change it. ${manual}` : fills.length > 1 ? `There are ${fills.length} planned fillings on #${tooth}. ${manual}` : `No planned filling on #${tooth}.` });
+      }
+      const code = compositeCode(tooth, surfaces);
+      const before = { surfaces: String(hit.Surf || ''), code: String(hit.procCode || hit.ProcCode) };
+      try {
+        await od.planChange({ patNum: draft.patNum, procNum: Number(hit.ProcNum), surfaces, ...(code !== before.code ? { procCode: code } : {}) });
+        const again = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'TP', max_rows: 300 });
+        const now2 = (again.results || []).find((x) => Number(x.ProcNum) === Number(hit.ProcNum));
+        const ok = now2 && String(now2.Surf || '').toUpperCase() === surfaces && String(now2.procCode || now2.ProcCode) === code;
+        draftCodes.delete(draft.id);
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'surfaces-changed', user: who.user, ok: !!ok }));
+        if (!ok) return json(res, 200, { ok: false, text: `Open Dental doesn't read back as #${tooth} ${surfaces} (${code}). ${manual}` });
+        const matrixUsual = (blocksData.load().prompts.get('TDC Matrix') || {}).usual || '';
+        const matrix = blocksData.applyRules('TDC Matrix', matrixUsual, { proc: { code, tooth, surfaces } });
+        return json(res, 200, { ok: true, surfaces, code, before, matrix, text: `#${tooth} is now ${surfaces} (${code}${code !== before.code ? `, was ${before.code}` : ''}) in Open Dental.` });
+      } catch (e) {
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'surfaces-failed', user: who.user, code: e.code || e.name }));
+        return json(res, 200, { ok: false, text: `Open Dental said: ${String(e.message || '').slice(0, 300)} ${manual}` });
+      }
+    }
+
     // No buildup needed (Ryan, 2026-12-14): take the planned D2950 on that tooth off today's appointment.
     if ((m = p.match(/^\/draft\/([A-Za-z0-9_-]{6,30})\/remove-buildup$/)) && M === 'POST') {
       const draft = store.getDraft(m[1]);

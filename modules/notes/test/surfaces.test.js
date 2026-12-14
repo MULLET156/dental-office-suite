@@ -1,0 +1,50 @@
+'use strict';
+// Change a planned filling's surfaces from Smart Notes (Ryan, 2026-12-14). Made-up data only.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { cleanSurfaces, compositeCode, lettersFor } = require('../lib/surfaces');
+const { startApp, makeDraft, TODAY } = require('./helpers');
+
+test('surfaces: letters by tooth, clean order, the code follows', () => {
+  assert.deepEqual(lettersFor('30'), ['M', 'O', 'D', 'B', 'L']);
+  assert.deepEqual(lettersFor('8'), ['M', 'I', 'D', 'F', 'L']);
+  assert.deepEqual(lettersFor('K'), ['M', 'O', 'D', 'B', 'L']);
+  assert.equal(cleanSurfaces('30', 'dom'), 'MOD');
+  assert.equal(cleanSurfaces('30', 'I'), null, 'no incisal on a molar');
+  assert.equal(cleanSurfaces('8', 'O'), null);
+  assert.equal(cleanSurfaces('30', ''), null);
+  assert.equal(compositeCode('30', 'O'), 'D2391');
+  assert.equal(compositeCode('30', 'MO'), 'D2392');
+  assert.equal(compositeCode('30', 'MOD'), 'D2393');
+  assert.equal(compositeCode('30', 'MODBL'), 'D2394');
+  assert.equal(compositeCode('8', 'F'), 'D2330');
+  assert.equal(compositeCode('8', 'MF'), 'D2331');
+  assert.equal(compositeCode('8', 'MFL'), 'D2332');
+  assert.equal(compositeCode('8', 'MI'), 'D2335', 'incisal angle');
+});
+
+test('route: changes the planned filling and its code, reads back, says the matrix; refuses completed ones', async () => {
+  const t = await startApp();
+  try {
+    t.gateway.procs.push({ ProcNum: 970, PatNum: 8133, CodeNum: 5, ProcStatus: 'TP', ProcDate: TODAY, ToothNum: '19', Surf: 'O', Priority: 0, ProcFee: 150 });
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: '', noteStart: 'blocks' });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /data-surfaces-url="[^"]*\/surfaces"/);
+    assert.match(page.text, /class="tdc-pick tdc-pick-surf"[^>]*data-mark="#30 O"/);
+    const post = (body) => t.request('POST', `/draft/${id}/surfaces`, { ...t.as.doctor, raw: JSON.stringify(body), type: 'application/json' }).then((r) => JSON.parse(r.text));
+    let r = await post({ tooth: '19', surfaces: 'om' });
+    assert.equal(r.ok, true, r.text);
+    assert.equal(r.surfaces, 'MO');
+    assert.equal(r.code, 'D2392');
+    assert.equal(r.matrix, 'Garrison sectional matrix');
+    assert.match(r.text, /#19 is now MO \(D2392, was D2391\)/);
+    assert.deepEqual(t.gateway.planChanges.at(-1), { PatNum: 8133, ProcNum: 970, surfaces: 'MO', procCode: 'D2392' });
+    // #30 O is completed in the fake chart: Smart Notes doesn't change it.
+    r = await post({ tooth: '30', surfaces: 'MO' });
+    assert.equal(r.ok, false);
+    assert.match(r.text, /already marked complete/);
+    r = await post({ tooth: '19', surfaces: 'I' });
+    assert.equal(r.ok, false);
+    assert.match(r.text, /Pick 1 to 5 of M O D B L/);
+  } finally { await t.close(); }
+});

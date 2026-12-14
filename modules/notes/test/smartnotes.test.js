@@ -48,7 +48,7 @@ test("today's patients: listed by time; one tap drafts the note from today's pla
     assert.match(seen, /todays_appointments/);
     const id = r.location.split('/').pop();
     const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Blanks to fill in/);
+    assert.match(page.text, /Board: \d+ missing/);
     assert.match(page.text, /Update the note/);
     const again = await t.request('GET', '/', t.as.doctor);
     assert.match(again.text, new RegExp(`/draft/${id}`), 'the started note opens from the list');
@@ -78,7 +78,7 @@ test('Update the note: what was said fills the blanks; nothing said is stored', 
     assert.equal(u.status, 303);
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /articaine 4%/);
-    assert.match(page.text, /<div id="note-blanks" hidden>/);
+    assert.doesNotMatch(page.text, /id="note-blanks"/);
     const fs = require('node:fs'); const path = require('node:path');
     for (const f of ['drafts.json', 'history.json']) {
       const file = path.join(t.dir, f);

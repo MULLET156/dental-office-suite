@@ -301,7 +301,7 @@
     var re = /___\([^)\n]{1,60}\)/g, m;
     while ((m = re.exec(text))) out.push({ a: m.index, b: m.index + m[0].length, kind: 'blank', label: m[0].slice(4, -1) });
     document.querySelectorAll('.tdc-pick').forEach(function (row) {
-      var v = row.getAttribute('data-value');
+      var v = row.getAttribute('data-mark') || row.getAttribute('data-value');
       if (!v || v.length < 2) return;
       var where = row.getAttribute('data-where');
       var from = where ? Math.max(0, text.indexOf(where)) : 0;
@@ -401,6 +401,36 @@
     allBtn.textContent = showAll ? 'Hide filled choices' : 'Show all choices (' + allBtn.getAttribute('data-count') + ')';
     tidy();
   });
+  // Surfaces: change the planned filling in Open Dental, then the note's "#30 O" and its matrix follow.
+  function applySurfaces(row) {
+    var sec = document.getElementById('picks');
+    var url = sec && sec.getAttribute('data-surfaces-url');
+    var tooth = row.getAttribute('data-tooth');
+    var picked = [].map.call(row.querySelectorAll('[data-surf][aria-pressed="true"]'), function (b) { return b.getAttribute('data-surf'); }).join('');
+    var btn = row.querySelector('[data-surf-apply]');
+    if (!url || !picked) { if (window.TDC && window.TDC.toast) window.TDC.toast('Pick at least one surface.', 'warn'); return; }
+    if (btn) btn.disabled = true;
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tooth: tooth, surfaces: picked }), credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (window.TDC && window.TDC.toast) window.TDC.toast(j.text, j.ok ? 'ok' : 'warn');
+        if (!j.ok) return;
+        var old = row.getAttribute('data-value') || '';
+        if (old) {
+          var re = new RegExp('#' + tooth + ' ' + old + '(?![A-Za-z])', 'g');
+          ta.value = ta.value.replace(re, '#' + tooth + ' ' + j.surfaces);
+        }
+        row.setAttribute('data-value', j.surfaces);
+        row.setAttribute('data-mark', '#' + tooth + ' ' + j.surfaces);
+        // The matrix follows the surfaces (one surface: none; M or D: Garrison or Mylar).
+        var m = [].filter.call(document.querySelectorAll('.tdc-pick[data-label="Matrix"]'), function (r) { return r.getAttribute('data-where') === '#' + tooth; })[0];
+        if (m && j.matrix && m.getAttribute('data-value') !== j.matrix) swap(m, j.matrix);
+        clearTimeout(timer); refresh(); paint();
+      })
+      .catch(function () { if (window.TDC && window.TDC.toast) window.TDC.toast("Couldn't reach Open Dental. Try again.", 'warn'); })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+
   // No buildup needed: the CORE BUILDUP line for that tooth becomes one plain line.
   function noBuildup(row, tooth) {
     var re = new RegExp('^CORE BUILDUP #' + tooth.replace(/[^0-9A-Za-z]/g, '') + ':.*$', 'm');
@@ -423,6 +453,9 @@
   }
   document.querySelectorAll('.tdc-pick').forEach(function (row) {
     row.addEventListener('click', function (e) {
+      var sb = e.target.closest('[data-surf]');
+      if (sb) { sb.setAttribute('aria-pressed', sb.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
+      if (e.target.closest('[data-surf-apply]')) { applySurfaces(row); return; }
       var nb = e.target.closest('[data-nobuildup]');
       if (nb) { noBuildup(row, nb.getAttribute('data-nobuildup')); return; }
       var b = e.target.closest('[data-pick]');
