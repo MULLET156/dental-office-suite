@@ -22,9 +22,7 @@ const READ_TOOLS = new Set([
 // Writing tools. Only writer.js uses these, and only after Confirm. Never given to Claude.
 // Smart Notes writes clinical notes only (CONTRACT §4): the visit's group note, or a line added
 // to a procedure's note. Never plans, never charting.
-// One chart change (Ryan, 2026-12-14, opendental-claude#142): take a planned buildup (D2950) off
-// today's appointment when the note says none was needed; only from app.js's remove-buildup route.
-const WRITE_TOOLS = new Set(['od_add_group_note', 'od_append_procedure_note', 'od_remove_planned_procedure']);
+const WRITE_TOOLS = new Set(['od_add_group_note', 'od_append_procedure_note']);
 
 const byName = (list) => new Map(list.map((t) => [t.name, t]));
 
@@ -87,6 +85,19 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
    * autonotes_install (gateway 0.44.0, opendental-claude#138): a dry run unless install is true; the
    * gateway only adds what is missing, never changes or deletes, and reads back. Owner's tap only.
    */
+  /**
+   * Planned procedures only (gateway 0.45.0 action plan_change, opendental-claude#142, Ryan 2026-12-14):
+   * remove one ({ remove: true }) or change its surfaces/code. The gateway refuses anything not
+   * treatment-planned or another patient's, and reads back. Only app.js's provider-tap routes call this.
+   */
+  async function planChange({ patNum, procNum, remove = false, surfaces, procCode }) {
+    const body = { PatNum: patNum, ProcNum: procNum };
+    if (remove) body.remove = true;
+    if (surfaces !== undefined) body.surfaces = surfaces;
+    if (procCode !== undefined) body.procCode = procCode;
+    return writeClient.action('plan_change', body);
+  }
+
   async function installAutoNotes(set, install = false) {
     return writeClient.action('autonotes_install', { ...set, install: install === true });
   }
@@ -177,7 +188,7 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
   }
 
   function reset() { names.clear(); pri = null; autos = null; defaults = null; }
-  return { client, read, write, signNote, installAutoNotes, getPatient, searchPatients, priorities, lookupCode, report, autoNotes, defaultNotes, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
+  return { client, read, write, signNote, installAutoNotes, planChange, getPatient, searchPatients, priorities, lookupCode, report, autoNotes, defaultNotes, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
 }
 
 /**
@@ -225,7 +236,7 @@ function createSwitchableOd({ getUrl, getKey, fetch, now, refreshMs = REFRESH_MS
     return od[name](...args);
   };
   return {
-    read: call('read'), write: call('write'), signNote: call('signNote'), installAutoNotes: call('installAutoNotes'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
+    read: call('read'), write: call('write'), signNote: call('signNote'), installAutoNotes: call('installAutoNotes'), planChange: call('planChange'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
     priorities: call('priorities'), lookupCode: call('lookupCode'), report: call('report'), autoNotes: call('autoNotes'), defaultNotes: call('defaultNotes'), health: call('health'), checkStage: call('checkStage'),
     cachedName: (n) => (inner ? inner.cachedName(n) : null),
     /** Forget everything remembered from Open Dental (names, codes, priorities). */

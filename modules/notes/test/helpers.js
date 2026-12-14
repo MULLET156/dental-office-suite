@@ -109,6 +109,20 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       if (body.install === true) o.installedAutoNotes = [...have, ...add];
       return jsonResponse(200, { autonotes: { mode: body.install === true ? 'install' : 'dry_run', counts: { folders: 0, prompts: add.length ? body.prompts.length : 0, autonotes: add.length }, prompts: { same: add.length ? [] : body.prompts.map((x) => x.Descript), differs: [] }, autonotes: { same: [...have], differs: [] }, folders: { create: [], existing: [{ name: 'Smart Notes', DefNum: 504 }] } } });
     }
+    // plan_change (gateway 0.45.0): planned procedures only, this patient's; remove or surfaces/code.
+    if (u.pathname === '/v1/actions/plan_change' && method === 'POST') {
+      if (o.noPlanChange) return jsonResponse(404, { error: { message: 'Unknown action plan_change.', code: 'not_found' } });
+      const x = o.procs.find((r) => r.ProcNum === Number(body.ProcNum));
+      if (!x) return jsonResponse(404, { error: { message: 'Procedure not found.', code: 'not_found' } });
+      if (x.PatNum !== Number(body.PatNum)) return jsonResponse(403, { error: { message: 'Procedure belongs to a different patient. Nothing was changed.', code: 'forbidden' } });
+      if (x.ProcStatus !== 'TP') return jsonResponse(403, { error: { message: 'Only planned procedures change here. Change completed work in Open Dental.', code: 'forbidden' } });
+      const before = procOut(x);
+      o.planChanges = [...(o.planChanges || []), { ...body }];
+      if (body.remove === true) { o.procs.splice(o.procs.indexOf(x), 1); return jsonResponse(200, { removed: before }); }
+      if (body.surfaces !== undefined) x.Surf = body.surfaces;
+      if (body.procCode !== undefined) { const c = o.codes.find((k) => k.ProcCode === body.procCode); if (!c) return jsonResponse(400, { error: { message: 'Unknown code.', code: 'bad_input' } }); x.CodeNum = c.CodeNum; }
+      return jsonResponse(200, { before, after: procOut(x) });
+    }
     // sign_note (gateway 0.42.0) with the real one's checks: own provider, completed work, the
     // exact text shown, not signed yet. Answers like the gateway: { signed: {...} }.
     if (u.pathname === '/v1/actions/sign_note' && method === 'POST') {

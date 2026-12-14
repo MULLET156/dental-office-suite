@@ -124,16 +124,16 @@ test('No buildup needed: takes the planned D2950 off today\'s appointment (test 
     assert.ok(st.board.missing.some((x) => /no buildup on #30/.test(x)), 'held while the buildup is planned');
 
     // Not allowed by the gateway yet: nothing changes, the provider is told what to do.
-    t.gateway.denyChartChanges = true;
+    t.gateway.noPlanChange = true;
     let r = JSON.parse((await post({ tooth: '30' })).text);
     assert.equal(r.ok, false);
     assert.match(r.text, /doesn't let Smart Notes change the plan yet/);
     assert.ok(t.gateway.procs.some((p) => p.ProcNum === 950));
 
-    t.gateway.denyChartChanges = false;
+    t.gateway.noPlanChange = false;
     r = JSON.parse((await post({ tooth: '30' })).text);
-    assert.deepEqual(r, { ok: true, text: "Buildup on #30 taken off today's plan in Open Dental." });
-    assert.deepEqual(t.gateway.deleted, [950]);
+    assert.deepEqual(r, { ok: true, text: 'Buildup on #30 taken off the treatment plan in Open Dental.' });
+    assert.deepEqual(t.gateway.planChanges, [{ PatNum: 8133, ProcNum: 950, remove: true }]);
     st = await status('No core buildup needed on #30.');
     assert.ok(!st.board.missing.some((x) => /no buildup/.test(x)), 'the hold clears once it is off the plan');
     assert.equal(st.insurance.ok, true);
