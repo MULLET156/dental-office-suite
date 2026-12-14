@@ -425,6 +425,8 @@
     function (t) { [1567.98, 2093, 2637, 3135.96].forEach(function (f, i) { tone(f, t + i * 0.05, 0.25, 'sine', 0.08); }); }
   ];
   function chime() {
+    // The suite's shared sound (one on/off and volume for every page) when the Dashboard shell has it.
+    if (window.TDC && typeof window.TDC.sound === 'function') { window.TDC.sound('chime'); return; }
     if (!soundOn()) return; primeAudio(); if (!AC) return;
     try { var i; do { i = Math.floor(Math.random() * SOUNDS.length); } while (i === lastS); lastS = i; SOUNDS[i](AC.currentTime + 0.02); } catch (e) { /* no sound */ }
   }
