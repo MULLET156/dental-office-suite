@@ -21,6 +21,7 @@ const teeth = require('./teeth');
 let NB = 'universal';
 const setNumbering = (system) => { NB = system === 'fdi' ? 'fdi' : 'universal'; };
 const T = (u) => teeth.show(u, NB);
+const { orderProcs } = require('./procorder');
 const hintNote = () => (NB === 'fdi' ? 'For example: “Two carpules lido with epi, MOD composite on one six, A2, patient tolerated well.”' : 'For example: “Two carpules lido with epi, MOD composite on three, A2, patient tolerated well.”');
 
 function esc(s) {
@@ -324,13 +325,14 @@ function picksCard(fields, text = '', { drafted = '', removeUrl = '', surfacesUr
 function procsBlock(done, planned, chosen, written, earlierDay) {
   const line = (p) => `<span class="tdc-proc-what"><span class="tdc-proc-code tdc-mono">${esc(p.procCode || p.ProcCode || p.code || '')}</span> ${p.ToothNum || p.tooth ? `<strong>#${esc(T(p.ToothNum || p.tooth))}${p.Surf || p.surfaces ? ` ${esc(p.Surf || p.surfaces)}` : ''}</strong> ` : ''}${esc(p.descript || '')}</span>`;
   if (done.length) {
+    const tick = (p, sub) => `<label class="tdc-proc${sub ? ' tdc-proc-sub' : ''}"><input type="checkbox" name="proc" value="${esc(p.ProcNum)}"${!chosen || chosen.has(Number(p.ProcNum)) ? ' checked' : ''}${written ? ' disabled' : ''} form="draft-form"> ${line(p)}</label>`;
     return `<fieldset class="tdc-procs"><legend>${earlierDay ? `Completed on ${esc(ymdDate(earlierDay))}` : 'Completed today'}: the note goes on the ticked ones</legend>
-${done.map((p) => `<label class="tdc-proc"><input type="checkbox" name="proc" value="${esc(p.ProcNum)}"${!chosen || chosen.has(Number(p.ProcNum)) ? ' checked' : ''}${written ? ' disabled' : ''} form="draft-form"> ${line(p)}</label>`).join('')}
+${orderProcs(done).map((g) => tick(g.p) + g.subs.map((x) => tick(x, true)).join('')).join('')}
 </fieldset>`;
   }
   if (planned.length) {
     return `<div class="tdc-procs"><p class="tdc-procs-h">Planned for today, not marked complete yet</p>
-${planned.map((p) => `<div class="tdc-proc">${line(p)}</div>`).join('')}
+${orderProcs(planned).map((g) => `<div class="tdc-proc">${line(g.p)}</div>` + g.subs.map((x) => `<div class="tdc-proc tdc-proc-sub">${line(x)}</div>`).join('')).join('')}
 <p class="tdc-muted">Set them complete in Open Dental before Confirm; the note goes on completed procedures.</p></div>`;
   }
   return `<p class="tdc-muted">${earlierDay ? `No completed procedures on ${esc(ymdDate(earlierDay))}.` : 'No procedures today yet.'} Set the work complete in Open Dental, then Confirm.</p>`;

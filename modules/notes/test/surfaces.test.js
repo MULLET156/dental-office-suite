@@ -53,3 +53,10 @@ test('route: changes the planned filling and its code, reads back, says the matr
     assert.match(r.text, /Pick 1 to 5 of M O D B L/);
   } finally { await t.close(); }
 });
+
+test('procedures in order: exams first, then by tooth; seat, buildup and graft tabbed in under their main code', () => {
+  const { orderProcs } = require('../lib/procorder');
+  const L = [{ code: 'N2740', tooth: '30' }, { code: 'D0120' }, { code: 'D2740', tooth: '30' }, { code: 'D2950', tooth: '30' }, { code: 'D2391', tooth: '3' }, { code: 'D9230' }, { code: 'D7140', tooth: '14' }, { code: 'D7953', tooth: '14' }, { code: 'N2740', tooth: '19' }];
+  const out = orderProcs(L).map((g) => [g.p.code + (g.p.tooth ? `#${g.p.tooth}` : ''), g.subs.map((x) => x.code)]);
+  assert.deepEqual(out, [['D0120', []], ['D2391#3', []], ['D7140#14', ['D7953']], ['N2740#19', []], ['D2740#30', ['D2950', 'N2740']], ['D9230', []]]);
+});

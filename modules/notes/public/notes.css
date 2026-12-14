@@ -176,3 +176,5 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 .tdc-burst .tdc-burst-3 { background: var(--tdc-primary, var(--tdc-accent)); border-radius: 2px; }
 @keyframes tdc-burst { 0% { transform: translate(0, 0) scale(1.4); opacity: 1; } 65% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tdc-burst { display: none; } }
+.tdc-proc-sub { margin-left: 32px; font-size: 1rem; }
+.tdc-proc-sub::before { content: '↳'; color: var(--tdc-muted); margin-right: -4px; }
