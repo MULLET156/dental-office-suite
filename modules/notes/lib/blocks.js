@@ -179,6 +179,11 @@ function assemble(procs, facts = {}, data = load()) {
   const rdh = roles.includes('hygienist') && !roles.includes('doctor');
   const { blocks, hygiene, sinus } = blocksFor(list, data, { rdh });
   const perio = list.some((p) => ['D4910', 'D4341', 'D4342'].includes(String(p.code)));
+  const alerts = facts.alerts || {};
+  const premed = Array.isArray(alerts.premed) ? alerts.premed : [];
+  const allergies = Array.isArray(alerts.allergies) ? alerts.allergies : [];
+  const warnings = [];
+  if (premed.length) warnings.push(`Premed alert in Open Dental: ${premed.join('; ')}. Say whether it was taken.`);
   const parts = [];
   const names = [];
   const asks = new Map();
@@ -192,6 +197,11 @@ function assemble(procs, facts = {}, data = load()) {
     if (b.proc && isPrimary(b.proc.tooth)) text = text.replace(/#\[Prompt:"TDC Tooth"\]/g, 'primary tooth #[Prompt:"TDC Tooth"]');
     text = text.replace(PROMPT_RE, (all, name) => {
       const prompt = data.prompts.get(name) || { fill: 'visit', options: [], ControlLabel: name };
+      // Premed alert in Open Dental (Ryan, 2026-12-13): never the "not indicated" default; ask, and show the alert.
+      if (name === 'TDC Premed' && premed.length) {
+        if (!asks.has('Premed')) asks.set('Premed', { blank: 'Premed', question: prompt.ControlLabel || 'Premedication', options: ['taken as prescribed before the visit', 'indicated but not taken (see note)'], many: false });
+        return `___(Premed) (Open Dental premed alert: ${premed.join('; ')})`;
+      }
       const v = applyRules(name, valueFor(name, prompt, ctx), ctx);
       if (v) return v;
       if (prompt.optional) return ''; // optional and nothing to say: left out
@@ -208,7 +218,11 @@ function assemble(procs, facts = {}, data = load()) {
     parts.push(text.replace(/[ \t]+\n/g, '\n').trim());
   }
   const text = parts.join('\n\n');
-  return { text, names, prompts: [...asks.values()], version: data.version };
+  // Penicillin allergy with amoxicillin in the note (implant preop antibiotic usual): flag it.
+  if (allergies.some((a) => /penicillin|amoxicillin/i.test(a)) && /amoxicillin/i.test(text)) {
+    warnings.push(`Allergy in Open Dental: ${allergies.filter((a) => /penicillin|amoxicillin/i.test(a)).join(', ')}. The note says amoxicillin: check the antibiotic.`);
+  }
+  return { text, names, prompts: [...asks.values()], warnings, version: data.version };
 }
 
 module.exports = { assemble, blocksFor, load, DRAFT_FILE, _test: { sideOf, quadrantOf, trimRisks, applyRules } };

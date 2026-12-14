@@ -131,6 +131,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       return jsonResponse(200, (o.appointments || []).filter((a) => (!q.PatNum || a.PatNum === Number(q.PatNum))
         && (!q.date || String(a.AptDateTime).slice(0, 10) === q.date) && (!q.dateStart || String(a.AptDateTime).slice(0, 10) >= q.dateStart) && (!q.dateEnd || String(a.AptDateTime).slice(0, 10) <= q.dateEnd)));
     }
+    if ((m = p.match(/^\/chartmodules\/(\d+)\/PatientInfo$/))) return jsonResponse(200, (o.patientInfo || {})[m[1]] || [{ Field: 'Age', Contents: '40' }, { Field: 'Problems', Contents: 'None' }]);
     if (p === '/procedurecodes') return jsonResponse(200, o.codes);
     if (p === '/providers' && method === 'GET') return jsonResponse(200, o.providers);
     if (p === '/autonotes' && method === 'GET') return jsonResponse(200, o.autoNotes);
