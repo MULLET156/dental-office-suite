@@ -1164,10 +1164,21 @@ function npByProv(bp, who) {
 }
 
 // ------------------------------------------------------------------ Owner settings
-function settingsPage({ who, range, settings, saved, errors = [], employees = null, qbo = null, oh = null, qboMsg = null }) {
+function settingsPage({ who, range, settings, saved, errors = [], employees = null, qbo = null, oh = null, qboMsg = null, suggested = null }) {
   const T = require('./targets');
   const v = (x) => (x === null || x === undefined ? '' : String(x));
-  const rates = T.TITLES.map((t) => `<label class="tdc-field"><span>${esc(t.name)}</span><span class="pn-inline">$ <input type="number" inputmode="decimal" min="0" max="500" step="0.01" name="rate_${t.id}" value="${esc(v(settings.rates[t.id]))}" aria-label="${esc(t.name)} hourly cost in dollars"> per hour</span></label>`).join('');
+  // Suggested from QuickBooks payroll (lib/rates.js; Ryan, 2026-12-13).
+  const sg = (id) => {
+    if (!suggested) return '';
+    const x = suggested.titles[id];
+    if (!x) return '';
+    if (x.rate !== null) return ` <span class="tdc-muted">QuickBooks: <span class="pn-num">${money2(x.rate)}</span></span>`;
+    if (x.why === 'nobody') return ' <span class="tdc-muted">QuickBooks: no one in this job title clocked in</span>';
+    return '';
+  };
+  const rates = T.TITLES.map((t) => `<label class="tdc-field"><span>${esc(t.name)}</span><span class="pn-inline">$ <input type="number" inputmode="decimal" min="0" max="500" step="0.01" name="rate_${t.id}" value="${esc(v(settings.rates[t.id]))}" aria-label="${esc(t.name)} hourly cost in dollars"> per hour${sg(t.id)}</span></label>`).join('');
+  const sgNote = !suggested ? '' : `<p class="tdc-muted">QuickBooks numbers: each job title's payroll accounts over ${esc(suggested.label)}, with its share of payroll taxes and benefits, ÷ the hours its people clocked in Open Dental. PTO and holidays are built in.${suggested.unassigned.length ? ` Not in a job title yet, so their hours aren't counted: ${suggested.unassigned.map((u) => `${esc(u.name)} (<span class="pn-num">${count(u.hours)}</span> h)`).join(', ')}.` : ''}</p>
+<div class="tdc-actions"><button class="tdc-btn" type="submit" name="use_qbo_rates" value="1">Use the QuickBooks numbers</button></div>`;
   const tgts = Object.entries(T.FIELDS).map(([k, f]) => {
     const val = f.pct ? +(settings.targets[k] * 100).toFixed(2) : settings.targets[k];
     if (f.money) return `<label class="tdc-field"><span>${esc(f.label)}</span><span class="pn-inline">$ <input type="number" inputmode="decimal" step="100" min="0" name="target_${k}" value="${esc(v(val))}"></span></label>`;
@@ -1175,9 +1186,9 @@ function settingsPage({ who, range, settings, saved, errors = [], employees = nu
   }).join('');
   let staff;
   if (!employees) staff = '<p class="tdc-muted">Each person is put in a job title here once Open Dental\'s time clock is connected to Practice Numbers (staff hours report). Only first names are shown, and only to owners.</p>';
-  else if (!employees.length) staff = '<p class="tdc-muted">No one has clocked in during the last 90 days.</p>';
+  else if (!employees.length) staff = '<p class="tdc-muted">No one has clocked in during the last 12 months.</p>';
   else {
-    staff = `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Staff job titles"><table class="tdc-table pn-table"><thead><tr><th scope="col">Staff member</th><th scope="col">Job title</th></tr></thead><tbody>${employees.map((e) => `<tr><th scope="row">${esc(e.name)}</th><td><select name="emp_${e.id}" aria-label="Job title for ${esc(e.name)}"><option value="">Not counted</option>${T.TITLES.map((t) => `<option value="${t.id}"${settings.employees[e.id] === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`;
+    staff = `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Staff job titles"><table class="tdc-table pn-table"><thead><tr><th scope="col">Staff member</th><th scope="col">Job title</th></tr></thead><tbody>${employees.map((e) => `<tr><th scope="row">${esc(e.name)}${e.left ? ' <span class="tdc-muted">· no longer on staff</span>' : ''}</th><td><select name="emp_${e.id}" aria-label="Job title for ${esc(e.name)}"><option value="">Not counted</option>${T.TITLES.map((t) => `<option value="${t.id}"${settings.employees[e.id] === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`;
   }
   const msg = errors.length
     ? `<div class="tdc-callout" data-status="alert" role="alert"><span data-icon="alert"></span><div><strong>Not saved</strong>${errors.map((e) => esc(e)).join('<br>')}</div></div>`
@@ -1186,7 +1197,7 @@ function settingsPage({ who, range, settings, saved, errors = [], employees = nu
 ${msg}
 ${qbo ? qboCard(qbo, qboMsg, who) : ''}
 <form class="tdc-form pn-settings" method="post" action="${esc(who.base)}/settings">
-<section class="tdc-card"><h2>Hourly staff cost by job title</h2><p class="tdc-muted">An average for each job title, including payroll taxes and benefits if you want them counted. No one's own pay is stored. Leave blank to skip. With QuickBooks connected, staff cost comes from your payroll accounts instead; these are then used only for the hygienist cost on the Hygiene page.</p>${rates}</section>
+<section class="tdc-card"><h2>Hourly staff cost by job title</h2><p class="tdc-muted">An average for each job title, including payroll taxes and benefits if you want them counted. No one's own pay is stored. Leave blank to skip. With QuickBooks connected, staff cost comes from your payroll accounts instead; these are then used only for the hygienist cost on the Hygiene page.</p>${rates}${sgNote}</section>
 <section class="tdc-card"><h2>Who is in which job title</h2>${staff}</section>
 ${qboAccounts(oh)}
 <section class="tdc-card"><h2>Goals and typical targets</h2><p class="tdc-muted">Shown next to the numbers. The collection rate and A/R over 90 days goals match the 2027 plan; the others are common rules of thumb. Change them to your own, or clear a box to go back to the usual value.</p>${tgts}</section>
