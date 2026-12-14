@@ -991,16 +991,13 @@ function createApp(opts) {
         const wiz = config.data.wizard;
         const badges = {
           office: config.data.office ? [`${dayText}${config.data.office.tz ? ` · ${String(config.data.office.tz).split('/').pop().replace(/_/g, ' ')}` : ''}`, 'ok'] : ['Not set yet', 'warn'],
-          staff: [`${users.count()} ${users.count() === 1 ? 'person' : 'people'}`, 'info'],
-          providers: providerList().length ? [`${providerList().length} provider${providerList().length === 1 ? '' : 's'}`, 'ok'] : ['None yet', 'new'],
-          sessions: [`Idle log-out ${config.data.sessions.idleMinutes?.default ?? 30} min`, 'info'],
+          people: [`${users.count()} ${users.count() === 1 ? 'login' : 'logins'} · ${providerList().length ? `${providerList().length} provider${providerList().length === 1 ? '' : 's'}` : 'no providers yet'}`, providerList().length ? 'ok' : 'new'],
           opendental: odBadge,
           ai: groupBadge('ai'),
           scrapers: groupBadge('scrapers'),
           quickbooks: groupBadge('quickbooks'),
           links: linksSet.length ? [`${linksSet.filter((l) => l.token).length} of ${linksSet.length} connected`, linksSet.every((l) => l.token) ? 'ok' : 'warn'] : ['Not set', 'new'],
-          modules: mods.length ? [`${onMods.length} of ${mods.length} on`, 'ok'] : ['None yet', 'new'],
-          tiles: [Object.keys(config.data.tileRoles).length ? 'Set per role' : config.data.hiddenTiles.length ? `${config.data.hiddenTiles.length} hidden` : 'All shown', 'info'],
+          modules: mods.length ? [`${onMods.length} of ${mods.length} on · ${Object.keys(config.data.tileRoles).length ? 'tiles set per role' : config.data.hiddenTiles.length ? `${config.data.hiddenTiles.length} tiles hidden` : 'all tiles shown'}`, 'ok'] : ['None yet', 'new'],
           address: (() => {
             const ad = publicCert.status(dataDir, certsDir || dataDir);
             if (ad.running) return ['Working on it…', 'info'];
@@ -1012,7 +1009,7 @@ function createApp(opts) {
           updates: held ? [`${held} paused or pinned`, 'warn'] : ['Nightly · automatic', 'ok'],
           backup: backupBadge,
           history: lastChange ? [`Last change ${ago(lastChange.time)}`, 'info'] : ['No changes yet', 'new'],
-          wizard: wiz?.done ? ['Done', 'ok'] : [`${(wiz?.finished || []).length + 1} of ${WIZARD_STEPS.length + 1} steps done`, 'warn'], // the owner account is step 1
+          wizard: wiz?.done ? null : [`${(wiz?.finished || []).length + 1} of ${WIZARD_STEPS.length + 1} steps done`, 'warn'], // the owner account is step 1
         };
         // "Things need you": only what someone should act on, most urgent first.
         const needs = [];

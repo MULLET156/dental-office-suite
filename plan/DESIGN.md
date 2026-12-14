@@ -398,11 +398,13 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 
 | Group | Tiles |
 |---|---|
-| Practice | Office, Staff, Providers, Login times |
-| Connections | Open Dental, Claude, Other apps |
-| Modules | Modules, Home tiles |
+| Practice | Office, People |
+| Connections | Open Dental, AI, Web page services, QuickBooks Online, Other apps |
+| Modules | Modules |
 | Apps | One tile per switched-on module that has its own settings (manifest `settings`, CONTRACT §4), in the module order, with the module's icon and name |
-| System | Status, Updates, Backup, History, Setup wizard |
+| System | Status, Office address, Updates, Backup, History, Setup wizard (only until setup is done; then a quiet "Run the setup wizard again" link under the groups) |
+
+- **Shorter Settings** (Ryan, 2026-12-13): **People** is one tile for Staff, Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
 
 - **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.
 - **The status badge** (`.tdc-sbadge[data-status]`) is a dot and a few words, coloured by §2 and the tile rule:
@@ -413,7 +415,7 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
   - `alert`: broken now ("Last test failed").
   - Always words, never a dot alone.
 - **"Things need you" banner** (`.tdc-needs`) above the groups, only when at least one tile is `warn` or `alert`. It counts them ("2 things need you"), lists them in one line, most urgent first, and links to the first. It takes the colour of its **most urgent** item: `alert` if any is, otherwise `warn`. When nothing needs anyone, it isn't shown (no green "all good" banner).
-- No pill row on top of the tiles, and no second copy of the groups. Same tiles on phones: the grid becomes one column. Each page opened from a tile has a "← Settings" back link above its title.
+- No pill row on top of the tiles, and no second copy of the groups. On phones (under 600px) the tiles sit **two to a row**, compact: icon, name and badge; the description hides. Each page opened from a tile has a "← Settings" back link above its title.
 - **Connections page:**
   - It starts with **"Which Open Dental?"**: a **choice card** for each option (`.tdc-choices` / `.tdc-choice`). Each card is a real radio button inside a label: the name in bold, one muted line saying what it means, and a status badge ("In use · connected · tested 8:07 PM" / "Not in use"). The chosen card has a 2px accent border on `--tdc-sunk`, and keyboard focus shows a ring.
   - **Any either/or choice** (here, the setup wizard's demo-or-real step, and anywhere else) is numbered (Ryan, #287):

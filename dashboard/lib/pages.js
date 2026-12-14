@@ -208,19 +208,29 @@ ${msg(flash)}
 const SETTINGS_GROUPS = [
   ['Practice', [['office', 'Office', 'calendar'], ['providers', 'Providers', 'user'], ['staff', 'Staff', 'user'], ['sessions', 'Login times', 'clock']]],
   ['Connections', [['connections', 'Connections', 'link']]],
-  ['Modules', [['modules', 'Modules', 'grid'], ['links', 'Other apps', 'link'], ['tiles', 'Tiles', 'list']]],
+  ['Modules', [['modules', 'Modules', 'grid'], ['links', 'Other apps', 'link'], ['tiles', 'Home tiles', 'list']]],
   ['System', [['status', 'Status', 'pulse'], ['address', 'Office address', 'link'], ['updates', 'Updates', 'down'], ['backup', 'Backup', 'lock'], ['history', 'History', 'history']]],
 ];
 const TABS = SETTINGS_GROUPS.flatMap(([, tabs]) => tabs.map(([id, label]) => [id, label]));
 
 // Sub-pages have no pill row (Dashboard #52): "‹ Settings" goes back to the tiles.
+// Shorter Settings (Ryan, 2026-12-13): People = Staff + Providers + Login times, Modules = Modules +
+// Home tiles. One tile each on the Settings page; the parts are tabs (.tdc-tabs) on top of each page.
+const SETTINGS_SETS = {
+  people: ['People', [['staff', 'Staff'], ['providers', 'Providers'], ['sessions', 'Login times']]],
+  modules: ['Modules', [['modules', 'Modules'], ['tiles', 'Home tiles']]],
+};
+const setOf = (tab) => Object.values(SETTINGS_SETS).find(([, tabs]) => tabs.some(([id]) => id === tab));
 
 function settingsLayout(tab, inner, flash) {
   const label = TABS.find(([id]) => id === tab)?.[1] || 'Settings';
+  const set = setOf(tab);
+  const tabs = set ? `<nav class="tdc-tabs" aria-label="${esc(set[0])}">${set[1].map(([id, l]) => `<a href="/settings/${id}"${id === tab ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>` : '';
   return layout({
     title: `${label} · Settings`, pageKind: 'setup', // DESIGN.md: Setup pages take the Setup grey
     body: `<main class="tdc-main">
-<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">${esc(label)}</span></h2></header>
+<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">${esc(set ? set[0] : label)}</span></h2></header>
+${tabs}
 ${msg(flash)}
 ${inner}
 </main>`,
@@ -233,9 +243,7 @@ ${inner}
 const SETTINGS_TILES = [
   ['Practice', [
     ['office', '/settings/office', 'Office', 'home', 'Name, logo, clinic days, closed dates, time zone.'],
-    ['staff', '/settings/staff', 'Staff', 'user', 'Who can log in, and what each person can open.'],
-    ['providers', '/settings/providers', 'Providers', 'user', 'Doctors and hygienists, and their colours on schedules.'],
-    ['sessions', '/settings/sessions', 'Login times', 'clock', 'How long a login lasts, and when the screen locks.'],
+    ['people', '/settings/staff', 'People', 'user', 'Staff logins and roles, providers and their colours, login times.'],
   ]],
   ['Connections', [
     ['opendental', '/settings/connections#od', 'Open Dental', 'database', 'Which database the suite reads and writes.'],
@@ -245,8 +253,7 @@ const SETTINGS_TILES = [
     ['links', '/settings/links', 'Other apps', 'link', 'Tiles from the Supply Room and Office Tasks.'],
   ]],
   ['Modules', [
-    ['modules', '/settings/modules', 'Modules', 'grid', 'Turn each part of the suite on or off.'],
-    ['tiles', '/settings/tiles', 'Home tiles', 'list', 'Which tiles show on the home page.'],
+    ['modules', '/settings/modules', 'Modules', 'grid', 'Turn each part on or off, its order, and the tiles on Home.'],
   ]],
   ['System', [
     ['status', '/settings/status', 'Status', 'pulse', 'Is every part running.'],
@@ -281,9 +288,10 @@ ${banner}
 ${SETTINGS_TILES.map(([group, tiles]) => `<section class="tdc-set-group" aria-labelledby="sg-${esc(group.toLowerCase())}">
 <h3 class="tdc-gh" data-nofold id="sg-${esc(group.toLowerCase())}"><span>${esc(group)}</span></h3>
 <div class="tdc-settiles">
-${tiles.map(([id, href, label, icon, what]) => `<a class="tdc-settile" href="${href}" data-tile="${id}"><span class="tdc-settile-head"><span data-icon="${icon}"></span>${esc(label)}</span><span class="tdc-settile-desc">${esc(what)}</span>${badges[id] ? sbadge(badges[id]) : ''}</a>`).join('\n')}
+${tiles.filter(([id]) => badges[id] !== null).map(([id, href, label, icon, what]) => `<a class="tdc-settile" href="${href}" data-tile="${id}"><span class="tdc-settile-head"><span data-icon="${icon}"></span>${esc(label)}</span><span class="tdc-settile-desc">${esc(what)}</span>${badges[id] ? sbadge(badges[id]) : ''}</a>`).join('\n')}
 </div>
 </section>${group === 'Modules' ? `\n${appsGroup}` : ''}`).join('\n')}
+${badges.wizard === null ? '<p class="tdc-muted tdc-set-foot"><a href="/settings/wizard">Run the setup wizard again</a></p>' : ''}
 </main>`,
   });
 }
