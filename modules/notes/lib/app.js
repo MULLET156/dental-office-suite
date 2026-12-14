@@ -22,8 +22,10 @@ const MAX_BACK_DAYS = 30;
 // (group note dated that day, read back), so it works for every patient (0.5.1).
 // Sign (dental-office-suite#5, gateway 0.42.0): first real signature checked on PatNum 8133
 // (2026-12-13: signed and read back), so Sign works for every patient (0.6.0).
-// Group notes: off until the gateway can sign them (#5).
-const GROUP_SIGN = false;
+// Group notes: the gateway signs them since 0.43.2 (PUT /procedurelogs/{n}/GroupNote with
+// isSigned, Open Dental 25.2.38+). Ryan, 2026-12-13: "find a way to sign group notes". On for the
+// test patient first; after a real group note on 8133 is signed and read back, set 'all' (#5).
+const GROUP_SIGN_PATNUMS = [8133];
 const sha256 = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 const cleanNote = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
 const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
@@ -243,10 +245,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (!text) signBlocked = 'This procedure has no note to sign.';
     else if (signed) signBlocked = 'This note is already signed.';
     else if (!['C', 'EC'].includes(status)) signBlocked = 'Only notes on completed work are signed here.';
-    // Open Dental's API won't take a signed note on a group note ("Procedure is for a GroupNote
-    // procedure", live test 2026-12-13, #5). Until the Connector finds another way, group notes
-    // are signed in Open Dental.
-    else if (proc.procCode === '~GRP~' && !GROUP_SIGN) signBlocked = 'Group notes can\'t be signed from Smart Notes yet (Open Dental doesn\'t allow it this way). Sign this one in Open Dental for now.';
+    // Group notes are signed through the gateway's group-note route (0.43.2+), on the test patient
+    // until the first live check passes (#5).
+    else if (proc.procCode === '~GRP~' && GROUP_SIGN_PATNUMS !== 'all' && !GROUP_SIGN_PATNUMS.includes(patNum)) signBlocked = 'Group notes are signed here on the test patient only, until the first real one checks out. Sign this one in Open Dental for now.';
     else if (!mine) signBlocked = `Only the note's own provider (${proc.provAbbr || `provider ${provNum}`}) can sign it, after reading it.`;
     return {
       patNum, procNum, provNum, provAbbr: proc.provAbbr || '', code: proc.procCode || '', date: String(proc.ProcDate || '').slice(0, 10),

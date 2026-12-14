@@ -116,17 +116,29 @@ test('the Unsigned notes list has a Review link for each note', async () => {
   } finally { await t.close(); }
 });
 
-test('sign: group notes show no Sign yet (Open Dental refuses it, #5)', async () => {
+test('sign: group notes are signed on the test patient 8133 (gateway 0.43.2+, #5); other patients wait', async () => {
   const g = fakeGateway();
   g.procs.push({ ProcNum: 960, ProvNum: 1, PatNum: 8133, CodeNum: 9, ProcStatus: 'EC', ProcDate: '2026-11-16', ToothNum: '', Surf: '', Priority: 0, ProcFee: 0 });
   g.notes.push({ ProcNoteNum: 520, PatNum: 8133, ProcNum: 960, Note: 'Group note text.', isSigned: 'false' });
+  g.procs.push({ ProcNum: 961, ProvNum: 1, PatNum: 101, CodeNum: 9, ProcStatus: 'EC', ProcDate: '2026-11-16', ToothNum: '', Surf: '', Priority: 0, ProcFee: 0 });
+  g.notes.push({ ProcNoteNum: 521, PatNum: 101, ProcNum: 961, Note: 'Another group note.', isSigned: 'false' });
   const t = await startApp({ gateway: g });
   try {
     await linkProviders(t);
-    const r = await t.request('GET', '/unsigned/960?pat=8133', t.as.doctor);
+    let r = await t.request('GET', '/unsigned/961?pat=101', t.as.doctor);
     assert.equal(r.status, 200);
     assert.doesNotMatch(r.text, /Sign as /);
-    assert.match(r.text, /Group notes can(&#39;|')t be signed from Smart Notes yet/);
+    assert.match(r.text, /test patient only/);
+    r = await t.request('POST', '/unsigned/961', { ...t.as.doctor, body: { pat: '101', h: 'x', action: 'sign' } });
+    assert.equal(r.status, 403);
+    assert.equal(g.notes.filter((n) => n.ProcNum === 961 && n.isSigned === 'true').length, 0);
+
+    r = await t.request('GET', '/unsigned/960?pat=8133', t.as.doctor);
+    assert.match(r.text, /Sign as /);
+    const h = hashOf(r.text);
+    r = await t.request('POST', '/unsigned/960', { ...t.as.doctor, body: { pat: '8133', h, action: 'sign' } });
+    assert.equal(r.status, 200, r.text);
+    assert.equal(g.notes.filter((n) => n.ProcNum === 960 && n.isSigned === 'true').length, 1);
   } finally { await t.close(); }
 });
 
