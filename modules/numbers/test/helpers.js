@@ -44,6 +44,10 @@ function fakeClient({ stage = 'design', opendental, missing = [], down = false, 
           return { rows: [{ ProcDate: p.from, GrossProduction: 1300, ProcCount: 7 }, ...(p.to !== p.from ? [{ ProcDate: p.to, GrossProduction: 900, ProcCount: 5 }] : [])] };
         case 'collections_by_month': return { rows: [{ Month: String(p.to).slice(0, 7), PatientPayments: 4000, InsurancePayments: 6000, TotalCollections: 10000 }] };
         case 'production_by_code': return { rows: [{ ProcCode: 'D2740', Descript: 'Crown - porcelain/ceramic', Qty: 2, Production: 2500 }] };
+        // Doctor's exams on hygiene visits (opendental-claude hygiene_exams): 2 a day at $50.
+        case 'hygiene_exams':
+          if (p.by === 'month') return { rows: monthsOf(p).map((m) => ({ ProvNum: 1, Month: m, ExamCount: 40, ExamFees: 2000 })) };
+          return { rows: [{ ProvNum: 1, ExamCount: 2 * days, ExamFees: 100 * days }] };
         case 'procedure_counts': return { rows: [{ ProcDate: p.from, ProcCode: 'D2740', Descript: 'Crown', Qty: 2 }] };
         case 'scheduled_production': return { rows: [{ AptDate: p.from, ProvNum: 1, Appointments: 5, ScheduledProduction: 2400 }] };
         case 'ar_aging_totals': return { rows: [{ Bal_0_30: 5000, Bal_31_60: 1200, Bal_61_90: 600, BalOver90: 900, InsEst: 2000, BalTotal: 7600, CreditBalances: -100 }] };

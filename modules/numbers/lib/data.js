@@ -288,9 +288,12 @@ function createData({ client, now = () => Date.now(), tz: tzDefault = 'America/L
     const hyg = [...provs].filter(([, p]) => p.hygienist).map(([n]) => n);
     const codes = HYG.all.join(',');
     const one = async (from, to) => {
-      const [prod, cnt] = await Promise.all([
+      const [prod, cnt, ex] = await Promise.all([
         report('production_by_provider', { from, to }),
         report('procedure_counts', { from, to, codes }, { limit: 5000 }),
+        // The doctor's exams on hygiene visits (opendental-claude hygiene_exams, 0.43.1; Ryan,
+        // 2026-12-13): counted as hygiene for the department's share, the industry way.
+        report('hygiene_exams', { from, to }),
       ]);
       if (!prod.ok) return { ok: false, why: prod.why };
       let gross = 0; let office = 0;
@@ -302,6 +305,9 @@ function createData({ client, now = () => Date.now(), tz: tzDefault = 'America/L
       const per = (x) => (x === null || !visits ? null : x / visits);
       return {
         ok: true, countsOk: cnt.ok, countsWhy: cnt.ok ? null : cnt.why, gross: r2(gross), office: r2(office), share: office > 0 ? gross / office : null,
+        examsOk: ex.ok, examFees: ex.ok ? r2(ex.rows.reduce((t, r) => t + (Number(r.ExamFees) || 0), 0)) : null,
+        examCount: ex.ok ? ex.rows.reduce((t, r) => t + (Number(r.ExamCount) || 0), 0) : null,
+        dept: ex.ok ? r2(gross + ex.rows.reduce((t, r) => t + (Number(r.ExamFees) || 0), 0)) : null,
         visits, perVisit: visits ? r2(gross / visits) : null,
         perioVisits: n(HYG.perioVisits), perio: per(n(HYG.perioVisits)), srpQuads: n(HYG.srp),
         fluoride: per(n(HYG.fluoride)), exams: per(n(HYG.exams)), bitewings: n(HYG.bitewings), sealants: n(HYG.sealants),
@@ -314,6 +320,7 @@ function createData({ client, now = () => Date.now(), tz: tzDefault = 'America/L
       ...hyg.map((n) => report('production_by_day', { from: range.cur.from, to: range.cur.to, provider: n }, { limit: 1000 })),
     ]);
     if (!cur.ok) return { ok: false, why: cur.why };
+    for (const x of [cur, prev, ly]) if (x && x.ok) x.deptShare = x.dept !== null && x.office > 0 ? x.dept / x.office : null;
     const people = hyg.map((n, i) => {
       const d = days[i];
       const worked = d.ok ? d.rows.filter((r) => (Number(r.GrossProduction) || 0) > 0).length : null;
