@@ -451,7 +451,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const r = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'C', max_rows: 200 });
     const recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
     const checks = draft.note.written ? [] : await draftChecks(draft, todayProcs);
-    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: !!mic && mic.status().status === 'ready' }));
+    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, plannedProcs: todayProcs.length ? [] : ((await todaysVisit(od, draft.patNum, visitDay(draft)).catch(() => ({}))).planned_on_todays_appointment || []), recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: !!mic && mic.status().status === 'ready' }));
   }
 
   async function homeData(who, url) {
@@ -884,8 +884,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       // Redo from chart (Ryan, 2026-12-14): procedures changed in Open Dental; rebuild the visit blocks.
       if (action === 'redo' && draft.note.start === 'blocks' && !draft.note.written) {
         try {
-          const fresh = await makeDraft({ claude, od, store, patNum: draft.patNum, dictation: String(form.get('additions') || ''), who, today: visitDay(draft), settings: store.getSettings(), noteStart: 'blocks' });
-          draft.note = { ...fresh.note, type: draft.note.type, procNums: null };
+          const ticked = form.getAll('proc').map(Number).filter((x) => Number.isInteger(x) && x > 0);
+          const fresh = await makeDraft({ claude, od, store, patNum: draft.patNum, dictation: String(form.get('additions') || ''), who, today: visitDay(draft), settings: store.getSettings(), noteStart: 'blocks', onlyProcNums: ticked.length ? ticked : null });
+          draft.note = { ...fresh.note, type: draft.note.type, procNums: ticked.length ? ticked : null };
           draft.warnings = fresh.warnings;
           draft.version += 1;
           draft.updatedAt = new Date(now()).toISOString();

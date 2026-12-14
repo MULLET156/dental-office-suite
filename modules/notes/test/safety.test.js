@@ -141,3 +141,24 @@ test('No buildup needed: takes the planned D2950 off today\'s appointment (test 
     assert.equal(JSON.parse((await post({ tooth: 'x9' })).text).ok, false);
   } finally { await t.close(); }
 });
+
+test('Redo from chart: only the ticked procedures are in the rebuilt note', async () => {
+  const { startApp, makeDraft, formState, TODAY } = require('./helpers');
+  const t = await startApp();
+  try {
+    t.gateway.procs.push({ ProcNum: 903, ProvNum: 1, PatNum: 8133, CodeNum: 12, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '19', Surf: 'MO', Priority: 0, ProcFee: 200 });
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: '', noteStart: 'blocks' });
+    let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Completed today: the note goes on the ticked ones/);
+    assert.match(page.text, /resin-based composite - two surfaces, posterior/, 'plain words, not just the code');
+    assert.match(page.text, /#19 MO/);
+    const { version } = formState(page.text);
+    const body = new URLSearchParams({ version, noteText: 'x', noteType: 'group', action: 'redo' });
+    body.append('proc', '902');
+    await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body });
+    page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /COMPOSITE #30 O/);
+    assert.doesNotMatch(page.text, /COMPOSITE #19/);
+    assert.match(page.text, /name="proc" value="903"(?! checked)/, '#19 stays unticked');
+  } finally { await t.close(); }
+});

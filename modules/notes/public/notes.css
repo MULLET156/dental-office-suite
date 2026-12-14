@@ -158,3 +158,10 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 .tdc-patient-checks { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: 0.95em; }
 /* The spot being filled right now (focus in its choice row). */
 .tdc-hl mark.tdc-hl-active { background: var(--tdc-ok-soft); box-shadow: 0 0 0 2px var(--tdc-ok); }
+/* Patient box: bigger name, today's procedures in plain words with ticks (Ryan, 2026-12-14). */
+.tdc-pt-name { font-size: 1.5rem; }
+.tdc-procs { border: 0; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.tdc-procs legend, .tdc-procs-h { font-weight: 600; margin: 0 0 4px; padding: 0; }
+.tdc-proc { display: flex; gap: 10px; align-items: center; font-size: 1.1rem; min-height: 44px; padding: 4px 8px; border-radius: 8px; background: var(--tdc-sunk); }
+.tdc-proc input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+.tdc-proc-code { color: var(--tdc-muted); font-size: 0.95rem; }
