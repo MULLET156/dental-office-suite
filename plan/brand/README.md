@@ -31,8 +31,10 @@ The logo gives the base: slate navy `#23333D` and forest olive `#51573D`. All co
 | File | Shows |
 |---|---|
 | `0-shared-kit.png` | Colours, accents, status colours and fonts |
-| `1-desktop-maintenance.png`, `2-desktop-lab.png`, `3-desktop-supply.png` | Desktop list pages: header, status tiles, banner, search, group by, rows |
-| `4-phone-maintenance.png`, `5-phone-lab.png`, `6-phone-supply.png` | Phone layout: mark, slim banner, search, bottom tab bar with More |
+| `1-desktop-maintenance.png`, `3-desktop-supply.png` | Hostinger apps' desktop list pages (Office Tasks, was Maintenance Tracker; Supply Room): header, status tiles, banner, search, group by, rows |
+| `2-desktop-lab.png` | A **suite module** list page (the Lab Tracker module at 1180px, 2026-12-14): one-line header, module bar, tiles, banner, search, Group by, 911 group, rows with steps |
+| `4-phone-maintenance.png`, `6-phone-supply.png` | Hostinger apps' phone layout: mark, slim banner, search, bottom tab bar with More |
+| `5-phone-lab.png` | A suite module on a phone (the Lab Tracker module at 390px): mark, module name ▾, initials, banner in the header, Group by + New case, tiles as the bottom bar with More |
 | `7-desktop-dashboard.png` | Dental Dashboard home in the same family |
 
 The pictures use sample numbers and made-up names. The editable originals are on Ryan's design canvas ("TDC apps – design options").

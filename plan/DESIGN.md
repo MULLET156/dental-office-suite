@@ -588,6 +588,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-14: reference pictures 2 and 5 redone from the Lab Tracker **module** (the Hostinger app is retired), made-up data.
 - 2026-12-14: Settings home, the Modules tile joins Office and People in Practice; no Modules group of its own (Ryan).
 - 2026-12-14: suite pages up to **1600px** wide (was 1140px); forms and reading pages stay 1140px; Settings → Office › Page width: Standard or Full width (Ryan).
 - 2026-12-13: status tiles, spaces between the count, label and badge so the spoken name matches (Lab, Office Tasks).
