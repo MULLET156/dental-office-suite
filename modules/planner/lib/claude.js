@@ -10,10 +10,20 @@ class ClaudeError extends Error {
 
 // The key is read on every call (getApiKey), so a key entered in the Dashboard
 // (Settings → Connections → module.env) works without a restart.
-function createClaude({ apiKey, getApiKey = () => apiKey, fetch = globalThis.fetch, timeoutMs = 60000 }) {
+// One automatic retry (#179): a single slow or overloaded answer (usually about 3 s; once in the
+// office over 60 s) shouldn't fail the Draft. First try 45 s, the retry 60 s.
+const RETRY_STATUS = new Set([500, 502, 503, 529]);
+function createClaude({ apiKey, getApiKey = () => apiKey, fetch = globalThis.fetch, timeoutMs = 45000, retryTimeoutMs = 60000, retryWaitMs = 1000 }) {
   // Claude 5.5 models refuse forced tool choice (`any`/`tool`) with a 400, and thinking is on by
   // default: send `auto` only, no sampling settings, and leave room for thinking (#15).
-  async function message({ model, system, messages, tools, maxTokens = 16000, effort }) {
+  async function message(req) {
+    try { return await once(req, timeoutMs); } catch (e) {
+      if (!e.retry) throw e;
+      await new Promise((r) => setTimeout(r, retryWaitMs));
+      return once(req, retryTimeoutMs);
+    }
+  }
+  async function once({ model, system, messages, tools, maxTokens = 16000, effort }, timeoutMs) {
     apiKey = getApiKey();
     if (!apiKey) throw new ClaudeError('The Anthropic key is not set. Ryan: enter it in Dashboard → Settings → Connections (on a laptop: ANTHROPIC_API_KEY in .env).', { code: 'config' });
     let res;
@@ -27,7 +37,7 @@ function createClaude({ apiKey, getApiKey = () => apiKey, fetch = globalThis.fet
       });
     } catch (e) {
       const why = e && e.name === 'TimeoutError' ? 'took too long' : 'could not be reached';
-      throw new ClaudeError(`Claude ${why}. Try Draft again.`, { code: 'unreachable' });
+      throw Object.assign(new ClaudeError(`Claude ${why}. Try Draft again.`, { code: 'unreachable' }), { retry: true });
     }
     const text = await res.text();
     let data = null;
@@ -42,7 +52,7 @@ function createClaude({ apiKey, getApiKey = () => apiKey, fetch = globalThis.fet
       else if (res.status === 401) msg = 'The Anthropic key was refused. Ryan: check it in Dashboard → Settings → Connections.';
       else if (res.status === 404 && /model/i.test(data?.error?.message || '')) msg = 'That Claude model name was not found. Check Settings → Claude model.';
       else if (res.status === 429 || res.status === 529) msg = 'Claude is busy right now. Wait a moment and tap Draft again.';
-      throw new ClaudeError(msg, { status: res.status, code: kind || 'api' });
+      throw Object.assign(new ClaudeError(msg, { status: res.status, code: kind || 'api' }), { retry: RETRY_STATUS.has(res.status) });
     }
     if (!data || !Array.isArray(data.content)) throw new ClaudeError('Claude sent an answer this page could not read.', { code: 'bad_answer' });
     return data;

@@ -61,3 +61,22 @@ test('real Claude API: several procedures with surfaces and x-rays', { skip, tim
     assert.equal(t.gateway.writes().length, 0);
   } finally { await t.close(); }
 });
+
+test('real Claude API: "priority two" is kept (#179)', { skip, timeout: 240000 }, async () => {
+  const real = createClaude({ apiKey: KEY, timeoutMs: 120000 });
+  const said = [];
+  // Log only what Claude handed in for priority (invented dictation, no patient data).
+  const claudeClient = { ...real, message: async (req) => {
+    const res = await real.message(req);
+    for (const c of res.content || []) if (c.type === 'tool_use' && c.name === 'submit_draft') for (const i of c.input.items || []) said.push(`${i.proc_code}:${JSON.stringify(i.priority)}`);
+    return res;
+  } };
+  const t = await startApp({ claudeClient });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor, dictation: 'Crown on thirty, cracked tooth, priority two.' });
+    console.log(`# claude priorities: ${said.join(' ')}`);
+    const d = JSON.parse(require('node:fs').readFileSync(require('node:path').join(t.dir, 'drafts.json'), 'utf8'))[id];
+    const crown = d.plan.items.find((l) => l.procCode === 'D2740');
+    assert.equal(crown.priorityDefNum, 502, 'the crown has priority 2');
+  } finally { await t.close(); }
+});

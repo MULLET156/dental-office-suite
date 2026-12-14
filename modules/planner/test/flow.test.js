@@ -440,3 +440,35 @@ test('Option B is kept as a Saved plan, off the chart; Undo takes the Confirm ba
     assert.equal((await t.request('POST', '/undo', { ...t.as.doctor, body: f })).status, 409);
   } finally { await t.close(); }
 });
+
+test('#179: "priority two" said once but left off by Claude is used for every line; several different priorities leave Claude\'s answer', async () => {
+  const { saidPriority } = require('../lib/drafting');
+  const pri = [{ defNum: 501, name: '1' }, { defNum: 502, name: '2' }, { defNum: 504, name: 'Urgent' }];
+  assert.equal(saidPriority('Crown on thirty, cracked tooth, priority two.', pri).defNum, 502);
+  assert.equal(saidPriority('Phase 1 crown on 30', pri).defNum, 501);
+  assert.equal(saidPriority('crown on 30 priority one, filling on 3 priority two', pri), null);
+  assert.equal(saidPriority('crown on 30', pri), null);
+  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2740', tooth: '30', diagnosis: 'Cracked Tooth' }], warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor, dictation: 'Crown on thirty, cracked tooth, priority two.' });
+    const d = JSON.parse(require('node:fs').readFileSync(require('node:path').join(t.dir, 'drafts.json'), 'utf8'))[id];
+    assert.equal(d.plan.items.find((l) => l.procCode === 'D2740').priorityDefNum, 502);
+  } finally { await t.close(); }
+});
+
+test('#179: an extra Treatment Planner can\'t find in the code list is left out with a warning, so Confirm isn\'t blocked', async () => {
+  const claude = fakeClaude(() => ({ draft: { items: [{ proc_code: 'D2740', tooth: '30', diagnosis: 'Cracked Tooth' }], warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    t.gateway.buttons = [{ Category: 'Crowns', Description: '+ Crown + buildup', Codes: ['D2740', 'D2950', 'N2740'], AutoCodes: [] }];
+    // As in the office (opendental-claude#129): the seat code is past what the planner key can read.
+    t.gateway.codes = t.gateway.codes.filter((c) => c.ProcCode !== 'N2740');
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /Add buildup/, 'the buildup (found) is still added');
+    assert.match(page.text, /N2740 \(added with D2740\) isn.{1,6}t in the office.{1,6}s code list/);
+    assert.doesNotMatch(page.text, /value="N2740"/, 'no N2740 line');
+    assert.doesNotMatch(page.text, /Fix \d+ line/, 'nothing blocks Confirm');
+  } finally { await t.close(); }
+});
