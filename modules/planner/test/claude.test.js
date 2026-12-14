@@ -119,3 +119,29 @@ test('a stuck gateway: reads give up after the read timeout with a clear message
   assert.match(e.message, /timed out/);
   assert.ok(Date.now() - started < 3000);
 });
+
+test('#179: one slow or busy answer is retried once; a second failure or a refused key is not', async (t) => {
+  const keep = setInterval(() => {}, 1000); // AbortSignal.timeout doesn't keep the test process awake
+  t.after(() => clearInterval(keep));
+  const ok = { content: [{ type: 'text', text: 'hi' }] };
+  // Busy (529) then fine: one retry, it works.
+  let n = 0;
+  let c = createClaude({ apiKey: 'sk-test', retryWaitMs: 1, fetch: async () => (++n === 1 ? jsonResponse(529, { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } }) : jsonResponse(200, ok)) });
+  assert.deepEqual(await c.message({ messages: [] }), ok);
+  assert.equal(n, 2);
+  // Too slow then fine.
+  n = 0;
+  c = createClaude({ apiKey: 'sk-test', timeoutMs: 20, retryTimeoutMs: 1000, retryWaitMs: 1, fetch: (url, o) => (++n === 1 ? new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(o.signal.reason))) : Promise.resolve(jsonResponse(200, ok))) });
+  assert.deepEqual(await c.message({ messages: [] }), ok);
+  assert.equal(n, 2);
+  // Twice too slow: the plain message, after exactly two tries.
+  n = 0;
+  c = createClaude({ apiKey: 'sk-test', timeoutMs: 20, retryTimeoutMs: 20, retryWaitMs: 1, fetch: (url, o) => { n++; return new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(o.signal.reason))); } });
+  await assert.rejects(c.message({ messages: [] }), /took too long/);
+  assert.equal(n, 2);
+  // A refused key is never retried.
+  n = 0;
+  c = createClaude({ apiKey: 'sk-test', retryWaitMs: 1, fetch: async () => { n++; return jsonResponse(401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }); } });
+  await assert.rejects(c.message({ messages: [] }), /key was refused/);
+  assert.equal(n, 1);
+});
