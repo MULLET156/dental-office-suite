@@ -40,12 +40,12 @@
   gap: 10px 12px;
   margin-top: 8px;
 }
-.tdc-line-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--tdc-muted); min-width: 0; }
+.tdc-line .tdc-line-fields label { display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-size: 13px; font-weight: 600; color: var(--tdc-muted); min-width: 0; }
 .tdc-line-fields .tdc-line-range { grid-column: span 2; }
 .tdc-line-fields .tdc-line-range span { font-weight: 400; }
 .tdc-line-fields .tdc-line-note { grid-column: span 2; }
 .tdc-line-fields input, .tdc-line-fields select {
-  min-height: 40px; box-sizing: border-box; width: 100%;
+  min-height: 44px; box-sizing: border-box; width: 100%; /* DESIGN §11: 44px everywhere, not just on touch */
   padding: 6px 10px; font: inherit; font-size: 16px; color: var(--tdc-ink);
   background: var(--tdc-sunk); border: 1px solid var(--tdc-line); border-radius: 8px;
 }
