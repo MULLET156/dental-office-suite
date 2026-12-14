@@ -354,3 +354,14 @@ test('dates as real Open Dental sends them ("2025-10-01T00:00:00") show and sort
     assert.match(D.shortDate('2025-10-01T00:00:00', TODAY), /Oct 1, 2025/, 'the formatter takes the real form too');
   } finally { await close(gw); }
 });
+
+test('recall overdue with other filters asks about the patients found (the whole-office list is cut short); older gateway: whole office', async () => {
+  // The whole-office list is "cut short" here and leaves out 9001; asked by patient, 9001 is there.
+  await withGw({ recallOfficeCut: true }, async (data) => {
+    assert.deepEqual(await found(data, 'recall=1&planned=1'), [9001]);
+  });
+  await withGw({ recallOfficeCut: true, recallPatients: false }, async (data) => {
+    assert.deepEqual(await found(data, 'recall=1&planned=1'), [], 'older gateway: the cut-short whole-office list');
+    assert.deepEqual(await found(data, 'recall=1'), [9003]);
+  });
+});

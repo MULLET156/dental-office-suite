@@ -66,8 +66,14 @@ function fakeRows(name, params) {
         { ...who(9001), Carrier: 'Pretend Mutual', AnnualMax: 1500, Used: 300, Remaining: 1200 },
         { ...who(9003), Carrier: 'Imaginary Dental', AnnualMax: 2000, Used: 1900, Remaining: 100 },
       ], params).filter((r) => params.min_remaining === undefined || r.Remaining >= params.min_remaining);
-    case 'recall_overdue':
-      return [{ ...who(9003), RecallType: 'Prophy', DateDue: '2026-05-01', HmPhone: '(000) 555-0100', WirelessPhone: '(000) 555-0101', Email: 'cy@example.invalid' }];
+    case 'recall_overdue': {
+      if (params.patients && !fakeRows.recallPatients) { const e = new Error('unknown parameter patients'); e.status = 400; e.code = 'bad_input'; throw e; }
+      fakeRows.recallAsked = params.patients ? 'patients' : 'office';
+      const rows = [{ ...who(9003), RecallType: 'Prophy', DateDue: '2026-05-01', HmPhone: '(000) 555-0100', WirelessPhone: '(000) 555-0101', Email: 'cy@example.invalid' }];
+      // recallOfficeCut: 9001 is overdue too, but the whole-office list was cut short before it
+      if (fakeRows.recallOfficeCut) rows.push({ ...who(9001), RecallType: 'Prophy', DateDue: '2026-06-01', HmPhone: '', WirelessPhone: '', Email: '' });
+      return params.patients ? only(rows, params) : rows.slice(0, 1);
+    }
     case 'xray_history':
       return only([9001, 9002, 9003, 9004, 9005].flatMap((n) => [
         { ...who(n), Category: 'BWX', LastDate: n === 9001 ? '2026-03-01' : null, CoveredNow: n === 9001 ? false : true },
@@ -101,10 +107,10 @@ function fakeRows(name, params) {
 }
 
 /** A pretend gateway. opendental: what /health reports ("demo" | "real" | "not-set"). */
-function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs = true, newReports = true, limitHit = [], slowMs = 0, finderCounts = false, clearance = false, plannedFrom = true, hygiene = false, booked = false, srp = false } = {}) {
+function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs = true, newReports = true, limitHit = [], slowMs = 0, finderCounts = false, clearance = false, plannedFrom = true, hygiene = false, booked = false, srp = false, recallPatients = true, recallOfficeCut = false } = {}) {
   fakeRows.newReports = newReports;
   fakeRows.finderCounts = finderCounts;
-  Object.assign(fakeRows, { clearance, plannedFrom, hygiene, booked, srp });
+  Object.assign(fakeRows, { clearance, plannedFrom, hygiene, booked, srp, recallPatients, recallOfficeCut, recallAsked: null });
   const calls = [];
   const notes = [];
   const server = http.createServer((req, res) => {
