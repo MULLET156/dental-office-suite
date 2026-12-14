@@ -194,15 +194,18 @@ function assemble(procs, facts = {}, data = load()) {
       const prompt = data.prompts.get(name) || { fill: 'visit', options: [], ControlLabel: name };
       const v = applyRules(name, valueFor(name, prompt, ctx), ctx);
       if (v) return v;
+      if (prompt.optional) return ''; // optional and nothing to say: left out
       const label = name.replace(/^TDC /, '');
       if (!asks.has(label)) asks.set(label, { blank: label, question: prompt.ControlLabel || label, options: prompt.options || [], many: prompt.ControlType === 'MultiResponse' });
       return `___(${label})`;
     });
+    // No complication: the detail blank goes (Ryan, 2026-12-13).
+    text = text.replace(/(No complications\.) ___\(Complication Detail\)/, '$1');
     // Restorative hygienist: the close names both, as on the office's Allie_Restorative note.
     if (rdh && blocks.some((x) => x.key === 'composite_rdh') && /^close_/.test(b.key)) {
       text = text.replace(/^.*; assisted by .*$/m, `${facts.who.name || '___(Hygienist)'}, RDH / Ryan Millet, DDS`);
     }
-    parts.push(text.trim());
+    parts.push(text.replace(/[ \t]+\n/g, '\n').trim());
   }
   const text = parts.join('\n\n');
   return { text, names, prompts: [...asks.values()], version: data.version };
