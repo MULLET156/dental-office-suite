@@ -1000,7 +1000,7 @@ function createApp(opts) {
           scrapers: groupBadge('scrapers'),
           quickbooks: groupBadge('quickbooks'),
           links: linksSet.length ? [`${linksSet.filter((l) => l.token).length} of ${linksSet.length} connected`, linksSet.every((l) => l.token) ? 'ok' : 'warn'] : ['Not set', 'new'],
-          modules: mods.length ? [`${onMods.length} of ${mods.length} on · ${Object.keys(config.data.tileRoles).length ? 'tiles set per role' : config.data.hiddenTiles.length ? `${config.data.hiddenTiles.length} tiles hidden` : 'all tiles shown'}`, 'ok'] : ['None yet', 'new'],
+          modules: held ? [`${held} paused or pinned`, 'warn'] : mods.length ? [`${onMods.length} of ${mods.length} on · ${Object.keys(config.data.tileRoles).length ? 'tiles set per role' : config.data.hiddenTiles.length ? `${config.data.hiddenTiles.length} tiles hidden` : 'all tiles shown'}`, 'ok'] : ['None yet', 'new'],
           address: (() => {
             const ad = publicCert.status(dataDir, certsDir || dataDir);
             if (ad.running) return ['Working on it…', 'info'];
@@ -1044,7 +1044,9 @@ function createApp(opts) {
           return { ...m, health: h, manifestError: e.error, opendental: e.manifest?.opendental || KNOWN_MODULES[m.id]?.opendental || 'read' };
         }));
         const withFiles = mods.map((m) => ({ ...m, files: shared && !m.builtIn ? shared.state(m.id) : null }));
-        H.send(res, 200, P.modulesPage({ modules: withFiles, flash, newSecret: newSecretShown, shared: !!shared, known: KNOWN_MODULES, ready: await readyMap(), order: orderIds().map((id) => ({ id, name: orderName(id), icon: directory.cache.get(id)?.manifest?.icon || LINK_ICONS[id] || ({ daysheet: 'calendar', finder: 'search', planner: 'clipboard', notes: 'note', numbers: 'chart', insurance: 'shield' })[id] || 'grid', state: config.data.modules.find((m) => m.id === id) ? (config.data.modules.find((m) => m.id === id).enabled === false ? 'Off' : '') : config.link(id)?.url ? 'Separate app' : 'Not added' })) })); return;
+        advanceUpdateAll();
+        const upd = await updateState();
+        H.send(res, 200, P.modulesPage({ updates: upd, meOwner, self: version, tz: config.data.office?.tz || '', progress: updateAllProgress(), modules: withFiles, flash, newSecret: newSecretShown, shared: !!shared, known: KNOWN_MODULES, ready: await readyMap(), order: orderIds().map((id) => ({ id, name: orderName(id), icon: directory.cache.get(id)?.manifest?.icon || LINK_ICONS[id] || ({ daysheet: 'calendar', finder: 'search', planner: 'clipboard', notes: 'note', numbers: 'chart', insurance: 'shield' })[id] || 'grid', state: config.data.modules.find((m) => m.id === id) ? (config.data.modules.find((m) => m.id === id).enabled === false ? 'Off' : '') : config.link(id)?.url ? 'Separate app' : 'Not added' })) })); return;
       }
       if (tab === 'links') {
         const newToken = session.newToken; session.newToken = null;
@@ -1134,9 +1136,9 @@ function createApp(opts) {
         return;
       }
       if (tab === 'updates') {
-        advanceUpdateAll();
-        const parts2 = await updateState();
-        H.send(res, 200, P.updatesPage({ parts: parts2, meOwner, self: version, tz: config.data.office?.tz || '', flash, progress: updateAllProgress() }));
+        // Ryan, 2026-12-14: Updates is part of Modules and updates now; old links land there.
+        if (flash) session.flash = flash;
+        H.redirect(res, '/settings/modules#update-all');
         return;
       }
       if (tab === 'providers') {
@@ -1552,22 +1554,22 @@ function createApp(opts) {
       // #55: Update all. Every part with a newer release that isn't pinned, held or off; the
       // Dashboard last (advanceUpdateAll). Owner only, like the other update buttons.
       if (tab === 'updates' && parts.length === 3 && parts[2] === 'all') {
-        if (!meOwner) { go('/settings/updates', 'error', 'Only an owner can change updates.'); return; }
+        if (!meOwner) { go('/settings/modules', 'error', 'Only an owner can change updates.'); return; }
         const list = (await updateState()).filter((u) => u.eligible);
         const prog = updateAllProgress();
-        if (prog && prog.rows.some((r) => r.state === 'working' || r.state === 'waiting')) { go('/settings/updates', 'ok', 'Update all is already running; this page shows its progress.'); return; }
-        if (!list.length) { go('/settings/updates', 'ok', 'Everything is up to date.'); return; }
+        if (prog && prog.rows.some((r) => r.state === 'working' || r.state === 'waiting')) { go('/settings/modules', 'ok', 'Update all is already running; this page shows its progress.'); return; }
+        if (!list.length) { go('/settings/modules', 'ok', 'Everything is up to date.'); return; }
         const at = new Date(now ? now() : Date.now()).toISOString();
         for (const u of list) if (u.id !== 'dashboard') updates.writeControl(u.dir, { request: 'update-now' });
         const self = list.some((u) => u.id === 'dashboard');
         config.setUpdateAll({ at, by: me.username, ids: list.map((u) => u.id), dashboard: self ? 'waiting' : null, from: Object.fromEntries(list.map((u) => [u.id, u.running])) });
         if (self) advanceUpdateAll();
-        go('/settings/updates', 'ok', `Update all: asked ${list.length === 1 ? '1 part' : `${list.length} parts`} to update${self ? ', the Dashboard last' : ''}.`);
+        go('/settings/modules', 'ok', `Update all: asked ${list.length === 1 ? '1 part' : `${list.length} parts`} to update${self ? ', the Dashboard last' : ''}.`);
         return;
       }
       if (tab === 'updates' && parts.length === 4) {
         // CONTRACT §10, Ryan 2026-11-29: only an owner updates, rolls back or switches auto-update.
-        const back = (kind, text) => go('/settings/updates', kind, text);
+        const back = (kind, text) => go('/settings/modules', kind, text);
         if (!meOwner) { back('error', 'Only an owner can change updates.'); return; }
         const u = updateParts().find((x) => x.id === parts[2]);
         if (!u) { back('error', 'That part can\'t be updated from here.'); return; }

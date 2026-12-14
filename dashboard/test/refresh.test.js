@@ -27,8 +27,9 @@ test('Settings → Modules: a module waiting for its gateway key marks the page 
   assert.ok(!off.includes('data-tdc-pending'), 'a module switched off waits for nothing');
 });
 
-test('Settings → Updates: an update or roll-back in progress marks the page as waiting', () => {
+test('Settings → Modules and updates: an update or roll-back in progress marks the page as waiting', () => {
   const part = (request) => ({ id: 'daysheet', name: 'Dental Daysheet', mod: true, version: { running: '1.0.0', result: 'ok' }, control: { autoUpdate: true, pin: null, request } });
-  assert.match(P.updatesPage({ parts: [part('update')], meOwner: true }), /data-tdc-pending>Updating…/);
-  assert.ok(!P.updatesPage({ parts: [part(null)], meOwner: true }).includes('data-tdc-pending'));
+  const page = (request) => P.modulesPage({ modules: [], updates: [part(request)], meOwner: true });
+  assert.match(page('update'), /data-tdc-pending>Updating…/);
+  assert.ok(!page(null).includes('data-tdc-pending'));
 });

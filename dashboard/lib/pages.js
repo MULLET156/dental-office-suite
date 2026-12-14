@@ -209,8 +209,8 @@ ${msg(flash)}
 const SETTINGS_GROUPS = [
   ['Practice', [['office', 'Office', 'calendar'], ['providers', 'Providers', 'user'], ['staff', 'Staff', 'user'], ['sessions', 'Login times', 'clock']]],
   ['Connections', [['connections', 'Connections', 'link']]],
-  ['Modules', [['modules', 'Modules', 'grid'], ['links', 'Other apps', 'link'], ['tiles', 'Home tiles', 'list']]],
-  ['System', [['status', 'Status', 'pulse'], ['address', 'Office address', 'link'], ['updates', 'Updates', 'down'], ['backup', 'Backup', 'lock'], ['history', 'History', 'history']]],
+  ['Modules', [['modules', 'Modules and updates', 'grid'], ['links', 'Other apps', 'link'], ['tiles', 'Home tiles', 'list']]],
+  ['System', [['status', 'Status', 'pulse'], ['address', 'Office address', 'link'], ['backup', 'Backup', 'lock'], ['history', 'History', 'history']]],
 ];
 const TABS = SETTINGS_GROUPS.flatMap(([, tabs]) => tabs.map(([id, label]) => [id, label]));
 
@@ -219,7 +219,7 @@ const TABS = SETTINGS_GROUPS.flatMap(([, tabs]) => tabs.map(([id, label]) => [id
 // Home tiles. One tile each on the Settings page; the parts are tabs (.tdc-tabs) on top of each page.
 const SETTINGS_SETS = {
   people: ['People', [['staff', 'Staff'], ['providers', 'Providers'], ['sessions', 'Login times']]],
-  modules: ['Modules', [['modules', 'Modules'], ['tiles', 'Home tiles']]],
+  modules: ['Modules and updates', [['modules', 'Modules and updates'], ['tiles', 'Home tiles']]],
 };
 const setOf = (tab) => Object.values(SETTINGS_SETS).find(([, tabs]) => tabs.some(([id]) => id === tab));
 
@@ -250,7 +250,7 @@ const SETTINGS_TILES = [
     ['office', '/settings/office', 'Office', 'home', 'Name, logo, clinic days, closed dates, time zone.'],
     ['people', '/settings/staff', 'People', 'user', 'Staff logins and roles, providers and their colours, login times.'],
     // Ryan, 2026-12-14: Modules sat alone in its own group; it belongs with the practice.
-    ['modules', '/settings/modules', 'Modules', 'grid', 'Turn each part on or off, its order, and the tiles on Home.'],
+    ['modules', '/settings/modules', 'Modules and updates', 'grid', 'Turn each part on or off, keep it up to date, its order and the tiles on Home.'],
   ]],
   ['Connections', [
     ['opendental', '/settings/connections#od', 'Open Dental', 'database', 'Which database the suite reads and writes.'],
@@ -262,7 +262,6 @@ const SETTINGS_TILES = [
   ['System', [
     ['status', '/settings/status', 'Status', 'pulse', 'Is every part running.'],
     ['address', '/settings/address', 'Office address', 'link', 'Your own web address for the Dashboard, with a certificate every device already trusts.'],
-    ['updates', '/settings/updates', 'Updates', 'refresh', 'Nightly updates. Pause, pin or roll back.'],
     ['backup', '/settings/backup', 'Backup', 'box', 'Save the settings, keys and staff to a file.'],
     ['history', '/settings/history', 'History', 'history', 'Every settings change: who and when.'],
     ['wizard', '/settings/wizard', 'Setup wizard', 'check', 'Walk through first-time setup again.'],
@@ -362,7 +361,7 @@ ${rolesChecks([], { allowOwner: meIsOwner })}
 `)}`, flash);
 }
 
-function modulesPage({ modules, flash, newSecret, shared = false, known = {}, ready = {}, order = [] }) {
+function modulesPage({ modules, flash, newSecret, shared = false, known = {}, ready = {}, order = [], updates = null, meOwner = false, self = '', tz = '', progress = null }) {
   // DESIGN.md §5 (Ryan, 2026-12-02): the office's module order and fixed Alt shortcuts.
   const chip = (id, icon) => `<span class="tdc-modchip tdc-modchip-sm" data-module="${esc(id)}" aria-hidden="true"><span data-icon="${esc(icon)}"></span></span>`;
   const orderCard = order.length ? foldCard('order', 'Order and shortcuts', ['Alt + 1–9', 'info'], `
@@ -382,18 +381,8 @@ ${order.map((o, i) => `<li data-order="${esc(o.id)}"><span class="tdc-order-name
 </div>` : '';
   // #39: the on/off switch sits on the module's row, not inside the folded settings.
   const switchBtn = (m) => (m.builtIn ? '' : `<form class="tdc-mod-switch" method="post" action="/settings/modules/${esc(m.id)}/switch"><input type="hidden" name="on" value="${m.enabled === false ? '1' : '0'}"><button class="tdc-switch" type="submit" role="switch" aria-checked="${m.enabled === false ? 'false' : 'true'}" aria-label="${m.enabled === false ? 'Turn on' : 'Turn off'} ${esc(m.name)}"><span></span></button></form>`);
-  const rows = modules.map((m) => `<div class="tdc-card tdc-mod">
-<div class="tdc-mod-row"><div class="tdc-mod-title"><strong>${esc(m.name)}</strong> <span class="tdc-muted">/m/${esc(m.id)}</span>
-${m.enabled === false ? '' : m.health ? `<span class="tdc-badge-ok">Running v${esc(m.health.version || '?')}</span>` : '<span class="tdc-badge-alert">Not responding</span>'}
-${m.manifestError && m.health ? `<span class="tdc-badge-warn">${esc(m.manifestError)}</span>` : ''}
-${m.enabled === false ? `<span class="tdc-badge-warn">${shared ? 'Off' : 'Hidden'}</span>` : ''}
-${m.secret ? '' : '<span class="tdc-badge-warn">No secret</span>'}
-${m.files && m.enabled !== false && m.opendental !== 'none' && !m.files.gatewayKey ? '<span class="tdc-badge-warn" data-tdc-pending>Waiting for its gateway key</span>' : ''}
-${m.opendental === 'none' ? '<span class="tdc-badge">No Open Dental</span>' : ''}
-${m.builtIn ? '<span class="tdc-badge">Built-in demo</span>' : ''}</div>
-${switchBtn(m)}</div>
-<details><summary>Settings</summary>
-${m.builtIn ? '<p class="tdc-muted">This sample module runs inside the Dashboard because DEMO_HELLO=1 is set. Remove that setting to hide it.</p>' : `
+  // The module's own settings (address, secret, gateway key), behind the row's expand button.
+  const modSettings = (m) => (m.builtIn ? '<p class="tdc-muted">This sample module runs inside the Dashboard because DEMO_HELLO=1 is set. Remove that setting to hide it.</p>' : `
 <form class="tdc-form" method="post" action="/settings/modules/${esc(m.id)}">
 <label>Name<input name="name" maxlength="60" value="${esc(m.name)}"></label>
 <label>Address <span class="tdc-hint">for example ${esc(example)}</span><input type="url" name="baseUrl" required value="${esc(m.baseUrl)}"></label>
@@ -414,9 +403,35 @@ ${m.opendental === 'none' ? '<p class="tdc-muted">This module doesn\'t use Open 
 <label>Gateway key<input type="password" name="gatewayKey" autocomplete="off"></label>
 <button class="tdc-btn" type="submit">Save gateway key</button>
 </form>
-${m.files.gatewayKey ? `<form method="post" action="/settings/modules/${esc(m.id)}/gateway-key-clear" style="margin-top:8px"><button class="tdc-btn tdc-btn-danger" type="submit">Remove gateway key</button></form>` : ''}`}` : ''}`}
-</details>
-</div>`).join('\n');
+${m.files.gatewayKey ? `<form method="post" action="/settings/modules/${esc(m.id)}/gateway-key-clear" style="margin-top:8px"><button class="tdc-btn tdc-btn-danger" type="submit">Remove gateway key</button></form>` : ''}`}` : ''}`);
+  // Ryan, 2026-12-14: Modules and Updates are one page of slim rows, one per part: name and
+  // version, its status, Update now and the on/off switch; the rest behind the expand button.
+  const U = updates && updates.length ? updateRows({ parts: updates, meOwner, self, tz, progress }) : null;
+  const byId = new Map(modules.map((m) => [m.id, m]));
+  const ids = [...(updates || []).map((u) => u.id), ...modules.map((m) => m.id).filter((id) => !(updates || []).some((u) => u.id === id))];
+  const row = (id) => {
+    const m = byId.get(id); const u = U && U.byId.get(id);
+    const name = (u && u.name) || m.name;
+    const modBadges = m ? [
+      m.enabled === false ? `<span class="tdc-badge-warn">${shared ? 'Off' : 'Hidden'}</span>` : !u && (m.health ? `<span class="tdc-badge-ok">Running v${esc(m.health.version || '?')}</span>` : '<span class="tdc-badge-alert">Not responding</span>'),
+      m.enabled !== false && !m.health && u ? '<span class="tdc-badge-alert">Not responding</span>' : '',
+      m.manifestError && m.health ? `<span class="tdc-badge-warn">${esc(m.manifestError)}</span>` : '',
+      m.secret ? '' : '<span class="tdc-badge-warn">No secret</span>',
+      m.files && m.enabled !== false && m.opendental !== 'none' && !m.files.gatewayKey ? '<span class="tdc-badge-warn" data-tdc-pending>Waiting for its gateway key</span>' : '',
+      m.builtIn ? '<span class="tdc-badge">Built-in demo</span>' : '',
+    ].filter(Boolean).join(' ') : '';
+    const more = [u ? u.more : '', m ? modSettings(m) : ''].filter(Boolean).join('\n');
+    return `<li class="tdc-prow"${m || (u && u.mod) ? ` data-module="${esc(id)}"` : ''} data-part="${esc(id)}">
+<div class="tdc-prow-main">
+<span class="tdc-prow-name"><strong>${esc(name)}</strong>${u && u.running ? ` <span class="tdc-mono tdc-muted">v${esc(u.running)}</span>` : ''}</span>
+<span class="tdc-prow-status">${u ? u.status : ''} ${modBadges}</span>
+<span class="tdc-prow-acts">${u ? u.updateNow : ''}${m ? switchBtn(m) : ''}</span>
+</div>
+${more ? `<details class="tdc-prow-more"><summary aria-label="More about ${esc(name)}">Details</summary>
+<div class="tdc-prow-body">${more}</div></details>` : ''}
+</li>`;
+  };
+  const rows = ids.length ? `<ul class="tdc-prows" aria-label="Modules and parts">${ids.map(row).join('\n')}</ul>` : '';
   // The suite's own modules not added yet: Add, or "Coming soon" until installed (#39).
   const notAdded = Object.entries(known).filter(([id]) => !modules.some((m) => m.id === id));
   const suite = notAdded.length ? foldCard('suite', 'Add a suite module', [`${notAdded.length} not added`, 'new'], `
@@ -424,11 +439,13 @@ ${notAdded.map(([id, k]) => `<div class="tdc-mod-row${ready[id] === false ? ' td
 ${ready[id] === false ? '' : `<form class="tdc-mod-switch" method="post" action="/settings/modules/add"><input type="hidden" name="id" value="${esc(id)}"><button class="tdc-btn tdc-btn-primary" type="submit" aria-label="Add ${esc(k.name)}">Add</button></form>`}</div>`).join('\n')}
 ${notAdded.some(([id]) => ready[id] === false) ? '<p class="tdc-muted">"Coming soon" modules aren\'t installed on this server yet. They can be added once they are.</p>' : ''}`) : '';
 
-  return settingsLayout('modules', `${orderCard}
-${secretBox}
-<h2 class="tdc-section-title">Modules (${modules.length})</h2>
+  return settingsLayout('modules', `${secretBox}
+${U ? U.intro : ''}
+${U ? U.allCard : ''}
 ${rows || '<p class="tdc-muted">None yet.</p>'}
+${updates && !updates.length ? '<p class="tdc-empty">Updates are managed here in the office\'s one-file install. This copy of the Dashboard updates when its code is deployed.</p>' : ''}
 ${suite}
+${orderCard}
 <details class="tdc-card">
 <summary>Add another module by hand</summary>
 <p class="tdc-muted">Modules run on this server. Use http://127.0.0.1 and the module's port (Daysheet 3101, Treatment Finder 3102, Treatment Planner 3103, Practice Numbers 3104, Lab Tracker 3105, Supply Room 3106, Office Tasks 3107, Insurance 3108, Smart Notes 3109). A module on another machine on the internet needs an https:// address.</p>
@@ -839,7 +856,9 @@ ${providers.length ? `<form class="tdc-form" method="post" action="/settings/pro
 ${add}`, flash);
 }
 
-function updatesPage({ parts, meOwner, self, tz, flash, progress = null }) {
+// Updates for the combined Modules page (Ryan, 2026-12-14): per part its version, status,
+// Update now, and the rest (automatic updates, roll back, last check) for the row's Details.
+function updateRows({ parts, meOwner, self, tz, progress = null }) {
   const when = (t) => {
     if (!t) return '';
     try { return new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', ...(tz ? { timeZone: tz } : {}) }); } catch { return ''; }
@@ -860,28 +879,24 @@ function updatesPage({ parts, meOwner, self, tz, flash, progress = null }) {
     if (!t) return '';
     try { return new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) }); } catch { return ''; }
   };
-  const card = (u) => {
+  const bits = (u) => {
     const running = u.version?.running || (u.id === 'dashboard' ? self : u.health?.version) || '';
     // #20: AUTO_UPDATE=off in the install file wins; the buttons can't change it.
     const byYaml = /^off \(AUTO_UPDATE=off/.test(u.version?.result || '');
-    const status = !u.version && u.id !== 'dashboard' ? ['', 'Updater not reporting'] : u.control.request ? ['info', u.control.request === 'roll-back' ? 'Going back…' : 'Updating…'] : /fail|rolled-back/.test(u.version?.result || '') ? ['warn', resultText(u.version.result)] : ['ok', resultText(u.version?.result) || 'Running'];
+    const st = !u.version && u.id !== 'dashboard' ? ['', 'Updater not reporting'] : u.control.request ? ['info', u.control.request === 'roll-back' ? 'Going back…' : 'Updating…'] : /fail|rolled-back/.test(u.version?.result || '') ? ['warn', resultText(u.version.result)] : ['ok', resultText(u.version?.result) || 'Running'];
     const notes = [
       u.version?.lastCheck ? `Checked ${esc(short(u.version.lastCheck))}` : 'No checks yet',
-      byYaml ? 'updates off in the install file' : u.control.autoUpdate ? '' : '<strong>automatic updates off</strong>',
+      byYaml ? 'updates off in the install file' : u.control.autoUpdate ? 'updates itself at night' : '<strong>automatic updates off</strong>',
       u.control.pin ? `pinned to v${esc(u.control.pin)}` : '',
     ].filter(Boolean).join(' · ');
-    return `<section class="tdc-card tdc-upd"${u.mod ? ` data-module="${esc(u.id)}"` : ''}>
-<div class="tdc-upd-head"><h2>${esc(u.name)}</h2>${running ? `<span class="tdc-mono tdc-muted">v${esc(running)}</span>` : ''}</div>
-<p class="tdc-upd-status"><span class="${status[0] ? `tdc-badge-${status[0]}` : 'tdc-badge'}"${u.control.request ? ' data-tdc-pending' : ''}>${esc(status[1])}</span>${u.available ? ` ${sbadge([`v${u.latest} available`, 'info'])}` : ''}</p>
-<p class="tdc-muted tdc-upd-note">${notes}</p>
-${meOwner && !byYaml ? `<div class="tdc-upd-actions">
-<form method="post" action="/settings/updates/${esc(u.id)}/update-now"><button class="tdc-btn${u.available ? ' tdc-btn-primary' : ''}" type="submit"${u.control.request ? ' disabled' : ''}>Update now</button></form>
-<details class="tdc-upd-more"><summary class="tdc-btn">More</summary><div class="tdc-upd-menu">
+    const status = `<span class="${st[0] ? `tdc-badge-${st[0]}` : 'tdc-badge'}"${u.control.request ? ' data-tdc-pending' : ''}>${esc(st[1])}</span>${u.available ? ` ${sbadge([`v${u.latest} available`, 'info'])}` : ''}${!byYaml && !u.control.autoUpdate ? ' <span class="tdc-badge-warn">Auto off</span>' : ''}${u.control.pin ? ` <span class="tdc-badge-warn">Pinned</span>` : ''}`;
+    const updateNow = meOwner && !byYaml ? `<form method="post" action="/settings/updates/${esc(u.id)}/update-now"><button class="tdc-btn${u.available ? ' tdc-btn-primary' : ''}" type="submit"${u.control.request ? ' disabled' : ''}>Update now</button></form>` : '';
+    const more = `<p class="tdc-muted tdc-upd-note">${notes}</p>
+${meOwner && !byYaml ? `<div class="tdc-btn-row">
 <form method="post" action="/settings/updates/${esc(u.id)}/auto"><input type="hidden" name="autoUpdate" value="${u.control.autoUpdate ? '0' : '1'}"><button class="tdc-btn" type="submit">${u.control.autoUpdate ? 'Turn automatic updates off' : 'Turn automatic updates on'}</button></form>
 ${u.version?.previous ? `<form method="post" action="/settings/updates/${esc(u.id)}/roll-back"><button class="tdc-btn tdc-btn-danger" type="submit"${u.control.request ? ' disabled' : ''}>Roll back to v${esc(u.version.previous)}</button></form>` : ''}
-</div></details>
-</div>` : ''}
-</section>`;
+</div>` : ''}`;
+    return { name: u.name, running, status, updateNow, more, mod: u.mod };
   };
   // #55: Update all, with one question first, then each part's progress.
   const ready = parts.filter((u) => u.eligible);
@@ -910,9 +925,8 @@ ${ready.length && !running ? `<div class="tdc-dialog tdc-askpw" id="dlg-update-a
 <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Update now</button><button class="tdc-btn" type="button" popovertarget="dlg-update-all" popovertargetaction="hide">Cancel</button></div>
 </form></div>` : ''}` : ''}
 </section>` : '';
-  return settingsLayout('updates', `<p class="tdc-muted">Every part updates itself at night and goes back by itself if a new version doesn't start.${meOwner ? '' : ' <strong>Only an owner can change these.</strong>'}</p>
-${allCard}
-${parts.length ? `<div class="tdc-upd-grid">${parts.map(card).join('\n')}</div>` : '<p class="tdc-empty">Updates are managed here in the office\'s one-file install. This copy of the Dashboard updates when its code is deployed.</p>'}`, flash);
+  const intro = `<p class="tdc-muted">Turn each part on or off and keep it up to date. Every part updates itself at night and goes back by itself if a new version doesn't start.${meOwner ? '' : ' <strong>Only an owner can update.</strong>'}</p>`;
+  return { byId: new Map(parts.map((u) => [u.id, bits(u)])), allCard, intro };
 }
 
 const WIZARD_LABEL = { practice: 'Practice', opendental: 'Open Dental', modules: 'Modules', staff: 'Staff', https: 'HTTPS', done: 'Done' };
@@ -1117,7 +1131,7 @@ function errorPage({ status, title, text, loggedIn }) {
 }
 
 module.exports = {
-  sameSiteReload, addressPage, settingsIndexPage, restoredPage, backupPage, setBrand, wizardPage, updatesPage, providersPage, statusPage, connectionsPage, officePage, historyPage,
+  sameSiteReload, addressPage, settingsIndexPage, restoredPage, backupPage, setBrand, wizardPage, updateRows, providersPage, statusPage, connectionsPage, officePage, historyPage,
   layout, setupPage, loginPage, lockPage, homePage, accountPage,
   staffPage, modulesPage, linksPage, tilesPage, sessionsPage, errorPage, moduleOffPage, ROLE_LABELS,
 };

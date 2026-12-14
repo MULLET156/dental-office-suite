@@ -15,7 +15,7 @@ test('Updates page: Dashboard, gateway and modules; owner switches auto-update, 
   await ctx.post('/settings/modules/add', { id: 'daysheet' }, { cookie });
   fs.mkdirSync(path.join(ctx.modulesDir, 'gateway'), { recursive: true });
   fs.writeFileSync(path.join(ctx.modulesDir, 'gateway', 'version.json'), JSON.stringify({ running: '0.18.0', previous: '0.17.0', lastCheck: '2026-11-30T11:00:00Z', result: 'updated:0.18.0' }));
-  let page = await ctx.req('GET', '/settings/updates', { cookie });
+  let page = await ctx.req('GET', '/settings/modules', { cookie });
   assert.equal(page.status, 200);
   assert.match(page.text, /Dental Dashboard/);
   assert.match(page.text, /Updated to v0\.18\.0/);
@@ -28,24 +28,24 @@ test('Updates page: Dashboard, gateway and modules; owner switches auto-update, 
   assert.equal(json(path.join(ctx.modulesDir, 'gateway', 'update.json')).request, 'roll-back');
   await ctx.post('/settings/updates/dashboard/update-now', {}, { cookie });
   assert.equal(json(path.join(ctx.selfUpdateDir, 'update.json')).request, 'update-now');
-  page = await ctx.req('GET', '/settings/updates', { cookie });
+  page = await ctx.req('GET', '/settings/modules', { cookie });
   assert.match(page.text, /Going back/);
   assert.match(page.text, /Updating/);
   const hist = (await ctx.req('GET', '/settings/history', { cookie })).text;
   assert.match(hist, /Automatic updates off for Dental Daysheet/);
   assert.equal((await ctx.post('/settings/updates/nope/update-now', {}, { cookie })).status, 303);
-  assert.match((await ctx.req('GET', '/settings/updates', { cookie })).text, /be updated from here/);
+  assert.match((await ctx.req('GET', '/settings/modules', { cookie })).text, /be updated from here/);
 });
 
-test('admins see the Updates page but only an owner can change it', async (t) => {
+test('admins see Modules and updates but only an owner can update', async (t) => {
   const ctx = await startAll({ hello: false, shared: true, stage: 'live', selfUpdate: true });
   t.after(() => ctx.close());
   const owner = await setupOwner(ctx);
   await addUser(ctx, owner, { username: 'adm', roles: ['admin'] });
   const { cookie } = await login(ctx, 'adm', 'staff-password-1');
-  const page = await ctx.req('GET', '/settings/updates', { cookie });
+  const page = await ctx.req('GET', '/settings/modules', { cookie });
   assert.equal(page.status, 200);
-  assert.match(page.text, /Only an owner can change these/);
+  assert.match(page.text, /Only an owner can update/);
   assert.doesNotMatch(page.text, /Update now<\/button>/);
   await ctx.post('/settings/updates/dashboard/update-now', {}, { cookie });
   assert.equal(fs.existsSync(path.join(ctx.selfUpdateDir, 'update.json')), false);
@@ -55,5 +55,25 @@ test('a Dashboard not started by the updater (Hostinger, laptops) explains inste
   const ctx = await startAll({ hello: false });
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
-  assert.match((await ctx.req('GET', '/settings/updates', { cookie })).text, /updates when its code is deployed/);
+  assert.match((await ctx.req('GET', '/settings/modules', { cookie })).text, /updates when its code is deployed/);
+});
+
+test('Modules and updates (Ryan, 2026-12-14): one slim row per part with Update now and the on/off switch; /settings/updates lands there', async (t) => {
+  const ctx = await startAll({ hello: false, shared: true, stage: 'live', selfUpdate: true });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  await ctx.post('/settings/modules/add', { id: 'daysheet' }, { cookie });
+  const page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
+  assert.match(page, /<ul class="tdc-prows"/);
+  const dash = page.slice(page.indexOf('data-part="dashboard"'));
+  assert.match(dash.slice(0, dash.indexOf('</li>')), /action="\/settings\/updates\/dashboard\/update-now"/);
+  const ds = page.slice(page.indexOf('data-part="daysheet"'));
+  const main = ds.slice(0, ds.indexOf('<details class="tdc-prow-more">'));
+  assert.match(main, /action="\/settings\/modules\/daysheet\/switch"/, 'the switch is on the row');
+  assert.match(ds.slice(0, ds.indexOf('</li>')), /<summary aria-label="More about [^"]+">Details<\/summary>[\s\S]*?Gateway key/, 'keys and address behind Details');
+  const old = await ctx.req('GET', '/settings/updates', { cookie });
+  assert.equal(old.status, 303);
+  assert.equal(old.headers.location, '/settings/modules#update-all');
+  // The Settings page is called Modules and updates.
+  assert.match(page, /Modules and updates/);
 });

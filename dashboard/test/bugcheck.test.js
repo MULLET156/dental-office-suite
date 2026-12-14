@@ -46,7 +46,7 @@ test('Settings → Modules: on/off on the row, suite modules to add, Coming soon
   await ctx.post('/settings/modules/add', { id: 'daysheet' }, { cookie });
   page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   const row = page.slice(page.indexOf('<strong>Dental Daysheet</strong>'));
-  assert.ok(row.indexOf('action="/settings/modules/daysheet/switch"') < row.indexOf('<details>'), 'switch before the details');
+  assert.ok(row.indexOf('action="/settings/modules/daysheet/switch"') < row.indexOf('<details class="tdc-prow-more">'), 'switch on the row, before the Details');
   assert.match(row, /role="switch" aria-checked="true" aria-label="Turn off Dental Daysheet"/);
   await ctx.post('/settings/modules/daysheet/switch', { on: '0' }, { cookie });
   assert.equal(ctx.app.config.module('daysheet').enabled, false);
