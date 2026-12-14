@@ -347,9 +347,9 @@ function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], r
   const src = n.source || { type: 'dictation', names: [] };
   const blanks = n.written ? [] : noteBlanks(n.text);
   const status = statusOf(checks, blanks);
-  body = `${n.written ? '' : statusBar(status, `${who.base}/draft/${d.id}/status`, n.start === 'blocks')}<div class="tdc-notework${n.written || !(n.fields || []).length ? '' : ' tdc-notework-2'}"><div class="tdc-card tdc-form tdc-notecard">
+  body = `<div class="tdc-notework${n.written || !(n.fields || []).length ? '' : ' tdc-notework-2'}"><div class="tdc-card tdc-form tdc-notecard">
   <div class="tdc-row-chips"><span class="tdc-chip" data-status="${src.type === 'dictation' ? 'new' : 'ok'}">Started from: ${esc(SOURCE_NAMES[src.type] || 'Dictation only')}${src.names && src.names.length ? ` · ${esc(src.names.join(', '))}` : ''}</span></div>
-  <label for="note-text">Note text</label>
+  <div class="tdc-notehead"><label for="note-text">Note text</label>${n.written ? '' : `${statusBar(status, `${who.base}/draft/${d.id}/status`, n.start === 'blocks')}<button class="tdc-btn tdc-save-top" type="submit" name="action" value="save" id="save-top" data-icon="check">Save changes</button>`}</div>
   <div class="tdc-hlwrap"><div class="tdc-hl" id="note-hl" aria-hidden="true"></div><textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false" aria-describedby="note-hl-hint">${esc(n.text)}</textarea></div>
   ${n.written ? '' : '<p class="tdc-muted" id="note-hl-hint"><mark class="tdc-hl-blank">Yellow</mark> still needs you; <mark class="tdc-hl-pick">blue</mark> can be changed. Tap one to open its choices.</p>'}
 </div>
