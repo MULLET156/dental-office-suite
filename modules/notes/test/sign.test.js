@@ -92,21 +92,16 @@ test('sign: refused for another provider, a changed note, assistants, and an unl
   } finally { await t.close(); }
 });
 
-test('real Open Dental: Sign only for the test patient until the first signature is checked', async () => {
+test('real Open Dental: Sign works for any patient (first signature checked on 8133, 2026-12-13)', async () => {
   const g = withNotes(fakeGateway({ stage: 'live', fake: false, opendental: 'real' }));
   const t = await startApp({ gateway: g, demoOnly: false, stage: 'live', writePatNums: 'all' });
   try {
     await linkProviders(t);
     let r = await t.request('GET', '/unsigned/900?pat=101', t.as.doctor);
-    assert.doesNotMatch(r.text, /Sign as /);
-    assert.match(r.text, /test patient/);
-    const h = hashOf((await t.request('GET', '/unsigned/902?pat=8133', t.as.doctor)).text);
-    r = await t.request('POST', '/unsigned/900', { ...t.as.doctor, body: { pat: '101', h: 'x'.repeat(64), action: 'sign' } });
-    assert.equal(r.status, 403);
-
-    r = await t.request('GET', '/unsigned/902?pat=8133', t.as.doctor);
     assert.match(r.text, /Sign as /);
-    r = await t.request('POST', '/unsigned/902', { ...t.as.doctor, body: { pat: '8133', h, action: 'sign' } });
+    assert.doesNotMatch(r.text, /test patient/);
+    const h = hashOf(r.text);
+    r = await t.request('POST', '/unsigned/900', { ...t.as.doctor, body: { pat: '101', h, action: 'sign' } });
     assert.equal(r.status, 200, r.text);
     assert.equal(g.notes.filter((n) => n.isSigned === 'true').length, 1);
   } finally { await t.close(); }

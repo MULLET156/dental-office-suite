@@ -20,10 +20,8 @@ const UNSIGNED_DAYS = 30;
 const MAX_BACK_DAYS = 30;
 // Confirm for an earlier day: tested on PatNum 8133 in the real Open Dental on 2026-12-13
 // (group note dated that day, read back), so it works for every patient (0.5.1).
-// Sign (dental-office-suite#5, gateway 0.42.0): the first real signature is the Connector's live
-// test, so on the real Open Dental Sign shows for these patients only until it checks out
-// (any patient on the demo Open Dental).
-const SIGN_PATNUMS = [8133];
+// Sign (dental-office-suite#5, gateway 0.42.0): first real signature checked on PatNum 8133
+// (2026-12-13: signed and read back), so Sign works for every patient (0.6.0).
 // Group notes: off until the gateway can sign them (#5).
 const GROUP_SIGN = false;
 const sha256 = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
@@ -241,8 +239,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const provNum = Number(proc.ProvNum);
     const status = String(proc.ProcStatus || '');
     const mine = provsFor(store.getSettings().providerLogins, who.user).includes(provNum);
-    const pol = policy();
-    const demo = pol.openDental === 'demo' || (pol.openDental === undefined && pol.gatewayFake === true);
     let signBlocked = '';
     if (!text) signBlocked = 'This procedure has no note to sign.';
     else if (signed) signBlocked = 'This note is already signed.';
@@ -252,7 +248,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     // are signed in Open Dental.
     else if (proc.procCode === '~GRP~' && !GROUP_SIGN) signBlocked = 'Group notes can\'t be signed from Smart Notes yet (Open Dental doesn\'t allow it this way). Sign this one in Open Dental for now.';
     else if (!mine) signBlocked = `Only the note's own provider (${proc.provAbbr || `provider ${provNum}`}) can sign it, after reading it.`;
-    else if (!demo && !SIGN_PATNUMS.includes(patNum)) signBlocked = `Signing in Smart Notes is on for the test patient (PatNum ${SIGN_PATNUMS.join(', ')}) until the first signature has been checked. Sign this one in Open Dental for now.`;
     return {
       patNum, procNum, provNum, provAbbr: proc.provAbbr || '', code: proc.procCode || '', date: String(proc.ProcDate || '').slice(0, 10),
       tooth: proc.ToothNum || '', surf: proc.Surf || '', status, patient, text, hash: sha256(text), signed, mine, signBlocked,
