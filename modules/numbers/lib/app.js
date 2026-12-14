@@ -107,14 +107,14 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     return r.rows.filter((x) => Number(x.Hours) > 0 || !Number(x.IsHidden))
       .map((x) => ({ id: String(x.EmployeeNum), name: String(x.FName || `#${x.EmployeeNum}`), left: !!Number(x.IsHidden) }));
   }
-  /** Suggested hourly cost per job title from QuickBooks payroll (lib/rates.js). */
+  /** Hourly cost per person and job title: each person's pay, loaded with the QuickBooks staff costs (lib/rates.js). */
   const R = require('./rates');
   async function rateSuggestions(oh, settings) {
-    if (!oh || !oh.ok || !oh.year) return null;
-    const h = await data.report('staff_hours_by_employee', { from: oh.year.from, to: oh.year.to }, { limit: 500 });
+    const ok = oh && oh.ok && oh.year;
+    const to = ok ? oh.year.to : data.today(); const from = ok ? oh.year.from : P.addDays(to, -365);
+    const h = await data.report('staff_hours_by_employee', { from, to }, { limit: 500 });
     if (!h.ok) return null;
-    const s = R.suggest(oh, h.rows, settings.employees);
-    return s.ok ? s : null;
+    return R.suggest(ok ? oh : null, h.rows, settings);
   }
   function readBody(req, max) {
     return new Promise((resolve, reject) => {
@@ -339,10 +339,13 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
         if (form.use_qbo_rates === '1') { // "Use the QuickBooks numbers": each suggestion fills its job title's rate
           const oh0 = await O.load(qbo, data, targets.get());
           // Job titles chosen on this same form count straight away.
-          const emp = { ...targets.get().employees };
-          for (const [k, v] of Object.entries(form)) if (k.startsWith('emp_')) { if (v) emp[k.slice(4)] = v; else delete emp[k.slice(4)]; }
-          const sg = await rateSuggestions(oh0, { ...targets.get(), employees: emp });
-          if (sg) for (const [t, x] of Object.entries(sg.titles)) if (x.rate !== null) form[`rate_${t}`] = String(x.rate);
+          const emp = { ...targets.get().employees }; const pay = { ...(targets.get().pay || {}) };
+          for (const [k, v] of Object.entries(form)) {
+            if (k.startsWith('emp_')) { if (v) emp[k.slice(4)] = v; else delete emp[k.slice(4)]; }
+            if (k.startsWith('pay_')) { const n = Number(String(v).replace(/[$,\s]/g, '')); if (String(v).trim() && n > 0) pay[k.slice(4)] = n; else delete pay[k.slice(4)]; }
+          }
+          const sg = await rateSuggestions(oh0, { ...targets.get(), employees: emp, pay });
+          if (sg && sg.ok) for (const [t, x] of Object.entries(sg.titles)) if (x.rate !== null) form[`rate_${t}`] = String(x.rate);
         }
         if (form.keep_guesses === '1') { // "Keep the remaining guesses": each guess becomes the owner's choice
           const oh0 = await O.load(qbo, data, targets.get());

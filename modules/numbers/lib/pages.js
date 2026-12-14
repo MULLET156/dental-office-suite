@@ -1167,18 +1167,13 @@ function npByProv(bp, who) {
 function settingsPage({ who, range, settings, saved, errors = [], employees = null, qbo = null, oh = null, qboMsg = null, suggested = null }) {
   const T = require('./targets');
   const v = (x) => (x === null || x === undefined ? '' : String(x));
-  // Suggested from QuickBooks payroll (lib/rates.js; Ryan, 2026-12-13).
+  // Worked out from each person's pay, loaded with the QuickBooks staff costs (lib/rates.js; Ryan, 2026-12-13).
   const sg = (id) => {
-    if (!suggested) return '';
-    const x = suggested.titles[id];
-    if (!x) return '';
-    if (x.rate !== null) return ` <span class="tdc-muted">QuickBooks: <span class="pn-num">${money2(x.rate)}</span></span>`;
-    if (x.why === 'nobody') return ' <span class="tdc-muted">QuickBooks: no one in this job title clocked in</span>';
-    return '';
+    const x = suggested && suggested.ok ? suggested.titles[id] : null;
+    return x && x.rate !== null ? ` <span class="tdc-muted">From each person's pay: <span class="pn-num">${money2(x.rate)}</span></span>` : '';
   };
   const rates = T.TITLES.map((t) => `<label class="tdc-field"><span>${esc(t.name)}</span><span class="pn-inline">$ <input type="number" inputmode="decimal" min="0" max="500" step="0.01" name="rate_${t.id}" value="${esc(v(settings.rates[t.id]))}" aria-label="${esc(t.name)} hourly cost in dollars"> per hour${sg(t.id)}</span></label>`).join('');
-  const sgNote = !suggested ? '' : `<p class="tdc-muted">QuickBooks numbers: each job title's payroll accounts over ${esc(suggested.label)}, with its share of payroll taxes and benefits, ÷ the hours its people clocked in Open Dental. PTO and holidays are built in.${suggested.unassigned.length ? ` Not in a job title yet, so their hours aren't counted: ${suggested.unassigned.map((u) => `${esc(u.name)} (<span class="pn-num">${count(u.hours)}</span> h)`).join(', ')}.` : ''}</p>
-<div class="tdc-actions"><button class="tdc-btn" type="submit" name="use_qbo_rates" value="1">Use the QuickBooks numbers</button></div>`;
+  const sgNote = !suggested || !suggested.ok ? '' : `<div class="tdc-actions"><button class="tdc-btn" type="submit" name="use_qbo_rates" value="1">Use these hourly costs</button></div>`;
   const tgts = Object.entries(T.FIELDS).map(([k, f]) => {
     const val = f.pct ? +(settings.targets[k] * 100).toFixed(2) : settings.targets[k];
     if (f.money) return `<label class="tdc-field"><span>${esc(f.label)}</span><span class="pn-inline">$ <input type="number" inputmode="decimal" step="100" min="0" name="target_${k}" value="${esc(v(val))}"></span></label>`;
@@ -1188,7 +1183,17 @@ function settingsPage({ who, range, settings, saved, errors = [], employees = nu
   if (!employees) staff = '<p class="tdc-muted">Each person is put in a job title here once Open Dental\'s time clock is connected to Practice Numbers (staff hours report). Only first names are shown, and only to owners.</p>';
   else if (!employees.length) staff = '<p class="tdc-muted">No one has clocked in during the last 12 months.</p>';
   else {
-    staff = `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Staff job titles"><table class="tdc-table pn-table"><thead><tr><th scope="col">Staff member</th><th scope="col">Job title</th></tr></thead><tbody>${employees.map((e) => `<tr><th scope="row">${esc(e.name)}${e.left ? ' <span class="tdc-muted">· no longer on staff</span>' : ''}</th><td><select name="emp_${e.id}" aria-label="Job title for ${esc(e.name)}"><option value="">Not counted</option>${T.TITLES.map((t) => `<option value="${t.id}"${settings.employees[e.id] === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`;
+    const per = new Map(suggested && suggested.ok ? suggested.people.map((x) => [x.id, x]) : []);
+    const pay = settings.pay || {};
+    staff = `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Staff job titles and pay"><table class="tdc-table pn-table"><thead><tr><th scope="col">Staff member</th><th scope="col">Job title</th><th scope="col">Hourly pay</th><th scope="col" class="pn-r">Cost per hour worked</th></tr></thead><tbody>${employees.map((e) => {
+      const x = per.get(e.id);
+      return `<tr><th scope="row">${esc(e.name)}${e.left ? ' <span class="tdc-muted">· no longer on staff</span>' : ''}</th><td><select name="emp_${e.id}" aria-label="Job title for ${esc(e.name)}"><option value="">Not counted</option>${T.TITLES.map((t) => `<option value="${t.id}"${settings.employees[e.id] === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td><td><span class="pn-inline">$ <input type="number" inputmode="decimal" min="0" max="500" step="0.01" name="pay_${e.id}" value="${esc(v(pay[e.id]))}" aria-label="Hourly pay for ${esc(e.name)}"></span></td><td class="pn-r pn-num">${x ? `${money2(x.cost)} <span class="tdc-muted">· ${count(x.hours)} h</span>` : '—'}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+    const note = !suggested ? '' : !suggested.ok ? 'Type each person\'s hourly pay and save to see what an hour of their time costs.'
+      : suggested.loading ? `Cost per hour worked = hourly pay × <span class="pn-num">${suggested.loading.toFixed(2)}</span>: your QuickBooks staff accounts over ${esc(suggested.label)} (<span class="pn-num">${money(suggested.books)}</span>: payroll taxes, benefits, PTO and bonuses included) ÷ hourly pay × hours clocked in Open Dental (<span class="pn-num">${money(suggested.payCost)}</span>).`
+        : 'Hourly pay only: connect QuickBooks to add payroll taxes, benefits and paid time off.';
+    const miss = suggested && suggested.missing.length ? ` <strong>No hourly pay yet</strong> (their hours aren't counted, which makes everyone else's cost look higher): ${suggested.missing.map((m) => `${esc(m.name)} (<span class="pn-num">${count(m.hours)}</span> h)`).join(', ')}.` : '';
+    staff += note || miss ? `<p class="tdc-muted">${note}${miss} Pay is kept only on this office's server, for owners, and never logged. Put people who left in their old job title, with their pay, so their hours count; temps go in their job title like anyone else.</p>` : '';
   }
   const msg = errors.length
     ? `<div class="tdc-callout" data-status="alert" role="alert"><span data-icon="alert"></span><div><strong>Not saved</strong>${errors.map((e) => esc(e)).join('<br>')}</div></div>`

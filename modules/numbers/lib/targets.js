@@ -1,8 +1,8 @@
 'use strict';
 /**
  * Owner settings kept by Practice Numbers itself (Ryan, 2026-12-02): an hourly staff
- * cost per job title (no one's pay) and the "typical" targets shown faintly on the
- * pages. Stored as JSON in the module's own folder ($TDC_CONFIG/targets.json), never in
+ * cost per job title, each person's hourly pay (Ryan chose to type them in, 2026-12-13;
+ * owner only) and the "typical" targets shown faintly on the pages. Stored as JSON in the module's own folder ($TDC_CONFIG/targets.json), never in
  * Open Dental, never logged. Owner role only (lib/app.js).
  */
 const fs = require('node:fs');
@@ -31,7 +31,7 @@ const FIELDS = {
 // QuickBooks expense groups (lib/overhead.js); kept here so saving needs no QuickBooks call.
 const ACCOUNT_GROUPS = ['staff', 'supplies', 'lab', 'facility', 'marketing', 'other', 'skip'];
 
-function blank() { return { rates: Object.fromEntries(TITLES.map((t) => [t.id, null])), targets: { ...DEFAULT_TARGETS }, employees: {}, accounts: {} }; }
+function blank() { return { rates: Object.fromEntries(TITLES.map((t) => [t.id, null])), targets: { ...DEFAULT_TARGETS }, employees: {}, pay: {}, accounts: {} }; }
 
 function createTargets(file) {
   let cur = blank();
@@ -44,6 +44,9 @@ function createTargets(file) {
       for (const k of Object.keys(DEFAULT_TARGETS)) { const v = Number(j.targets && j.targets[k]); if (j.targets && j.targets[k] !== undefined && Number.isFinite(v)) cur.targets[k] = v; }
       if (j.employees && typeof j.employees === 'object') {
         for (const [k, v] of Object.entries(j.employees)) if (/^\d+$/.test(k) && TITLES.some((t) => t.id === v)) cur.employees[k] = v;
+      }
+      if (j.pay && typeof j.pay === 'object') {
+        for (const [k, v] of Object.entries(j.pay)) { const n = Number(v); if (/^\d+$/.test(k) && Number.isFinite(n) && n > 0 && n <= 500) cur.pay[k] = n; }
       }
       if (j.accounts && typeof j.accounts === 'object') {
         for (const [k, v] of Object.entries(j.accounts)) if (/^[a-z0-9]{1,24}$/i.test(k) && ACCOUNT_GROUPS.includes(v)) cur.accounts[k] = v;
@@ -73,6 +76,16 @@ function createTargets(file) {
       const m = /^emp_(\d+)$/.exec(k);
       if (!m) continue;
       if (TITLES.some((t) => t.id === v)) next.employees[m[1]] = v; else delete next.employees[m[1]];
+    }
+    // Each person's hourly pay: "pay_<EmployeeNum>"; blank clears it.
+    if (!next.pay) next.pay = {};
+    for (const [k, raw] of Object.entries(form)) {
+      const m = /^pay_(\d+)$/.exec(k);
+      if (!m) continue;
+      const v = num(raw);
+      if (v === null) delete next.pay[m[1]];
+      else if (!(Number.isFinite(v) && v > 0 && v <= 500)) errors.push('Hourly pay: between $0 and $500 an hour, or blank.');
+      else next.pay[m[1]] = v;
     }
     // QuickBooks accounts: "acct_<key>" = a group; "guess" (or blank) goes back to the guess.
     for (const [k, v] of Object.entries(form)) {

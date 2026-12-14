@@ -1,55 +1,50 @@
 'use strict';
 /**
- * Suggested hourly cost per job title from QuickBooks payroll (Ryan, 2026-12-13).
+ * Hourly cost per person and per job title (Ryan, 2026-12-13).
  *
- * Over the same 12 full months as the overhead figures: each job title's wage accounts
- * (by name: front office, assistant, hygienist, aux/other), plus its share of the staff
- * accounts that aren't for one title (payroll taxes, retirement, health insurance, worker's
- * comp…), shared out by wages; divided by the hours the people in that title clocked in
- * Open Dental. Clocked hours leave out PTO and holidays, so those are built into the rate.
- * Owner only; nothing here is logged.
+ * Each person's hourly pay is typed in by the owner (QuickBooks only shares payroll by
+ * account, not by paycheck). Over the same 12 full months as the overhead figures:
+ *   pay cost   = Σ hourly pay × hours clocked in Open Dental, for the people with a pay rate
+ *   loading    = the QuickBooks staff accounts ÷ pay cost (employer taxes, benefits, PTO,
+ *                bonuses, everything payroll adds on top of the hours worked)
+ *   cost/hour  = hourly pay × loading, per person; a job title's is the average of its
+ *                people, weighted by their hours.
+ * Without QuickBooks the loading is 1 (pay only). Owner only; nothing here is logged.
  */
-
-// Which job title a staff account's name points to; null = shared by everyone.
-function titleOf(name) {
-  const n = String(name || '').toLowerCase();
-  if (/hygien/.test(n)) return 'hygienist';
-  if (/assist/.test(n)) return 'assistant';
-  if (/front|reception|office manager|business office|admin/.test(n)) return 'front';
-  if (/\baux|other staff|steril/.test(n)) return 'other';
-  return null;
-}
 
 /**
- * @param oh       lib/overhead.js summary (needs oh.ok, oh.year, oh.accounts)
- * @param hours    rows of staff_hours_by_employee for oh.year's dates
- * @param employees settings.employees ({ EmployeeNum: title })
+ * @param oh       lib/overhead.js summary (oh.ok, oh.year, oh.accounts), or null
+ * @param hours    rows of staff_hours_by_employee for those 12 months
+ * @param settings { employees: {num: title}, pay: {num: $/h} }
  */
-function suggest(oh, hours, employees) {
-  if (!oh || !oh.ok || !oh.year) return { ok: false };
-  const staff = oh.accounts.filter((a) => a.group === 'staff' && a.total);
-  if (!staff.length) return { ok: false };
-  const direct = { front: 0, assistant: 0, hygienist: 0, other: 0 };
-  let shared = 0;
-  for (const a of staff) { const t = titleOf(a.name); if (t) direct[t] += a.total; else shared += a.total; }
-  const wages = Object.values(direct).reduce((x, y) => x + y, 0);
-  const clocked = { front: 0, assistant: 0, hygienist: 0, other: 0 };
-  const unassigned = [];
+function suggest(oh, hours, settings) {
+  const employees = settings.employees || {};
+  const pay = settings.pay || {};
+  const books = oh && oh.ok && oh.year ? oh.accounts.filter((a) => a.group === 'staff').reduce((t, a) => t + (a.total || 0), 0) : null;
+  const people = [];
+  const missing = [];
+  let payCost = 0;
   for (const e of hours || []) {
     const h = Number(e.Hours) || 0;
-    if (!(h > 0)) continue;
-    const t = employees[String(e.EmployeeNum)];
-    if (t && clocked[t] !== undefined) clocked[t] += h;
-    else unassigned.push({ name: String(e.FName || `#${e.EmployeeNum}`), hours: Math.round(h) });
+    const id = String(e.EmployeeNum);
+    const title = employees[id];
+    if (!(h > 0) || !title) continue; // not counted (the owner) or no hours
+    const rate = pay[id];
+    const name = String(e.FName || `#${id}`);
+    if (!rate) { missing.push({ id, name, hours: Math.round(h) }); continue; }
+    payCost += rate * h;
+    people.push({ id, name, title, hours: h, pay: rate });
   }
+  const loading = books !== null && payCost > 0 ? books / payCost : null;
   const titles = {};
-  for (const t of Object.keys(direct)) {
-    const cost = direct[t] + (wages > 0 ? shared * (direct[t] / wages) : 0);
-    titles[t] = { cost: Math.round(cost), hours: Math.round(clocked[t]),
-      rate: cost > 0 && clocked[t] > 0 ? Math.round((cost / clocked[t]) * 100) / 100 : null,
-      why: cost > 0 && !(clocked[t] > 0) ? 'nobody' : !(cost > 0) ? 'nopay' : null };
+  for (const p of people) {
+    p.cost = Math.round(p.pay * (loading || 1) * 100) / 100;
+    const t = titles[p.title] || (titles[p.title] = { hours: 0, dollars: 0 });
+    t.hours += p.hours; t.dollars += p.cost * p.hours;
   }
-  return { ok: true, label: oh.year.label, titles, unassigned, shared: Math.round(shared) };
+  for (const t of Object.values(titles)) { t.rate = t.hours > 0 ? Math.round((t.dollars / t.hours) * 100) / 100 : null; t.hours = Math.round(t.hours); delete t.dollars; }
+  for (const p of people) p.hours = Math.round(p.hours);
+  return { ok: people.length > 0, label: oh && oh.year ? oh.year.label : null, loading, books: books === null ? null : Math.round(books), payCost: Math.round(payCost), people, titles, missing };
 }
 
-module.exports = { suggest, titleOf };
+module.exports = { suggest };
