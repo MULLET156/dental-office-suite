@@ -101,6 +101,8 @@
   // ---- Office mic: record here, turn into text on the office server, add to the box.
   // The recording lives only in this page's memory and is dropped after it is sent.
   var micBtn = document.getElementById('mic-btn');
+  // The mic types into its own box: Dictation on the first screen, Add or correct on the note.
+  if (micBtn && micBtn.getAttribute('data-target')) box = document.getElementById(micBtn.getAttribute('data-target')) || box;
   if (micBtn && box) {
     var micLabel = document.getElementById('mic-label');
     var micStatus = document.getElementById('mic-status');
@@ -167,7 +169,7 @@
           if (!r2.ok) { say(r2.j.error || 'Speech to text failed.'); return; }
           if (secondsInput) secondsInput.value = String((Number(secondsInput.value) || 0) + (Number(r2.j.seconds) || 0));
           insert(r2.j.text);
-          say(r2.j.text ? 'Added (' + r2.j.seconds + ' s). Check it, then tap Draft.' : 'Nothing was heard. Try again a little closer to the mic.');
+          say(r2.j.text ? 'Added (' + r2.j.seconds + ' s). Check it, then tap ' + (micBtn.getAttribute('data-next') || 'Draft') + '.' : 'Nothing was heard. Try again a little closer to the mic.');
         })
         .catch(function () { say('The office server could not be reached. Try again.'); })
         .then(function () { micBtn.disabled = false; });

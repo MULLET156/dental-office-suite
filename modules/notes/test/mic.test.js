@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { createWhisper, isWav } = require('../lib/whisper');
-const { startApp } = require('./helpers');
+const { makeDraft, startApp } = require('./helpers');
 
 const BIN = path.join(__dirname, '..', 'fixtures', 'fake-whisper-server.js');
 const MODEL = Buffer.from('made-up speech model');
@@ -78,6 +78,10 @@ test('transcribe route: text back, never logged; Settings switches the mic; butt
     assert.equal(mic.status().status, 'ready', mic.status().error);
     home = await t.request('GET', '/?pat=8133', t.as.doctor);
     assert.ok(home.text.includes('id="mic-btn"'));
+    // The note page's Add or correct box has the mic too (Ryan, 2026-12-14).
+    const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: 'composite on thirty' });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /id="mic-btn"[^>]*data-target="additions"/);
     const r = await t.request('POST', '/transcribe', { ...t.as.assistant, raw: wav(), type: 'audio/wav' });
     assert.equal(r.status, 200, r.text);
     assert.equal(JSON.parse(r.text).text, 'Crown on thirty, phase two.', 'office words reach the speech server as its prompt');
