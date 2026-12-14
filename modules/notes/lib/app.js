@@ -795,6 +795,21 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         return redirect(res, `${who.base}/?discarded=1`);
       }
 
+      // Redo from chart (Ryan, 2026-12-14): procedures changed in Open Dental; rebuild the visit blocks.
+      if (action === 'redo' && draft.note.start === 'blocks' && !draft.note.written) {
+        try {
+          const fresh = await makeDraft({ claude, od, store, patNum: draft.patNum, dictation: String(form.get('additions') || ''), who, today: visitDay(draft), settings: store.getSettings(), noteStart: 'blocks' });
+          draft.note = { ...fresh.note, type: draft.note.type, procNums: null };
+          draft.warnings = fresh.warnings;
+          draft.version += 1;
+          draft.updatedAt = new Date(now()).toISOString();
+          draft.editedBy = { user: who.user, name: who.name };
+          draftCodes.delete(draft.id);
+          flashes.set(flashKey, '');
+        } catch (e) { flashes.set(flashKey, String(e.message || 'The note could not be rebuilt.').slice(0, 300)); }
+        store.saveDraft(draft);
+        return redirect(res, `${who.base}/draft/${draft.id}#note-text`);
+      }
       applyEdits(draft, form, who);
       if (action === 'revise' && !draft.note.written) {
         try {
