@@ -57,8 +57,9 @@ function providerList(results) {
       name: [r.FName, r.LName].filter(Boolean).join(' ') + (r.Suffix ? `, ${r.Suffix}` : ''),
       hidden: r.IsHidden === true || r.IsHidden === 'true' || Number(r.IsHidden) === 1,
     }))
-    .filter((p) => Number.isInteger(p.provNum) && p.provNum > 0)
-    .sort((a, b) => (a.hidden - b.hidden) || a.abbr.localeCompare(b.abbr));
+    // Providers hidden in Open Dental aren't listed (Ryan, 2026-12-13).
+    .filter((p) => Number.isInteger(p.provNum) && p.provNum > 0 && !p.hidden)
+    .sort((a, b) => a.abbr.localeCompare(b.abbr));
 }
 
 module.exports = { linksFromForm, provsFor, providerList, splitLogins, cleanLogin };

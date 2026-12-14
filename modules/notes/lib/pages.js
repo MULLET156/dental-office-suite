@@ -461,7 +461,7 @@ function providersCard(b, providers, links) {
     ? '<p class="tdc-muted">Open Dental\'s provider list can\'t be read right now. Try again once Smart Notes isn\'t paused.</p>'
     : providers.length
       ? `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Providers and logins"><table class="tdc-table"><thead><tr><th scope="col">Provider</th><th scope="col">Login name(s) in the Dashboard</th></tr></thead><tbody>
-${providers.map((p) => `<tr><td><strong class="tdc-mono">${esc(p.abbr)}</strong> ${esc(p.name)}${p.hidden ? ' <span class="tdc-chip">Hidden in Open Dental</span>' : ''}</td><td><input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}"></td></tr>`).join('\n')}
+${providers.map((p) => `<tr><td><strong class="tdc-mono">${esc(p.abbr)}</strong> ${esc(p.name)}</td><td><input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}"></td></tr>`).join('\n')}
 </tbody></table></div>
   <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="providers">Save providers</button></div>`
       : '<p class="tdc-muted">Open Dental lists no providers.</p>';

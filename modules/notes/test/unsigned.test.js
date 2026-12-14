@@ -85,3 +85,9 @@ test('settings: a login linked to two providers is refused and nothing is saved'
     assert.equal((await t.request('POST', '/settings', { ...t.as.doctor, body: { action: 'providers', 'prov.1': 'drsmith' } })).status, 403);
   } finally { await t.close(); }
 });
+
+test('Who is which provider leaves out providers hidden in Open Dental (Ryan, 2026-12-13)', () => {
+  const { providerList } = require('../lib/providers');
+  const list = providerList([{ ProvNum: 1, Abbr: 'DOC', IsHidden: false }, { ProvNum: 3, Abbr: 'OLD', IsHidden: true }, { ProvNum: 4, Abbr: 'GONE', IsHidden: 'true' }, { ProvNum: 5, Abbr: 'X', IsHidden: 1 }]);
+  assert.deepEqual(list.map((p) => p.abbr), ['DOC']);
+});
