@@ -43,7 +43,7 @@ x-tdc-settings:
 #   module-settings/<id>/ (that module:
 #   its keys and update switch, plus its version.json), <id>/ (that module's own records). Open Dental data is never stored.
 # - Each part updates itself nightly at 3 am. Turn that off, pin a version or roll back
-#   in Dashboard -> Settings -> Updates (UPDATE.md). AUTO_UPDATE is deliberately not set
+#   in Dashboard -> Settings -> Modules and updates (UPDATE.md). AUTO_UPDATE is deliberately not set
 #   here: when it is, it overrides the Dashboard's switch. ":latest" below is only the version
 #   a new install starts from; leave it.
 
@@ -161,7 +161,7 @@ services:
 
 
   # Office Tasks (dental-office-suite modules/tasks), 127.0.0.1:3107: the office checklist.
-  # No Open Dental, so no GATEWAY_URL and no gateway key. Off until Settings -> Modules.
+  # No Open Dental, so no GATEWAY_URL and no gateway key. Off until Settings -> Modules and updates.
   tasks:
     <<: *app
     image: ghcr.io/mullet156/dental-office-suite/tasks:latest
@@ -187,7 +187,7 @@ services:
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/numbers } }
 
   # Lab Tracker (dental-office-suite modules/lab), 127.0.0.1:3105. Lab cases from Open Dental
-  # through the gateway (the "lab" preset). Added off: turn it on in Dashboard -> Settings -> Modules.
+  # through the gateway (the "lab" preset). Added off: turn it on in Dashboard -> Settings -> Modules and updates.
   lab:
     <<: *app
     image: ghcr.io/mullet156/dental-office-suite/lab:latest
@@ -220,7 +220,7 @@ services:
   # Smart Notes (dental-office-suite modules/notes), 127.0.0.1:3109: today's clinical notes,
   # drafted from today's work, dictated or typed. Its Anthropic key comes from Dashboard ->
   # Settings -> Connections (module.env); the office mic goes through the speech service below.
-  # Off until turned on in Dashboard -> Settings -> Modules.
+  # Off until turned on in Dashboard -> Settings -> Modules and updates.
   notes:
     <<: *app
     image: ghcr.io/mullet156/dental-office-suite/notes:latest
