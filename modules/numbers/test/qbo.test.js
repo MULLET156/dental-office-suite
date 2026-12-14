@@ -208,6 +208,15 @@ test('QuickBooks: keys first, then connect (owner only), tokens kept in /config,
     assert.equal(kept['50'], 'lab');
     assert.equal(kept['60'], 'staff');
     assert.doesNotMatch((await s.req('/settings')).text, /name="keep_guesses"/);
+    // Refresh from QuickBooks: the next page reads the books again instead of the hourly cache.
+    const plBefore = intuit.calls.filter((x) => /ProfitAndLoss/.test(x.path)).length;
+    assert.match((await s.req('/settings')).text, /Refresh from QuickBooks/);
+    const rf = await s.req('/qbo/refresh', { method: 'POST', body: '' });
+    assert.equal(rf.status, 303);
+    assert.match(rf.headers.location, /qbo=refreshed/);
+    await s.req('/settings?qbo=refreshed');
+    assert.ok(intuit.calls.filter((x) => /ProfitAndLoss/.test(x.path)).length > plBefore);
+    assert.equal((await s.req('/qbo/refresh', { method: 'POST', body: '', roles: 'admin' })).status, 403);
 
     // Admins never see it, and their visit doesn't call QuickBooks.
     const before = intuit.calls.length;
