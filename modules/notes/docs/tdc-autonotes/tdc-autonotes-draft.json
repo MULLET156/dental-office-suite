@@ -1,5 +1,5 @@
 {
- "version": "draft-2026-12-13-reviewed-2",
+ "version": "draft-2026-12-13-reviewed-3",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -440,7 +440,8 @@
    "ControlType": "OneResponse",
    "ControlLabel": "Why the images were taken",
    "ControlOptions": "routine, at the recommended interval\r\ndiagnostic, for the chief complaint\r\ntreatment planning\r\npre-operative\r\npost-operative / verification\r\nimplant planning",
-   "fill": "visit"
+   "fill": "visit",
+   "note": "BWX every year for adults (Ryan)."
   },
   {
    "Descript": "TDC Xray Findings",
@@ -714,9 +715,9 @@
   },
   {
    "Descript": "TDC Referral",
-   "ControlType": "Text",
-   "ControlLabel": "Referred to (specialist) and why",
-   "ControlOptions": "",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Referred to",
+   "ControlOptions": "endodontist for root canal treatment\r\noral surgeon\r\nperiodontist\r\northodontist\r\nKazamira, Rokiseed Denture Clinic, for dentures",
    "fill": "visit"
   },
   {
@@ -834,6 +835,44 @@
    "ControlLabel": "Area or tooth and what was done",
    "ControlOptions": "",
    "fill": "proc"
+  },
+  {
+   "Descript": "TDC Impacted Flap",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Flap (impacted)",
+   "ControlOptions": "envelope flap\r\nflap with vertical release\r\nno flap",
+   "fill": "usual",
+   "usual": "envelope flap"
+  },
+  {
+   "Descript": "TDC Impacted Bone",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Bone removal (impacted)",
+   "ControlOptions": "bone removed with a bur under irrigation\r\nnone",
+   "fill": "usual",
+   "usual": "bone removed with a bur under irrigation"
+  },
+  {
+   "Descript": "TDC Referral Why",
+   "ControlType": "Text",
+   "ControlLabel": "Why",
+   "ControlOptions": "",
+   "fill": "visit"
+  },
+  {
+   "Descript": "TDC Implant Prov",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Implant provisional",
+   "ControlOptions": "printed in SprintRay OnX Tough 2, shade A2, bonded to a Blue Sky Bio SkyBase",
+   "fill": "usual",
+   "usual": "printed in SprintRay OnX Tough 2, shade A2, bonded to a Blue Sky Bio SkyBase"
+  },
+  {
+   "Descript": "TDC SkyBase",
+   "ControlType": "OneResponse",
+   "ControlLabel": "SkyBase cuff height",
+   "ControlOptions": "1.8 mm\r\n2.8 mm\r\n0.8 mm\r\n3.8 mm",
+   "fill": "visit"
   }
  ],
  "autonotes": [
@@ -1042,7 +1081,7 @@
    ],
    "board": [],
    "insurance": [],
-   "note": ""
+   "note": "Fluoride varnish almost always given with it (Ryan)."
   },
   {
    "key": "perio_maint",
@@ -1108,7 +1147,7 @@
    "key": "sealant",
    "AutoNoteName": "TDC 3 Sealants",
    "folder": "TDC 4 Hygiene",
-   "MainText": "SEALANTS #[Prompt:\"TDC Tooth\"]: pits and fissures caries-free. Cleaned, isolated with [Prompt:\"TDC Isolation\"], etched with 35% phosphoric acid, rinsed and dried, sealant placed and light-cured 20 seconds. Occlusion checked; sealants intact.",
+   "MainText": "SEALANTS #[Prompt:\"TDC Tooth\"]: pits and fissures caries-free. Cleaned, isolated with [Prompt:\"TDC Isolation\"], etched with 35% phosphoric acid, rinsed and dried, sealant placed and light-cured 20 seconds. Occlusion checked; sealants intact. Material: Clinpro (3M).",
    "codes": [
     "D1351"
    ],
@@ -1122,7 +1161,7 @@
    "key": "sdf",
    "AutoNoteName": "TDC 3 SDF",
    "folder": "TDC 4 Hygiene",
-   "MainText": "SILVER DIAMINE FLUORIDE #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"] to arrest caries. Patient/guardian told the lesions will stain dark.\r\nIsolated and dried; 38% SDF applied with a microbrush (floss for proximal surfaces) for 60 seconds. [Prompt:\"TDC Fluoride\"]\r\nTo be re-checked at the next visit.",
+   "MainText": "SILVER DIAMINE FLUORIDE #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"] to arrest caries. Patient/guardian told the lesions will stain dark.\r\nIsolated and dried; Advantage Arrest (38% SDF) applied with a microbrush (floss for proximal surfaces) for 60 seconds. [Prompt:\"TDC Fluoride\"]\r\nTo be re-checked at the next visit.",
    "codes": [
     "D1354"
    ],
@@ -1309,7 +1348,7 @@
    "key": "ext_impacted",
    "AutoNoteName": "TDC 3 Extraction - Impacted",
    "folder": "TDC 6 Surgery",
-   "MainText": "REMOVAL OF IMPACTED TOOTH #[Prompt:\"TDC Tooth\"] (soft tissue / partial bony / full bony as coded)\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury with numbness, sinus exposure, jaw fracture.\r\nFlap: [Prompt:\"TDC Flap\"]. Bone removal: [Prompt:\"TDC Bone Removal\"]. Sectioning: [Prompt:\"TDC Sectioning\"]. Tooth removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
+   "MainText": "REMOVAL OF IMPACTED TOOTH #[Prompt:\"TDC Tooth\"] (soft tissue / partial bony / full bony as coded)\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury with numbness, sinus exposure, jaw fracture.\r\nFlap: [Prompt:\"TDC Impacted Flap\"]. Bone removal: [Prompt:\"TDC Impacted Bone\"]. Sectioning: [Prompt:\"TDC Sectioning\"]. Tooth removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
    "codes": [
     "D7220",
     "D7230",
@@ -1321,7 +1360,7 @@
    "insurance": [
     "impaction type matches the radiograph"
    ],
-   "note": ""
+   "note": "Done in office mostly (Ryan)."
   },
   {
    "key": "ridge_graft",
@@ -1341,7 +1380,7 @@
    "key": "referral",
    "AutoNoteName": "TDC 3 Referral",
    "folder": "TDC 6 Surgery",
-   "MainText": "REFERRAL: [Prompt:\"TDC Referral\"]. Records sent; patient to schedule with the specialist.",
+   "MainText": "REFERRAL: [Prompt:\"TDC Referral\"]: [Prompt:\"TDC Referral Why\"]. Records sent; patient to schedule with the specialist.",
    "codes": [
     "00000",
     "refendo"
@@ -1366,13 +1405,13 @@
    "key": "implant_prov",
    "AutoNoteName": "TDC 3 Implant - Provisional",
    "folder": "TDC 7 Implants",
-   "MainText": "IMPLANT PROVISIONAL #[Prompt:\"TDC Tooth\"]: [Prompt:\"TDC Provisional\"] on [Prompt:\"TDC Abutment\"]. Seated; PA confirms full seating. Screw torqued to 30 N·cm; access sealed with PTFE tape and composite. Contacts and occlusion adjusted (light/out of function).",
+   "MainText": "IMPLANT PROVISIONAL #[Prompt:\"TDC Tooth\"]: screw-retained provisional [Prompt:\"TDC Implant Prov\"] ([Prompt:\"TDC SkyBase\"]), designed in house and made before the appointment. Seated right after surgery; PA confirms full seating. Screw torqued to 30 N·cm; access sealed with PTFE tape and composite. Contacts and occlusion adjusted (light/out of function).",
    "codes": [
     "D6085"
    ],
    "board": [],
    "insurance": [],
-   "note": ""
+   "note": "Usually 1.8 or 2.8 mm SkyBase (Ryan)."
   },
   {
    "key": "implant_crown",

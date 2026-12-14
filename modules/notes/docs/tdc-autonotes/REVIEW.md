@@ -51,5 +51,10 @@ Ryan's answers, applied to `tdc-autonotes-draft.json` (each prompt's `usual` is 
 - Limited exam: simpler format — complaint, findings, plan (not SOAP).
 - Post-op check: general, any procedure.
 - Consults: one consult note per type of consult; Smart Notes picks the note from the planned code it's for.
+- Impacted/wisdom teeth: done in office mostly — flap, bone removal, sectioning usual.
+- Referrals: endodontist, orthodontist, oral surgeon, periodontist; dentures with Kazamira at Rokiseed Denture Clinic.
+- Sealants: Clinpro (3M). SDF: Advantage Arrest 38%, to arrest caries.
+- Implant provisional: printed in SprintRay OnX Tough 2, shade A2, bonded to a Blue Sky Bio SkyBase Ti-base (0.8 / 1.8 / 2.8 / 3.8 mm; usually 1.8 or 2.8); designed in house, printed and bonded before the appointment, delivered right after surgery.
+- Child prophy: fluoride varnish almost always. BWX: every year for adults.
 
-**Still to review:** sealants and SDF wording, child prophy, impacted extractions (wisdom teeth), referrals, implant provisional, socket graft visit, radiographs reasons.
+**Review done.** Next: load into Open Dental (import file or the gateway), hand test on PatNum 8133, then the visit-blocks note start in Smart Notes.
