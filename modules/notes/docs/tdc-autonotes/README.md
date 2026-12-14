@@ -10,4 +10,4 @@ A draft set of Open Dental Auto Notes for Smart Notes, built as **blocks**: one 
 
 Nothing here is in Open Dental yet, and nothing existing is changed: every name starts with "TDC". It holds no patient data. It is TDC's own wording and materials; another office would make its own set the same way.
 
-**Status:** waiting for Ryan's review (usuals to confirm and open questions are in the review doc). Then: into Open Dental (Auto Note import or the API through the gateway), a hand test on PatNum 8133, and a Smart Notes note start that puts the blocks together from today's completed codes.
+**Status:** first review pass with Ryan done 2026-12-13 (`REVIEW.md`: usuals, materials, implants split into Immediate and Delayed); the rest of the blocks are still to review. Then: into Open Dental (Auto Note import or the API through the gateway), a hand test on PatNum 8133, and a Smart Notes note start that puts the blocks together from today's completed codes.
