@@ -49,7 +49,7 @@ The owner can change any range in **Settings › Practice Numbers** (Dashboard �
 With QuickBooks connected, **At a glance** gets a **Where the money goes** section (the last 12 full months, with the last 3 alongside; bills that come quarterly or yearly make shorter windows swing), and the scorecard gets **Overhead ÷ collections** and **Profit before doctor pay**. Practice Numbers reads only the monthly **Profit and Loss**; it never changes the books. Admins never see it, and their visits never call QuickBooks.
 
 - **Overhead** is every cost of running the practice except the doctor's own pay, ÷ Open Dental collections for the same months.
-- Each QuickBooks expense account goes in one group: Staff, Dental supplies, Lab and milling, Facility and equipment, Marketing, Office and other, or **Not overhead** (doctor pay, loan payments and interest, depreciation, owner perks). Practice Numbers guesses from the account name; the owner fixes any guess under **Settings › Practice Numbers → QuickBooks accounts**, or taps **Keep the remaining guesses** to accept the rest. The Profit and Loss is read on a **cash basis**, to match collections.
+- Each QuickBooks expense account goes in one group: Staff, Dental supplies, Lab and milling, Facility and equipment, Marketing, Office and other, or **Not overhead** (doctor pay, loan payments and interest, depreciation, owner perks). Practice Numbers guesses from the account name; the owner fixes any guess under **Settings › Practice Numbers → QuickBooks accounts**, or taps **Keep the remaining guesses** to accept the rest. Accounts are listed in chart-of-accounts order (by account number). The Profit and Loss is read on a **cash basis**, to match collections, and read again every hour; **Refresh from QuickBooks** on the same page reads it now, after you add or move accounts in QuickBooks.
 
 | Group | Healthy share of collections | Source |
 |---|---|---|
@@ -62,7 +62,7 @@ With QuickBooks connected, **At a glance** gets a **Where the money goes** secti
 
 **Set it up once (Windows or any computer):**
 
-1. Go to **developer.intuit.com**, sign in with the practice's Intuit login, and choose **Create an app** → **QuickBooks Online and Payments**. Name it "TDC Practice Numbers". Pick the **Accounting** scope only.
+1. Go to **developer.intuit.com**, sign in with the practice's Intuit login, and choose **Create an app** → **QuickBooks Online and Payments**. Name it (TDC's is "dental-office-suite"). Pick the **Accounting** scope only.
 2. Open the app's **Keys & credentials** → **Production**. Intuit asks a short questionnaire (it's an app for your own company; answer for one company, no app store listing). Under **Redirect URIs** add the office address followed by `/m/numbers/qbo/callback`, for example `https://<office name>:<port>/m/numbers/qbo/callback`. If you also open the Dashboard by its away address, add that one too.
 3. Copy the **Client ID** and **Client Secret** into the Dashboard: **Settings → Connections → QuickBooks Online** (owner password). That card also shows the exact redirect address to use in step 2. Practice Numbers picks the keys up within a minute.
 4. In the Dashboard, open **Settings → Apps → Practice Numbers** → **Connect QuickBooks** → **Continue to QuickBooks**, sign in, pick the practice's company and tap **Connect**. You come back to the same page with "Connected".
