@@ -39,6 +39,8 @@ const MAX_BACK_DAYS = 30;
 const GROUP_SIGN_PATNUMS = 'all'; // live check on 8133 passed 2026-12-14 11:08 (gateway 0.44.3+ refuses when Open Dental would merge notes)
 // "No buildup needed" also takes the planned buildup off today's appointment (Ryan, 2026-12-14):
 // the test patient first, then 'all' once it checks out live (opendental-claude#142).
+// Changing or removing work completed today (gateway 0.46.0): the test patient first (Connector, #142).
+const COMPLETED_CHANGE_PATNUMS = [8133];
 const REMOVE_BUILDUP_PATNUMS = 'all'; // live check on 8133 passed 2026-12-14 11:07 (gateway 0.45.0 plan_change)
 const sha256 = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 const cleanNote = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
@@ -790,6 +792,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (onApt.length === 1 || (!onApt.length && planned.length === 1)) return { hit: onApt[0] || planned[0], kind: 'planned' };
       if (planned.length > 1) return { many: planned.length, kind: 'planned' };
       const done = (await todaysCompleted(od, draft.patNum, visitDay(draft))).filter(match);
+      if (done.length && COMPLETED_CHANGE_PATNUMS !== 'all' && !COMPLETED_CHANGE_PATNUMS.includes(draft.patNum)) return { completedLocked: true };
       if (done.length === 1) return { hit: done[0], kind: 'completed' };
       return done.length > 1 ? { many: done.length, kind: 'completed' } : {};
     }
@@ -811,12 +814,14 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const allowed = writeAllowed(policy(), draft.patNum);
       if (!allowed.ok) return json(res, 200, { ok: false, text: allowed.why });
       const manual = `Change the filling on #${tooth} in Open Dental, then tap Redo from chart.`;
-      const { hit, many, kind } = await targetProc(draft, tooth, (c) => COMPOSITE.test(c));
+      const { hit, many, kind, completedLocked } = await targetProc(draft, tooth, (c) => COMPOSITE.test(c));
+      if (completedLocked) return json(res, 200, { ok: false, text: `The filling on #${tooth} is marked complete; Smart Notes changes completed work on the test patient only until the first one checks out. ${manual}` });
       if (!hit) return json(res, 200, { ok: false, text: many ? `There are ${many} ${kind} fillings on #${tooth}. ${manual}` : `No planned or completed filling on #${tooth} today.` });
       const code = compositeCode(tooth, surfaces);
       const before = { surfaces: String(hit.Surf || ''), code: String(hit.procCode || hit.ProcCode) };
       try {
-        await od.planChange({ patNum: draft.patNum, procNum: Number(hit.ProcNum), surfaces, ...(code !== before.code ? { procCode: code } : {}) });
+        const answer = await od.planChange({ patNum: draft.patNum, procNum: Number(hit.ProcNum), surfaces, ...(code !== before.code ? { procCode: code } : {}) });
+        const feeNote = answer && answer.fee && answer.fee.note ? ` ${String(answer.fee.note).slice(0, 200)}` : '';
         const now2 = await procNow(draft.patNum, hit.ProcNum);
         const ok = now2 && String(now2.Surf || '').toUpperCase() === surfaces && String(now2.procCode || now2.ProcCode) === code;
         draftCodes.delete(draft.id);
@@ -827,7 +832,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         // Open Dental doesn't reprice on a code change through the API (live check 2026-12-14, opendental-claude#142).
         const feeStale = code !== before.code && String(now2.ProcFee ?? '') === String(hit.ProcFee ?? '');
         const fee = code !== before.code && !feeStale && now2.ProcFee !== undefined ? ` Fee now $${Number(now2.ProcFee).toFixed(2)}.` : '';
-        return json(res, 200, { ok: true, surfaces, code, before, matrix, text: `#${tooth} is now ${surfaces} (${code}${code !== before.code ? `, was ${before.code}` : ''}) in Open Dental${kind === 'completed' ? ' (completed today)' : ''}.${fee}${feeStale ? ' The fee didn\'t change with the code: check it in Open Dental.' : ''}` });
+        return json(res, 200, { ok: true, surfaces, code, before, matrix, text: `#${tooth} is now ${surfaces} (${code}${code !== before.code ? `, was ${before.code}` : ''}) in Open Dental${kind === 'completed' ? ' (completed today)' : ''}.${fee}${feeStale ? ' The fee didn\'t change with the code: check it in Open Dental.' : ''}${feeNote}` });
       } catch (e) {
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'surfaces-failed', user: who.user, code: e.code || e.name }));
         return json(res, 200, { ok: false, text: `Open Dental said: ${String(e.message || '').slice(0, 300)} ${manual}` });
@@ -846,7 +851,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (REMOVE_BUILDUP_PATNUMS !== 'all' && !REMOVE_BUILDUP_PATNUMS.includes(draft.patNum)) return json(res, 200, { ok: false, text: `Smart Notes does this on the test patient only until the first one checks out. ${manual}` });
       const allowed = writeAllowed(policy(), draft.patNum);
       if (!allowed.ok) return json(res, 200, { ok: false, text: allowed.why });
-      const { hit: one, many, kind } = await targetProc(draft, tooth, (c) => c === 'D2950');
+      const { hit: one, many, kind, completedLocked } = await targetProc(draft, tooth, (c) => c === 'D2950');
+      if (completedLocked) return json(res, 200, { ok: false, text: `The buildup on #${tooth} is marked complete; Smart Notes changes completed work on the test patient only until the first one checks out. ${manual}` });
       if (!one) return json(res, 200, { ok: !many, text: many ? `There are ${many} ${kind} buildups on #${tooth}. ${manual}` : `No buildup on #${tooth} in the plan or done today.` });
       const hit = [one];
       try {
