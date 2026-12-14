@@ -25,6 +25,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 **Hygiene restorative** (0.8.2): with *TDC visit blocks*, a filling note started by a hygienist uses the restorative hygienist wording from the office's own Allie_Restorative note (verbal consent for a restorative hygienist, caries removed and prep refined by Dr. Millet, Dr. Millet checks margins, contacts and occlusion) and ends with both names.
 
+**Premed alerts** (0.9.0): Smart Notes reads the patient's medical alerts in Open Dental (the Chart's patient info: the Premedicate flag and "premed: …" lines that Flex forms put in Med Urgent). With a premed alert, the note's premedication line asks whether it was taken and shows the alert (for example *Premedication: ___ (Open Dental premed alert: Knee)*), and a warning says so; it is never filled as "not indicated". A penicillin allergy with amoxicillin in the note is flagged too. Nothing is stored.
+
 **Coming next:** signing group notes (#5); notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm

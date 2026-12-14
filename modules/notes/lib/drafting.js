@@ -52,6 +52,7 @@ SMART NOTES: the note is drafted before anyone speaks, so the dictation may be e
 - One short section per procedure, in the order done, then exam findings, patient response, post-op instructions and next visit.
 - Anything that changes from visit to visit and wasn't dictated stays a blank ___(X): local anesthetic (name, carpules, strength), shade, materials if the template asks, tolerance, complications, consent. Never fill these from habit or from the template's examples.
 - For procedures that need local anesthetic (fillings, crowns, extractions, surgery, SRP), include ___(Anesthetic: name, carpules, strength) unless dictated.
+- If medical_alerts.premedication is given, the note includes a premedication line naming the alert, and ___(Premed taken?) unless the dictation says whether it was taken. If an antibiotic in the note conflicts with medical_alerts.allergies, add a warning.
 - Clean, professional wording, correct spelling and grammar. Never add facts.`
     + noteStartText(noteStart);
   const extra = words && words.trim() ? `\n\nOffice words and how they are used:\n${words.trim().slice(0, 3000)}` : '';
@@ -220,6 +221,10 @@ async function prefetch(od, patNum, today, system, noteStart) {
     .catch((e) => ({ error: String(e.message || 'could not read').slice(0, 200) }))));
   const data = Object.fromEntries(keys.map((k, i) => [k, values[i]]));
   Object.assign(data, await todaysVisit(od, patNum, today));
+  // Premed and allergy alerts (Ryan, 2026-12-13): the note must say whether premed was taken.
+  const { readAlerts } = require('./alerts');
+  const al = await readAlerts(od, patNum);
+  if (al.premed.length || al.allergies.length) data.medical_alerts = { premedication: al.premed, allergies: al.allergies };
   if (noteStart === 'autonote' || noteStart === 'both') {
     try {
       const list = await od.autoNotes();
@@ -319,6 +324,7 @@ async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, toda
   const warnings = [];
   const { todaysCompleted } = require('./writer');
   const { assemble } = require('./blocks');
+  const { readAlerts } = require('./alerts');
   const done = await todaysCompleted(od, patNum, today);
   let procs = done.map((p) => ({ code: String(p.procCode || p.ProcCode || ''), tooth: String(p.ToothNum || ''), surfaces: String(p.Surf || '') }));
   if (!procs.length) {
@@ -327,7 +333,10 @@ async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, toda
     if (procs.length) warnings.push("Drafted from today's planned work; nothing is marked complete yet.");
   }
   const patient = await od.getPatient(patNum).catch(() => null);
-  const built = assemble(procs, { age: patient ? ageOn(patient.Birthdate, today) : null, who: { name: who.name, roles: who.roles || [] } });
+  const alerts = await readAlerts(od, patNum);
+  if (!alerts.ok) warnings.push("Couldn't read the medical alerts (premed, allergies) from Open Dental. Check them in the Chart.");
+  const built = assemble(procs, { age: patient ? ageOn(patient.Birthdate, today) : null, who: { name: who.name, roles: who.roles || [] }, alerts });
+  warnings.push(...built.warnings);
   if (!built.names.length || built.names.length <= 2) warnings.push('No TDC block matched today\'s procedures. Add the details by voice or typing.');
   let noteText = built.text;
   let calls = 0;

@@ -14,6 +14,8 @@ const READ_TOOLS = new Set([
   'od_search_patients', 'od_get_patient', 'od_get_procedures', 'od_get_treatment_plans',
   'od_lookup_procedure_code', 'od_list_treatment_priorities', 'od_get_procedure_notes',
   'od_get_appointments',
+  // Premed and allergy alerts for the note (lib/alerts.js; Ryan 2026-12-13).
+  'od_get_medical_summary',
   // Settings → Who is which provider (never offered to Claude).
   'od_list_providers',
 ]);
