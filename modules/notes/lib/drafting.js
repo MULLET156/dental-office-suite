@@ -332,6 +332,17 @@ function ageOn(birthdate, day) {
  * blocks (lib/blocks.js): no Claude call when nothing was dictated; with a dictation, one call fills
  * the blanks (reviseNote). Same draft shape as the other starts, so checks and Confirm are unchanged.
  */
+/** The plan's next step in plain words: the first priority's procedures (up to 3), e.g. "crown #14". */
+function nextOnPlan(tp) {
+  const pri = (p) => { const n = Number(String(p.priority || '').match(/\d+/)); return Number.isFinite(n) && n > 0 ? n : 99; };
+  const list = (tp || []).filter((p) => !/^~|^N/.test(String(p.procCode || p.ProcCode || '')))
+    .sort((a, b) => pri(a) - pri(b) || String(a.ProcDate || '').localeCompare(String(b.ProcDate || '')) || Number(a.ProcNum) - Number(b.ProcNum));
+  if (!list.length) return '';
+  const first = list.filter((p) => pri(p) === pri(list[0])).slice(0, 3);
+  const word = (p) => String(p.descript || p.procCode || '').replace(/\s+[-–]\s+.*$/, '').replace(/^resin-based composite/i, 'composite').trim().toLowerCase();
+  return first.map((p) => `${word(p)}${p.ToothNum ? ` #${p.ToothNum}` : ''}${p.Surf ? ` ${p.Surf}` : ''}`).join(', ');
+}
+
 async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, today, settings, usuals = {}, onlyProcNums = null }) {
   const started = Date.now();
   const warnings = [];
@@ -344,14 +355,21 @@ async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, toda
   let procs = done.map((p) => ({ code: String(p.procCode || p.ProcCode || ''), tooth: String(p.ToothNum || ''), surfaces: String(p.Surf || '') }));
   if (!procs.length) {
     const v = await todaysVisit(od, patNum, today);
-    procs = (v.planned_on_todays_appointment || []).map((p) => ({ code: String(p.code || ''), tooth: String(p.tooth || ''), surfaces: String(p.surfaces || '') }));
+    procs = (v.planned_on_todays_appointment || []).map((p) => ({ code: String(p.code || ''), tooth: String(p.tooth || ''), surfaces: String(p.surfaces || ''), procNum: p.procNum }));
     if (procs.length) warnings.push("Drafted from today's planned work; nothing is marked complete yet.");
   }
   const patient = await od.getPatient(patNum).catch(() => null);
   const [alerts, past] = await Promise.all([readAlerts(od, patNum), readHistory(od, patNum)]);
   const history = predict(past, done.length ? done.map((p) => ({ code: String(p.procCode || p.ProcCode || ''), tooth: String(p.ToothNum || ''), ProcNum: p.ProcNum })) : procs, today);
   if (!alerts.ok) warnings.push("Couldn't read the medical alerts (premed, allergies) from Open Dental. Check them in the Chart.");
-  const built = assemble(procs, { age: patient ? ageOn(patient.Birthdate, today) : null, who: { name: who.name, roles: who.roles || [] }, alerts, history, usuals });
+  // What's next on the treatment plan (first priority, not today's work), for the Next visit pick.
+  let nextPlan = '';
+  try {
+    const tp = await od.read('od_get_procedures', { pat_num: patNum, status: 'TP', max_rows: 300 });
+    const todayNums = new Set(procs.map((p) => Number(p.procNum)).filter(Boolean));
+    nextPlan = nextOnPlan((tp.results || []).filter((p) => !todayNums.has(Number(p.ProcNum))));
+  } catch { /* no plan pick */ }
+  const built = assemble(procs, { age: patient ? ageOn(patient.Birthdate, today) : null, who: { name: who.name, roles: who.roles || [] }, alerts, history, usuals, nextPlan });
   warnings.push(...built.warnings);
   if (!built.names.length || built.names.length <= 2) warnings.push('No TDC block matched today\'s procedures. Add the details by voice or typing.');
   let noteText = built.text;
@@ -467,4 +485,4 @@ Rules:
   throw new Error('Claude didn\'t return the updated note. Try again, or edit the note by hand.');
 }
 
-module.exports = { historyHints, ageOn, makeBlocksDraft, reviseNote, todaysVisit, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, systemPrompt, claudeTools, runClaudeTool, askClaude, NOTE, MAX_DICTATION };
+module.exports = { nextOnPlan, historyHints, ageOn, makeBlocksDraft, reviseNote, todaysVisit, composeAutoNote, textHash, noteSource, noteStartText, makeDraft, systemPrompt, claudeTools, runClaudeTool, askClaude, NOTE, MAX_DICTATION };

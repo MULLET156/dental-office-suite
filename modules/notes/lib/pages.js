@@ -228,10 +228,13 @@ function statusOf(checks, blanks) {
   const board = [...checks.filter((c) => c.group === 'hold').map((c) => c.text), ...checks.filter((c) => c.group === 'board').map((c) => c.text)];
   const insurance = checks.filter((c) => c.group === 'insurance').map((c) => c.text);
   if (blanks.length) board.unshift(`Fill in: ${blanks.join(', ')}`);
-  return { board: { ok: !board.length, missing: board }, insurance: { ok: !insurance.length, missing: insurance }, blanks: blanks.slice() };
+  const items = checks.map((c) => ({ group: c.group, text: c.text }));
+  return { board: { ok: !board.length, missing: board }, insurance: { ok: !insurance.length, missing: insurance }, blanks: blanks.slice(), items };
 }
+// Hover (or focus) shows what's missing (Ryan, 2026-12-14).
 function statusBadge(kind, label, st) {
-  return `<a class="tdc-notestatus-item ${st.ok ? 'tdc-badge-ok' : 'tdc-badge-alert'}" href="#before-confirm" data-kind="${kind}"><span data-icon="${st.ok ? 'shield-check' : 'alert'}"></span> <span class="tdc-notestatus-text">${label}: ${st.ok ? 'complete' : `${st.missing.length} missing`}</span></a>`;
+  const tip = st.ok ? `${label}: nothing missing.` : st.missing.join('\n');
+  return `<a class="tdc-notestatus-item ${st.ok ? 'tdc-badge-ok' : 'tdc-badge-alert'}" href="#before-confirm" data-kind="${kind}" aria-describedby="tip-${kind}"><span data-icon="${st.ok ? 'shield-check' : 'alert'}"></span> <span class="tdc-notestatus-text">${label}: ${st.ok ? 'complete' : `${st.missing.length} missing`}</span><span class="tdc-tip" role="tooltip" id="tip-${kind}">${esc(tip)}</span></a>`;
 }
 function statusBar(status, url, redo = false) {
   // Redo from chart sits right of the Insurance badge (Ryan, 2026-12-14). It's a button of the draft form.
@@ -361,15 +364,12 @@ function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], r
   ${micReady ? '<span class="tdc-muted" id="mic-status" role="status" aria-live="polite"></span>' : ''}
 </div>`}
 ${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: `${who.base}/draft/${d.id}/remove-buildup`, surfacesUrl: `${who.base}/draft/${d.id}/surfaces` })}</div></div>
-<span id="before-confirm"></span>${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul id="before-confirm-list">${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'hold' ? 'alert' : c.group === 'board' ? 'warn' : 'info'}">${c.group === 'hold' ? 'Fix first' : c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'hold') ? 'Confirm waits for the "Fix first" ones. ' : ''}${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}
-<fieldset class="tdc-card tdc-form tdc-notetype">
+<span id="before-confirm"></span>${n.written ? '' : `<div id="before-confirm-box"${checks.length ? '' : ' hidden'}>`}${n.written ? '' : callout('info', 'Before you Confirm', `<ul id="before-confirm-list">${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'hold' ? 'alert' : c.group === 'board' ? 'warn' : 'info'}">${c.group === 'hold' ? 'Fix first' : c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'hold') ? 'Confirm waits for the "Fix first" ones. ' : ''}${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}${n.written ? '' : '</div>'}
+<fieldset class="tdc-card tdc-form tdc-notetype tdc-notetype-small">
   <legend>Where it goes</legend>
-  <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on ${earlierDay ? `the procedures completed on ${esc(ymdDate(earlierDay))}` : "today's completed procedures"}</label>
-  <div data-show-for="group"><p class="tdc-muted">On the procedures ticked under the patient's name.</p></div>
-  <label class="tdc-check"><input type="radio" name="noteType" value="addendum"${n.type === 'addendum' ? ' checked' : ''}> Addendum to an earlier procedure's note</label>
-  <div data-show-for="addendum">
-  <select name="addendumProc" aria-label="Procedure for the addendum"><option value="">Choose a procedure…</option>${recentProcs.map((p) => `<option value="${esc(p.ProcNum)}"${Number(n.procNum) === Number(p.ProcNum) ? ' selected' : ''}>${esc(ymdDate(String(p.ProcDate).slice(0, 10)))} · ${esc(p.procCode || p.ProcCode)}${p.ToothNum ? ` #${esc(T(p.ToothNum))}` : ''}${p.Surf ? ` ${esc(p.Surf)}` : ''}</option>`).join('')}</select>
-  </div>
+  <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on the ticked procedures</label>
+  <label class="tdc-check"><input type="radio" name="noteType" value="addendum"${n.type === 'addendum' ? ' checked' : ''}> Addendum to an earlier note</label>
+  <span data-show-for="addendum"><select name="addendumProc" aria-label="Procedure for the addendum"><option value="">Choose a procedure…</option>${recentProcs.map((p) => `<option value="${esc(p.ProcNum)}"${Number(n.procNum) === Number(p.ProcNum) ? ' selected' : ''}>${esc(ymdDate(String(p.ProcDate).slice(0, 10)))} · ${esc(p.procCode || p.ProcCode)}${p.ToothNum ? ` #${esc(T(p.ToothNum))}` : ''}${p.Surf ? ` ${esc(p.Surf)}` : ''}</option>`).join('')}</select></span>
 </fieldset>`;
 
   const count = `${(d.note.text || '').length} characters`;

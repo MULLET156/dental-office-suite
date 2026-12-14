@@ -100,7 +100,10 @@
    "ControlType": "Text",
    "ControlLabel": "Next visit",
    "ControlOptions": "",
-   "fill": "chart"
+   "fill": "chart",
+   "picks": [
+    "Hygiene recare"
+   ]
   },
   {
    "Descript": "TDC Provider",

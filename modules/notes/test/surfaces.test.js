@@ -60,3 +60,17 @@ test('procedures in order: exams first, then by tooth; seat, buildup and graft t
   const out = orderProcs(L).map((g) => [g.p.code + (g.p.tooth ? `#${g.p.tooth}` : ''), g.subs.map((x) => x.code)]);
   assert.deepEqual(out, [['D0120', []], ['D2391#3', []], ['D7140#14', ['D7953']], ['N2740#19', []], ['D2740#30', ['D2950', 'N2740']], ['D9230', []]]);
 });
+
+test('Next visit: what is next on the plan, then Hygiene recare', () => {
+  const { nextOnPlan } = require('../lib/drafting');
+  const { assemble } = require('../lib/blocks');
+  const tp = [
+    { ProcNum: 3, procCode: 'D2740', descript: 'crown - porcelain/ceramic', ToothNum: '14', priority: '2' },
+    { ProcNum: 4, procCode: 'D2392', descript: 'resin-based composite - two surfaces, posterior', ToothNum: '3', Surf: 'MO', priority: '1' },
+    { ProcNum: 5, procCode: 'N0012', descript: 'Perio Charting', priority: '1' },
+  ];
+  assert.equal(nextOnPlan(tp), 'composite #3 MO');
+  assert.equal(nextOnPlan([]), '');
+  const r = assemble([{ code: 'D2391', tooth: '30', surfaces: 'O' }], { age: 40, who: { name: 'Dee Octor', roles: ['doctor'] }, nextPlan: 'composite #3 MO' });
+  assert.deepEqual(r.fields.find((f) => f.label === 'NV').options, ['composite #3 MO', 'Hygiene recare']);
+});

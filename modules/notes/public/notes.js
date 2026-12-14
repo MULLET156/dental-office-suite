@@ -231,6 +231,19 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j) return;
+        // Before you Confirm follows the note too: each item goes once the note has it (Ryan, 2026-12-14).
+        var bc = document.getElementById('before-confirm-box'), bl = document.getElementById('before-confirm-list');
+        if (bc && bl && Array.isArray(j.items)) {
+          bl.textContent = '';
+          j.items.forEach(function (it) {
+            var li = document.createElement('li'), chip = document.createElement('span');
+            chip.className = 'tdc-chip';
+            chip.setAttribute('data-status', it.group === 'hold' ? 'alert' : it.group === 'board' ? 'warn' : 'info');
+            chip.textContent = it.group === 'hold' ? 'Fix first' : it.group === 'board' ? 'Board' : 'Insurance';
+            li.appendChild(chip); li.appendChild(document.createTextNode(' ' + it.text)); bl.appendChild(li);
+          });
+          bc.hidden = !j.items.length;
+        }
         // The "Blanks to fill in" box follows the note as it is now.
         var box = document.getElementById('note-blanks');
         var list = document.getElementById('note-blanks-list');
@@ -249,7 +262,8 @@
             icon.replaceWith(n); if (window.TDC && window.TDC.hydrateIcons) window.TDC.hydrateIcons(a);
           }
           a.querySelector('.tdc-notestatus-text').textContent = (k === 'board' ? 'Board' : 'Insurance') + ': ' + (ok ? 'complete' : j[k].missing.length + ' missing');
-          a.title = ok ? '' : j[k].missing.join('\n');
+          var tip = a.querySelector('.tdc-tip');
+          if (tip) tip.textContent = ok ? (k === 'board' ? 'Board' : 'Insurance') + ': nothing missing.' : j[k].missing.join('\n');
         });
       })
       .catch(function () {});
@@ -335,7 +349,8 @@
     spots = findSpots();
     var text = ta.value, html = '', at = 0;
     spots.forEach(function (s2) {
-      var act = activeRow && rowFor(s2) === activeRow ? ' tdc-hl-active' : '';
+      var on = activeRow || hoverRow;
+      var act = on && rowFor(s2) === on ? ' tdc-hl-active' : '';
       html += escHtml(text.slice(at, s2.a)) + '<mark class="tdc-hl-' + s2.kind + act + '">' + escHtml(text.slice(s2.a, s2.b)) + '</mark>';
       at = s2.b;
     });
@@ -352,7 +367,12 @@
     return null;
   }
   // While a choice row has the focus (its box or a button), its spot in the note lights up green.
-  var activeRow = null;
+  var activeRow = null, hoverRow = null;
+  // Hovering a choice row lights up its spot too (Ryan, 2026-12-14).
+  document.addEventListener('pointerover', function (e) {
+    var row = e.target.closest && e.target.closest('.tdc-pick');
+    if (row !== hoverRow) { hoverRow = row || null; paint(); }
+  });
   document.addEventListener('focusin', function (e) {
     var row = e.target.closest && e.target.closest('.tdc-pick');
     if (row !== activeRow) { activeRow = row || null; paint(); }

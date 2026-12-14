@@ -88,7 +88,7 @@ test('note: group note on today\'s completed procedures, unsigned, read back', a
   try {
     const id = await makeDraft(t, { who: t.as.hygienist, kind: 'note', dictation: 'two carp lido with epi, O composite on thirty, tolerated well' });
     const page = await t.request('GET', `/draft/${id}`, t.as.hygienist);
-    assert.match(page.text, /Group note on today(&#39;|')s completed procedures/);
+    assert.match(page.text, /Group note on the ticked procedures/);
     assert.match(page.text, /name="proc" value="902" checked/);
     const { version } = formState(page.text);
     const f = new URLSearchParams({ version, noteText: 'Tooth 30: O composite. 2 carpules lidocaine 2% with epi 1:100k. Patient tolerated well.', noteType: 'group', proc: '902', action: 'confirm' });

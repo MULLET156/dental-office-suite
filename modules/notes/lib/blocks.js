@@ -223,7 +223,9 @@ function assemble(procs, facts = {}, data = load()) {
         if (prompt.fill === 'proc' || NOT_PICKS.has(name)) return;
         if (!value && !(prompt.options || []).length && prompt.ControlType !== 'Text') return;
         if (prompt.od === false) return;
-        const options = prompt.ControlType === 'Text' ? (prompt.picks || []) : (prompt.options || []);
+        let options = prompt.ControlType === 'Text' ? (prompt.picks || []) : (prompt.options || []);
+        // Next visit: what's next on the treatment plan, then Hygiene recare (Ryan, 2026-12-14).
+        if (name === 'TDC NV' && facts.nextPlan) options = [facts.nextPlan, ...options.filter((o) => o !== facts.nextPlan)];
         fields.push({ id: `f${fields.length + 1}`, label, question: prompt.ControlLabel || label, where, value, options: options.slice(0, 12), many: prompt.ControlType === 'MultiResponse', source, from });
       };
       // Premed alert in Open Dental (Ryan, 2026-12-13): never the "not indicated" default; ask, and show the alert.
