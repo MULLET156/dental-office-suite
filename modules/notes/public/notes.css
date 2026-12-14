@@ -118,3 +118,7 @@
 @media (max-width: 640px) { .tdc-pick-opts button { min-height: 44px; } }
 
 .tdc-picks-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+.tdc-learn-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 10px; }
+.tdc-learn { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.tdc-an-check { margin-bottom: 12px; }

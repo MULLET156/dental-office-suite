@@ -20,6 +20,9 @@ function createStore({ dir, draftHours = 72, now = () => Date.now() }) {
     // (SHA-256) of the exact text they saw, and Open Dental's answer. Never trimmed. No note
     // text: the signed note itself, and its earlier versions, stay in Open Dental.
     signatures: path.join(dir, 'signatures.json'),
+    // Learning usuals (Ryan, 2026-12-13): per login, which option was in confirmed notes for each
+    // pick (label, option, time) and the usuals the provider said Yes to. No patients, no text.
+    learning: path.join(dir, 'learning.json'),
   };
 
   function read(file, fallback) {
@@ -35,6 +38,8 @@ function createStore({ dir, draftHours = 72, now = () => Date.now() }) {
   let history = read(files.history, []);
   let settings = { ...DEFAULT_SETTINGS, ...read(files.settings, {}) };
   let signatures = read(files.signatures, []);
+  let learning = read(files.learning, { picks: {}, usuals: {}, kept: {} });
+  for (const k of ['picks', 'usuals', 'kept']) if (!learning[k] || typeof learning[k] !== 'object') learning[k] = {};
 
   // Drafts that nobody confirmed are deleted after draftHours.
   function prune() {
@@ -63,6 +68,23 @@ function createStore({ dir, draftHours = 72, now = () => Date.now() }) {
     listHistory({ user, limit = 100 } = {}) { return history.filter((h) => !user || h.dictatedBy?.user === user || h.confirmedBy?.user === user).slice(0, limit).map(clone); },
     addSignature(entry) { signatures.unshift(clone(entry)); write(files.signatures, signatures); },
     listSignatures({ limit = 200 } = {}) { return signatures.slice(0, limit).map(clone); },
+    getLearning: (user) => ({ picks: clone(learning.picks[user] || []), usuals: { ...(learning.usuals[user] || {}) }, kept: { ...(learning.kept[user] || {}) } }),
+    addPicks(user, picks, at = now()) {
+      const cutoff = at - 60 * 86400 * 1000;
+      const list = (learning.picks[user] || []).filter((x) => x.at >= cutoff);
+      for (const p of picks) list.push({ label: String(p.label).slice(0, 80), choice: String(p.choice).slice(0, 200), at });
+      learning.picks[user] = list.slice(-2000);
+      write(files.learning, learning);
+    },
+    setUsual(user, label, choice) {
+      learning.usuals[user] = { ...(learning.usuals[user] || {}), [label]: choice };
+      if (learning.kept[user]) delete learning.kept[user][label];
+      write(files.learning, learning);
+    },
+    keepUsual(user, label, choice) {
+      learning.kept[user] = { ...(learning.kept[user] || {}), [label]: choice };
+      write(files.learning, learning);
+    },
     getSettings: () => ({ ...settings }),
     saveSettings(s) { settings = { ...settings, ...s }; write(files.settings, settings); return { ...settings }; },
     prune,

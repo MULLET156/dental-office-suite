@@ -289,7 +289,7 @@ async function askClaude({ claude, od, patNum, dictation = '', model, words, tod
 async function makeDraft({ claude, od, store, patNum, dictation, who, today, settings, numbering = 'universal', noteStart = 'dictation' }) {
   const text = String(dictation || '').trim();
   if (text.length > MAX_DICTATION) throw new Error(`The dictation is too long (over ${MAX_DICTATION} characters). Split it into two drafts.`);
-  if (noteStart === 'blocks') return makeBlocksDraft({ claude, od, store, patNum, dictation: text, who, today, settings });
+  if (noteStart === 'blocks') return makeBlocksDraft({ claude, od, store, patNum, dictation: text, who, today, settings, usuals: store && store.getLearning ? store.getLearning(who.user).usuals : {} });
   const started = Date.now();
   const stats = {};
   let answer = await askClaude({ claude, od, patNum, dictation: text, model: settings.model, words: settings.words, today, numbering, noteStart, stats });
@@ -332,7 +332,7 @@ function ageOn(birthdate, day) {
  * blocks (lib/blocks.js): no Claude call when nothing was dictated; with a dictation, one call fills
  * the blanks (reviseNote). Same draft shape as the other starts, so checks and Confirm are unchanged.
  */
-async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, today, settings }) {
+async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, today, settings, usuals = {} }) {
   const started = Date.now();
   const warnings = [];
   const { todaysCompleted } = require('./writer');
@@ -350,7 +350,7 @@ async function makeBlocksDraft({ claude, od, store, patNum, dictation, who, toda
   const [alerts, past] = await Promise.all([readAlerts(od, patNum), readHistory(od, patNum)]);
   const history = predict(past, done.length ? done.map((p) => ({ code: String(p.procCode || p.ProcCode || ''), tooth: String(p.ToothNum || ''), ProcNum: p.ProcNum })) : procs, today);
   if (!alerts.ok) warnings.push("Couldn't read the medical alerts (premed, allergies) from Open Dental. Check them in the Chart.");
-  const built = assemble(procs, { age: patient ? ageOn(patient.Birthdate, today) : null, who: { name: who.name, roles: who.roles || [] }, alerts, history });
+  const built = assemble(procs, { age: patient ? ageOn(patient.Birthdate, today) : null, who: { name: who.name, roles: who.roles || [] }, alerts, history, usuals });
   warnings.push(...built.warnings);
   if (!built.names.length || built.names.length <= 2) warnings.push('No TDC block matched today\'s procedures. Add the details by voice or typing.');
   let noteText = built.text;

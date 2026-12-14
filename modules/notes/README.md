@@ -33,6 +33,12 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 - **From this patient's earlier notes.** For visit blocks, Smart Notes reads the patient's earlier notes and fills what they already say: the shade used on that tooth (or another tooth), the implant size and Ti-base on that tooth, the diagnosis written when it was planned, and if the patient had plain anesthetic or no topical before (with a warning so you see it). The row shows which note it came from, like *May 1, 2025 note, #3*. Other note starts give the same hints to Claude.
 - **Add or correct** gets those hints too, so saying "same shade as last time" fills the shade.
 
+**Safety holds and learning** (0.11.0):
+- **Kids' anesthetic maximum.** For a patient under 18 with local anesthetic in the note, the note asks for the weight (*Weight: ___ lb*). If the carpules are over the maximum for that weight and anesthetic (two anesthetics add up), Confirm waits with a red **Fix first** item that shows the numbers.
+- **Note vs chart.** If the note says a tooth or surfaces that today's chart doesn't have (for example the note says *#31 O* and the chart has *#30 O*), Confirm waits and shows both, until the note or the chart is fixed.
+- **Your usual picks learn.** Smart Notes counts which option of each usual pick ends up in your confirmed notes (counts only: no patients, no note text). When another option wins most of your last month (at least 5 notes), the Smart Notes home page asks: *Make it my usual* or *Keep*. Nothing changes until you tap, and it's only for your own notes.
+- **Auto Notes into Open Dental.** Dashboard → Settings → Apps → Smart Notes → *Auto Notes in Open Dental*: **Check** shows what would be added to the "Smart Notes" folder (it writes nothing). Then the owner taps **Add them to Open Dental**. It only adds what's missing; it never changes or deletes an Auto Note or prompt. Until the gateway accepts the "Smart Notes" folder name (opendental-claude#138), Check shows the gateway's message instead.
+
 **Coming next:** signing group notes (#5); notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm

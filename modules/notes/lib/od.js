@@ -80,6 +80,15 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
     return r && r.signed;
   }
 
+  /**
+   * The office's reviewed Auto Notes (lib/tdc-autonotes.json) into Open Dental through the gateway's
+   * autonotes_install (gateway 0.44.0, opendental-claude#138): a dry run unless install is true; the
+   * gateway only adds what is missing, never changes or deletes, and reads back. Owner's tap only.
+   */
+  async function installAutoNotes(set, install = false) {
+    return writeClient.action('autonotes_install', { ...set, install: install === true });
+  }
+
   // Short memory-only cache for patient names (tiles and history must answer fast).
   const names = new Map();
   const NAME_TTL = 15 * 60 * 1000;
@@ -166,7 +175,7 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
   }
 
   function reset() { names.clear(); pri = null; autos = null; defaults = null; }
-  return { client, read, write, signNote, getPatient, searchPatients, priorities, lookupCode, report, autoNotes, defaultNotes, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
+  return { client, read, write, signNote, installAutoNotes, getPatient, searchPatients, priorities, lookupCode, report, autoNotes, defaultNotes, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
 }
 
 /**
@@ -214,7 +223,7 @@ function createSwitchableOd({ getUrl, getKey, fetch, now, refreshMs = REFRESH_MS
     return od[name](...args);
   };
   return {
-    read: call('read'), write: call('write'), signNote: call('signNote'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
+    read: call('read'), write: call('write'), signNote: call('signNote'), installAutoNotes: call('installAutoNotes'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
     priorities: call('priorities'), lookupCode: call('lookupCode'), report: call('report'), autoNotes: call('autoNotes'), defaultNotes: call('defaultNotes'), health: call('health'), checkStage: call('checkStage'),
     cachedName: (n) => (inner ? inner.cachedName(n) : null),
     /** Forget everything remembered from Open Dental (names, codes, priorities). */
