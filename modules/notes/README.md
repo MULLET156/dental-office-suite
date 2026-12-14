@@ -21,6 +21,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 **Insurance reasons hold Confirm** (0.7.0): the *Insurance* items under *Before you Confirm* (why a crown, why a buildup, SRP pocket depths, why an extraction, when the tooth was lost for an implant, and the office's own insurance checks) must be in the note before Confirm writes it. *Board* reminders still only remind. A check that doesn't fit the office can be switched off in Settings → Smart Notes → Checks before Confirm.
 
+**TDC visit blocks** (0.8.0, test): in Settings → Smart Notes → *Notes start from*, choose **TDC visit blocks (test)**. Smart Notes then builds the note itself from the office's reviewed blocks (opening, anesthesia once, one block per procedure, closing), with the office's usual materials and the rules by tooth and surface (matrix, injection, risks by jaw, consent under 18, front-tooth crowns). Nothing dictated: the note is ready in about a second, with blanks ___(X) to fill. Dictated: one Claude call fills the blanks. Confirm works as before. These blocks don't need anything in Open Dental yet.
+
 **Coming next:** signing group notes (#5); notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm

@@ -1,6 +1,6 @@
 # Review with Ryan, 2026-12-13 (first pass)
 
-Ryan's answers, applied to `tdc-autonotes-draft.json` (each prompt's `usual` is what Smart Notes fills when nothing is said).
+Ryan's answers, applied to `lib/tdc-autonotes.json` (each prompt's `usual` is what Smart Notes fills when nothing is said).
 
 - Fixes agreed (no objection): drop D9248 from oral sedation, drop D0364 from radiographs, add sinus lift D7952 block.
 - Composite: Ultra-Etch yes. Bond = choice: OptiBond Solo / Scotchbond Universal Plus (new prompt TDC Bond).
