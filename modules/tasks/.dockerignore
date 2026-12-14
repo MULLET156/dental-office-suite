@@ -1,0 +1,9 @@
+.env
+.git
+dist
+test
+docs
+data
+node_modules
+hostinger
+.github

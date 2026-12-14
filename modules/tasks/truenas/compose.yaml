@@ -1,0 +1,17 @@
+# Office Tasks on its own (while it's being built). In the office it comes with the one-file
+# install (installer/tdc-office.yaml) as `tasks`. Fill in <pool> (twice). The secret comes from
+# the Dashboard (Settings -> Modules) through /config/shared/module.env.
+services:
+  tasks:
+    image: ghcr.io/mullet156/dental-office-suite/tasks:latest
+    restart: unless-stopped
+    network_mode: host
+    user: "568:568"
+    environment:
+      TZ: America/Los_Angeles
+      PORT: "3107"
+      # AUTO_UPDATE: "off"     # never download (wins over Dashboard -> Settings -> Updates)
+      # UPDATE_PIN: "0.1.0"    # stay on one version
+    volumes:
+      - /mnt/<pool>/dental-office-suite/tasks:/config
+      - /mnt/<pool>/dental-office-suite/module-settings/tasks:/config/shared
