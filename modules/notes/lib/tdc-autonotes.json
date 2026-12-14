@@ -871,7 +871,7 @@
   {
    "key": "open_dr",
    "AutoNoteName": "TDC 1 Open - Doctor visit",
-   "folder": "TDC 1 Open and close",
+   "folder": "Smart Notes",
    "MainText": "Health history: [Prompt:\"TDC Med Hx\"]. [Prompt:\"TDC Med Hx Notes\"]\r\nPremedication: [Prompt:\"TDC Premed\"]\r\nVitals: [Prompt:\"TDC Vitals\"]\r\nChief complaint: [Prompt:\"TDC CC\"]\r\nPARQ for today's treatment (procedure, alternatives, risks and questions) reviewed with the patient; [Prompt:\"TDC Consent\"].",
    "codes": [],
    "board": [
@@ -884,7 +884,7 @@
   {
    "key": "open_hyg",
    "AutoNoteName": "TDC 1 Open - Hygiene visit",
-   "folder": "TDC 1 Open and close",
+   "folder": "Smart Notes",
    "MainText": "Health history: [Prompt:\"TDC Med Hx\"]. [Prompt:\"TDC Med Hx Notes\"]\r\nPremedication: [Prompt:\"TDC Premed\"]\r\nVitals: [Prompt:\"TDC Vitals\"]\r\nChief complaint: [Prompt:\"TDC CC\"]\r\nHome care: [Prompt:\"TDC Home Care\"]\r\nPARQ for today's treatment reviewed with the patient; [Prompt:\"TDC Consent\"]. Protective eyewear provided and worn.",
    "codes": [
     "D1110",
@@ -904,7 +904,7 @@
   {
    "key": "la",
    "AutoNoteName": "TDC 2 Local anesthesia",
-   "folder": "TDC 2 Anesthesia and sedation",
+   "folder": "Smart Notes",
    "MainText": "Topical: [Prompt:\"TDC Topical\"].\r\nLocal anesthetic: [Prompt:\"TDC Carpules\"] carpule(s) of [Prompt:\"TDC Anesthetic\"], [Prompt:\"TDC Injection\"], [Prompt:\"TDC Side\"]. Aspiration negative; anesthesia adequate before treatment.",
    "codes": [
     "D2330",
@@ -939,7 +939,7 @@
   {
    "key": "n2o",
    "AutoNoteName": "TDC 2 Nitrous oxide",
-   "folder": "TDC 2 Anesthesia and sedation",
+   "folder": "Smart Notes",
    "MainText": "Nitrous oxide/oxygen for dental anxiety; consent for nitrous given.\r\nTitrated to a maximum of [Prompt:\"TDC N2O Percent\"]% N2O at [Prompt:\"TDC N2O Flow\"] L/min total flow for [Prompt:\"TDC N2O Minutes\"] minutes; patient monitored throughout (color, respiration, response to voice).\r\n100% oxygen for 5 minutes at the end. Patient alert, oriented and walking unassisted before dismissal.",
    "codes": [
     "D9230"
@@ -954,7 +954,7 @@
   {
    "key": "sedation",
    "AutoNoteName": "TDC 2 Minimal oral sedation",
-   "folder": "TDC 2 Anesthesia and sedation",
+   "folder": "Smart Notes",
    "MainText": "Minimal oral sedation: [Prompt:\"TDC Sedative\"]. Sedation consent signed and the sedation record scanned to the chart.\r\nMonitoring: pulse oximetry throughout; [Prompt:\"TDC SpO2\"].\r\nDischarge criteria met; patient left in the care of a responsible adult.",
    "codes": [
     "D9244"
@@ -969,7 +969,7 @@
   {
    "key": "exam_comp",
    "AutoNoteName": "TDC 3 Exam - Comprehensive",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "COMPREHENSIVE EXAM\r\nRecords: FMX, intraoral scan (Primescan) and full perio chart taken today; [Prompt:\"TDC Extra Records\"].\r\nASA: [Prompt:\"TDC ASA\"]. Tobacco: [Prompt:\"TDC Tobacco\"].\r\nExtraoral: [Prompt:\"TDC EO\"]. TMJ: [Prompt:\"TDC TMJ\"]. Intraoral soft tissue: [Prompt:\"TDC IO\"]. Oral cancer screening: [Prompt:\"TDC OCS\"].\r\nOcclusion: [Prompt:\"TDC Occlusion\"].\r\nPeriodontal: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"]. Pockets: [Prompt:\"TDC Pockets\"].\r\nCaries risk: [Prompt:\"TDC Caries Risk\"].\r\nFindings: [Prompt:\"TDC Findings\"]\r\nWatch: [Prompt:\"TDC Watch\"]\r\nTreatment recommended: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"].",
    "codes": [
     "D0150"
@@ -984,7 +984,7 @@
   {
    "key": "exam_periodic",
    "AutoNoteName": "TDC 3 Exam - Periodic (doctor)",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "PERIODIC EXAM (doctor)\r\nExtraoral: [Prompt:\"TDC EO\"]. Intraoral soft tissue: [Prompt:\"TDC IO\"]. Oral cancer screening: [Prompt:\"TDC OCS\"].\r\nPeriodontal: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"].\r\nCaries risk: [Prompt:\"TDC Caries Risk\"].\r\nFindings: [Prompt:\"TDC Findings\"]\r\nWatch: [Prompt:\"TDC Watch\"]\r\nTreatment recommended: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"]. Exam by [Prompt:\"TDC Provider\"].",
    "codes": [
     "D0120"
@@ -998,7 +998,7 @@
   {
    "key": "exam_limited",
    "AutoNoteName": "TDC 3 Exam - Limited",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "LIMITED EXAM\r\nComplaint: [Prompt:\"TDC CC\"]\r\nFindings: #[Prompt:\"TDC Tooth\"]: [Prompt:\"TDC Findings\"]\r\nPlan: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"].",
    "codes": [
     "D0140"
@@ -1012,7 +1012,7 @@
   {
    "key": "imaging",
    "AutoNoteName": "TDC 3 Radiographs and imaging",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "Images: [Prompt:\"TDC Xrays\"]; [Prompt:\"TDC Xray Reason\"]. Read by the dentist.\r\nRadiographic findings: [Prompt:\"TDC Xray Findings\"]",
    "codes": [
     "D0210",
@@ -1037,7 +1037,7 @@
   {
    "key": "perio_chart",
    "AutoNoteName": "TDC 3 Perio charting",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "[Prompt:\"TDC Perio Chart\"]. Pocket depths: [Prompt:\"TDC Pockets\"]. Bleeding on probing: [Prompt:\"TDC Bleeding\"].",
    "codes": [
     "N0012",
@@ -1054,7 +1054,7 @@
   {
    "key": "prophy",
    "AutoNoteName": "TDC 3 Prophy - Adult",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "ADULT PROPHYLAXIS\r\nPlaque [Prompt:\"TDC Plaque\"]; calculus [Prompt:\"TDC Calculus\"] ([Prompt:\"TDC Calc Where\"]); stain [Prompt:\"TDC Stain\"]; bleeding [Prompt:\"TDC Bleeding\"].\r\nGingiva: [Prompt:\"TDC Gingiva\"]. Periodontal diagnosis: [Prompt:\"TDC Perio Dx\"].\r\nFull-mouth scaling and polish with [Prompt:\"TDC Instruments\"].",
    "codes": [
     "D1110"
@@ -1066,7 +1066,7 @@
   {
    "key": "prophy_child",
    "AutoNoteName": "TDC 3 Prophy - Child",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "CHILD PROPHYLAXIS\r\nPlaque [Prompt:\"TDC Plaque\"]; calculus [Prompt:\"TDC Calculus\"]; bleeding [Prompt:\"TDC Bleeding\"]. Gingiva: [Prompt:\"TDC Gingiva\"].\r\nScaling as needed and polish with [Prompt:\"TDC Instruments\"]. Parent/guardian present for the review of findings.",
    "codes": [
     "D1120"
@@ -1078,7 +1078,7 @@
   {
    "key": "perio_maint",
    "AutoNoteName": "TDC 3 Perio maintenance",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "PERIODONTAL MAINTENANCE (history of periodontal therapy)\r\nPeriodontal diagnosis: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"].\r\nPockets: [Prompt:\"TDC Pockets\"]. Bleeding [Prompt:\"TDC Bleeding\"]; plaque [Prompt:\"TDC Plaque\"]; calculus [Prompt:\"TDC Calculus\"] ([Prompt:\"TDC Calc Where\"]).\r\nFull-mouth supra- and subgingival scaling and root debridement with [Prompt:\"TDC Instruments\"]; polish.",
    "codes": [
     "D4910"
@@ -1092,7 +1092,7 @@
   {
    "key": "srp",
    "AutoNoteName": "TDC 3 SRP (per quadrant)",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "SCALING AND ROOT PLANING, [Prompt:\"TDC Quadrant\"] ([Prompt:\"TDC Tooth\"])\r\nPeriodontal diagnosis: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"].\r\nPockets in this quadrant: [Prompt:\"TDC Pockets\"]; bleeding [Prompt:\"TDC Bleeding\"]; subgingival calculus present. Radiographic bone loss: [Prompt:\"TDC Xray Findings\"].\r\n[Prompt:\"TDC Perio Chart\"].\r\nScaling and root planing to a smooth root surface with [Prompt:\"TDC Instruments\"]; irrigated.",
    "codes": [
     "D4341",
@@ -1109,7 +1109,7 @@
   {
    "key": "ging_scaling",
    "AutoNoteName": "TDC 3 Scaling with inflammation (D4346)",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "FULL-MOUTH SCALING IN THE PRESENCE OF GENERALIZED MODERATE/SEVERE GINGIVAL INFLAMMATION (after oral evaluation)\r\nGingiva: [Prompt:\"TDC Gingiva\"]; bleeding [Prompt:\"TDC Bleeding\"]. Pockets: [Prompt:\"TDC Pockets\"]; no attachment loss to justify SRP.\r\nFull-mouth scaling with [Prompt:\"TDC Instruments\"]; polish.",
    "codes": [
     "D4346"
@@ -1124,7 +1124,7 @@
   {
    "key": "fluoride",
    "AutoNoteName": "TDC 3 Fluoride varnish",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "[Prompt:\"TDC Fluoride\"] Caries risk: [Prompt:\"TDC Caries Risk\"].",
    "codes": [
     "D1206"
@@ -1138,7 +1138,7 @@
   {
    "key": "sealant",
    "AutoNoteName": "TDC 3 Sealants",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "SEALANTS #[Prompt:\"TDC Tooth\"]: pits and fissures caries-free. Cleaned, isolated with [Prompt:\"TDC Isolation\"], etched with 35% phosphoric acid, rinsed and dried, sealant placed and light-cured 20 seconds. Occlusion checked; sealants intact. Material: Clinpro (3M).",
    "codes": [
     "D1351"
@@ -1152,7 +1152,7 @@
   {
    "key": "sdf",
    "AutoNoteName": "TDC 3 SDF",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "SILVER DIAMINE FLUORIDE #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"] to arrest caries. Patient/guardian told the lesions will stain dark.\r\nIsolated and dried; Advantage Arrest (38% SDF) applied with a microbrush (floss for proximal surfaces) for 60 seconds. [Prompt:\"TDC Fluoride\"]\r\nTo be re-checked at the next visit.",
    "codes": [
     "D1354"
@@ -1166,7 +1166,7 @@
   {
    "key": "hydroxyapatite",
    "AutoNoteName": "TDC 3 Curodont (D2991)",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "CURODONT Repair applied to #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"] for [Prompt:\"TDC Findings\"].",
    "codes": [
     "D2991"
@@ -1178,7 +1178,7 @@
   {
    "key": "laser",
    "AutoNoteName": "TDC 3 Laser (hygiene)",
-   "folder": "TDC 4 Hygiene",
+   "folder": "Smart Notes",
    "MainText": "LASER: Brasseler NV PRO3 diode. [Prompt:\"TDC Laser\"]. Laser safety glasses worn by patient and clinician.\r\nAvoid acidic or spicy food for 48 hours; brush and floss gently tonight.",
    "codes": [
     "D4999.0",
@@ -1191,7 +1191,7 @@
   {
    "key": "composite",
    "AutoNoteName": "TDC 3 Composite",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "COMPOSITE #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"]\r\nDx: [Prompt:\"TDC Dx Filling\"], [Prompt:\"TDC Caries Depth\"].\r\nIsolation [Prompt:\"TDC Isolation\"]. Caries removed; preparation refined for retention and resistance form. Liner: [Prompt:\"TDC Liner\"]. Matrix: [Prompt:\"TDC Matrix\"].\r\nUltra-Etch, [Prompt:\"TDC Bond\"]; [Prompt:\"TDC Composite\"] shade [Prompt:\"TDC Shade\"], placed in increments and light-cured. Contacts flossed, occlusion checked and adjusted, polished.",
    "codes": [
     "D2330",
@@ -1212,7 +1212,7 @@
   {
    "key": "crown_cerec",
    "AutoNoteName": "TDC 3 Crown - CEREC same day",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "CROWN #[Prompt:\"TDC Tooth\"], CEREC same day\r\nDx: [Prompt:\"TDC Dx Crown\"]; [Prompt:\"TDC Tooth Structure\"].\r\nPreparation with adequate occlusal and axial reduction; caries removed; margins verified. Retraction: [Prompt:\"TDC Retraction\"]. Digital impression (Primescan).\r\nCrown designed and milled in office from [Prompt:\"TDC Block\"], shade [Prompt:\"TDC Shade\"]; sintered/glazed and polished, intaglio prepared.\r\nTry-in: margins, contacts and occlusion verified; intaglio [Prompt:\"TDC Intaglio\"]. [Prompt:\"TDC Cementation\"]; excess removed, contacts flossed. Post-cementation BWX taken. Occlusion adjusted and polished.\r\nPatient approved fit, shade and bite.",
    "codes": [
     "D2740"
@@ -1230,7 +1230,7 @@
   {
    "key": "crown_prep_lab",
    "AutoNoteName": "TDC 3 Crown - Prep (lab)",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "CROWN PREP #[Prompt:\"TDC Tooth\"], lab crown\r\nDx: [Prompt:\"TDC Dx Crown\"]; [Prompt:\"TDC Tooth Structure\"].\r\nPreparation with adequate occlusal and axial reduction; caries removed; margins verified. Retraction: [Prompt:\"TDC Retraction\"]. Final impression: [Prompt:\"TDC Impression\"].\r\nMaterial [Prompt:\"TDC Crown Material\"], shade [Prompt:\"TDC Shade\"], to [Prompt:\"TDC Lab\"].\r\nProvisional: [Prompt:\"TDC Provisional\"], cemented with TempBond NE; margins, contacts and occlusion checked.",
    "codes": [
     "D2740",
@@ -1249,7 +1249,7 @@
   {
    "key": "crown_seat",
    "AutoNoteName": "TDC 3 Crown - Seat",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "CROWN SEAT #[Prompt:\"TDC Tooth\"]\r\nProvisional removed; preparation cleaned; tissue healthy.\r\nTry-in: margins, contacts and occlusion verified. Intaglio [Prompt:\"TDC Intaglio\"]. [Prompt:\"TDC Cementation\"]; excess removed, contacts flossed. Post-cementation BWX taken. Occlusion adjusted and polished.\r\nPatient approved fit, shade and bite.",
    "codes": [
     "N2740",
@@ -1264,7 +1264,7 @@
   {
    "key": "buildup",
    "AutoNoteName": "TDC 3 Core buildup",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "CORE BUILDUP #[Prompt:\"TDC Tooth\"]: [Prompt:\"TDC Dx Buildup\"]. Ultra-Etch, [Prompt:\"TDC Bond\"]; [Prompt:\"TDC Composite\"] core placed and light-cured before final preparation.",
    "codes": [
     "D2950"
@@ -1278,7 +1278,7 @@
   {
    "key": "post_core",
    "AutoNoteName": "TDC 3 Post and core",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "PREFABRICATED POST AND CORE #[Prompt:\"TDC Tooth\"] (endodontically treated): post space prepared, fiber post cemented, composite core placed.",
    "codes": [
     "D2954"
@@ -1293,7 +1293,7 @@
   {
    "key": "recement",
    "AutoNoteName": "TDC 3 Re-cement crown",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "RE-CEMENT CROWN #[Prompt:\"TDC Tooth\"]: crown and tooth cleaned; no recurrent caries found; crown fits. Re-cemented with [Prompt:\"TDC Cement\"]; excess removed, occlusion checked.",
    "codes": [
     "D2920"
@@ -1305,7 +1305,7 @@
   {
    "key": "ext_simple",
    "AutoNoteName": "TDC 3 Extraction - Simple",
-   "folder": "TDC 6 Surgery",
+   "folder": "Smart Notes",
    "MainText": "EXTRACTION #[Prompt:\"TDC Tooth\"] (erupted)\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, damage to nearby teeth.\r\nPDL released; elevated and removed with forceps. Socket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
    "codes": [
     "D7140"
@@ -1322,7 +1322,7 @@
   {
    "key": "ext_surgical",
    "AutoNoteName": "TDC 3 Extraction - Surgical",
-   "folder": "TDC 6 Surgery",
+   "folder": "Smart Notes",
    "MainText": "SURGICAL EXTRACTION #[Prompt:\"TDC Tooth\"]\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury (lower), sinus exposure (upper), root fracture.\r\nFlap: [Prompt:\"TDC Surg Flap\"]. Sectioning: [Prompt:\"TDC Sectioning\"]. Bone removal: [Prompt:\"TDC Bone Removal\"]. Tooth removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
    "codes": [
     "D7210"
@@ -1339,7 +1339,7 @@
   {
    "key": "ext_impacted",
    "AutoNoteName": "TDC 3 Extraction - Impacted",
-   "folder": "TDC 6 Surgery",
+   "folder": "Smart Notes",
    "MainText": "REMOVAL OF IMPACTED TOOTH #[Prompt:\"TDC Tooth\"] ([Prompt:\"TDC Impaction\"])\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury with numbness, sinus exposure, jaw fracture.\r\nFlap laid; bone removed with a bur under irrigation; tooth sectioned and removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
    "codes": [
     "D7220",
@@ -1357,7 +1357,7 @@
   {
    "key": "ridge_graft",
    "AutoNoteName": "TDC 3 Socket graft",
-   "folder": "TDC 6 Surgery",
+   "folder": "Smart Notes",
    "MainText": "RIDGE PRESERVATION GRAFT #[Prompt:\"TDC Tooth\"] to keep bone for a future implant: [Prompt:\"TDC Socket Graft\"] placed; [Prompt:\"TDC Membrane\"].",
    "codes": [
     "D7953"
@@ -1371,7 +1371,7 @@
   {
    "key": "referral",
    "AutoNoteName": "TDC 3 Referral",
-   "folder": "TDC 6 Surgery",
+   "folder": "Smart Notes",
    "MainText": "REFERRAL: [Prompt:\"TDC Referral\"]: [Prompt:\"TDC Referral Why\"]. Records sent; patient to schedule with the specialist.",
    "codes": [
     "00000",
@@ -1384,7 +1384,7 @@
   {
    "key": "implant_uncover",
    "AutoNoteName": "TDC 3 Implant - Uncover",
-   "folder": "TDC 7 Implants",
+   "folder": "Smart Notes",
    "MainText": "IMPLANT UNCOVER #[Prompt:\"TDC Tooth\"]: implant uncovered with the NV Pro laser; cover screw removed. Healing abutment placed: [Prompt:\"TDC Healing\"].",
    "codes": [
     "D6011"
@@ -1396,7 +1396,7 @@
   {
    "key": "implant_prov",
    "AutoNoteName": "TDC 3 Implant - Provisional",
-   "folder": "TDC 7 Implants",
+   "folder": "Smart Notes",
    "MainText": "IMPLANT PROVISIONAL #[Prompt:\"TDC Tooth\"]: screw-retained provisional [Prompt:\"TDC Implant Prov\"] ([Prompt:\"TDC SkyBase\"]), designed in house and made before the appointment. Seated right after surgery; PA confirms full seating. Screw torqued to 30 N·cm; access sealed with PTFE tape and composite. Contacts and occlusion adjusted (light/out of function).",
    "codes": [
     "D6085"
@@ -1408,7 +1408,7 @@
   {
    "key": "implant_crown",
    "AutoNoteName": "TDC 3 Implant - Crown seat",
-   "folder": "TDC 7 Implants",
+   "folder": "Smart Notes",
    "MainText": "IMPLANT CROWN #[Prompt:\"TDC Tooth\"]: healing abutment removed; [Prompt:\"TDC Abutment\"], shade [Prompt:\"TDC Shade\"]. PA confirms full seating. Stability (Implantest): [Prompt:\"TDC ISQ\"].\r\nScrew torqued to [Prompt:\"TDC Screw Torque\"] N·cm and re-torqued after 10 minutes; access sealed with PTFE tape and composite. Contacts and occlusion adjusted. Patient approved fit, shade and bite.",
    "codes": [
     "D6056",
@@ -1427,7 +1427,7 @@
   {
    "key": "implant_check",
    "AutoNoteName": "TDC 3 Implant - Integration check",
-   "folder": "TDC 7 Implants",
+   "folder": "Smart Notes",
    "MainText": "IMPLANT INTEGRATION CHECK #[Prompt:\"TDC Tooth\"]: tissue [Prompt:\"TDC Post-op Check\"]. Stability (Implantest): [Prompt:\"TDC ISQ\"]. PA taken: [Prompt:\"TDC Xray Findings\"]",
    "codes": [
     "D6011.1",
@@ -1440,7 +1440,7 @@
   {
    "key": "nightguard_scan",
    "AutoNoteName": "TDC 3 Night guard - Records",
-   "folder": "TDC 8 Other",
+   "folder": "Smart Notes",
    "MainText": "NIGHT GUARD: [Prompt:\"TDC Bruxism Signs\"]. [Prompt:\"TDC Appliance\"] recommended to protect the teeth. Intraoral scan taken (Primescan); designed with SprintRay and printed in house in NightGuard Flex 2 (Ocean Blue).",
    "codes": [
     "D9944"
@@ -1454,7 +1454,7 @@
   {
    "key": "nightguard_deliver",
    "AutoNoteName": "TDC 3 Night guard - Delivery",
-   "folder": "TDC 8 Other",
+   "folder": "Smart Notes",
    "MainText": "NIGHT GUARD DELIVERY: appliance tried in, adjusted for even contact and comfortable fit. Care and cleaning instructions given; patient to call if sore.",
    "codes": [
     "D9982"
@@ -1466,7 +1466,7 @@
   {
    "key": "postop",
    "AutoNoteName": "TDC 3 Post-op check",
-   "folder": "TDC 8 Other",
+   "folder": "Smart Notes",
    "MainText": "POST-OP CHECK [Prompt:\"TDC Post-op Area\"]: [Prompt:\"TDC Post-op Check\"]",
    "codes": [
     "N4101"
@@ -1478,7 +1478,7 @@
   {
    "key": "close_dr",
    "AutoNoteName": "TDC 4 Close - Doctor visit",
-   "folder": "TDC 1 Open and close",
+   "folder": "Smart Notes",
    "MainText": "[Prompt:\"TDC Tolerance\"] [Prompt:\"TDC Complications\"] [Prompt:\"TDC Complication Detail\"]\r\n[Prompt:\"TDC POI\"] Patient told to call with pain that gets worse, swelling, bleeding that won't stop, or a bite that feels high.\r\nRx: [Prompt:\"TDC Rx\"]\r\nNV: [Prompt:\"TDC NV\"]\r\n[Prompt:\"TDC Provider\"]; assisted by [Prompt:\"TDC Assistant\"]",
    "codes": [],
    "board": [
@@ -1491,7 +1491,7 @@
   {
    "key": "close_hyg",
    "AutoNoteName": "TDC 4 Close - Hygiene visit",
-   "folder": "TDC 1 Open and close",
+   "folder": "Smart Notes",
    "MainText": "OHI: [Prompt:\"TDC OHI\"]. Products discussed: [Prompt:\"TDC Products Discussed\"]. Purchased: [Prompt:\"TDC Products Purchased\"]. Given free: [Prompt:\"TDC Products Free\"].\r\n[Prompt:\"TDC Tolerance\"] [Prompt:\"TDC Complications\"]\r\nRecare: [Prompt:\"TDC Recare\"]. NV: [Prompt:\"TDC NV\"]\r\n[Prompt:\"TDC Hygienist\"]",
    "codes": [
     "D1110",
@@ -1510,7 +1510,7 @@
   {
    "key": "implant_immediate",
    "AutoNoteName": "TDC 3 Implant - Immediate",
-   "folder": "TDC 7 Implants",
+   "folder": "Smart Notes",
    "MainText": "IMMEDIATE IMPLANT #[Prompt:\"TDC Tooth\"]\r\nDx: [Prompt:\"TDC Tooth Loss\"]. Written implant consent signed.\r\nRisks discussed: pain, swelling, infection, nerve injury with numbness (lower), sinus involvement (upper), implant failure.\r\nPreop antibiotic: [Prompt:\"TDC Preop ABX\"]. Guide: [Prompt:\"TDC Guide\"].\r\nTooth extracted atraumatically; socket curetted and irrigated. No flap: osteotomy through the socket to final drill; implant placed: [Prompt:\"TDC Implant\"]. Insertion torque [Prompt:\"TDC Torque\"] N·cm.\r\nSinus: [Prompt:\"TDC Sinus\"]. Gap graft: [Prompt:\"TDC Graft\"]; [Prompt:\"TDC Membrane\"].\r\nCustom healing abutment on a Ti-base placed. Sutures: 4-0 chromic gut as needed.",
    "codes": [
     "D6010"
@@ -1528,7 +1528,7 @@
   {
    "key": "implant_delayed",
    "AutoNoteName": "TDC 3 Implant - Delayed",
-   "folder": "TDC 7 Implants",
+   "folder": "Smart Notes",
    "MainText": "DELAYED IMPLANT #[Prompt:\"TDC Tooth\"] (healed site)\r\nDx: missing tooth; [Prompt:\"TDC Tooth Loss\"]. Written implant consent signed.\r\nRisks discussed: pain, swelling, infection, nerve injury with numbness (lower), sinus involvement (upper), implant failure.\r\nPreop antibiotic: [Prompt:\"TDC Preop ABX\"]. Guide: [Prompt:\"TDC Guide\"].\r\nFlap: [Prompt:\"TDC Delayed Flap\"]. Osteotomy to final drill; implant placed: [Prompt:\"TDC Implant\"]. Insertion torque [Prompt:\"TDC Torque\"] N·cm.\r\nSinus: [Prompt:\"TDC Sinus\"]. Graft: [Prompt:\"TDC Graft\"]; [Prompt:\"TDC Membrane\"].\r\nCover: [Prompt:\"TDC Delayed Cover\"]. Sutures: 4-0 chromic gut.",
    "codes": [
     "D6010"
@@ -1546,7 +1546,7 @@
   {
    "key": "veneer_prep",
    "AutoNoteName": "TDC 3 Veneer - Prep",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "VENEER PREP #[Prompt:\"TDC Tooth\"]\r\nPreparation within enamel where possible; margins refined. Retraction: [Prompt:\"TDC Retraction\"]. Final impression: Primescan digital scan.\r\nIPS e.max veneer, shade [Prompt:\"TDC Shade\"], to O'Brien Dental Lab.\r\nProvisional: spot-etched and bonded with composite; contacts and occlusion checked.",
    "codes": [
     "D2962"
@@ -1560,7 +1560,7 @@
   {
    "key": "veneer_seat",
    "AutoNoteName": "TDC 3 Veneer - Seat",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "VENEER SEAT #[Prompt:\"TDC Tooth\"]\r\nProvisional removed; tooth cleaned. Try-in with try-in paste: fit, shade and contacts approved by the patient.\r\nIntaglio etched with IPS Ceramic Etching Gel (5% HF), cleaned with Katana Cleaner, Monobond Plus applied. Tooth etched (Ultra-Etch), Scotchbond Universal Plus applied; cemented with RelyX Universal. Excess removed, contacts flossed, occlusion checked and polished.",
    "codes": [
     "N2962"
@@ -1572,7 +1572,7 @@
   {
    "key": "consult_implant",
    "AutoNoteName": "TDC 3 Consult - Implant",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "IMPLANT CONSULT\r\nReason: [Prompt:\"TDC CC\"]\r\nFindings: [Prompt:\"TDC Findings\"]\r\nCBCT reviewed: [Prompt:\"TDC Xray Findings\"]\r\nImmediate or delayed placement discussed; options (implant, bridge, partial, no treatment), risks, healing time and fees reviewed.\r\nPlan: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"].",
    "codes": [
     "N6010"
@@ -1584,7 +1584,7 @@
   {
    "key": "consult_sedation",
    "AutoNoteName": "TDC 3 Consult - Sedation",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "SEDATION CONSULT\r\nReason: [Prompt:\"TDC CC\"]\r\nHealth history and medications reviewed for oral sedation; ASA [Prompt:\"TDC ASA\"].\r\nOral sedation explained: driver required, nothing to eat or drink as instructed, effects and risks. Sedation consent given.\r\nRx: [Prompt:\"TDC Rx\"]\r\n[Prompt:\"TDC Discussed\"].",
    "codes": [
     "N9244"
@@ -1596,7 +1596,7 @@
   {
    "key": "consult_cosmetic",
    "AutoNoteName": "TDC 3 Consult - Cosmetic",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "COSMETIC CONSULT\r\nReason: [Prompt:\"TDC CC\"]\r\nFindings: [Prompt:\"TDC Findings\"]\r\nOptions discussed (whitening, bonding, veneers, crowns), expected result, risks and fees.\r\nPlan: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"].",
    "codes": [
     "N9998"
@@ -1608,7 +1608,7 @@
   {
    "key": "consult_general",
    "AutoNoteName": "TDC 3 Consult - Other",
-   "folder": "TDC 3 Exams and imaging",
+   "folder": "Smart Notes",
    "MainText": "CONSULT\r\nReason: [Prompt:\"TDC CC\"]\r\nFindings: [Prompt:\"TDC Findings\"]\r\nOptions discussed: [Prompt:\"TDC Tx Plan\"]\r\n[Prompt:\"TDC Discussed\"].",
    "codes": [
     "D9310"
@@ -1620,7 +1620,7 @@
   {
    "key": "composite_rdh",
    "AutoNoteName": "TDC 3 Composite - Restorative hygienist",
-   "folder": "TDC 5 Restorative",
+   "folder": "Smart Notes",
    "MainText": "COMPOSITE #[Prompt:\"TDC Tooth\"] [Prompt:\"TDC Surfaces\"], placed by the restorative hygienist\r\nDx: [Prompt:\"TDC Dx Filling\"], [Prompt:\"TDC Caries Depth\"].\r\nPatient gave verbal consent for a restorative hygienist to place the filling.\r\nAll caries removed and preparation refined by Dr. Millet.\r\nIsolation [Prompt:\"TDC Isolation\"]. Matrix: [Prompt:\"TDC Matrix\"].\r\nUltra-Etch, [Prompt:\"TDC Bond\"]; [Prompt:\"TDC Composite\"] shade [Prompt:\"TDC Shade\"], placed in increments and light-cured. Contacts flossed, occlusion adjusted, polished.\r\nDr. Millet checked the cavosurface margins, interproximal contacts and occlusion; any needed adjustments were made. Patient satisfied with the restoration.",
    "codes": [
     "D2330",
@@ -2023,5 +2023,6 @@
    "then": "hold Confirm until it is in the note (built in Smart Notes 0.7.0)"
   }
  ],
- "learning": "Later (Ryan, 2026-12-13): Smart Notes counts which option is picked for each prompt (counts only, no patients or text) and, when another option wins most of the last month, Settings suggests it as the new usual; the provider taps Yes or Keep. Never switches on its own."
+ "learning": "Later (Ryan, 2026-12-13): Smart Notes counts which option is picked for each prompt (counts only, no patients or text) and, when another option wins most of the last month, Settings suggests it as the new usual; the provider taps Yes or Keep. Never switches on its own.",
+ "folder_note": "All TDC Auto Notes go in the Open Dental Auto Note folder 'Smart Notes' (made 2026-12-13; the office's old notes are in ARCHIVE). Names start TDC 1-4 so they sort open, anesthesia, procedures, close."
 }
