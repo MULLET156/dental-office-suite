@@ -1,0 +1,42 @@
+# Office Tasks (TDC Office module)
+
+The office checklist: daily, weekly, monthly, quarterly and yearly tasks, subtasks, Downtime chores and the completion log, inside the Dental Office Suite. It's the Office Tasks app from Hostinger (https://tasks.toledodentalcare.app), moved into the suite:
+
+- **One login.** Staff open it from the Dashboard. There's no office password and no "Logging as": every log entry is stamped with the person signed in to the Dashboard.
+- **Same pages.** Today, Overdue, Due soon, Not started, Completed, All tasks, Downtime, the Log, the (i) help, the Done button, ⋯ for a note or another date, subtasks.
+- **Who can change things.** Everyone can log tasks, tick subtasks and remove their own log entries. Owners and admins can also add, edit, reorder and delete tasks, change the schedule rules, import, reset, and remove anyone's log entries.
+- **Settings** are in **Dashboard → Settings → Apps → Office Tasks** (owners and admins): clinic days, schedule rules, import & export, reset & delete. Clinic days come from Dashboard → Settings → Office. Team initials, the logo, themes and the tile code are gone: the Dashboard has those.
+- **Home tiles:** *Overdue tasks* and *Due this week*.
+- It doesn't use Open Dental and keeps no patient data.
+
+## What it keeps
+
+One file, `tasks.json`, in its data folder (`/config/data` on the office server, `data\` next to `server.js` on a PC), plus `tasks.json.bak`, the copy before the last change. The office backup covers the folder.
+
+| Part | What's in it |
+|---|---|
+| tasks | Each task: name, how often, its days / day of the week / quarters / due-by date, subtasks and their ticks, order, on or off, when it was last done |
+| log | One entry per time a task was done: date, initials, login name, optional note |
+| settings | Schedule rules (due soon windows), reset dates, clinic days (only used if the Dashboard doesn't send them) |
+
+## Moving from the Hostinger app
+
+The Hostinger app stays in use until the switch-over. Nothing is ever read from its database directly.
+
+1. **Practice run (any time):** in the Hostinger app, **Setup › Import & export › Full backup (.json)**. In the Dashboard, **Settings → Apps → Office Tasks → Import & export → Choose file…**, pick that file. It shows how many tasks and log entries it will bring in before anything is saved; then **Import**. Compare the two apps side by side: the numbers on the five tiles, a few tasks' Last and Next dates, Downtime and the Log.
+2. **Switch-over (outside clinic hours, about 15 minutes):** take one more Full backup from Hostinger and import it again. Tasks and log entries keep their ids, so this only adds what was logged since the practice run; nothing is doubled. Then switch Office Tasks on for staff in the Dashboard and put the Hostinger app in "moved" mode.
+
+## Run it on a Windows PC (for testing)
+
+1. Install Node.js 20 or newer from nodejs.org.
+2. In the Dashboard: **Settings → Modules → Add a module**: id `tasks`, address `http://127.0.0.1:3107`. Copy the secret it shows.
+3. In this folder, copy `.env.example` to `.env` and paste the secret after `MODULE_SECRET=`.
+4. Double-click `start.cmd`. Open the Dashboard and go to Office Tasks.
+
+In the office it runs in Docker on the TrueNAS server with the rest of the suite (see `installer/` INSTALL.md); the Dashboard writes the secret for it.
+
+## For developers
+
+- `npm test` runs the tests (invented tasks only). `node ../../dashboard/scripts/check-module.js http://127.0.0.1:3107 --env .env` checks the module contract.
+- `public/sched.js` is the one copy of the schedule rules, used by the page and by the tiles.
+- `public/tasks.js` talks to the server only through `POST <base>/api` (the same operations as the Hostinger app's api.php). `lib/app.js` checks who may do what.

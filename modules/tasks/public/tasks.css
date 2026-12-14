@@ -1,0 +1,84 @@
+/* Office Tasks: layout only (DESIGN.md §9 "When a standalone app becomes a module"). Colours, fonts, tiles,
+   rows, chips, meters, buttons, dialogs and toasts all come from the Dashboard's /shared/tdc.css. */
+
+.tk-back { margin: 0 0 10px; }
+.tk-ic { width: 18px; height: 18px; flex: none; vertical-align: -3px; }
+.tdc-btn .tk-ic { margin-right: 6px; }
+#phIcon .tk-ic { width: 24px; height: 24px; margin-right: 8px; vertical-align: -4px; }
+
+/* Rows: the log panel and the subtasks take the full width under the row. */
+.tdc-row { flex-wrap: wrap; }
+.tdc-row-act { flex-wrap: wrap; justify-content: flex-end; }
+.tk-done { min-width: 96px; justify-content: center; }
+.tk-more { min-width: 44px; padding-left: 10px; padding-right: 10px; font-weight: 700; }
+.tk-panel { flex: 1 1 100%; grid-template-columns: minmax(150px, 190px) 1fr; align-items: end; gap: 10px 14px; padding: 10px 0 4px; }
+.tk-panel-go { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tk-grow { min-width: 0; }
+.tk-subs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 6px; }
+.tk-subprog { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
+.tk-subprog .tdc-meter { width: 120px; }
+.tk-chk { margin-right: 6px !important; }
+.tk-mini { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.tk-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 14px 8px 20px; border-bottom: 1px solid var(--tdc-line); }
+.tk-tools .tk-panel { text-align: left; }
+.tk-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+.tk-filtered { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.tk-foot { padding: 10px 14px; }
+.tk-dtslim { align-items: center; margin-top: 18px; }
+.tk-dtslim > div { flex: 1 1 auto; }
+
+/* All tasks: the interval picker and Edit. */
+.tk-intervals { flex-wrap: wrap; }
+.tk-intervals .tdc-seg { flex-wrap: wrap; }
+.tk-intervals > .tdc-btn { margin-left: auto; }
+
+/* Log */
+.tk-histfind { align-items: center; }
+.tk-init { flex: none; display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 6px; border-radius: 99px; background: var(--tdc-sunk); font-family: var(--tdc-font-mono); font-weight: 700; font-size: 13px; }
+.tk-house { margin: 0 0 16px; }
+.tk-house summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.tk-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.tk-row .tk-grow { flex: 1 1 220px; }
+
+/* Settings */
+.tk-sec { margin: 0 0 18px; }
+.tk-h { margin: 18px 0 4px; font-size: 16px; }
+.tk-jump { margin: 0 0 14px; }
+.tk-imp { margin-top: 14px; }
+.tk-imp ul { margin: 6px 0 10px; padding-left: 20px; }
+.tk-rule { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(200px, 1.4fr); gap: 8px 16px; align-items: end; padding: 8px 0; border-bottom: 1px solid var(--tdc-line); }
+.tk-rule:last-child { border-bottom: 0; }
+.tk-pair { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+.tk-pair input { width: 90px; }
+
+/* Edit tasks */
+.tk-edit { align-items: center; gap: 8px 10px; }
+.tk-edit .tk-nm { flex: 1 1 260px; min-width: 0; min-height: 40px; padding: 9px 10px; border-radius: 8px; resize: none; overflow: hidden; font: inherit; font-weight: 600; }
+.tk-edit select { padding: 0 8px; border-radius: 8px; }
+.tk-edit select { min-height: 40px; }
+.tk-edit.is-off .tk-nm { opacity: 1; }
+.tk-grip { flex: none; display: inline-grid; place-items: center; width: 32px; height: 40px; padding: 0; border: 0; background: none; color: var(--tdc-muted); cursor: grab; touch-action: none; }
+.tk-grip svg { width: 12px; height: 16px; }
+.tk-sw { margin-right: 0 !important; min-width: 70px; }
+.tk-schedwrap { flex: 1 1 100%; padding-left: 42px; }
+.tk-sched { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.tk-sl { font-size: 13px; font-weight: 600; color: var(--tdc-muted); margin-right: 4px; }
+.tk-subbtn { margin-left: auto; }
+.tk-subed { padding: 8px 0 4px; }
+.tk-x { border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700; padding: 0 2px; min-width: 24px; }
+.tk-add { padding: 12px 14px 14px 20px; }
+.tk-dragging { position: relative; z-index: 2; box-shadow: var(--tdc-shadow); }
+body.tk-is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+
+@media (pointer: coarse) {
+  .tk-grip { width: 44px; height: 44px; }
+  .tk-x { min-width: 44px; min-height: 44px; }
+  .tk-house summary { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .tk-panel { grid-template-columns: 1fr; }
+  .tk-rule { grid-template-columns: 1fr; }
+  .tk-schedwrap { padding-left: 0; }
+  .tk-tools { justify-content: flex-start; }
+  .tdc-row-act { width: 100%; }
+}
