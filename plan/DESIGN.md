@@ -155,7 +155,7 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 
 ## 5. Page layout
 
-- **Width:** content is at most **1140px** wide, centred, with 16px side padding. Same for header and page.
+- **Width:** content is at most **1920px** wide, centred, with 16px side padding. Same for header and page. (Ryan, 2026-12-14: every office monitor is widescreen, so pages use it; was 1140px.) Long text (notes, help, settings forms) keeps its own readable width inside the page.
 - **Page background:** plain `--tdc-bg` (warm off-white) under the header on every page. Don't tint it with the page colour, and don't add a second line at the top of the page area. Sticky bars inside the page (like "Add to list") use the same plain background.
 - **Corners:** 10px on cards, tiles, buttons and inputs. Pill buttons use full rounding.
 - **Touch:** everything you can tap is at least 44px tall on tablets and phones (36px header pills are fine on desktop only).
@@ -563,6 +563,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-14: content width **1920px** (was 1140px) so widescreen office monitors are used; long text keeps a readable width inside the page (Ryan).
 - 2026-12-13: status tiles, spaces between the count, label and badge so the spoken name matches (Lab, Office Tasks).
 - 2026-12-13: Names of people: never a patient's name in the page title (browser history) or the address; one-patient pages use the patient number, "Pt #8133 · Lab Tracker" (Ryan).
 - 2026-12-12: **suite header on one line** (Ryan): page buttons that don't fit go into More ▾; Settings, dark mode and Log out move into the initials ▾ menu; Lock stays visible. Hostinger apps unchanged.

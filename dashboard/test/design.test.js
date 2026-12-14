@@ -55,8 +55,8 @@ test('every app accent from DESIGN.md is set, light and dark', () => {
   assert.match(css, /:root:not\(\[data-theme="light"\]\)/);
 });
 
-test('content width is 1140px for header and page', () => {
-  assert.match(css, /--tdc-width: 1140px/);
+test('content width is 1920px for header and page (Ryan, 2026-12-14: widescreen monitors)', () => {
+  assert.match(css, /--tdc-width: 1920px/);
   assert.match(css, /\.tdc-main, \.tdc-header-in, \.tdc-header-phone \{ width: 100%; max-width: var\(--tdc-width\)/);
 });
 
