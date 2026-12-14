@@ -8,14 +8,12 @@ const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify')
 const pages = require('./pages');
 const { makeDraft, normalizeLines, PLAN, NOTE, FINDING } = require('./drafting');
 const { parseBundles, unknownCodes, bundlesFromButtons, MAX_TEXT: BUNDLES_MAX } = require('./bundles');
-const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES, undoPlan, UNDO_MINUTES } = require('./writer');
+const { confirmDraft, writeAllowed, ConfirmError, CONFIRM_ROLES, undoPlan, UNDO_MINUTES } = require('./writer');
 const { DEFAULT_MODEL } = require('./claude');
 const WORDS = require('./words');
 const { MIC_CHOICES, THREAD_CHOICES, MAX_AUDIO_BYTES } = require('./whisper');
 const { shortName } = require('./od');
 const UNSIGNED_DAYS = 30;
-const { cleanNoteStart, noteBlanks, NOTE_STARTS } = require('./templates');
-const { textHash } = require('./drafting');
 const { changedShare, startToConfirmSeconds, speedStats, planWords } = require('./speed');
 const teeth = require('./teeth');
 
@@ -54,6 +52,7 @@ const MANIFEST = {
 const STATIC = {
   '/static/planner.js': ['planner.js', 'text/javascript; charset=utf-8'],
   '/static/planner.css': ['planner.css', 'text/css; charset=utf-8'],
+  '/static/examnote.js': ['examnote.js', 'text/javascript; charset=utf-8'],
 };
 
 function officeToday(now = new Date()) {
@@ -310,11 +309,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     return '';
   }
 
-  /** A note with blanks left from its template can't be confirmed. */
+  /** Notes moved to Smart Notes (2026-12-13): a note draft saved before then can only be discarded. */
   function noteProblem(draft) {
-    if (draft.kind !== NOTE || draft.note.written) return '';
-    const blanks = noteBlanks(draft.note.text);
-    return blanks.length ? `Fill in or delete these in the note first: ${blanks.join(', ')}.` : '';
+    return draft.kind === NOTE && !draft.note?.written ? 'Notes are written in Smart Notes now. Discard this draft and dictate the note there.' : '';
   }
 
   /** Plans this person may still undo: written in the last UNDO_MINUTES, not undone yet. */
@@ -339,15 +336,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       // For Undo (numbers only): the named plan this Confirm made, and Option B's Saved plan.
       createdPlanNum: draft.kind === PLAN && draft.plan.target && draft.plan.target.type === 'new' && draft.plan.writtenPlanNum ? draft.plan.writtenPlanNum : undefined,
       optionB: draft.kind === PLAN && draft.plan.optionB && draft.plan.optionB.savedPlanNum ? { savedPlanNum: draft.plan.optionB.savedPlanNum, codes: (draft.plan.optionB.savedItems || []).map((i) => i.procCode + (i.tooth ? ` #${i.tooth}` : '')).slice(0, 20) } : undefined,
-      noteProcNum: draft.kind === NOTE && draft.note.written ? draft.note.written.procNum : undefined,
-      // Which template the note started from, and whether the reviewer changed Claude's text. No note text.
-      noteSource: draft.kind === NOTE && draft.note.source ? { type: draft.note.source.type, names: draft.note.source.names } : undefined,
-      noteEdited: draft.kind === NOTE && draft.note.draftedHash ? textHash(draft.note.text) !== draft.note.draftedHash : undefined,
       // Speed (design doc): seconds from opening the patient to Confirm, and % of the draft changed. Numbers only.
       startToConfirmSeconds: result === 'written' ? startToConfirmSeconds(draft, now()) : undefined,
       changedPct: result !== 'written' ? undefined
-        : draft.kind === PLAN && typeof draft.plan?.draftedWords === 'string' ? Math.round(changedShare(draft.plan.draftedWords, planWords(draft.plan.items)) * 100)
-          : draft.kind === NOTE && typeof draft.note?.drafted === 'string' ? Math.round(changedShare(draft.note.drafted, draft.note.text) * 100) : undefined,
+        : draft.kind === PLAN && typeof draft.plan?.draftedWords === 'string' ? Math.round(changedShare(draft.plan.draftedWords, planWords(draft.plan.items)) * 100) : undefined,
       ...extra,
     };
   }
@@ -363,10 +355,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       priorities = await od.priorities();
       diagnoses = await od.diagnoses().catch(() => []);
       plans = (await od.read('od_get_treatment_plans', { pat_num: draft.patNum, include_items: false })).results || [];
-    } else {
-      todayProcs = await todaysCompleted(od, draft.patNum, today());
-      const r = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'C', max_rows: 200 });
-      recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
     }
     send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, priorities, diagnoses, plans, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum) }));
   }
@@ -374,8 +362,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   async function homeData(who, url) {
     const drafts = visibleDrafts(who);
     await warmNames(drafts.map((d) => d.patNum)).catch(() => {});
-    const kind = url.searchParams.get('kind') === 'note' ? NOTE : PLAN;
-    return { drafts, nameOf, canConfirm: canConfirm(who), kind, noteStart: cleanNoteStart(store.getSettings().noteStart), micReady: !!mic && mic.status().status === 'ready' };
+    const kind = PLAN;
+    return { drafts, nameOf, canConfirm: canConfirm(who), kind, micReady: !!mic && mic.status().status === 'ready' };
   }
 
   /** Today's appointments, soonest first (one tap picks the patient). */
@@ -423,20 +411,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       r.count++;
       if (e.result !== 'discarded') r.written++;
       if (e.textSource === 'mic') { if (e.micEdited) r.edited++; r.micSeconds += e.micSeconds || 0; }
-    }
-    return out;
-  }
-
-  /** Notes kept vs discarded, by what they started from (last 90 days, everyone). */
-  function noteStats() {
-    const since = new Date(now() - 90 * 86400000).toISOString();
-    const out = {};
-    for (const e of store.listHistory({ limit: 100000 })) {
-      if (e.kind !== NOTE || !e.noteSource || e.time < since) continue;
-      const k = e.noteSource.type;
-      const r = out[k] || (out[k] = { written: 0, asDrafted: 0, discarded: 0 });
-      if (e.result === 'discarded') r.discarded++;
-      else { r.written++; if (e.noteEdited === false) r.asDrafted++; }
     }
     return out;
   }
@@ -493,7 +467,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Code bundles not saved', text: `${text} Nothing was saved; go back and fix the bundle.` }));
         }
         store.saveSettings({ bundles: bundlesText, findings: String(form.get('findings') || '').slice(0, 2000), requireDx: form.get('requireDx') === '1', useButtons: form.get('useButtons') === '1' });
-        store.saveSettings({ model, words: String(form.get('words') || '').slice(0, 3000), numbering: numberingPref, noteStart: cleanNoteStart(form.get('noteStart')), mic: micChoice, micThreads });
+        store.saveSettings({ model, words: String(form.get('words') || '').slice(0, 3000), numbering: numberingPref, mic: micChoice, micThreads });
         if (mic && (micChanged || mic.status().status === 'error')) mic.apply(micChoice, { threads: micThreads }); // runs in the background (download, start)
         odNumbering = { at: 0, value: null };
         saved = true;
@@ -505,7 +479,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const list = await withTimeout(od.procedureButtons(), 5000).catch(() => []);
         buttons = { count: list.length, bundles: bundlesFromButtons(list) };
       }
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { buttons, settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { buttons, settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Treatment Planner is for doctors, hygienists, assistants and the owner.' }));
@@ -560,13 +534,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (p === '/draft' && M === 'POST') {
       const form = new URLSearchParams(await readBody(req, 64 * 1024));
       const patNum = Number(form.get('pat'));
-      const kind = form.get('kind') === NOTE ? NOTE : PLAN;
-      const noteStart = cleanNoteStart(form.get('noteStart'), cleanNoteStart(store.getSettings().noteStart));
+      const kind = PLAN; // notes are written in Smart Notes (2026-12-13)
       const dictation = String(form.get('dictation') || '');
       const patient = Number.isInteger(patNum) && patNum > 0 ? await od.getPatient(patNum).catch(() => null) : null;
       try {
         if (!patient) throw new Error('Pick the patient first.');
-        const draft = await makeDraft({ claude, od, store, kind, patNum, dictation, who, today: today(), settings: store.getSettings(), numbering: nb.system, noteStart });
+        const draft = await makeDraft({ claude, od, store, kind, patNum, dictation, who, today: today(), settings: store.getSettings(), numbering: nb.system });
         // Office mic trial (#28): where the text came from, and whether the mic's text was changed
         // before Draft. No audio, no text.
         draft.textSource = form.get('source') === 'mic' ? 'mic' : 'typed';
@@ -574,7 +547,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const opened = Number(form.get('openedAt'));
         if (Number.isFinite(opened) && opened <= now() && now() - opened < 4 * 3600000) draft.openedAt = opened;
         if (draft.kind === PLAN && draft.plan) draft.plan.draftedWords = planWords(draft.plan.items);
-        if (draft.kind === NOTE && draft.note) draft.note.drafted = draft.note.text;
         if (draft.textSource === 'mic') {
           draft.micEdited = form.get('micEdited') === '1';
           const ms = Number(form.get('micSeconds'));
@@ -585,7 +557,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       } catch (e) {
         // Show the page again with the dictation still in the box, so nothing is lost.
         const data = await homeData(who, url);
-        return send(res, 422, pages.homePage(who, pageOpts(who), { ...data, kind, noteStart, patient, search: '', results: null, dictation, error: e.message, notice: '' }));
+        return send(res, 422, pages.homePage(who, pageOpts(who), { ...data, kind, patient, search: '', results: null, dictation, error: e.message, notice: '' }));
       }
     }
 

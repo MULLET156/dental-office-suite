@@ -97,16 +97,6 @@ test('speed (#18): the chart is read before Claude starts, effort is low, and Hi
   } finally { await t.close(); }
 });
 
-test('speed (#18): a note prefetches today\'s work and the Auto Notes with their text', async () => {
-  const claude = fakeClaude(() => ({ draft: { note_text: 'x', started_from: 'dictation', template_names: [], warnings: [] } }));
-  const t = await startApp({ claude });
-  try {
-    await makeDraft(t, { who: t.as.doctor, kind: 'note', dictation: 'crown prep thirty', noteStart: 'both' });
-    const msg = claude.requests[0].body.messages[0].content;
-    for (const k of ['"completed_today"', '"auto_notes"', 'Crown prep', '[Prompt:\\"Shade\\"]', '"default_notes"']) assert.ok(msg.includes(k), k);
-  } finally { await t.close(); }
-});
-
 test('a stuck gateway: reads give up after the read timeout with a clear message', async () => {
   const { createOd } = require('../lib/od');
   const hang = (u, init) => new Promise((resolve, reject) => { init.signal.addEventListener('abort', () => reject(init.signal.reason)); });

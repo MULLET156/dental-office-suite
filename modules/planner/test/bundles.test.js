@@ -186,7 +186,7 @@ test('combo buttons: "crown only" from the dictation starts unticked; a buildup 
     answer = { items: [{ proc_code: 'D2740', tooth: '30', diagnosis: 'Cracked Tooth' }, { proc_code: 'D2950', tooth: '30', diagnosis: 'Cracked Tooth' }], warnings: [] };
     id = await makeDraft(t, { who: t.as.doctor });
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.equal((page.text.match(/core buildup/g) || []).length, 1, 'one buildup line');
+    assert.equal((page.text.match(/<p class="tdc-row-title">core buildup/g) || []).length, 1, 'one buildup line');
     assert.match(page.text, /value="1" checked> Add buildup/);
   } finally { await t.close(); }
 });

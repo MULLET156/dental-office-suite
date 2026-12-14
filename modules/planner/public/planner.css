@@ -91,3 +91,12 @@
 
 /* Live words while the office mic listens: a preview line under the mic row (text colour from tdc-muted). */
 .tdc-mic-live { min-height: 1.5em; margin: 0.25rem 0 0; font-style: italic; overflow-wrap: anywhere; }
+
+/* Exam note beside the plan draft: two columns on wide screens, below the plan on phones. */
+.tdc-plan-split { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1100px) {
+  .tdc-plan-split { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); }
+  .tdc-examnote { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+}
+.tdc-examnote h3 { margin: 0 0 4px; }
+.tdc-examnote-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 15px; line-height: 1.5; margin: 12px 0; padding: 12px; background: var(--tdc-sunk); border-radius: 8px; }

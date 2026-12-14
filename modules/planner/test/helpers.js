@@ -217,9 +217,10 @@ async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLA
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-test-'));
   const logs = [];
   const od = givenOd || createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: gateway.fetch });
+  const store = createStore({ dir });
   const app = createApp({
     secret: SECRET, stage, demoOnly, od, claude: claudeClient || createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
-    store: createStore({ dir }), writePatNums, mic, log: (l) => logs.push(l), today,
+    store, writePatNums, mic, log: (l) => logs.push(l), today,
   });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   await app.checkStage();
@@ -249,7 +250,7 @@ async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLA
     admin: { user: 'admin1', name: 'Ad Min', roles: 'admin' },
   };
   async function close() { app.stop(); await new Promise((r) => app.server.close(r)); fs.rmSync(dir, { recursive: true, force: true }); }
-  return { app, request, as, gateway, claude, logs, dir, close, port };
+  return { app, request, as, gateway, claude, logs, dir, close, port, store };
 }
 
 /** Make a draft as `who` for patNum and return its id. */

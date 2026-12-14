@@ -2,18 +2,21 @@
 
 # Treatment Planner
 
-Dictate a treatment plan or a clinical note, check Claude's draft, then tap **Confirm** to write it into Open Dental. Part of the TDC Office suite (the plan is in [`plan/`](https://github.com/MULLET156/dental-office-suite/tree/main/plan)).
+Dictate findings and a treatment plan, check Claude's draft, then tap **Confirm** to write it into Open Dental. Part of the TDC Office suite (the plan is in [`plan/`](https://github.com/MULLET156/dental-office-suite/tree/main/plan)).
 
 **How it works for staff**
 
 1. Open **Treatment Planner** from the Dashboard and find the patient.
-2. Choose **Treatment plan** or **Note**.
-3. Tap the big box and dictate with **Wispr Flow** (or just type).
-4. Tap **Draft**. Claude turns it into a draft in 10–30 seconds.
-5. Check it. For a plan, each line shows the code, tooth, surfaces and priority, and can be changed or removed. For a note, the text can be edited, and you choose which of today's completed procedures it covers (or make it an addendum).
-6. A doctor, hygienist or the owner taps **Confirm**. The module writes it to Open Dental, reads it back, and shows you what Open Dental now has, with fees.
+2. Tap the big box and dictate with **Wispr Flow** (or just type).
+3. Tap **Draft**. Claude turns it into a draft in about 10 seconds.
+4. Check it. Each line shows the code, tooth, surfaces, priority and diagnosis, and can be changed or removed.
+5. A doctor, hygienist or the owner taps **Confirm**. The module writes it to Open Dental, reads it back, and shows you what Open Dental now has, with fees.
 
-Nothing is ever signed. Sign notes and plans in Open Dental as usual.
+Nothing is ever signed. Sign plans in Open Dental as usual.
+
+**Exam note beside the plan (0.15.0):** the plan draft shows an **Exam note** panel next to the lines (below them on a phone): findings, then diagnosis and planned treatment tooth by tooth, Option B, and the plan summary. It follows every edit, so you can check nothing was missed. **Copy** puts it on the clipboard for the visit's note, and **Open Smart Notes** opens Smart Notes for the same patient in a new tab. Seat codes and unticked extras are left out of it.
+
+**Notes are written in Smart Notes** (since 0.15.0, Ryan, 2026-12-13): Treatment Planner makes plans and findings only, and links to Smart Notes for the same patient. A note draft made before then shows a link to Smart Notes and can only be discarded.
 
 **Switching between the demo and your Open Dental** needs no restart: when you switch in Dashboard → Settings → Connections, Treatment Planner forgets everything it remembered from the old database and checks the new one within 30 seconds.
 
@@ -29,17 +32,6 @@ While it listens it shows a timer and a level meter; each recording can be up to
 **Real Claude check:** every change is also tested with one made-up dictation against the real Claude API (GitHub secret `ANTHROPIC_API_KEY`), so a change on Anthropic's side can't break Draft without anyone noticing.
 
 **If Draft fails:** Treatment Planner → Settings → **Test Claude** sends one short test message (no patient data) and shows Anthropic's own answer, for example that the account is out of credit.
-
-**Notes from your Open Dental templates**
-
-A note can start from the office's own templates instead of a blank page. Choose under **Start the note from** on the dictation page (the usual choice is in Treatment Planner → Settings):
-
-- **Auto Notes** (the default): Claude picks the Auto Note that fits what was dictated and fills in its prompts (shade, temp cement and so on).
-- **Procedure default notes**: Claude starts from the default notes of today's completed procedures and fills in their blanks.
-- **Either (Claude picks)**: Claude looks at both and uses the one that fits the visit better.
-- **Only the dictation**: no template.
-
-Anything the template asks for that wasn't dictated is left as a blank like `___(Shade)`. Confirm won't write until every blank is filled in or deleted. The draft shows what it started from. Settings → **Which notes work better** counts, for the last 90 days, how many notes from each kind were written, **used as drafted** (no changes) or discarded, so you can see which one works better. No note text is kept for this.
 
 ## Safety
 
@@ -98,7 +90,6 @@ You need **Node.js 20 or newer** (type `node -v` in a terminal; get it from node
    - Leave **Treatment plan** selected, click in the big box and dictate (or type): *"Crown on thirty, MOD composite on three, phase two. Four bitewings."*
    - Tap **Draft**. Check the three lines: D2740 #30, D2393 #3 MOD, D0274, priority 2.
    - Tap **Confirm and write to Open Dental**. You'll see each line with **Read back** and its fee.
-5. Try a note: **New dictation**, pick a patient, choose **Note** and **Auto Notes**, dictate *"Crown prep on thirty, temp with TempBond"*, Draft. Fill in the ___(Shade) blank, choose **Addendum** (or a group note if the patient has work completed today), then Confirm. It shows **Unsigned**.
 6. Try an assistant: in the Dashboard add a staff member with only the **assistant** role, log in as them, and make a draft. There's no Confirm button; the draft waits under **Waiting for Confirm** for a doctor.
 7. On the Dashboard home page you'll see the **Plans waiting** tile (unsigned notes are now Smart Notes' tile). Settings are under Dashboard → Settings → Apps → Treatment Planner.
 

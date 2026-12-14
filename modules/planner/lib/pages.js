@@ -1,7 +1,6 @@
 'use strict';
 const { MIC_CHOICES, MODELS } = require('./whisper');
 const { GROUPS: WORD_GROUPS } = require('./words');
-const { NOTE_STARTS, NOTE_START_NAMES, SOURCE_NAMES, noteBlanks } = require('./templates');
 // HTML for every page. Shared look only (CONTRACT §6, DESIGN.md): /shared/tdc.css,
 // /shared/shell.js, data-module="planner" (magenta accent), .tdc-* classes.
 // No inline scripts; every value is escaped.
@@ -17,12 +16,12 @@ const getTimeZone = () => TZ;
 // The office's tooth numbering (Settings → Tooth numbers; matches Open Dental by default).
 // Teeth are kept in Universal, as Open Dental stores them; T() shows them the office's way.
 const teeth = require('./teeth');
+const examNote = require('../public/examnote');
 let NB = 'universal';
 const setNumbering = (system) => { NB = system === 'fdi' ? 'fdi' : 'universal'; };
 const T = (u) => teeth.show(u, NB);
 const TR = (r) => teeth.showRange(r, NB);
 const hintPlan = () => (NB === 'fdi' ? 'For example: “Crown on three six, MOD composite on one six, phase two. Bitewings next visit.”' : 'For example: “Crown on thirty, MOD composite on three, phase two. Bitewings next visit.”');
-const hintNote = () => (NB === 'fdi' ? 'For example: “Two carpules lido with epi, MOD composite on one six, A2, patient tolerated well.”' : 'For example: “Two carpules lido with epi, MOD composite on three, A2, patient tolerated well.”');
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,6 +60,7 @@ function layout(who, { title, current = '', canSettings = false, patNum = null }
 <link rel="stylesheet" href="/shared/tdc.css">
 <link rel="stylesheet" href="${b}/static/planner.css">
 <script src="/shared/shell.js" defer></script>
+<script src="${b}/static/examnote.js" defer></script>
 <script src="${b}/static/planner.js" defer></script>
 </head>
 <body data-module="planner">
@@ -134,7 +134,7 @@ ${rows || '<div class="tdc-empty"><p>No appointments today.</p>Find any patient 
 </section>`;
 }
 
-function homePage(who, opts, { micReady = false, patient, search, results, kind, noteStart = 'autonote', dictation, error, notice, drafts, nameOf, canConfirm, today = null }) {
+function homePage(who, opts, { micReady = false, patient, search, results, dictation, error, notice, drafts, nameOf, canConfirm, today = null }) {
   const b = esc(who.base);
   let step1;
   if (patient) {
@@ -156,17 +156,8 @@ ${list}`;
 
   const form = patient ? `<form class="tdc-dictate" method="post" action="${b}/draft" autocomplete="off" id="dictate-form">
   <input type="hidden" name="pat" value="${esc(patient.PatNum)}">
-  <input type="hidden" name="kind" value="${esc(kind)}" id="kind-input">
-  <div class="tdc-groupby">
-    <span class="tdc-seg-label">Make a</span>
-    <div class="tdc-seg" role="group" aria-label="What to draft" id="kind-seg">
-      <button type="button" data-kind="plan" aria-pressed="${kind === 'plan'}">Treatment plan</button>
-      <button type="button" data-kind="note" aria-pressed="${kind === 'note'}">Note</button>
-    </div>
-  </div>
-  <label class="tdc-notestart" id="note-start"${kind === 'note' ? '' : ' hidden'}>Start the note from
-    <select name="noteStart">${NOTE_STARTS.map((k) => `<option value="${k}"${k === noteStart ? ' selected' : ''}>${esc(NOTE_START_NAMES[k])}</option>`).join('')}</select>
-  </label>
+  <input type="hidden" name="kind" value="plan">
+  <p class="tdc-muted">Dictate findings and the treatment plan. Notes are written in <a class="tdc-link" href="/m/notes/?pat=${esc(patient.PatNum)}">Smart Notes</a>.</p>
   <label class="tdc-dictate-label" for="dictation">Dictation</label>
   <input type="hidden" name="source" id="text-source" value="typed">
   <input type="hidden" name="openedAt" value="${Date.now()}">
@@ -180,7 +171,7 @@ ${list}`;
     <span class="tdc-muted" id="mic-status" role="status" aria-live="polite">Tap, speak, tap again. Speech is turned into text on the office server; nothing is kept.</span>
   </div>
   <p class="tdc-muted tdc-mic-live" id="mic-live" aria-hidden="true" hidden></p>` : ''}
-  <p class="tdc-muted tdc-dictate-hint" id="dictation-hint" data-hint-plan="${esc(hintPlan())}" data-hint-note="${esc(hintNote())}">${esc(kind === 'note' ? hintNote() : hintPlan())}</p>
+  <p class="tdc-muted tdc-dictate-hint" id="dictation-hint">${esc(hintPlan())}</p>
   <div class="tdc-btn-row">
     <button class="tdc-btn tdc-btn-primary tdc-btn-big" type="submit" id="draft-btn"><span data-icon="edit"></span> Draft</button>
     <button class="tdc-btn" type="button" id="clear-btn">Discard</button>
@@ -224,9 +215,26 @@ function extraName(line) {
   return d ? d.charAt(0).toLowerCase() + d.slice(1, 60) : line.procCode;
 }
 
+/** One plan line as the exam note sees it (public/examnote.js); the same values sit on the line as data-* for the page script. */
+function noteModel(line, priorities, diagnoses) {
+  const pri = priorities.find((d) => d.defNum === line.priorityDefNum);
+  const dx = diagnoses.find((d) => d.defNum === line.dxDefNum);
+  return {
+    kind: line.kind === 'finding' ? 'finding' : 'plan', code: line.procCode || '', descript: line.descript || '',
+    tooth: line.tooth ? T(line.tooth) : '', surfaces: line.surfaces || '', range: line.toothRange ? TR(line.toothRange) : '',
+    priority: pri ? pri.name : '', dx: dx ? dx.name : '', reason: line.reason || '', visit: line.visit || 0,
+    optionB: line.option === 'B', off: !!(line.optional && line.off), seat: !!(line.bundleOf && /^N/i.test(line.procCode || '')),
+  };
+}
+/** The line's exam-note values for the page script; it reads the edited fields over them. */
+function noteAttrs(m) {
+  return `data-note="${esc(JSON.stringify(m))}"`;
+}
+
 function planLine(line, i, priorities, diagnoses = []) {
+  const nm = noteModel(line, priorities, diagnoses);
   if (line.written) {
-    return `<div class="tdc-row" data-status="ok">
+    return `<div class="tdc-row tdc-line-done" data-status="ok" ${noteAttrs(nm)}>
   <div class="tdc-row-main">
     <p class="tdc-row-title"><span class="tdc-mono">${esc(line.procCode)}</span> ${esc(line.descript)}</p>
     <div class="tdc-row-chips">${kindChip(line)}${line.tooth ? `<span class="tdc-chip">#${esc(T(line.tooth))}</span>` : ''}${line.surfaces ? `<span class="tdc-chip">${esc(line.surfaces)}</span>` : ''}<span class="tdc-chip" data-status="ok">Written · ProcNum ${esc(line.written.procNum)}</span></div>
@@ -237,7 +245,7 @@ function planLine(line, i, priorities, diagnoses = []) {
   const bad = line.problems.length > 0;
   // A combo-button extra (e.g. the buildup with a crown): a checkbox, ticked unless left out.
   const extra = line.optional ? `<label class="tdc-line-extra"><input type="checkbox" name="l${i}.on" value="1"${line.off ? '' : ' checked'}> Add ${esc(extraName(line))} <span class="tdc-muted">with <span class="tdc-mono">${esc(line.bundleOf)}</span>${line.tooth ? ` #${esc(T(line.tooth))}` : ''}</span></label>` : '';
-  return `<div class="tdc-row tdc-line" data-status="${line.optional && line.off ? 'muted' : bad ? 'alert' : 'accent'}">
+  return `<div class="tdc-row tdc-line" data-status="${line.optional && line.off ? 'muted' : bad ? 'alert' : 'accent'}" ${noteAttrs(nm)}>
   <div class="tdc-row-main">
     <input type="hidden" name="l${i}.id" value="${esc(line.id)}">
     ${extra}
@@ -259,6 +267,24 @@ function planLine(line, i, priorities, diagnoses = []) {
   </div>
   <div class="tdc-row-act"><button class="tdc-btn tdc-compact" type="submit" name="action" value="remove:${esc(line.id)}" aria-label="Remove this line" formnovalidate>Remove</button></div>
 </div>`;
+}
+
+/**
+ * The exam note beside the plan (Ryan, 2026-12-13): findings, diagnosis and planned treatment,
+ * tooth by tooth, rebuilt by the page script as lines change. Copy it, or open Smart Notes.
+ */
+function examPanel(d, priorities, diagnoses) {
+  const text = examNote.build(d.plan.items.map((l) => noteModel(l, priorities, diagnoses)), { summary: d.plan.summary });
+  return `<aside class="tdc-card tdc-examnote" aria-labelledby="exam-note-title">
+  <h3 id="exam-note-title">Exam note</h3>
+  <p class="tdc-muted">Findings, diagnosis and treatment, tooth by tooth, from the lines as you edit them. Check nothing is missing, then copy it into the visit's note.</p>
+  <pre class="tdc-examnote-text" id="exam-note" tabindex="0" aria-live="off">${esc(text || 'Nothing yet. Lines and findings show here as they are added.')}</pre>
+  <div class="tdc-btn-row">
+    <button class="tdc-btn" type="button" id="exam-copy">Copy</button>
+    <a class="tdc-btn" href="/m/notes/?pat=${esc(d.patNum)}" target="_blank" rel="noopener">Open Smart Notes</a>
+  </div>
+  <span class="tdc-muted" id="exam-copy-status" role="status" aria-live="polite"></span>
+</aside>`;
 }
 
 function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plans, todayProcs, recentProcs, canConfirm, error, writeNote }) {
@@ -294,27 +320,8 @@ ${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, di
   <p class="tdc-muted">Goes into the plan's note, with the visits, only when Confirm makes a <b>new named plan</b>. Smart Notes uses it for the exam note.</p>
 </div>`;
   } else {
-    const n = d.note;
-    const chosen = Array.isArray(n.procNums) ? new Set(n.procNums.map(Number)) : null;
-    const src = n.source || { type: 'dictation', names: [] };
-    const blanks = n.written ? [] : noteBlanks(n.text);
-    body = `${blanks.length ? callout('warn', 'Blanks to fill in', `Fill in or delete before Confirm: <strong>${esc(blanks.join(', '))}</strong>. They look like ___(Shade).`) : ''}<div class="tdc-card tdc-form">
-  <div class="tdc-row-chips"><span class="tdc-chip" data-status="${src.type === 'dictation' ? 'new' : 'ok'}">Started from: ${esc(SOURCE_NAMES[src.type] || 'Dictation only')}${src.names && src.names.length ? ` · ${esc(src.names.join(', '))}` : ''}</span></div>
-  <label for="note-text">Note text</label>
-  <textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false">${esc(n.text)}</textarea>
-</div>
-<fieldset class="tdc-card tdc-form tdc-notetype">
-  <legend>Where it goes</legend>
-  <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on today's completed procedures</label>
-  <div data-show-for="group">
-  ${todayProcs.length ? todayProcs.map((p) => `<label class="tdc-check"><input type="checkbox" name="proc" value="${esc(p.ProcNum)}"${!chosen || chosen.has(Number(p.ProcNum)) ? ' checked' : ''}> <span class="tdc-mono">${esc(p.procCode || p.ProcCode)}</span> ${p.ToothNum ? `#${esc(T(p.ToothNum))} ` : ''}${p.Surf ? `${esc(p.Surf)} ` : ''}<span class="tdc-muted">${esc(p.descript || '')}</span></label>`).join('')
-    : '<p class="tdc-muted">No completed procedures today yet. Set today\'s work complete in Open Dental, then come back and Confirm (or save the draft for later).</p>'}
-  </div>
-  <label class="tdc-check"><input type="radio" name="noteType" value="addendum"${n.type === 'addendum' ? ' checked' : ''}> Addendum to an earlier procedure's note</label>
-  <div data-show-for="addendum">
-    <select name="addendumProc" aria-label="Procedure for the addendum"><option value="">Choose a procedure…</option>${recentProcs.map((p) => `<option value="${esc(p.ProcNum)}"${Number(n.procNum) === Number(p.ProcNum) ? ' selected' : ''}>${esc(ymdDate(String(p.ProcDate).slice(0, 10)))} · ${esc(p.procCode || p.ProcCode)}${p.ToothNum ? ` #${esc(T(p.ToothNum))}` : ''}${p.Surf ? ` ${esc(p.Surf)}` : ''}</option>`).join('')}</select>
-  </div>
-</fieldset>`;
+    // A note draft from before notes moved to Smart Notes (2026-12-13): it can only be discarded.
+    body = `${callout('info', 'Notes are in Smart Notes now', `Treatment Planner makes treatment plans only. Discard this draft and dictate the note in <a class="tdc-link" href="/m/notes/?pat=${esc(d.patNum)}">Smart Notes</a>. Nothing from it was written.`)}<div class="tdc-card"><p class="tdc-muted">The draft's text:</p><pre class="tdc-pre">${esc(d.note.text || '')}</pre></div>`;
   }
 
   const count = isPlan ? plural(d.plan.items.length, 'line') : `${(d.note.text || '').length} characters`;
@@ -336,7 +343,7 @@ ${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or o
 </div>
 </section>
 ${d.warnings && d.warnings.length ? callout('warn', 'Please check', `<ul>${d.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`) : ''}
-<form method="post" action="${b}/draft/${esc(d.id)}" id="draft-form" autocomplete="off">
+${isPlan ? '<div class="tdc-plan-split">' : ''}<form method="post" action="${b}/draft/${esc(d.id)}" id="draft-form" autocomplete="off">
 <input type="hidden" name="version" value="${esc(d.version)}">
 ${body}
 <div class="tdc-btn-row tdc-draft-actions">
@@ -346,6 +353,7 @@ ${body}
   <span class="tdc-muted" id="confirm-status" role="status" aria-live="polite">${problems ? `Fix ${plural(problems, 'line')} in red to Confirm.` : ''}</span>
 </div>
 </form>
+${isPlan ? `${examPanel(d, priorities, diagnoses)}</div>` : ''}
 <div class="tdc-scrim" id="discard-dialog" hidden>
   <div class="tdc-dialog" role="dialog" aria-modal="true" aria-labelledby="discard-title">
     <h2 id="discard-title">Discard this draft?</h2>
@@ -428,7 +436,7 @@ function historyPage(who, opts, { entries, nameOf, all, undoIds = new Set() }) {
 ${es.map((e) => `<div class="tdc-row" data-status="${e.result === 'written' ? 'ok' : e.result === 'discarded' || e.result === 'undone' ? 'new' : 'alert'}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(nameOf(e.patNum))} <span class="tdc-id">#${esc(e.patNum)}</span></p>
-    <div class="tdc-row-chips"><span class="tdc-chip">${e.kind === 'plan' ? 'Treatment plan' : 'Note'}</span>${e.noteSource ? `<span class="tdc-chip">${esc(SOURCE_NAMES[e.noteSource.type] || '')}${e.noteSource.names && e.noteSource.names.length ? `: ${esc(e.noteSource.names.join(', '))}` : ''}</span>` : ''}${e.noteEdited === false ? '<span class="tdc-chip">Used as drafted</span>' : ''}${e.textSource === 'mic' ? '<span class="tdc-chip">Office mic</span>' : ''}${typeof e.draftSeconds === "number" ? `<span class="tdc-chip">Drafted in ${esc(String(e.draftSeconds))} s</span>` : ''}${(e.lines || []).slice(0, 8).map((l) => `<span class="tdc-chip tdc-mono">${esc(l.procCode)}${l.tooth ? ` #${esc(T(l.tooth))}` : ''}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}</span>`).join('')}${e.optionB ? '<span class="tdc-chip" data-status="info">Option B saved plan</span>' : ''}${e.result === 'written' ? '<span class="tdc-chip" data-status="ok">Written</span>' : e.result === 'discarded' ? '<span class="tdc-chip" data-status="new">Discarded</span>' : e.result === 'undone' ? `<span class="tdc-chip" data-status="new">Undone${e.undoLeft ? ` (${esc(String(e.undoLeft))} left to remove by hand)` : ''}</span>` : '<span class="tdc-chip" data-status="alert">Partly written</span>'}</div>
+    <div class="tdc-row-chips"><span class="tdc-chip">${e.kind === 'plan' ? 'Treatment plan' : 'Note'}</span>${e.textSource === 'mic' ? '<span class="tdc-chip">Office mic</span>' : ''}${typeof e.draftSeconds === "number" ? `<span class="tdc-chip">Drafted in ${esc(String(e.draftSeconds))} s</span>` : ''}${(e.lines || []).slice(0, 8).map((l) => `<span class="tdc-chip tdc-mono">${esc(l.procCode)}${l.tooth ? ` #${esc(T(l.tooth))}` : ''}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}</span>`).join('')}${e.optionB ? '<span class="tdc-chip" data-status="info">Option B saved plan</span>' : ''}${e.result === 'written' ? '<span class="tdc-chip" data-status="ok">Written</span>' : e.result === 'discarded' ? '<span class="tdc-chip" data-status="new">Discarded</span>' : e.result === 'undone' ? `<span class="tdc-chip" data-status="new">Undone${e.undoLeft ? ` (${esc(String(e.undoLeft))} left to remove by hand)` : ''}</span>` : '<span class="tdc-chip" data-status="alert">Partly written</span>'}</div>
     <div class="tdc-row-sub">Dictated by <strong>${esc(e.dictatedBy?.name || '')}</strong>${e.confirmedBy ? ` · confirmed by <strong>${esc(e.confirmedBy.name)}</strong>` : ''}${e.discardedBy ? ` · discarded by <strong>${esc(e.discardedBy.name)}</strong>` : ''}${e.undoneBy ? ` · undone by <strong>${esc(e.undoneBy.name)}</strong>` : ''}</div>
   </div>
   <div class="tdc-row-side"><div>${esc(rowTime(e.time))}</div>${e.result === 'written' && undoIds.has(e.draftId) ? undoForm(b, e.draftId) : ''}</div>
@@ -467,7 +475,7 @@ function speedCard(s) {
 </div>`;
 }
 
-function settingsPage(who, opts, { speed = null, buttons = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' } }) {
+function settingsPage(who, opts, { speed = null, buttons = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' } }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
@@ -485,10 +493,6 @@ ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude w
     </select>
   </label>
   <p class="tdc-muted">How teeth are shown, typed and dictated here. Open Dental always gets them in its own form, so the chart is right either way.${pref === 'match' && numbering.note ? ` ${esc(numbering.note)}` : ''}</p>
-  <label>Notes start from
-    <select name="noteStart">${NOTE_STARTS.map((k) => `<option value="${k}"${k === (settings.noteStart || 'autonote') ? ' selected' : ''}>${esc(NOTE_START_NAMES[k])}</option>`).join('')}</select>
-  </label>
-  <p class="tdc-muted">The usual starting point for a dictated note. Claude fills in the Auto Note's prompts or the procedure default notes from what was said, and leaves ___(blanks) for anything not said. It can be changed for each note on the dictation page.</p>
   <label>Office mic
     <select name="mic">${MIC_CHOICES.map((k) => `<option value="${k}"${k === (settings.mic || 'off') ? ' selected' : ''}>${esc(k === 'off' ? 'Off (Wispr Flow or typing only)' : MODELS[k].label)}</option>`).join('')}</select>
   </label>
@@ -523,13 +527,6 @@ ${sourceStats ? `<div class="tdc-card">
   </tbody></table></div>
 </div>` : ''}
 ${speed ? speedCard(speed) : ''}
-<div class="tdc-card">
-  <h3>Which notes work better</h3>
-  <p class="tdc-muted">Last 90 days, everyone. "Used as drafted" means Confirmed without changing Claude's text. No note text is kept.</p>
-  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Which notes work better"><table class="tdc-table"><thead><tr><th>Started from</th><th>Written</th><th>Used as drafted</th><th>Discarded</th></tr></thead><tbody>
-    ${['auto_note', 'default_notes', 'dictation'].map((k) => { const r = noteStats[k] || { written: 0, asDrafted: 0, discarded: 0 }; return `<tr><th>${esc(SOURCE_NAMES[k])}</th><td>${r.written}</td><td>${r.asDrafted}</td><td>${r.discarded}</td></tr>`; }).join('')}
-  </tbody></table></div>
-</div>
 <div class="tdc-card">
   <h3>Safety</h3>
   <table class="tdc-table"><tbody>

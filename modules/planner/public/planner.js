@@ -20,23 +20,6 @@
   var box = document.getElementById('dictation');
   var form = document.getElementById('dictate-form');
 
-  // ---- Plan / Note switch
-  var seg = document.getElementById('kind-seg');
-  var kindInput = document.getElementById('kind-input');
-  var hint = document.getElementById('dictation-hint');
-  if (seg && kindInput) {
-    seg.querySelectorAll('button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        kindInput.value = b.getAttribute('data-kind');
-        seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-        if (hint) hint.textContent = hint.getAttribute('data-hint-' + kindInput.value) || '';
-        var ns = document.getElementById('note-start');
-        if (ns) ns.hidden = kindInput.value !== 'note';
-        if (box) box.focus();
-      });
-    });
-  }
-
   if (box) {
     // Focus the box so Wispr Flow types straight into it (autofocus can be skipped on some tablets).
     if (document.activeElement !== box) box.focus();
@@ -103,15 +86,6 @@
     function syncTarget() { if (target && heading) heading.hidden = target.value !== 'new'; }
     if (target) { target.addEventListener('change', syncTarget); syncTarget(); }
 
-    // Note: show the group list or the addendum choice.
-    var types = draftForm.querySelectorAll('input[name="noteType"]');
-    function syncType() {
-      var v = 'group';
-      types.forEach(function (r) { if (r.checked) v = r.value; });
-      draftForm.querySelectorAll('[data-show-for]').forEach(function (el) { el.hidden = el.getAttribute('data-show-for') !== v; });
-    }
-    types.forEach(function (r) { r.addEventListener('change', syncType); });
-    if (types.length) syncType();
 
     // Discard asks first (DESIGN.md §11 dialog).
     var dlg = document.getElementById('discard-dialog');
@@ -295,4 +269,55 @@
       }).catch(function () { /* try again next time */ });
     }, 2000);
   }
+})();
+
+// ---- Exam note beside the plan (2026-12-13): rebuilt from the lines as they are edited.
+(function () {
+  var out = document.getElementById('exam-note');
+  var form = document.getElementById('draft-form');
+  if (!out || !form || !window.TDCExamNote) return;
+  var empty = out.textContent;
+  function field(row, suffix) { return row.querySelector('[name$=".' + suffix + '"]'); }
+  function chosen(sel) { return sel && sel.value && sel.value !== '0' ? sel.options[sel.selectedIndex].text : ''; }
+  function rebuild() {
+    var lines = [];
+    form.querySelectorAll('[data-note]').forEach(function (row) {
+      var m;
+      try { m = JSON.parse(row.getAttribute('data-note')); } catch (e) { return; }
+      var code = field(row, 'procCode');
+      if (code) {
+        var c = code.value.trim().toUpperCase();
+        if (c !== m.code) { m.code = c; m.descript = ''; }
+        var t = field(row, 'tooth'); if (t) m.tooth = t.value.trim().toUpperCase();
+        var s = field(row, 'surfaces'); if (s) m.surfaces = s.value.trim().toUpperCase();
+        var r = field(row, 'toothRange'); if (r && r.type !== 'hidden') m.range = r.value.trim();
+        var p = field(row, 'priorityDefNum'); if (p && p.tagName === 'SELECT') m.priority = chosen(p);
+        var d = field(row, 'dxDefNum'); if (d && d.tagName === 'SELECT') m.dx = chosen(d);
+        var w = field(row, 'reason'); if (w && w.type !== 'hidden') m.reason = w.value.trim();
+        var v = field(row, 'visit'); if (v && v.type !== 'hidden') m.visit = Number(v.value) || 0;
+        var o = field(row, 'option'); if (o) m.optionB = o.value === 'B';
+        var on = field(row, 'on'); if (on) m.off = !on.checked;
+      }
+      lines.push(m);
+    });
+    var sum = form.querySelector('[name="summary"]');
+    out.textContent = window.TDCExamNote.build(lines, { summary: sum ? sum.value : '' }) || empty;
+  }
+  form.addEventListener('input', rebuild);
+  form.addEventListener('change', rebuild);
+
+  var copy = document.getElementById('exam-copy');
+  var status = document.getElementById('exam-copy-status');
+  if (copy) copy.addEventListener('click', function () {
+    var text = out.textContent;
+    var done = function () { if (status) status.textContent = 'Copied. Paste it into the visit note in Smart Notes.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { selectIt(); });
+    } else selectIt();
+    function selectIt() {
+      var range = document.createRange(); range.selectNodeContents(out);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      if (status) status.textContent = 'Selected: press Ctrl+C to copy.';
+    }
+  });
 })();
