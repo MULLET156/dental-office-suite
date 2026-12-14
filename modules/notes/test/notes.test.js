@@ -60,7 +60,7 @@ test('a note from an Auto Note: labelled, blanks block Confirm, history keeps on
     assert.ok(claude.requests[0].body.tools.some((x) => x.name === 'get_auto_note'));
     let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /Started from: Auto Note · Crown prep/);
-    assert.match(page.text, /Fill in or delete before Confirm: Shade\./);
+    assert.match(page.text, /Fill in or delete before Confirm: <span id="note-blanks-list">Shade<\/span>\./);
 
     let { version } = formState(page.text);
     const blocked = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Crown prep #30. Shade ___(Shade). Temp cemented with TempBond.', noteType: 'group', proc: '902', action: 'confirm' }) });
@@ -132,7 +132,7 @@ test('one Auto Note with answers: Smart Notes fills the template, blanks for the
     assert.match(page.text, /Crown prep #30\. Shade ___\(Shade\)\. Temp cemented with TempBond\./);
     assert.match(page.text, /Patient tolerated well\./);
     assert.match(page.text, /Started from: Auto Note · Crown prep/);
-    assert.match(page.text, /Fill in or delete before Confirm: Shade\./);
+    assert.match(page.text, /Fill in or delete before Confirm: <span id="note-blanks-list">Shade<\/span>\./);
   } finally { await t.close(); }
 });
 

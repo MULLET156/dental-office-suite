@@ -422,9 +422,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const codes = [...procs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
     const patient = await od.getPatient(draft.patNum).catch(() => null);
     const age = patient && patient.Birthdate ? ageOn(patient.Birthdate, visitDay(draft)) : null;
-    draftCodes.set(draft.id, { codes, procs: procs.map((p) => ({ ToothNum: p.ToothNum, Surf: p.Surf })), age, at: now() });
+    // A buildup counts whether it's already completed or still planned on today's appointment.
+    const planned = (visit.planned_on_todays_appointment || []).map((p) => ({ ToothNum: p.tooth, Surf: p.surfaces, procCode: p.code, planned: true }));
+    const chart = [...procs.map((p) => ({ ToothNum: p.ToothNum, Surf: p.Surf, procCode: p.procCode || p.ProcCode })), ...planned];
+    draftCodes.set(draft.id, { codes, procs: chart, age, at: now() });
     if (draftCodes.size > 200) draftCodes.delete(draftCodes.keys().next().value);
-    return [...safetyChecks({ text: draft.note.text, age, procs }), ...checkNote(codes, draft.note.text, store.getSettings().checks)];
+    return [...safetyChecks({ text: draft.note.text, age, procs: chart }), ...checkNote(codes, draft.note.text, store.getSettings().checks)];
   }
   /** Board / Insurance status for some note text (Ryan, 2026-12-14): green when nothing is missing. */
   function noteStatus(draftId, text) {

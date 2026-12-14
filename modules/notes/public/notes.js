@@ -229,6 +229,13 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j) return;
+        // The "Blanks to fill in" box follows the note as it is now.
+        var box = document.getElementById('note-blanks');
+        var list = document.getElementById('note-blanks-list');
+        if (box && Array.isArray(j.blanks)) {
+          box.hidden = !j.blanks.length;
+          if (list) list.textContent = j.blanks.join(' · ');
+        }
         ['board', 'insurance'].forEach(function (k) {
           var a = bar.querySelector('[data-kind="' + k + '"]');
           if (!a || !j[k]) return;
@@ -265,11 +272,51 @@
     ta.value = text.slice(0, at) + next + text.slice(at + len);
     row.setAttribute('data-value', next);
     row.querySelectorAll('[data-pick]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pick') === next ? 'true' : 'false'); });
+    markDone(row);
     clearTimeout(timer); refresh();
     return true;
   }
+  // Picked rows hide (Ryan, 2026-12-14); "Show all choices" brings every row back.
+  var allBtn = document.getElementById('picks-all');
+  var empty = document.getElementById('picks-empty');
+  var showAll = false;
+  function tidy() {
+    var waiting = 0;
+    document.querySelectorAll('.tdc-pick').forEach(function (r) {
+      var done = r.getAttribute('data-done') === '1';
+      if (!done) waiting++;
+      r.hidden = done && !showAll;
+    });
+    if (empty) empty.hidden = waiting > 0;
+  }
+  function markDone(row) {
+    row.setAttribute('data-done', '1');
+    var chip = row.querySelector('.tdc-chip');
+    if (chip && chip.textContent === 'Needs you') { chip.textContent = 'Filled in'; chip.setAttribute('data-status', 'ok'); }
+    tidy();
+  }
+  if (allBtn) allBtn.addEventListener('click', function () {
+    showAll = !showAll;
+    allBtn.setAttribute('aria-pressed', showAll ? 'true' : 'false');
+    allBtn.textContent = showAll ? 'Hide filled choices' : 'Show all choices (' + allBtn.getAttribute('data-count') + ')';
+    tidy();
+  });
+  // No buildup needed: the CORE BUILDUP line for that tooth becomes one plain line.
+  function noBuildup(row, tooth) {
+    var re = new RegExp('^CORE BUILDUP #' + tooth.replace(/[^0-9A-Za-z]/g, '') + ':.*$', 'm');
+    if (!re.test(ta.value)) {
+      if (window.TDC && window.TDC.toast) window.TDC.toast('The buildup line was edited by hand. Change it in the text.');
+      return;
+    }
+    ta.value = ta.value.replace(re, 'No core buildup needed on #' + tooth + '.');
+    row.querySelectorAll('[data-pick], [data-nobuildup]').forEach(function (b) { b.setAttribute('aria-pressed', b.hasAttribute('data-nobuildup') ? 'true' : 'false'); });
+    markDone(row);
+    clearTimeout(timer); refresh();
+  }
   document.querySelectorAll('.tdc-pick').forEach(function (row) {
     row.addEventListener('click', function (e) {
+      var nb = e.target.closest('[data-nobuildup]');
+      if (nb) { noBuildup(row, nb.getAttribute('data-nobuildup')); return; }
       var b = e.target.closest('[data-pick]');
       if (b) { swap(row, b.getAttribute('data-pick')); return; }
       if (e.target.closest('[data-pick-typed]')) {
