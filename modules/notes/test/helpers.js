@@ -98,6 +98,16 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const rows = o.unsigned.filter((r) => !p.provider || r.ProvNum === Number(p.provider));
       return jsonResponse(200, { rows: p.count_only === 'true' ? [{ UnsignedNotes: rows.length }] : rows, truncated: false });
     }
+    // autonotes_install (gateway 0.44.0): dry run by default; adds what's missing; the real one's
+    // folder rule is set by o.autonoteFolderError (until opendental-claude#138 accepts "Smart Notes").
+    if (u.pathname === '/v1/actions/autonotes_install' && method === 'POST') {
+      if (o.autonoteFolderError) return jsonResponse(400, { error: { message: o.autonoteFolderError, code: 'bad_input' } });
+      o.autonoteCalls = [...(o.autonoteCalls || []), { install: body.install === true, prompts: body.prompts.length, autonotes: body.autonotes.length, folders: [...new Set(body.autonotes.map((a) => a.folder))] }];
+      const have = new Set(o.installedAutoNotes || []);
+      const add = body.autonotes.filter((a) => !have.has(a.AutoNoteName)).map((a) => a.AutoNoteName);
+      if (body.install === true) o.installedAutoNotes = [...have, ...add];
+      return jsonResponse(200, { autonotes: { mode: body.install === true ? 'install' : 'dry_run', counts: { folders: 0, prompts: add.length ? body.prompts.length : 0, autonotes: add.length }, prompts: { same: add.length ? [] : body.prompts.map((x) => x.Descript), differs: [] }, autonotes: { same: [...have], differs: [] }, folders: { create: [], existing: [{ name: 'Smart Notes', DefNum: 504 }] } } });
+    }
     // sign_note (gateway 0.42.0) with the real one's checks: own provider, completed work, the
     // exact text shown, not signed yet. Answers like the gateway: { signed: {...} }.
     if (u.pathname === '/v1/actions/sign_note' && method === 'POST') {
@@ -217,9 +227,10 @@ async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLA
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-test-'));
   const logs = [];
   const od = givenOd || createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: gateway.fetch });
+  const store = createStore({ dir });
   const app = createApp({
     secret: SECRET, stage, demoOnly, od, claude: claudeClient || createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
-    store: createStore({ dir }), writePatNums, mic, log: (l) => logs.push(l), today,
+    store, writePatNums, mic, log: (l) => logs.push(l), today,
   });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   await app.checkStage();
@@ -249,7 +260,7 @@ async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLA
     admin: { user: 'admin1', name: 'Ad Min', roles: 'admin' },
   };
   async function close() { app.stop(); await new Promise((r) => app.server.close(r)); fs.rmSync(dir, { recursive: true, force: true }); }
-  return { app, request, as, gateway, claude, logs, dir, close, port };
+  return { app, request, as, gateway, claude, logs, dir, close, port, store };
 }
 
 /** Make a draft as `who` for patNum and return its id. */

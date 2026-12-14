@@ -234,9 +234,14 @@ function assemble(procs, facts = {}, data = load()) {
       }
       // The patient's own history (Ryan, 2026-12-14): an earlier note on this tooth, or a deviation the patient needed.
       const h = histFor(name, toothHist, hist.patient || {});
-      const ruled = applyRules(name, valueFor(name, prompt, ctx), ctx);
+      // The provider's own usual (learning usuals: they said Yes), in place of the office usual.
+      let base = valueFor(name, prompt, ctx);
+      const mine = facts.usuals && facts.usuals[label];
+      const learned = mine && base === prompt.usual && (prompt.options || prompt.picks || []).includes(mine);
+      if (learned) base = mine;
+      const ruled = applyRules(name, base, ctx);
       if (h && (!ruled || HISTORY_OVERRIDES.has(name))) { field(h.value, 'history', h.from); return h.value; }
-      if (ruled) { field(ruled, ruled === prompt.usual ? 'usual' : 'rule'); return ruled; }
+      if (ruled) { field(ruled, learned && ruled === mine ? 'learned' : ruled === prompt.usual ? 'usual' : 'rule'); return ruled; }
       if (prompt.optional) return ''; // optional and nothing to say: left out
       if (!asks.has(label)) asks.set(label, { blank: label, question: prompt.ControlLabel || label, options: prompt.options || [], many: prompt.ControlType === 'MultiResponse' });
       field('', 'blank');
@@ -250,7 +255,13 @@ function assemble(procs, facts = {}, data = load()) {
     }
     parts.push(text.replace(/[ \t]+\n/g, '\n').trim());
   }
-  const text = parts.join('\n\n');
+  let text = parts.join('\n\n');
+  // Children with local anesthesia: the weight, for the maximum-dose check (Ryan's rule
+  // child-anesthetic-max; Open Dental's vitals aren't readable through the gateway).
+  if (facts.age != null && facts.age < 18 && /carpule/i.test(text) && !/^Weight:/m.test(text)) {
+    text = /^Vitals: .*$/m.test(text) ? text.replace(/^(Vitals: .*)$/m, '$1\nWeight: ___(Weight) lb') : `Weight: ___(Weight) lb\n${text}`;
+    fields.unshift({ id: 'fw', label: 'Weight', question: 'Weight in pounds (for the anesthetic maximum)', where: '', value: '', options: [], many: false, source: 'blank' });
+  }
   // Penicillin allergy with amoxicillin in the note (implant preop antibiotic usual): flag it.
   if (allergies.some((a) => /penicillin|amoxicillin/i.test(a)) && /amoxicillin/i.test(text)) {
     warnings.push(`Allergy in Open Dental: ${allergies.filter((a) => /penicillin|amoxicillin/i.test(a)).join(', ')}. The note says amoxicillin: check the antibiotic.`);

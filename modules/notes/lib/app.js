@@ -6,7 +6,17 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
-const { makeDraft, reviseNote, todaysVisit, historyHints, NOTE } = require('./drafting');
+const { makeDraft, reviseNote, todaysVisit, historyHints, ageOn, NOTE } = require('./drafting');
+const { safetyChecks } = require('./safety');
+const { observe, suggestions } = require('./learning');
+const { installSet, describe: describeInstall } = require('./autonotes-set');
+const blocksData = require('./blocks');
+/** The office usual for each pick label (lib/tdc-autonotes.json). */
+function usualDefaults() {
+  const out = {};
+  for (const [name, p] of blocksData.load().prompts) if (p.usual) out[name.replace(/^TDC /, '')] = p.usual;
+  return out;
+}
 const { checkNote, checksFromForm, cleanConfig } = require('./checks');
 const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
 const { DEFAULT_MODEL } = require('./claude');
@@ -410,14 +420,16 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const procs = todayProcs || await todaysCompleted(od, draft.patNum, visitDay(draft));
     const visit = await todaysVisit(od, draft.patNum, visitDay(draft));
     const codes = [...procs.map((p) => p.procCode || p.ProcCode), ...(visit.planned_on_todays_appointment || []).map((p) => p.code)];
-    draftCodes.set(draft.id, { codes, at: now() });
+    const patient = await od.getPatient(draft.patNum).catch(() => null);
+    const age = patient && patient.Birthdate ? ageOn(patient.Birthdate, visitDay(draft)) : null;
+    draftCodes.set(draft.id, { codes, procs: procs.map((p) => ({ ToothNum: p.ToothNum, Surf: p.Surf })), age, at: now() });
     if (draftCodes.size > 200) draftCodes.delete(draftCodes.keys().next().value);
-    return checkNote(codes, draft.note.text, store.getSettings().checks);
+    return [...safetyChecks({ text: draft.note.text, age, procs }), ...checkNote(codes, draft.note.text, store.getSettings().checks)];
   }
   /** Board / Insurance status for some note text (Ryan, 2026-12-14): green when nothing is missing. */
   function noteStatus(draftId, text) {
     const c = draftCodes.get(draftId);
-    const checks = c ? checkNote(c.codes, text, store.getSettings().checks) : [];
+    const checks = c ? [...safetyChecks({ text, age: c.age, procs: c.procs }), ...checkNote(c.codes, text, store.getSettings().checks)] : [];
     const blanks = noteBlanks(text);
     return pages.statusOf(checks, blanks);
   }
@@ -531,6 +543,17 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       return json(res, 200, { ...tile, items: (tile.items || []).map(({ name, text, href }) => ({ text: (names && name ? `${name} · ${text}` : text).slice(0, 60), ...(href ? { href } : {}) })) });
     }
 
+    // Learning usuals: the provider's Yes / Keep (only for their own login).
+    if (p === '/learning' && M === 'POST') {
+      const form = new URLSearchParams(await readBody(req, 4 * 1024));
+      const label = String(form.get('label') || '');
+      const choice = String(form.get('choice') || '');
+      const offered = suggestions(store.getLearning(who.user), usualDefaults()).find((x) => x.label === label && x.choice === choice);
+      if (!offered) return redirect(res, `${who.base}/`);
+      if (form.get('action') === 'yes') store.setUsual(who.user, label, choice); else store.keepUsual(who.user, label, choice);
+      return redirect(res, `${who.base}/?learned=${form.get('action') === 'yes' ? 'yes' : 'keep'}`);
+    }
+
     // Settings: owner and admin. No patient data on this page.
     if (p === '/settings') {
       if (!hasRole(who, SETTINGS_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Only the owner or an admin can change Smart Notes settings.' }));
@@ -538,7 +561,24 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       let claudeTest = null;
       const form = M === 'POST' ? new URLSearchParams(await readBody(req, 16 * 1024)) : null;
       let micTest = null;
+      let autoNotes = null;
       if (form && form.get('action') === 'test-claude') claudeTest = await testClaude();
+      else if (form && ['autonotes-check', 'autonotes-install'].includes(form.get('action'))) {
+        // The reviewed TDC Auto Notes into Open Dental (opendental-claude#138): dry run first; Install
+        // only by the owner, only with the version they checked. Adds only; never changes or deletes.
+        const install = form.get('action') === 'autonotes-install';
+        const set = installSet();
+        if (install && !hasRole(who, ['owner'])) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Only the owner can add the Auto Notes to Open Dental.' }));
+        if (install && form.get('checked') !== set.version) autoNotes = { ok: false, text: 'The Auto Notes changed since the check. Check again first.' };
+        else if (!(await ensureStage())) return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
+        else {
+          try {
+            const r = await withTimeout(od.installAutoNotes({ prompts: set.prompts, autonotes: set.autonotes }, install), install ? 120000 : 30000);
+            autoNotes = { ok: true, version: set.version, ...describeInstall(r) };
+          } catch (e) { autoNotes = { ok: false, text: `Open Dental (the gateway) said: ${String(e.message || 'it didn\'t answer').slice(0, 500)}` }; }
+          log(JSON.stringify({ time: new Date(now()).toISOString(), event: install ? 'autonotes-install' : 'autonotes-check', user: who.user, ok: autoNotes.ok }));
+        }
+      }
       else if (form && form.get('action') === 'test-mic') {
         try {
           const r = await mic.test();
@@ -581,7 +621,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const nb = state.paused ? { system: 'universal', source: 'fallback', note: 'Checked once Open Dental can be reached.' } : await numbering();
       let provList = null;
       if (!state.paused) { try { provList = await withTimeout(providers(), 5000); } catch { provList = null; } }
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES, providers: provList, providerLogins: store.getSettings().providerLogins || {}, checks: cleanConfig(store.getSettings().checks) }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES, providers: provList, providerLogins: store.getSettings().providerLogins || {}, checks: cleanConfig(store.getSettings().checks), autoNotes, isOwner: hasRole(who, ['owner']) }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Smart Notes is for doctors, hygienists, assistants and the owner.' }));
@@ -686,7 +726,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         Object.assign(todayData, { day, today: t, prev: day > addDays(t, -MAX_BACK_DAYS) ? addDays(day, -1) : '', next: day < t ? addDays(day, 1) : '', min: addDays(t, -MAX_BACK_DAYS) });
       }
       const notice = url.searchParams.get('discarded') ? 'Draft discarded. Lines already written (if any) stay in Open Dental.' : '';
-      return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice, today: todayData, day: day === today() ? '' : day }));
+      const learn = suggestions(store.getLearning(who.user), usualDefaults());
+      const notice2 = notice || ({ yes: 'Saved as your usual. New visit-block notes start with it.', keep: 'Kept your usual.' })[url.searchParams.get('learned')] || '';
+      return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice: notice2, today: todayData, day: day === today() ? '' : day, learn }));
     }
 
     if (p === '/draft' && M === 'POST') {
@@ -772,7 +814,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (pp) { flashes.set(flashKey, pp); return redirect(res, `${who.base}/draft/${draft.id}`); }
       // Insurance reasons hold Confirm until they're in the note (Ryan, 2026-12-13); board items only remind.
       // A rule that doesn't fit the office can be switched off in Settings → Checks before Confirm.
-      const held = (await draftChecks(draft)).filter((c) => c.group === 'insurance');
+      const all = await draftChecks(draft);
+      const stop = all.filter((c) => c.group === 'hold');
+      if (stop.length) { flashes.set(flashKey, `Fix this first: ${stop.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      const held = all.filter((c) => c.group === 'insurance');
       if (held.length) { flashes.set(flashKey, `Add the reason insurance asks for first: ${held.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
       writing.add(draft.id);
       try {
@@ -780,6 +825,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: visitDay(draft) });
         store.deleteDraft(draft.id);
         store.addHistory(historyEntry(draft, 'written', { confirmedBy: { user: who.user, name: who.name }, readBackOk: result.allOk }));
+        // Learning usuals: which option of each usual pick is in the note (counts only).
+        try { const seen = observe(draft.note.fields, draft.note.text); if (seen.length) store.addPicks(draft.dictatedBy.user, seen); } catch { /* never stops Confirm */ }
         const rid = crypto.randomBytes(9).toString('base64url');
         results.set(rid, { result, patNum: draft.patNum, user: who.user, at: now() });
         sweep();

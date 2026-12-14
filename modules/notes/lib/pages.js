@@ -152,7 +152,18 @@ ${rows || `<div class="tdc-empty"><p>No appointments ${isToday ? 'today' : 'that
 /** One-patient pages: the patient number in the title, never the name (DESIGN §5, Ryan 2026-12-13). */
 const ptTitle = (patNum) => (Number(patNum) > 0 ? `Pt #${Number(patNum)}` : 'Smart Notes');
 
-function homePage(who, opts, { micReady = false, patient, search, results, noteStart = 'autonote', dictation, error, notice, drafts, nameOf, canConfirm, today = null, day = '' }) {
+// Learning usuals (Ryan, 2026-12-13): "make it your usual?" Yes / Keep. Never switches on its own.
+function learnCard(who, learn) {
+  if (!learn || !learn.length) return '';
+  const b = esc(who.base);
+  const rows = learn.map((x) => `<li class="tdc-learn">
+<span class="tdc-learn-text"><b>${esc(x.label)}</b>: you picked <b>${esc(x.choice)}</b> in ${x.count} of your last ${x.total} notes${x.usual ? ` (usual now: ${esc(x.usual)})` : ''}.</span>
+<form method="post" action="${b}/learning" class="tdc-btn-row"><input type="hidden" name="label" value="${esc(x.label)}"><input type="hidden" name="choice" value="${esc(x.choice)}">
+<button class="tdc-btn tdc-btn-primary" name="action" value="yes" type="submit">Make it my usual</button><button class="tdc-btn" name="action" value="keep" type="submit">Keep ${x.usual ? esc(x.usual) : 'as is'}</button></form></li>`).join('');
+  return callout('info', 'Your usual picks may have changed', `<ul class="tdc-learn-list">${rows}</ul><p class="tdc-muted">Only for your own notes. Nothing changes until you tap.</p>`);
+}
+
+function homePage(who, opts, { micReady = false, patient, search, results, noteStart = 'autonote', dictation, error, notice, drafts, nameOf, canConfirm, today = null, day = '', learn = [] }) {
   const b = esc(who.base);
   let step1;
   if (patient) {
@@ -200,6 +211,7 @@ ${list}`;
   return layout(who, { title: patient ? ptTitle(patient.PatNum) : 'Smart Notes', current: '/', ...opts }, `${pagehead({ icon: 'note', title: 'Smart Notes', count: patient ? `#${patient.PatNum}` : '', help: 'Tap a patient from today\'s list to start their note from today\'s work, or find any patient. Previous day goes back (up to 30 days) to write a note after the visit day. Add details by voice or typing, check, then Confirm. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
 ${error ? callout('alert', 'Couldn\'t make a draft', `${esc(error)}`) : ''}
 ${notice ? callout('ok', notice) : ''}
+${patient ? '' : learnCard(who, learn)}
 ${patient ? '' : todayList(who, today, nameOf)}
 ${step1}
 ${form}
@@ -212,7 +224,7 @@ ${waitingRows(who, drafts, nameOf, canConfirm)}
 // ---------------------------------------------------------------- draft review
 /** Board / Insurance status (Ryan, 2026-12-14): each turns green once nothing it needs is missing. */
 function statusOf(checks, blanks) {
-  const board = checks.filter((c) => c.group === 'board').map((c) => c.text);
+  const board = [...checks.filter((c) => c.group === 'hold').map((c) => c.text), ...checks.filter((c) => c.group === 'board').map((c) => c.text)];
   const insurance = checks.filter((c) => c.group === 'insurance').map((c) => c.text);
   if (blanks.length) board.unshift(`Fill in: ${blanks.join(', ')}`);
   return { board: { ok: !board.length, missing: board }, insurance: { ok: !insurance.length, missing: insurance } };
@@ -227,6 +239,7 @@ function statusBar(status, url) {
 const PICK_SOURCE = {
   blank: { status: 'warn', text: 'Needs you' },
   alert: { status: 'alert', text: 'Open Dental alert' },
+  learned: { status: 'ok', text: 'Your usual' },
   history: { status: 'info', text: 'From this patient' },
   rule: { status: 'ok', text: 'By tooth' },
   usual: { status: 'new', text: 'Usual' },
@@ -277,7 +290,7 @@ ${n.written ? '' : `<div class="tdc-card tdc-form" id="revise">
   <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="revise" formnovalidate><span data-icon="edit"></span> Update the note</button>
   <span class="tdc-muted">Claude puts each piece in the right place and fills the matching blanks. Nothing you say is kept.</span></div>
 </div>`}
-<span id="before-confirm"></span>${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul id="before-confirm-list">${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'board' ? 'warn' : 'info'}">${c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}
+<span id="before-confirm"></span>${n.written || !checks.length ? '' : callout('info', 'Before you Confirm', `<ul id="before-confirm-list">${checks.map((c) => `<li><span class="tdc-chip" data-status="${c.group === 'hold' ? 'alert' : c.group === 'board' ? 'warn' : 'info'}">${c.group === 'hold' ? 'Fix first' : c.group === 'board' ? 'Board' : 'Insurance'}</span> ${esc(c.text)}</li>`).join('')}</ul><p class="tdc-muted">${checks.some((c) => c.group === 'hold') ? 'Confirm waits for the "Fix first" ones. ' : ''}${checks.some((c) => c.group === 'insurance') ? 'Confirm waits for the Insurance ones: add the reason to the note above. ' : ''}Board reminders don't stop Confirm; leave them if they don't apply.</p>`)}
 <fieldset class="tdc-card tdc-form tdc-notetype">
   <legend>Where it goes</legend>
   <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on ${earlierDay ? `the procedures completed on ${esc(ymdDate(earlierDay))}` : "today's completed procedures"}</label>
@@ -535,7 +548,26 @@ function speedCard(s) {
 </div>`;
 }
 
-function settingsPage(who, opts, { speed = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {}, checks = { off: [], custom: [] } }) {
+// The reviewed TDC Auto Notes into Open Dental (opendental-claude#138): Check, then Install.
+function autoNotesCard(b, r, isOwner) {
+  let body = '';
+  if (r && !r.ok) body = callout('alert', 'Not done', `<p>${esc(r.text)}</p>`);
+  else if (r && r.mode === 'install') body = callout('ok', 'Added to Open Dental', `<p>${r.add.prompts} prompts and ${r.add.autonotes} Auto Notes added to the "Smart Notes" folder, and read back. Open Dental: Setup → Auto Notes to see them.</p>`);
+  else if (r) {
+    const nothing = !r.add.prompts && !r.add.autonotes && !r.add.folders;
+    body = callout(nothing ? 'ok' : 'info', nothing ? 'Already in Open Dental' : 'Check done: nothing written yet', `<ul>
+<li>To add: ${r.add.autonotes} Auto Notes and ${r.add.prompts} prompts${r.add.folders ? `, ${r.add.folders} folder` : ''}.</li>
+<li>Already there, the same: ${r.same.autonotes} Auto Notes, ${r.same.prompts} prompts.</li>
+${r.differs.length ? `<li>Already there but different (left as they are): ${esc(r.differs.join(', '))}.</li>` : ''}
+</ul>${nothing ? '' : isOwner ? `<form method="post" action="${b}/settings"><input type="hidden" name="checked" value="${esc(r.version)}"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="autonotes-install">Add them to Open Dental</button></form>` : '<p class="tdc-muted">The owner taps Add.</p>'}`);
+  }
+  return `<div class="tdc-card"><h3>Auto Notes in Open Dental</h3>
+<p class="tdc-muted">Puts the office's reviewed "TDC …" Auto Notes into Open Dental's "Smart Notes" folder. Check first: it only reads and shows what would be added. Add only adds what's missing; it never changes or deletes an Auto Note or prompt.</p>
+<form method="post" action="${b}/settings" class="tdc-an-check"><button class="tdc-btn" type="submit" name="action" value="autonotes-check" data-icon="search">Check</button></form>
+${body}</div>`;
+}
+
+function settingsPage(who, opts, { speed = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {}, checks = { off: [], custom: [] }, autoNotes = null, isOwner = false }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
@@ -602,6 +634,7 @@ ${speed ? speedCard(speed) : ''}
     <tr><th>Signing</th><td>Only the note's own provider, on their own tap, after reading it (Unsigned notes → Review).</td></tr>
   </tbody></table>
 </div>
+${autoNotesCard(b, autoNotes, isOwner)}
 <form class="tdc-card tdc-form" method="post" action="${b}/settings">
   <h3>Test Claude</h3>
   <p class="tdc-muted">Sends one short test message with the Anthropic key and model above, the same way a Draft does. No patient data.</p>
