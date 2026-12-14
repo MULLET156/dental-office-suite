@@ -797,7 +797,7 @@
    "ControlOptions": "no flap\r\nenvelope flap\r\nflap with vertical release",
    "fill": "usual",
    "usual": "no flap",
-   "note": "Flap rare; more common for wisdom teeth (Ryan)."
+   "note": "Flap rare (Ryan)."
   },
   {
    "Descript": "TDC Products Discussed",
@@ -837,22 +837,6 @@
    "fill": "proc"
   },
   {
-   "Descript": "TDC Impacted Flap",
-   "ControlType": "OneResponse",
-   "ControlLabel": "Flap (impacted)",
-   "ControlOptions": "envelope flap\r\nflap with vertical release\r\nno flap",
-   "fill": "usual",
-   "usual": "envelope flap"
-  },
-  {
-   "Descript": "TDC Impacted Bone",
-   "ControlType": "OneResponse",
-   "ControlLabel": "Bone removal (impacted)",
-   "ControlOptions": "bone removed with a bur under irrigation\r\nnone",
-   "fill": "usual",
-   "usual": "bone removed with a bur under irrigation"
-  },
-  {
    "Descript": "TDC Referral Why",
    "ControlType": "Text",
    "ControlLabel": "Why",
@@ -873,6 +857,14 @@
    "ControlLabel": "SkyBase cuff height",
    "ControlOptions": "1.8 mm\r\n2.8 mm\r\n0.8 mm\r\n3.8 mm",
    "fill": "visit"
+  },
+  {
+   "Descript": "TDC Impaction",
+   "ControlType": "OneResponse",
+   "ControlLabel": "Impaction (from the code)",
+   "ControlOptions": "soft tissue impaction\r\npartially bony impaction\r\ncompletely bony impaction",
+   "fill": "proc",
+   "note": "D7220 soft tissue, D7230 partially bony, D7240 completely bony."
   }
  ],
  "autonotes": [
@@ -1348,7 +1340,7 @@
    "key": "ext_impacted",
    "AutoNoteName": "TDC 3 Extraction - Impacted",
    "folder": "TDC 6 Surgery",
-   "MainText": "REMOVAL OF IMPACTED TOOTH #[Prompt:\"TDC Tooth\"] (soft tissue / partial bony / full bony as coded)\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury with numbness, sinus exposure, jaw fracture.\r\nFlap: [Prompt:\"TDC Impacted Flap\"]. Bone removal: [Prompt:\"TDC Impacted Bone\"]. Sectioning: [Prompt:\"TDC Sectioning\"]. Tooth removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
+   "MainText": "REMOVAL OF IMPACTED TOOTH #[Prompt:\"TDC Tooth\"] ([Prompt:\"TDC Impaction\"])\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury with numbness, sinus exposure, jaw fracture.\r\nFlap laid; bone removed with a bur under irrigation; tooth sectioned and removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
    "codes": [
     "D7220",
     "D7230",
@@ -1360,7 +1352,7 @@
    "insurance": [
     "impaction type matches the radiograph"
    ],
-   "note": "Done in office mostly (Ryan)."
+   "note": "Every impacted code (D7220 soft tissue, D7230 partial bony, D7240 full bony) gets flap, bone removal and sectioning, written in, not asked (Ryan). Wisdom teeth use whichever note matches their code: D7140 simple, D7210 surgical, D7220-D7240 impacted."
   },
   {
    "key": "ridge_graft",
