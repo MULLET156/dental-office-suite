@@ -256,6 +256,14 @@ function assemble(procs, facts = {}, data = load()) {
     parts.push(text.replace(/[ \t]+\n/g, '\n').trim());
   }
   let text = parts.join('\n\n');
+  // Surfaces of each composite, changeable from the note (Ryan, 2026-12-14); written by the surfaces route.
+  const { COMPOSITE, lettersFor } = require('./surfaces');
+  for (const b of blocks) {
+    const p = b.proc;
+    if (!p || !COMPOSITE.test(String(p.code)) || !p.tooth) continue;
+    const surf = String(p.surfaces || '').toUpperCase();
+    fields.push({ id: `s${p.tooth}`, label: 'Surfaces', question: 'Surfaces', where: `#${p.tooth}`, value: surf, options: lettersFor(p.tooth), many: true, source: 'chart', kind: 'surfaces', tooth: String(p.tooth), mark: `#${p.tooth} ${surf}`.trim() });
+  }
   // Children with local anesthesia: the weight, for the maximum-dose check (Ryan's rule
   // child-anesthetic-max; Open Dental's vitals aren't readable through the gateway).
   if (facts.age != null && facts.age < 18 && /carpule/i.test(text) && !/^Weight:/m.test(text)) {
@@ -269,4 +277,4 @@ function assemble(procs, facts = {}, data = load()) {
   return { text, names, prompts: [...asks.values()], fields: fields.slice(0, 60), warnings, version: data.version };
 }
 
-module.exports = { assemble, blocksFor, load, DRAFT_FILE, _test: { sideOf, quadrantOf, trimRisks, applyRules } };
+module.exports = { assemble, blocksFor, load, applyRules, DRAFT_FILE, _test: { sideOf, quadrantOf, trimRisks, applyRules } };
