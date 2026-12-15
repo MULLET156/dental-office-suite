@@ -1036,3 +1036,45 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
   .tdc-hright { grid-column: 4; }
 }
 @media (max-width: 999px) { .tdc-hcenter { display: none; } }
+
+/* ---------- Module settings pages (Ryan, 2026-12-14; DESIGN.md "Module settings pages") ----------
+   One look for every module's Settings page: setting rows with the name and a short hint on the left and the
+   control on the right. On/off is always a switch: .tdc-switch (a button that posts at once) or .tdc-toggle
+   (a checkbox inside a form that has a Save button). */
+.tdc-setrows { margin: 0; }
+.tdc-setrow { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 10px 0; border-top: 1px solid var(--tdc-line); }
+.tdc-setrows > .tdc-setrow:first-child, .tdc-setrows > form:first-child > .tdc-setrow:first-of-type, .tdc-card > .tdc-setrow:first-of-type, .tdc-card > form:first-child > .tdc-setrow:first-of-type, .tdc-card > form:first-of-type > .tdc-setrow:first-of-type { border-top: 0; }
+.tdc-setrow-text { flex: 1 1 auto; min-width: 0; }
+.tdc-setrow-name { display: block; font-weight: 600; color: var(--tdc-ink); }
+.tdc-setrow-help { display: block; margin-top: 2px; font-size: 13px; color: var(--tdc-muted); max-width: 75ch; }
+.tdc-setrow-ctl { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.tdc-setrow-ctl form { margin: 0; }
+.tdc-setrow-ctl select, .tdc-setrow-ctl input:not([type=checkbox]):not([type=radio]):not([type=hidden]) { width: 280px; max-width: 100%; margin: 0; }
+.tdc-setrow-ctl input[type=number] { width: 110px; }
+.tdc-setrow-unit { font-size: 13px; color: var(--tdc-muted); white-space: nowrap; }
+/* A long control (a word list, a checklist, a group of ticks) sits under its name, at most 720px wide. */
+.tdc-setrow-wide { flex-wrap: wrap; }
+.tdc-setrow-wide > .tdc-setrow-ctl { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
+.tdc-setrow-wide > .tdc-setrow-ctl textarea { width: 100%; max-width: 720px; margin: 0; }
+.tdc-setrow-wide > .tdc-setrow-ctl > div { width: 100%; }
+.tdc-setrow.is-off .tdc-setrow-name { color: var(--tdc-muted); }
+.tdc-setsave { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--tdc-line); margin-top: 4px; }
+/* A checkbox that looks like the switch, for forms with a Save button. */
+.tdc-toggle, .tdc-form label.tdc-toggle { position: relative; display: inline-flex; flex-direction: row; align-items: center; gap: 10px; cursor: pointer; font-weight: 400; margin: 0; min-height: var(--tdc-touch); }
+.tdc-toggle > input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.tdc-toggle > span:first-of-type { position: relative; flex: none; width: 46px; height: 26px; border-radius: 13px; background: var(--tdc-line, #c9ccd1); transition: background .15s; }
+.tdc-toggle > span:first-of-type::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.tdc-toggle > input:checked + span { background: var(--tdc-ok); }
+.tdc-toggle > input:checked + span::after { transform: translateX(20px); }
+.tdc-toggle > input:focus-visible + span { outline: 2px solid var(--tdc-accent); outline-offset: 2px; }
+.tdc-toggle > input:disabled + span { opacity: .5; }
+@media (pointer: coarse) { .tdc-toggle > span:first-of-type { width: 52px; height: 30px; border-radius: 15px; } .tdc-toggle > span:first-of-type::after { width: 24px; height: 24px; } .tdc-toggle > input:checked + span::after { transform: translateX(22px); } }
+/* Several toggles in one row (labs made here, which days): a tidy grid of name + switch. */
+.tdc-togglegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 24px; width: 100%; }
+@media (max-width: 640px) {
+  .tdc-setrow { flex-wrap: wrap; gap: 8px 12px; }
+  .tdc-setrow-ctl { flex: 1 1 100%; justify-content: flex-start; }
+  .tdc-setrow:has(> .tdc-setrow-ctl > .tdc-switch:only-child), .tdc-setrow:has(> .tdc-setrow-ctl > form:only-child > .tdc-switch), .tdc-setrow:has(> .tdc-setrow-ctl > .tdc-toggle:only-child) { flex-wrap: nowrap; }
+  .tdc-setrow-ctl:has(> .tdc-switch:only-child), .tdc-setrow-ctl:has(> form:only-child > .tdc-switch), .tdc-setrow-ctl:has(> .tdc-toggle:only-child) { flex: none; margin-left: auto; }
+  .tdc-setrow-ctl select, .tdc-setrow-ctl input:not([type=checkbox]):not([type=radio]):not([type=hidden]) { width: 100%; }
+}
