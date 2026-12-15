@@ -198,7 +198,7 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
   <div class="ins-tools"><button class="tdc-btn" type="submit">Mark benefits verified</button></div>
   <p class="tdc-muted">Adds a commlog "Benefits verified" to the chart${canWrite ? '' : ' once the Connector\'s insurance tools are installed'}.</p>
 </form>` : '';
-  return layout(who, { title: patientName(patient), ...opts }, `${pagehead({ icon: 'shield', title: patientName(patient), count: `#${n}`, help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
+  return layout(who, { title: `Pt #${n}`, ...opts }, `${pagehead({ icon: 'shield', title: patientName(patient), count: `#${n}`, help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
 ${notice ? callout('ok', notice) : ''}${error ? callout('alert', error) : ''}
 ${bd.notes.map((x) => callout('info', 'Partial breakdown', `<p>${esc(x)}</p>`)).join('')}
 ${waiting}
@@ -224,7 +224,7 @@ function readPage(who, opts, { patient, kind, plans, error }) {
   const accept = kind === CARD ? 'image/*' : 'image/*,application/pdf';
   const planPick = kind === BOOKLET && plans.length > 1
     ? `<label>Which plan is this for? <select name="planNum">${plans.map((p) => `<option value="${p.planNum}">${esc(p.label)}: ${esc(p.carrier)}</option>`).join('')}</select></label>` : '';
-  return layout(who, { title: KIND_WORDS[kind], ...opts }, `${pagehead({ icon: 'plus', title: `${KIND_WORDS[kind]}: ${patientName(patient)}`, count: `#${n}`, help: READ_HELP[kind] })}
+  return layout(who, { title: `${KIND_WORDS[kind]} · Pt #${n}`, ...opts }, `${pagehead({ icon: 'plus', title: `${KIND_WORDS[kind]}: ${patientName(patient)}`, count: `#${n}`, help: READ_HELP[kind] })}
 ${error ? callout('alert', error) : ''}
 <noscript>${callout('alert', 'This page needs JavaScript to send the photo or file.')}</noscript>
 <div class="ins-read" data-read="${esc(`${who.base}/patient/${n}/read`)}" data-kind="${esc(kind)}">
