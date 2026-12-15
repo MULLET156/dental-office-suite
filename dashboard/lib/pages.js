@@ -139,23 +139,22 @@ ${hasPin ? `<form class="tdc-form" method="post" action="/unlock">
 // ---------- Home ----------
 
 function homePage({ name, flash, setupLeft = [], backupWarn = '' }) {
-  // Layout: brand/reference/7-desktop-dashboard.png (TDC-Office-Plan).
+  // Layout: DESIGN.md §5 "Home: one quiet list" (Ryan, 2026-12-15; design canvas › Home page · rows › A).
   return layout({
     title: 'Home', scripts: ['/js/home.js'],
     body: `<main class="tdc-main">
 ${msg(flash)}
-${backupWarn ? `<div class="tdc-callout" data-status="warn" role="status" data-backup-warn><span data-icon="alert"></span><div><strong>Settings backup</strong>${esc(backupWarn)} <a href="/settings/backup">Make a backup</a></div></div>` : ''}
-${setupLeft.length ? `<div class="tdc-msg tdc-msg-info"><strong>Finish setting up ${esc(BRAND)}:</strong> ${setupLeft.length} step${setupLeft.length > 1 ? 's' : ''} left (${setupLeft.map((s) => esc(WIZARD_LABEL[s] || s)).join(', ')}). <a href="/settings/wizard">Continue the setup wizard</a></div>` : ''}
 <h1 class="tdc-visually-hidden">Home — hello, ${esc(name)}</h1>
+<section id="tiles-section" class="tdc-home" hidden>
+<h2 class="tdc-section-title" id="home-title">Today</h2>
 <p class="tdc-startline" id="startline" hidden></p>
-<div id="callout" aria-live="polite"></div>
-<section id="tiles-section" hidden>
-<h2 class="tdc-section-title">Today</h2>
-<button class="tdc-btn tdc-tiles-fold" type="button" id="tiles-fold" aria-controls="tiles" aria-expanded="false" hidden><span>All tiles</span></button>
-<div class="tdc-grid tdc-home-grid" id="tiles" aria-live="polite"></div>
+<div class="tdc-card tdc-homelist">
+<div class="tdc-homerows" id="tiles" aria-live="polite"></div>
 <div class="tdc-allclear" id="allclear" role="status" hidden></div>
+</div>
 <div class="tdc-home-tools" id="home-tools" hidden></div>
 </section>
+${backupWarn || setupLeft.length ? `<p class="tdc-home-notes">${backupWarn ? `<span data-status="warn" role="status" data-backup-warn><span data-icon="alert"></span><strong>Settings backup</strong> ${esc(backupWarn)} <a href="/settings/backup">Make a backup</a></span>` : ''}${setupLeft.length ? `<span><strong>Finish setting up ${esc(BRAND)}:</strong> ${setupLeft.length} step${setupLeft.length > 1 ? 's' : ''} left (${setupLeft.map((s) => esc(WIZARD_LABEL[s] || s)).join(', ')}). <a href="/settings/wizard">Continue the setup wizard</a></span>` : ''}</p>` : ''}
 <section id="links-section" hidden>
 <h2 class="tdc-section-title">Office apps</h2>
 <div class="tdc-links" id="links"></div>

@@ -844,15 +844,6 @@ fieldset.tdc-choices { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
   .tdc-settile-head { font-size: 15px; gap: 8px; }
   .tdc-settile .tdc-sbadge { white-space: normal; }
 }
-/* Calm home on phones (Ryan, 2026-12-13): the tiles fold into one "All tiles (N)" line under Needs you today. */
-.tdc-tiles-fold { display: none; }
-@media (max-width: 640px) {
-  .tdc-tiles-fold { display: flex; width: 100%; justify-content: space-between; }
-  .tdc-tiles-fold::after { content: "▾"; }
-  .tdc-tiles-fold[aria-expanded="true"]::after { content: "▴"; }
-  .tdc-tiles-fold[hidden] { display: none; }
-  .tdc-tiles-folded #tiles { display: none; }
-}
 
 /* Patient-first links (Ryan, 2026-12-13): a link marked data-tdc-needs="<module>" shows only once the shell
    knows that module is on and allowed for this person. */
@@ -1093,3 +1084,41 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
 .is-sorting, .is-sorting * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 [data-tdc-sort].is-dragging { position: relative; z-index: 2; opacity: .92; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); outline: 2px solid var(--tdc-accent); outline-offset: -2px; border-radius: 10px; }
 @media (prefers-reduced-motion: no-preference) { [data-tdc-sort] { transition: box-shadow .12s; } }
+
+/* Home: one quiet list (DESIGN.md §5, Ryan 2026-12-15, option A). One card, one row per tile. */
+.tdc-homelist { padding: 0; overflow: hidden; }
+.tdc-homerows { display: flex; flex-direction: column; }
+.tdc-hrow-item + .tdc-hrow-item { border-top: 1px solid var(--tdc-line); }
+.tdc-hrow { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 12px 16px; color: var(--tdc-ink); text-decoration: none; }
+a.tdc-hrow:hover { background: var(--tdc-sunk); }
+a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset: -3px; }
+.tdc-hrow-icon { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--tdc-accent); }
+.tdc-hrow-icon .tdc-icon, .tdc-hrow-icon svg { width: 22px; height: 22px; }
+.tdc-hrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tdc-hrow-title { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.tdc-hrow-detail { font-size: 13px; color: var(--tdc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdc-hrow-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; visibility: hidden; }
+.tdc-hrow-dot[data-status] { visibility: visible; background: var(--s); }
+.tdc-hrow-value { flex: none; min-width: 2ch; text-align: right; font-family: var(--tdc-font-mono); font-weight: 700; font-size: 16px; color: var(--tdc-ink); }
+.tdc-hrow-value[data-status] { color: var(--s-text); }
+.tdc-hrow-value:empty { display: none; }
+.tdc-hrow-chev { flex: none; display: inline-grid; color: var(--tdc-muted); }
+.tdc-hrow-chev svg { width: 18px; height: 18px; }
+.tdc-hrow[data-kind="down"] .tdc-hrow-icon { color: var(--tdc-muted); }
+.tdc-homerows .tdc-tile-hidden { opacity: 1; border-style: solid; background: var(--tdc-sunk); }
+.tdc-homerows .tdc-tile-hidden .tdc-hrow-icon, .tdc-homerows .tdc-tile-hidden .tdc-hrow-title { color: var(--tdc-muted); }
+.tdc-homerows .tdc-grip { flex: none; }
+.tdc-homerows .tdc-tile-edit { margin-left: 0; }
+.tdc-homelist .tdc-allclear { margin: 0; border-radius: 0; border-top: 1px solid var(--tdc-line); background: transparent; color: var(--tdc-muted); font-size: 14px; padding: 12px 16px; }
+.tdc-homelist .tdc-homerows:empty + .tdc-allclear { border-top: 0; }
+.tdc-homelist .tdc-allclear .tdc-icon { color: var(--tdc-muted); width: 18px; height: 18px; }
+.tdc-homelist .tdc-allclear strong { font-weight: 600; }
+.tdc-homelist .tdc-allclear a { color: var(--tdc-muted); font-weight: 400; text-decoration: underline; text-underline-offset: 2px; }
+.tdc-home-notes { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; font-size: 13px; color: var(--tdc-muted); }
+.tdc-home-notes [data-icon] { display: inline-flex; vertical-align: -3px; margin-right: 4px; color: var(--s); }
+.tdc-home-notes [data-icon] svg, .tdc-home-notes [data-icon] .tdc-icon { width: 16px; height: 16px; }
+.tdc-home-notes a { color: var(--tdc-ink); }
+@media (max-width: 600px) {
+  .tdc-hrow { padding: 12px 14px; gap: 12px; }
+  .tdc-startline { font-size: 16px; }
+}
