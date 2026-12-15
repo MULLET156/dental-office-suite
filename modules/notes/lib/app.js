@@ -8,6 +8,13 @@ const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify')
 const pages = require('./pages');
 const { makeDraft, reviseNote, todaysVisit, historyHints, ageOn, NOTE } = require('./drafting');
 const { safetyChecks } = require('./safety');
+// Who is which provider: the Dashboard's signed X-TDC-Prov once it sends one (Settings → Users, #210);
+// until then Smart Notes' own Settings → Who is which provider.
+function myProvsFrom(who, links) {
+  if (who && who.prov) return [who.prov];
+  if (who && who.provSigned) return []; // the Dashboard says this login isn't a provider
+  return provsFor(links, who && who.user);
+}
 const { observe, suggestions } = require('./learning');
 const { installSet, describe: describeInstall } = require('./autonotes-set');
 const { COMPOSITE, lettersFor, cleanSurfaces, compositeCode } = require('./surfaces');
@@ -257,7 +264,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const signed = !!latest && (String(latest.isSigned) === 'true' || (typeof latest.Signature === 'string' && latest.Signature.trim() !== ''));
     const provNum = Number(proc.ProvNum);
     const status = String(proc.ProcStatus || '');
-    const mine = provsFor(store.getSettings().providerLogins, who.user).includes(provNum);
+    const mine = myProvs(who).includes(provNum);
     let signBlocked = '';
     if (!text) signBlocked = 'This procedure has no note to sign.';
     else if (signed) signBlocked = 'This note is already signed.';
@@ -315,7 +322,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
   /** Whose unsigned notes this person sees: their own provider(s); the owner, if not a provider, everyone (null). */
   function unsignedScope(who) {
-    const mine = provsFor(store.getSettings().providerLogins, who.user);
+    const mine = myProvs(who);
     if (mine.length) return { provs: mine, all: false };
     if (hasRole(who, ['owner'])) return { provs: null, all: true };
     return { provs: [], all: false }; // not linked yet
@@ -421,6 +428,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
 
   // The visit's codes per draft, for the live Board / Insurance status while typing (memory only).
+  const myProvs = (who) => myProvsFrom(who, store.getSettings().providerLogins);
   const draftCodes = new Map();
   /** The checks before Confirm for this draft (that day's completed and planned codes). */
   async function draftChecks(draft, todayProcs) {
@@ -943,8 +951,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         draft.proofedHash = textHash;
         draft.proof = pr.issues.length ? { hash: textHash, issues: pr.issues } : null;
         store.saveDraft(draft);
-        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'proofread', user: who.user, ok: pr.ok, issues: pr.issues.length }));
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'proofread', user: who.user, ok: pr.ok, issues: pr.issues.length, ...(pr.why ? { why: pr.why } : {}) }));
         if (pr.issues.length) { flashes.set(flashKey, ''); return redirect(res, `${who.base}/draft/${draft.id}#proof`); }
+        // It couldn't run: say so once (Ryan, 2026-12-14: it must not pass silently); Confirm again writes.
+        if (!pr.ok) { flashes.set(flashKey, `The wording check couldn't run (${pr.why || 'no answer'}). Tap Confirm again to write the note as it is.`); return redirect(res, `${who.base}/draft/${draft.id}`); }
       }
       writing.add(draft.id);
       try {

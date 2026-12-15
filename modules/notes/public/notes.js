@@ -519,7 +519,7 @@
   function useFix(li) {
     var o = li.getAttribute('data-orig'), f = li.getAttribute('data-fix');
     if (!o || ta.value.indexOf(o) < 0) { if (window.TDC && window.TDC.toast) window.TDC.toast('That part of the note changed. Fix it in the text.', 'warn'); return false; }
-    ta.value = ta.value.replace(o, f);
+    ta.value = ta.value.replace(o, f).replace(/[ \t]{2,}/g, ' ').replace(/ +([.,;:])/g, '$1');
     li.remove();
     markDirty(); clearTimeout(timer); refresh(); paint();
     var list = document.querySelector('.tdc-proof-list');

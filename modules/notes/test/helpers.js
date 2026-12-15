@@ -229,7 +229,10 @@ function fakeClaude(answerFor) {
   c.fetch = async (url, init) => {
     const req = JSON.parse(init.body);
     c.requests.push({ url, headers: init.headers, body: req });
+    // Like the real API for Claude 5.5 (lib/claude.js): a forced tool choice is refused.
+    if (req.tool_choice && ['tool', 'any'].includes(req.tool_choice.type)) return jsonResponse(400, { error: { type: 'invalid_request_error', message: 'Forced tool use is not supported with this model.' } });
     // The wording check on Confirm (lib/proofread.js): c.proofIssues, none by default.
+    if (req.tools && req.tools[0] && req.tools[0].name === 'report_issues' && c.proofIssues === 'break') return jsonResponse(500, { error: { type: 'api_error', message: 'Internal error' } });
     if (req.tools && req.tools[0] && req.tools[0].name === 'report_issues') return jsonResponse(200, { content: [{ type: 'tool_use', id: 'tp1', name: 'report_issues', input: { issues: c.proofIssues || [] } }] });
     const isPlan = req.tools.find((t) => t.name === 'submit_draft').input_schema.properties.items;
     const answer = answerFor(isPlan ? 'plan' : 'note', req);
