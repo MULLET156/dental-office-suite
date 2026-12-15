@@ -40,14 +40,14 @@ const prioText = (p) => (/^\d+$/.test(String(p)) ? 'Priority ' + p : p);
 // ---------- Page frame ----------
 
 function actions(base, current, date) {
-  const btn = (kind, icon, label, href, key) => `<a class="tdc-hbtn" data-kind="${kind}" data-icon="${icon}" href="${base}${href}"${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
+  const btn = (kind, icon, label, href, key, needs = '') => `<a class="tdc-hbtn" data-kind="${kind}" data-icon="${icon}" href="${base}${href}"${needs ? ` data-tdc-needs="${needs}"` : ''}${current === key ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<nav class="tdc-actions" aria-label="Page actions">
 ${btn('list', 'calendar', 'Today', '/', 'today')}
 ${btn('list', 'clock', 'Morning huddle', date ? `/huddle?date=${esc(date)}` : '/huddle', 'huddle')}
 ${btn('list', 'check', 'To do', date ? `/todo?date=${esc(date)}` : '/todo', 'todo')}
 ${btn('list', 'list', 'This week', '/week', 'week')}
 ${btn('list', 'grid', 'Appointment book', '/book', 'book')}
-${btn('money', 'dollar', 'Unscheduled', '/unscheduled', 'unscheduled')}
+${btn('money', 'dollar', 'Unscheduled', '/unscheduled', 'unscheduled', 'finder')}
 </nav>`;
 }
 
@@ -55,11 +55,11 @@ ${btn('money', 'dollar', 'Unscheduled', '/unscheduled', 'unscheduled')}
 function withoutFinder(html) {
   return html
     .replace(/\n?<a class="tdc-hbtn" data-kind="money" data-icon="dollar" href="[^"]*\/unscheduled"[^>]*>Unscheduled<\/a>/g, '')
-    .replace(/<a class="tdc-btn" href="\/m\/finder\/">Open the Treatment Finder<\/a>/g, '')
-    .replace(/<p style="margin:8px 0 0"><a class="tdc-btn" href="\/m\/insurance\/patient\/\d+">(?:Open|Verify) in Insurance<\/a><\/p>/g, '');
+    .replace(/<a class="tdc-btn" data-tdc-needs="finder" href="\/m\/finder\/">Open the Treatment Finder<\/a>/g, '')
+    .replace(/<p style="margin:8px 0 0"><a class="tdc-btn" data-tdc-needs="insurance" href="\/m\/insurance\/patient\/\d+">(?:Open|Verify) in Insurance<\/a><\/p>/g, '');
 }
 
-function page({ base, title, current, body, date, notice = '' }) {
+function page({ base, title, current, body, date, notice = '', narrow = false }) {
   const b = esc(base);
   return `<!doctype html>
 <html lang="en"><head>
@@ -71,7 +71,7 @@ function page({ base, title, current, body, date, notice = '' }) {
 <script src="${b}/static/daysheet.js" defer></script>
 </head>
 <body data-module="daysheet" data-base="${b}">
-<main class="tdc-main">
+<main class="tdc-main${narrow ? ' tdc-narrow' : ''}">
 ${actions(b, current, date)}
 ${notice}${body}
 </main>
@@ -201,7 +201,7 @@ ${p.items.map((x) => `<div class="tdc-row" data-status="${x.priority ? 'info' : 
     : `<div class="tdc-empty"><p>Nothing waiting</p>No planned treatment that isn't already scheduled (hygiene isn't counted).</div>`;
 
   const ins = `${h3(`<span data-icon="${insVerified(p.ins, today) ? 'shield-check' : 'shield'}"></span>Insurance this year`)}${!p.ins.none && p.ins.verified !== undefined ? `<p style="margin:0 0 6px;font-size:13px">${insVerified(p.ins, today) ? `Benefits verified ${esc(shortDate(p.ins.verified, today))}` : p.ins.verified ? `<span class="tdc-muted">Last verified ${esc(shortDate(p.ins.verified, today))}</span>` : '<span class="tdc-muted">Not verified in Open Dental</span>'}</p>` : ''}${insuranceBlock(p.ins, { low: settings.lowInsurance })}
-<p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer.</p>${p.ins.none ? '' : `<p style="margin:8px 0 0"><a class="tdc-btn" href="/m/insurance/patient/${esc(p.patNum)}">${insVerified(p.ins, today) ? 'Open in Insurance' : 'Verify in Insurance'}</a></p>`}`;
+<p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer.</p>${p.ins.none ? '' : `<p style="margin:8px 0 0"><a class="tdc-btn" data-tdc-needs="insurance" href="/m/insurance/patient/${esc(p.patNum)}">${insVerified(p.ins, today) ? 'Open in Insurance' : 'Verify in Insurance'}</a></p>`}`;
 
   const flags = p.due.flags.map((f) => chip(f.state === 'add' ? `Add ${f.name}` : `${f.name} on appt`, f.state === 'add' ? 'warn' : 'ok')).join('');
   const fmxEvery = settings.fmxMonths % 12 === 0 ? `${settings.fmxMonths / 12} years` : `${settings.fmxMonths} months`;
@@ -222,7 +222,7 @@ ${p.xrays.map((x) => `<div class="tdc-row" data-status="${x.status}">
   const lab = (l) => `<div class="tdc-row" data-status="${l.status}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(l.lab)} <span class="tdc-id">#${esc(l.id)}</span></p>
-    <div class="tdc-row-chips">${chip(l.label, l.status)}${l.sent ? chip('Sent ' + shortDate(l.sent, today)) : ''} <a href="${labHref(l)}">Open in Lab Tracker</a></div>
+    <div class="tdc-row-chips">${chip(l.label, l.status)}${l.sent ? chip('Sent ' + shortDate(l.sent, today)) : ''} <a data-tdc-needs="lab" href="${labHref(l)}">Open in Lab Tracker</a></div>
     ${l.instructions ? `<div class="tdc-row-sub">${esc(l.instructions)}</div>` : ''}
   </div>
   <div class="tdc-row-side">${l.due ? `<div${l.status === 'alert' ? ' class="tdc-urgent"' : ''}>Due ${esc(shortDate(l.due, today))}</div>` : '<div>No due date</div>'}${l.seat ? `<div>Seat ${esc(shortDate(l.seat, today))}</div>` : ''}</div>
@@ -246,7 +246,7 @@ ${h3('X-rays')}
 ${xrays}
 ${labs}
 <div class="tdc-btn-row" style="margin-top:18px">
-${showFinder ? '<a class="tdc-btn" href="/m/finder/">Open the Treatment Finder</a>' : ''}
+${showFinder ? '<a class="tdc-btn" data-tdc-needs="finder" href="/m/finder/">Open the Treatment Finder</a>' : ''}
 <button class="tdc-btn tdc-btn-primary" type="button" data-close>Close</button>
 </div>`;
 }
@@ -413,7 +413,11 @@ const feeOf = (a) => (a.ScheduledFee !== undefined && a.ScheduledFee !== null ? 
  * new patient, unscheduled treatment; at most 4. Never red: late lab and no insurance max keep
  * their word chip (words(), below). Each mark carries its word in aria-label and title.
  */
-/** The Lab Tracker is a module next to us (lab, 2026-12-12): its case page is /m/lab/case/<LabCaseNum>. */
+/**
+ * The Lab Tracker is a module next to us (lab, 2026-12-12): its case page is /m/lab/case/<LabCaseNum>.
+ * Links to other modules carry data-tdc-needs="<id>": the shell shows them only when that module
+ * is on and this person may open it (DESIGN §5, 2026-12-13).
+ */
 const labHref = (l) => `/m/lab/case/${encodeURIComponent(l.id)}`;
 
 function marksFor(r, today) {
@@ -646,7 +650,8 @@ ${panelShell}`,
 
 /** The panel as its own page (no-JavaScript fallback and direct links). */
 function patientPage(panel, { base, today, back, settings, canPlan = false, self = '', notice = '' }) {
-  return page({
+  // One patient to read, and the confirm form: narrow pages (DESIGN §5 Width, 1140px).
+  return page({ narrow: true,
     // DESIGN §5 Names: the tab title carries the Open Dental number, never the name (browsers keep titles in history).
     base, title: Number(panel.patNum) > 0 ? `Pt #${Number(panel.patNum)}` : 'Patient', current: '', notice,
     body: `<p style="margin:0 0 12px"><a class="tdc-btn" href="${esc(back)}">‹ Back</a></p>
@@ -659,7 +664,7 @@ function confirmPlanPage({ base, today, appt, code, date, back }) {
   const b = esc(base);
   const t = appt ? clock(appt.Time || appt.AptDateTime) : null;
   const hidden = (n, v) => `<input type="hidden" name="${n}" value="${esc(v)}">`;
-  return page({
+  return page({ narrow: true,
     base, title: 'Plan x-rays', current: '',
     body: `<div class="tdc-card" style="max-width:560px">
 <h2 style="margin:0 0 8px">Plan ${esc(code)}?</h2>
@@ -738,7 +743,7 @@ ${tight}
 ${room}
 ${tx}
 ${section('hd-xray', 'warn', 'X-rays due', xr, (r) => line(r, `<div class="tdc-row-chips">${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => chip('Add ' + f.name, 'warn')).join('')}</div>${r.panel.due.flags.filter((f) => f.state === 'add').map((f) => planXrayForm(r.appt, f.name, { can: canPlan, base, today, back: `/huddle?date=${d.date}` })).join('')}`), 'No x-rays due.', '<p class="tdc-muted" style="margin:6px 2px 0;font-size:13px">Due by insurance and not already on the appointment.</p>')}
-${section('hd-lab', 'alert', 'Lab cases not back', labs, (r) => line(r, `<div class="tdc-row-chips">${r.panel.labsHere.filter((l) => l.status !== 'ok').map((l) => `${chip(`${l.lab}: ${l.label}${l.due ? ' · due ' + shortDate(l.due, today) : ''}`, l.status)} <a href="${labHref(l)}">Open in Lab Tracker</a>`).join(' ')}</div>`), 'Every lab case for this day is back.')}`;
+${section('hd-lab', 'alert', 'Lab cases not back', labs, (r) => line(r, `<div class="tdc-row-chips">${r.panel.labsHere.filter((l) => l.status !== 'ok').map((l) => `${chip(`${l.lab}: ${l.label}${l.due ? ' · due ' + shortDate(l.due, today) : ''}`, l.status)} <a data-tdc-needs="lab" href="${labHref(l)}">Open in Lab Tracker</a>`).join(' ')}</div>`), 'Every lab case for this day is back.')}`;
   return page({ base, title: 'Morning huddle', current: 'huddle', date: d.date, notice, body });
 }
 

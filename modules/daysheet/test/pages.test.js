@@ -13,7 +13,7 @@ function sharedLook(html) {
   assert.match(html, /<link rel="stylesheet" href="\/shared\/tdc.css">/);
   assert.match(html, /<script src="\/shared\/shell.js" defer><\/script>/);
   assert.match(html, /<body data-module="daysheet"/);
-  assert.match(html, /<main class="tdc-main">/);
+  assert.match(html, /<main class="tdc-main( tdc-narrow)?">/);
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>\s*\S/i, 'no inline scripts');
   assert.doesNotMatch(html, /\son[a-z]+\s*=\s*["']/i, 'no inline event handlers');
   assert.doesNotMatch(html, /(href|src|action)=["']\/(?!shared\/|m\/)/i, 'links use the base path');
@@ -110,7 +110,7 @@ test('patient page works without JavaScript', async () => {
   assert.strictEqual(r.status, 200);
   sharedLook(r.text);
   assert.match(r.text, /E. Exampleby/);
-  assert.match(r.text, /href="\/m\/daysheet\/unscheduled"/);
+  assert.match(r.text, /href="\/m\/daysheet\/unscheduled"( data-tdc-needs="finder")?/);
   assert.strictEqual((await call(mod.port, 'GET', '/patient?patient=abc')).status, 400);
 });
 
@@ -339,7 +339,20 @@ test('To do (idea D): a list per role, the person\'s own first; ticks are memory
 
 test('lab cases link to the Lab Tracker module (lab, 2026-12-12)', async () => {
   const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
-  assert.match(h.text, /<a href="\/m\/lab\/case\/\d+">Open in Lab Tracker<\/a>/);
+  assert.match(h.text, /<a data-tdc-needs="lab" href="\/m\/lab\/case\/\d+">Open in Lab Tracker<\/a>/);
   const d = await call(mod.port, 'GET', `/day?date=${TODAY}`);
-  assert.match(d.text, /<a href="\/m\/lab\/case\/\d+">Open in Lab Tracker<\/a>/, 'in the patient panel');
+  assert.match(d.text, /<a data-tdc-needs="lab" href="\/m\/lab\/case\/\d+">Open in Lab Tracker<\/a>/, 'in the patient panel');
+});
+
+test('links to other modules carry data-tdc-needs, so the shell hides them when that module is off or not allowed (DESIGN §5)', async () => {
+  const d = await call(mod.port, 'GET', `/day?date=${TODAY}`);
+  assert.match(d.text, /data-tdc-needs="finder"[^>]*>Unscheduled</);
+  assert.match(d.text, /data-tdc-needs="insurance" href="\/m\/insurance\/patient\/\d+"/);
+  assert.match(d.text, /data-tdc-needs="lab" href="\/m\/lab\/case\/\d+"/);
+  for (const a of d.text.match(/<a [^>]*href="\/m\/(?!daysheet)[a-z]+[^"]*"[^>]*>/g) || []) assert.match(a, /data-tdc-needs="[a-z]+"/, a);
+});
+
+test('page width (DESIGN §5): lists use the wide page; one patient and the confirm form stay narrow', async () => {
+  assert.match((await call(mod.port, 'GET', `/day?date=${TODAY}`)).text, /<main class="tdc-main">/);
+  assert.match((await call(mod.port, 'GET', `/patient?patient=9002&apt=501&date=${TODAY}`)).text, /<main class="tdc-main tdc-narrow">/);
 });
