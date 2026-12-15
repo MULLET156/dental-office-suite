@@ -553,3 +553,56 @@ test('New dictation: the patient search comes before today\'s patients (Ryan, 20
     assert.ok(find < today, 'search first');
   } finally { await t.close(); }
 });
+
+test('draft by tooth (Ryan, 2026-12-14): tooth number, then Existing (blue), Findings (black), Treatment (red); fields behind Edit', async () => {
+  const claude = fakeClaude(() => ({ draft: { items: [
+    { proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' },
+    { proc_code: 'D0274', priority: '2', diagnosis: 'Caries' },
+  ], findings: [{ proc_code: '15105', tooth: '30', surfaces: 'D' }], warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    const i30 = page.text.indexOf('<div class="tdc-tooth-num">#30</div>');
+    const iMouth = page.text.indexOf('<div class="tdc-tooth-num">Mouth</div>');
+    assert.ok(i30 > 0 && iMouth > i30, 'teeth first, then Mouth');
+    const block = page.text.slice(i30, iMouth);
+    const ex = block.indexOf('class="tdc-tx-existing"'), fi = block.indexOf('class="tdc-tx-finding"'), tx = block.indexOf('class="tdc-tx-plan"');
+    assert.ok(ex > 0 && fi > ex && tx > fi, 'Existing, then Findings, then Treatment');
+    assert.match(block.slice(ex, fi), /Existing<\/span> [^<]*\(\d{4}\)/, 'the work already on #30 (made-up), with its year');
+    assert.match(block.slice(tx), /<b>D2740<\/b>[^—]*— priority 2 · Cracked Tooth/);
+    assert.match(block, /<details class="tdc-tooth-edit"><summary>Edit #30/);
+    assert.match(block, /name="l\d+\.procCode" value="D2740"/, 'fields still there for editing and Confirm');
+  } finally { await t.close(); }
+});
+
+test('a list Claude hands in as text that can\'t be read: Claude is asked once more, and the second answer is used', async () => {
+  let n = 0;
+  const claude = fakeClaude(() => (++n === 1
+    ? { draft: { items: '<item>D2740 on 30</item>', warnings: [] } }
+    : { draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' }], warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    assert.equal(n, 2, 'asked twice');
+    assert.ok(t.store.getDraft(id).plan.items.some((l) => l.procCode === 'D2740'));
+    const { readLists } = require('../lib/drafting');
+    const a = { items: 'Here you go: [{"proc_code":"D2950"}] done', warnings: 'one warning' };
+    assert.equal(readLists(a, ['items', 'warnings']), true);
+    assert.deepEqual(a.items, [{ proc_code: 'D2950' }]);
+    assert.deepEqual(a.warnings, ['one warning']);
+  } finally { await t.close(); }
+});
+
+test('no procedures and no findings back from Claude for a real dictation: asked once more', async () => {
+  let n = 0;
+  const claude = fakeClaude(() => (++n === 1
+    ? { draft: { summary: 'Crown on 30.', warnings: [] } }
+    : { draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' }], warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    assert.equal(n, 2);
+    assert.ok(t.store.getDraft(id).plan.items.some((l) => l.procCode === 'D2740'));
+  } finally { await t.close(); }
+});

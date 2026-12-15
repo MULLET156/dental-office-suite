@@ -169,9 +169,9 @@ ${list}`;
   ${micReady ? `<div class="tdc-btn-row tdc-mic-row">
     <button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
     <meter id="mic-level" min="0" max="1" value="0" hidden aria-label="Mic level"></meter>
-    <span class="tdc-muted" id="mic-status" role="status" aria-live="polite">Tap, speak, tap again. Speech is turned into text on the office server; nothing is kept.</span>
+    <span class="tdc-muted" id="mic-status" role="status" aria-live="polite">Tap, speak, tap again. The words show in the box as you talk; nothing is kept.</span>
   </div>
-  <p class="tdc-muted tdc-mic-live" id="mic-live" aria-hidden="true" hidden></p>` : ''}
+` : ''}
   <p class="tdc-muted tdc-dictate-hint" id="dictation-hint">${esc(hintPlan())}</p>
   <div class="tdc-btn-row">
     <button class="tdc-btn tdc-btn-primary tdc-btn-big" type="submit" id="draft-btn"><span data-icon="edit"></span> Draft</button>
@@ -288,7 +288,74 @@ function examPanel(d, priorities, diagnoses) {
 </aside>`;
 }
 
-function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plans, todayProcs, recentProcs, canConfirm, error, writeNote }) {
+/**
+ * The draft, tooth by tooth (Ryan, 2026-12-14): the tooth number, then what's already there
+ * (blue), the findings (black) and the treatment being planned (red), one compact block each.
+ * Each tooth's fields open with "Edit" (open by itself when a line needs fixing).
+ */
+function byTooth(items, priorities, diagnoses, existing) {
+  const groups = new Map();
+  const keyOf = (l) => (l.toothRange ? `r:${l.toothRange}` : l.tooth ? `t:${l.tooth}` : 'mouth');
+  items.forEach((l, i) => {
+    const k = keyOf(l);
+    if (!groups.has(k)) groups.set(k, { key: k, tooth: l.tooth, range: l.toothRange, lines: [] });
+    groups.get(k).lines.push([l, i]);
+  });
+  const order = (g) => {
+    if (g.key === 'mouth') return [2, 0, ''];
+    const first = String(g.range || g.tooth).split(/[,-]/)[0];
+    return /^\d+$/.test(first) ? [0, Number(first), ''] : [1, 0, first];
+  };
+  const sorted = [...groups.values()].sort((a, b) => {
+    const x = order(a), y = order(b);
+    return x[0] - y[0] || x[1] - y[1] || String(x[2]).localeCompare(String(y[2]));
+  });
+  // Open Dental's names are long ("core buildup, including any pins when required"): keep the part before the first comma.
+  const short = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim().split(/,\s/)[0]; return x.length > 40 ? `${x.slice(0, 39)}…` : x; };
+  const name = (p) => {
+    const surf = p.Surf ? ` ${p.Surf}` : '';
+    const what = short(p.descript || p.Descript || p.procCode || p.ProcCode);
+    const yr = /^\d{4}/.test(String(p.ProcDate || '')) && String(p.ProcDate) > '1900' ? ` (${String(p.ProcDate).slice(0, 4)})` : '';
+    return `${what}${surf}${yr}`;
+  };
+  return sorted.map((g) => {
+    const label = g.key === 'mouth' ? 'Mouth' : g.range ? `#${TR(g.range)}` : `#${T(g.tooth)}`;
+    const teethHere = g.range ? String(g.range).split(',').flatMap((x) => { const m = x.match(/^(\d+)-(\d+)$/); if (!m) return [x]; const out = []; for (let n = Number(m[1]); n <= Number(m[2]); n++) out.push(String(n)); return out; }) : g.tooth ? [String(g.tooth)] : [];
+    const ex = existing === null ? null : (existing || []).filter((p) => teethHere.includes(String(p.ToothNum)));
+    const findings = g.lines.filter(([l]) => l.kind === 'finding');
+    const plan = g.lines.filter(([l]) => l.kind !== 'finding');
+    // Seat and delivery codes added with their procedure stay in Edit, not the summary.
+    const shown = plan.filter(([l]) => !(l.bundleOf && /^N/i.test(l.procCode || '')));
+    const pri = (l) => (priorities.find((d) => d.defNum === l.priorityDefNum) || {}).name;
+    const dx = (l) => (diagnoses.find((d) => d.defNum === l.dxDefNum) || {}).name;
+    const txt = (l) => {
+      const bits = [`<b>${esc(l.procCode)}</b> ${esc(short(l.descript))}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}`];
+      if (l.optional && l.off) bits.push('<i>left out</i>');
+      else if (l.option === 'B') bits.push('<i>Option B</i>');
+      return bits.join(' ');
+    };
+    const meta = (() => {
+      const ps = [...new Set(plan.filter(([l]) => !(l.optional && l.off)).map(([l]) => pri(l)).filter(Boolean))];
+      const ds = [...new Set(plan.map(([l]) => dx(l)).filter(Boolean))];
+      return [ps.length ? `priority ${ps.join(', ')}` : '', ds.join(', ')].filter(Boolean).join(' · ');
+    })();
+    const bad = g.lines.some(([l]) => !l.written && l.problems && l.problems.length && !(l.optional && l.off));
+    const done = g.lines.every(([l]) => l.written);
+    return `<div class="tdc-tooth" data-status="${bad ? 'alert' : done ? 'ok' : 'accent'}">
+  <div class="tdc-tooth-num">${esc(label)}</div>
+  <div class="tdc-tooth-body">
+    ${ex === null ? '' : `<p class="tdc-tx-existing"><span class="tdc-tx-h">Existing</span> ${ex.length ? ex.map((p) => esc(name(p))).join(' · ') : '<span class="tdc-muted">nothing charted</span>'}</p>`}
+    ${findings.length ? `<p class="tdc-tx-finding"><span class="tdc-tx-h">Findings</span> ${findings.map(([l]) => `${esc(short(l.descript || l.procCode))}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}${l.note ? ` <span class="tdc-muted">(${esc(l.note)})</span>` : ''}`).join(' · ')}</p>` : ''}
+    ${shown.length ? `<p class="tdc-tx-plan"><span class="tdc-tx-h">Treatment</span> ${shown.map(([l]) => txt(l)).join(' · ')}${meta ? ` <span class="tdc-tx-meta">— ${esc(meta)}</span>` : ''}</p>` : ''}
+    <details class="tdc-tooth-edit"${bad ? ' open' : ''}><summary>${bad ? 'Fix' : 'Edit'} ${esc(label)}${g.lines.length > 1 ? ` (${g.lines.length} lines)` : ''}</summary>
+${g.lines.map(([l, i]) => planLine(l, i, priorities, diagnoses)).join('\n')}
+    </details>
+  </div>
+</div>`;
+  }).join('\n');
+}
+
+function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plans, todayProcs, recentProcs, existing = [], canConfirm, error, writeNote }) {
   const b = esc(who.base);
   const d = draft;
   const isPlan = d.kind === 'plan';
@@ -299,9 +366,10 @@ function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plan
   if (isPlan) {
     const t = d.plan.target || { type: 'none' };
     const planOptions = plans.filter((p) => p.TPStatus !== 'Saved');
-    body = `<section class="tdc-list" aria-label="Plan lines">
-<h3 class="tdc-gh" data-nofold><span>Procedures</span><span class="tdc-gcount">${d.plan.items.length}</span></h3>
-${d.plan.items.length ? d.plan.items.map((l, i) => planLine(l, i, priorities, diagnoses)).join('\n') : '<div class="tdc-empty"><p>No lines yet</p>Tap “Add a line” to type one in.</div>'}
+    body = `<p class="tdc-teeth-key"><span class="tdc-tx-existing">Existing</span> · <span class="tdc-tx-finding">Findings</span> · <span class="tdc-tx-plan">Treatment</span></p>
+<section class="tdc-list tdc-teeth" aria-label="Plan lines">
+<h3 class="tdc-gh" data-nofold><span>By tooth</span><span class="tdc-gcount">${d.plan.items.length}</span></h3>
+${d.plan.items.length ? byTooth(d.plan.items, priorities, diagnoses, existing) : '<div class="tdc-empty"><p>No lines yet</p>Tap “Add a line” to type one in.</div>'}
 </section>
 <div class="tdc-btn-row"><button class="tdc-btn" type="submit" name="action" value="add" formnovalidate><span data-icon="plus"></span> Add a line</button><button class="tdc-btn" type="submit" name="action" value="add-finding" formnovalidate><span data-icon="plus"></span> Add a finding</button></div>
 <div class="tdc-card tdc-form">

@@ -422,6 +422,26 @@ async function applyBundles(od, items, bundles, priorities, newId, warnings = []
   return out;
 }
 
+/** Lists Claude handed in as text, read as lists. False if one can't be read. */
+function readLists(answer, keys) {
+  let ok = true;
+  for (const k of keys) {
+    const v = answer[k];
+    if (v == null || Array.isArray(v)) continue;
+    let got = null;
+    if (typeof v === 'string') {
+      const t = v.trim();
+      for (const cand of [t, t.slice(t.indexOf('['), t.lastIndexOf(']') + 1)]) {
+        try { const x = JSON.parse(cand); if (Array.isArray(x)) { got = x; break; } } catch { /* next */ }
+      }
+    }
+    if (got) answer[k] = got;
+    else if (k === 'warnings') answer[k] = typeof v === 'string' && v.trim() ? [v.trim()] : [];
+    else { answer[k] = []; ok = false; }
+  }
+  return ok;
+}
+
 /** Build a stored draft from Claude's answer. */
 async function makeDraft({ claude, od, store, kind, patNum, dictation, who, today, settings, numbering = 'universal' }) {
   // Notes are written in Smart Notes (Ryan, 2026-12-13): Treatment Planner drafts plans only.
@@ -436,9 +456,14 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
   const bundles = kind === PLAN ? mergeBundles(parseBundles(settings.bundles).bundles, bundlesFromButtons(buttonList)) : [];
   const extras = optionalText(bundles);
   let answer = await askClaude({ claude, od, kind, patNum, dictation: text, model: settings.model, words: settings.words, findings: settings.findings, buttons: buttonsText(buttonList), extras, today, numbering, stats });
-  // Seen with the real API (2026-12-13): a list handed in as one JSON string. Read it as the list.
-  for (const k of ['items', 'findings', 'warnings']) {
-    if (typeof answer[k] === 'string') { try { const v = JSON.parse(answer[k]); answer[k] = Array.isArray(v) ? v : []; } catch { answer[k] = []; } }
+  // Seen with the real API (2026-12-13/14): a list handed in as one piece of text. Read it as the
+  // list if it is one; if it can't be read, ask Claude once more rather than make an empty draft.
+  const lists = ['items', 'findings', 'warnings'];
+  const empty = (a) => (!Array.isArray(a.items) || !a.items.length) && (!Array.isArray(a.findings) || !a.findings.length);
+  if (!readLists(answer, lists) || (kind === PLAN && empty(answer) && text.trim().length > 3)) {
+    answer = await askClaude({ claude, od, kind, patNum, dictation: text, model: settings.model, words: settings.words, findings: settings.findings, buttons: buttonsText(buttonList), extras, today, numbering, stats,
+      extra: 'Your last answer had no usable items or findings (a list was missing, empty or handed in as text). Hand every list in as a real list of objects, with every procedure and finding the dictation names.' });
+    if (!readLists(answer, lists)) throw new Error('Claude\'s answer couldn\'t be read twice in a row. Tap Draft again.');
   }
   const warnings = (Array.isArray(answer.warnings) ? answer.warnings : []).map((w) => String(w).slice(0, 300)).slice(0, 10);
   const nowIso = new Date().toISOString();
@@ -496,4 +521,4 @@ function planNote(plan, describe = (l) => l.procCode) {
   return parts.join('\n\n').slice(0, 5000);
 }
 
-module.exports = { saidPriority, matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
+module.exports = { readLists, saidPriority, matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };

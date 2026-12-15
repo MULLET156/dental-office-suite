@@ -53,7 +53,13 @@ test('real Claude API: "priority two" is kept (#179)', { skip, timeout: 240000 }
   // Log only what Claude handed in for priority (invented dictation, no patient data).
   const claudeClient = { ...real, message: async (req) => {
     const res = await real.message(req);
-    for (const c of res.content || []) if (c.type === 'tool_use' && c.name === 'submit_draft') for (const i of c.input.items || []) said.push(`${i.proc_code}:${JSON.stringify(i.priority)}`);
+    // Invented dictation and fake Open Dental data only: the shape of each answer, for debugging.
+    console.log(`# answer: stop=${res.stop_reason} ${(res.content || []).map((c) => c.type === 'tool_use' ? `${c.name}(${JSON.stringify(c.input).slice(0, 700)})` : c.type).join(' | ')}`);
+    for (const c of res.content || []) if (c.type === 'tool_use' && c.name === 'submit_draft') {
+      // Invented dictation only: show the shape when the list comes back as text.
+      if (typeof c.input.items === 'string') said.push(`ITEMS-AS-TEXT(${c.input.items.length}): ${c.input.items.slice(0, 400)}`);
+      else for (const i of c.input.items || []) said.push(`${i.proc_code}:${JSON.stringify(i.priority)}`);
+    }
     return res;
   } };
   const t = await startApp({ claudeClient });
