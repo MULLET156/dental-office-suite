@@ -126,3 +126,56 @@ test('Open Dental instructions: not kept → staff are told; cancelled cases are
     assert.strictEqual(gw.api.cases[703].Instructions, 'CANCELLED - treatment changed');
   } finally { await close(mod.app); await close(gw); }
 });
+
+test('Open Dental instructions: a started case gets the Lab Tracker layout by itself (Ryan, 2026-12-14)', async () => {
+  const gw = await startFakeGateway(); const mod = await startModule({ gateway: gw });
+  const settle = async (ok) => { for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); };
+  try {
+    // off: loading the board writes nothing
+    await call(mod.port, 'GET', '/');
+    await settle(() => (mod.store.getCase(701) || {}).readOd);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, 0);
+    mod.store.setSettings((s) => ({ ...s, odSummary: true }));
+    // first only the test patient (8133): 701 isn't theirs, so nothing is written yet
+    await call(mod.port, 'GET', '/');
+    await new Promise((r) => setTimeout(r, 150));
+    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, 0);
+    let page = await call(mod.port, 'GET', '/settings', { roles: 'admin' });
+    assert.match(page.text, /only the test patient's \(Pt #8133\)/);
+    const r = await call(mod.port, 'POST', '/settings/save', { roles: 'admin', form: { what: 'odformatall', on: '1' } });
+    assert.strictEqual(r.status, 303);
+    assert.strictEqual(mod.store.settings().odFormatAll, true);
+    // 701 was typed in Open Dental ("Zirconia crown #3, shade A2"): started, so it's reformatted
+    await call(mod.port, 'GET', '/');
+    await settle(() => (mod.store.getCase(701) || {}).odFormatted);
+    assert.match(gw.api.cases[701].Instructions, /^== Lab Tracker ==\nCrown \(CEREC\) \| #3 \| Shade A2 \| Zirconia\n[\s\S]*\n== Notes ==\nZirconia crown #3, shade A2$/);
+    // 704 has no case type yet: left as typed
+    assert.strictEqual(gw.api.cases[704].Instructions, '');
+    assert.ok(!(mod.store.getCase(704) || {}).odFormatted);
+    // done once: another board load writes nothing more
+    const puts = gw.calls.filter((c) => c.method === 'PUT').length;
+    await call(mod.port, 'GET', '/');
+    await new Promise((r) => setTimeout(r, 150));
+    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, puts);
+    // a type picked here starts 704: reformatted after that change (as before)
+    await call(mod.port, 'POST', '/case/704/details', { form: { type: 'nightguard' } });
+    assert.match(gw.api.cases[704].Instructions, /^== Lab Tracker ==\nNight guard/);
+    assert.ok(!mod.logs.some((l) => /Zirconia/.test(l)));
+  } finally { await close(mod.app); await close(gw); }
+});
+
+test('Open Dental instructions: before "every case", only the test patient\'s started cases are reformatted', async () => {
+  process.env.TDC_TEST_PATNUM = '9001'; // the invented patient of case 701 plays the test patient here
+  const gw = await startFakeGateway(); const mod = await startModule({ gateway: gw });
+  try {
+    mod.store.setSettings((s) => ({ ...s, odSummary: true }));
+    mod.store.updateCase(702, (x) => ({ ...x, type: 'crown', readOd: true })); // started, another patient
+    await call(mod.port, 'GET', '/');
+    for (let i = 0; i < 100 && !(mod.store.getCase(701) || {}).readOd; i++) await new Promise((r) => setTimeout(r, 20));
+    await call(mod.port, 'GET', '/'); // the fake board report has no instructions: they're read in the background first
+    for (let i = 0; i < 100 && !(mod.store.getCase(701) || {}).odFormatted; i++) await new Promise((r) => setTimeout(r, 20));
+    assert.match(gw.api.cases[701].Instructions, /^== Lab Tracker ==/);
+    assert.strictEqual(gw.api.cases[702].Instructions, '');
+  } finally { delete process.env.TDC_TEST_PATNUM; await close(mod.app); await close(gw); }
+});

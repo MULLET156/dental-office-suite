@@ -10,7 +10,9 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.28.2)
+## What it does (0.29.0)
+
+0.29.0 (Ryan, 2026-12-14): with Settings → Open Dental instructions on, **a started case** (one with a case type, picked here or read from the words typed in Open Dental) **gets the Lab Tracker layout in its Open Dental instructions by itself**, without anyone changing it here: a few cases per board or tile load, checked against the patient and read back, typed words kept under "== Notes ==". It starts with the test patient only (Pt #8133); Settings → Open Dental instructions → **Use for every case** turns it on for all open cases. Cases without a case type are left as typed.
 
 0.28.2 (#142): a case page's browser tab says "Pt #<number> · Lab Tracker", never the patient's name (browsers keep titles in their history); the status tiles' spoken names start with what they show ("1 Active"), so voice control finds them; the file fields (photo, backup, photos file) look like the shared buttons; no "No case type" chip on cases without a type.
 
