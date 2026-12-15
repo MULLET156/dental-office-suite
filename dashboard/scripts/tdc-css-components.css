@@ -906,3 +906,11 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
   .tdc-setrow-ctl:has(> .tdc-switch:only-child), .tdc-setrow-ctl:has(> form:only-child > .tdc-switch), .tdc-setrow-ctl:has(> .tdc-toggle:only-child) { flex: none; margin-left: auto; }
   .tdc-setrow-ctl select, .tdc-setrow-ctl input:not([type=checkbox]):not([type=radio]):not([type=hidden]) { width: 100%; }
 }
+
+/* Touch screens (overnight check 2026-12-15, DESIGN §10 44px targets): the small "‹ Settings" back
+   link and the (i) buttons keep their look but get a 44px tap area. */
+@media (pointer: coarse) {
+  .tdc-back { display: inline-flex; align-items: center; min-height: 44px; padding-right: 8px; }
+  .tdc-info, .tdc-info-sm { position: relative; }
+  .tdc-info::after, .tdc-info-sm::after { content: ""; position: absolute; inset: -11px; }
+}
