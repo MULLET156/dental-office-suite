@@ -73,9 +73,14 @@ ${body}
 }
 
 /** One Settings door (CONTRACT §4, DESIGN §5): "‹ Settings" back to the Dashboard's Settings, titled "Settings › Practice Numbers". */
-function settingsHead(count, help) {
-  return `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Practice Numbers</span></h2><span class="tdc-count">${esc(count)}</span>${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}</header>`;
+function settingsHead(help) {
+  return `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Practice Numbers</span></h2>${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}</header>`;
 }
+
+// Settings rows (DESIGN.md "Module settings pages", Ryan 2026-12-14).
+const setRow = (name, help, ctl, cls = '') => `<div class="tdc-setrow${cls ? ` ${cls}` : ''}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help ? `<span class="tdc-setrow-help">${help}</span>` : ''}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
+// All of Settings' own fields are one form (saved together, as before), so each card's Save saves all.
+const SAVE = '<div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>';
 
 function pagehead(icon, title, count, help) {
   return `<header class="tdc-pagehead"><h2><span data-icon="${icon}"></span>${esc(title)}</h2><span class="tdc-count">${esc(count)}</span>${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}</header>`;
@@ -979,42 +984,43 @@ function qboCard(st, msgKey, who) {
   };
   const m = MSG[msgKey];
   const msg = m ? `<div class="tdc-callout" data-status="${m[0]}" role="status"><span data-icon="${m[0] === 'ok' ? 'check' : 'alert'}"></span><div><strong>${esc(m[1])}</strong>${esc(m[2])}</div></div>` : '';
-  const connectBtn = (label) => `<form method="post" action="${b}/qbo/connect"><button class="tdc-btn tdc-btn-primary" type="submit">${esc(label)}</button></form>`;
+  // DESIGN.md "Module settings pages" (Ryan, 2026-12-14): one row, connected or not is a switch.
+  const sw = (on, action, label, disabled = false) => `<form method="post" action="${b}/qbo/${action}"><button class="tdc-switch" type="submit" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(label)}"${disabled ? ' disabled' : ''}><span></span></button></form>`;
   let inner;
   if (!st.configured) {
-    inner = '<p>Two steps, once:</p><ol class="pn-steps"><li>Create a free app at developer.intuit.com (Accounting) and copy its Production <strong>Client ID</strong> and <strong>Client Secret</strong> (README → QuickBooks).</li><li>Paste them in the Dashboard: <strong>Settings → Connections → QuickBooks Online</strong>. This card then shows <strong>Connect QuickBooks</strong>.</li></ol>';
+    inner = setRow('QuickBooks Online', 'Two steps, once: create a free app at developer.intuit.com (Accounting) and copy its Production <strong>Client ID</strong> and <strong>Client Secret</strong> (README → QuickBooks); then paste them in <strong>Settings → Connections → QuickBooks Online</strong>.', sw(false, 'connect', 'Connect QuickBooks', true));
   } else if (!st.connected) {
-    inner = `<p>Practice Numbers reads the monthly Profit and Loss, nothing else, and never changes your books.</p>${connectBtn('Connect QuickBooks')}`;
+    inner = setRow('QuickBooks Online', 'Off. Practice Numbers reads the monthly Profit and Loss, nothing else, and never changes your books.', sw(false, 'connect', 'Connect QuickBooks'));
   } else {
     const since = st.connectedAt ? new Date(st.connectedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-    inner = `<p>Connected${st.company ? ` to <strong>${esc(st.company)}</strong>` : ''}${since ? ` since ${esc(since)}` : ''}${st.sandbox ? ' (sandbox test company)' : ''}.</p>
-${st.needsReconnect ? `<div class="tdc-callout" data-status="warn"><span data-icon="alert"></span><div><strong>Sign in again</strong>QuickBooks ended the connection. Reconnect to keep overhead up to date.</div></div>${connectBtn('Reconnect QuickBooks')}` : ''}
-<div class="tdc-actions"><form method="post" action="${b}/qbo/refresh"><button class="tdc-btn" type="submit">Refresh from QuickBooks</button></form><form method="post" action="${b}/qbo/disconnect"><button class="tdc-btn" type="submit">Disconnect</button></form></div>
-<p class="tdc-muted">Practice Numbers reads QuickBooks again every hour. Refresh after you add or move accounts there.</p>`;
+    inner = `${st.needsReconnect ? `<div class="tdc-callout" data-status="warn"><span data-icon="alert"></span><div><strong>Sign in again</strong>QuickBooks ended the connection. Reconnect to keep overhead up to date.</div></div>` : ''}
+${setRow('QuickBooks Online', `${st.needsReconnect ? 'Needs a new sign-in.' : 'Connected'}${st.company ? ` to <strong>${esc(st.company)}</strong>` : ''}${since ? ` since ${esc(since)}` : ''}${st.sandbox ? ' (sandbox test company)' : ''}. Read again every hour; Refresh after you add or move accounts there.`,
+    `${st.needsReconnect ? `<form method="post" action="${b}/qbo/connect"><button class="tdc-btn tdc-btn-primary" type="submit">Reconnect QuickBooks</button></form>` : `<form method="post" action="${b}/qbo/refresh"><button class="tdc-btn" type="submit">Refresh from QuickBooks</button></form>`}${sw(true, 'disconnect', 'Disconnect QuickBooks')}`)}`;
   }
-  return `<section class="tdc-card" id="quickbooks"><h2>QuickBooks Online</h2>${msg}${inner}</section>`;
+  return `<h3 class="tdc-gh"><span>QuickBooks</span></h3>
+<section class="tdc-card" id="quickbooks">${msg}<div class="tdc-setrows">${inner}</div></section>`;
 }
 
 /** The owner's sorting of QuickBooks accounts into overhead groups (inside the main form). */
 function qboAccounts(oh) {
   if (!oh) return '';
-  if (!oh.ok) return oh.why === 'qbo_keys' || oh.why === 'qbo_connect' ? '' : `<section class="tdc-card"><h2>QuickBooks accounts</h2><p class="tdc-muted">${esc(SHORT_WHY[oh.why] || 'QuickBooks isn\'t answering')}. The accounts show here once it answers.</p></section>`;
+  if (!oh.ok) return oh.why === 'qbo_keys' || oh.why === 'qbo_connect' ? '' : `<h3 class="tdc-gh"><span>QuickBooks accounts</span></h3><section class="tdc-card"><p class="tdc-help">${esc(SHORT_WHY[oh.why] || 'QuickBooks isn\'t answering')}. The accounts show here once it answers.</p></section>`;
   const O = require('./overhead');
   // In chart-of-accounts order (Ryan, 2026-12-13): by the QuickBooks account number at the
   // start of the name, so related accounts sit together; accounts without a number go last, A–Z.
   const num = (x) => { const m = /^\s*(\d+(?:\.\d+)?)/.exec(x.name); return m ? Number(m[1]) : Infinity; };
   const list = oh.accounts.filter((x) => x.total !== 0 || !x.guessed)
     .sort((x, y) => num(x) - num(y) || x.name.localeCompare(y.name, 'en', { sensitivity: 'base' }));
-  if (!list.length) return '<section class="tdc-card"><h2>QuickBooks accounts</h2><p class="tdc-muted">No expenses in the last 12 months.</p></section>';
+  if (!list.length) return '<h3 class="tdc-gh"><span>QuickBooks accounts</span></h3><section class="tdc-card"><p class="tdc-help">No expenses in the last 12 months.</p></section>';
   const name = (id) => O.GROUPS.find((g) => g.id === id).name;
   const rows = list.map((x) => {
     const g0 = x.guessed ? x.group : O.guess(x.name, x.qbGroup);
     const opts = [`<option value=""${x.guessed ? ' selected' : ''}>Guess: ${esc(name(g0))}</option>`, ...O.GROUPS.map((g) => `<option value="${g.id}"${!x.guessed && x.group === g.id ? ' selected' : ''}>${esc(g.name)}</option>`)].join('');
     return `<tr><th scope="row">${esc(x.name)}<br><span class="tdc-muted">${esc(QBO_GROUP_NAMES[x.qbGroup] || x.qbGroup)}</span></th><td class="pn-n">${money(x.total)}</td><td><select name="acct_${esc(x.key)}" aria-label="Group for ${esc(x.name)}">${opts}</select></td></tr>`;
   }).join('');
-  return `<section class="tdc-card"><h2>QuickBooks accounts</h2><p class="tdc-muted">Which group each expense account counts in. “Not overhead” is for the doctor's own pay, loan payments and interest, depreciation and owner perks. Milling blocks go in Lab.</p>
+  return `<h3 class="tdc-gh"><span>QuickBooks accounts</span></h3><section class="tdc-card"><p class="tdc-help">Which group each expense account counts in. “Not overhead” is for the doctor's own pay, loan payments and interest, depreciation and owner perks. Milling blocks go in Lab.</p>
 ${list.some((x) => x.guessed) ? '<p><button class="tdc-btn" type="submit" name="keep_guesses" value="1">Keep the remaining guesses</button> <span class="tdc-muted">Saves every “Guess” below as your choice.</span></p>' : ''}
-<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="QuickBooks accounts"><table class="tdc-table pn-table"><thead><tr><th scope="col">Account</th><th scope="col" class="pn-n">Last 12 months</th><th scope="col">Group</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="QuickBooks accounts"><table class="tdc-table pn-table"><thead><tr><th scope="col">Account</th><th scope="col" class="pn-n">Last 12 months</th><th scope="col">Group</th></tr></thead><tbody>${rows}</tbody></table></div>${SAVE}</section>`;
 }
 
 // ------------------------------------------------------------------ Patients
@@ -1172,12 +1178,12 @@ function settingsPage({ who, range, settings, saved, errors = [], employees = nu
     const x = suggested && suggested.ok ? suggested.titles[id] : null;
     return x && x.rate !== null ? ` <span class="tdc-muted">From each person's pay: <span class="pn-num">${money2(x.rate)}</span></span>` : '';
   };
-  const rates = T.TITLES.map((t) => `<label class="tdc-field"><span>${esc(t.name)}</span><span class="pn-inline">$ <input type="number" inputmode="decimal" min="0" max="500" step="0.01" name="rate_${t.id}" value="${esc(v(settings.rates[t.id]))}" aria-label="${esc(t.name)} hourly cost in dollars"> per hour${sg(t.id)}</span></label>`).join('');
+  const rates = T.TITLES.map((t) => setRow(esc(t.name), sg(t.id).replace(/^ /, ''), `<span class="tdc-setrow-unit">$</span><input type="number" inputmode="decimal" min="0" max="500" step="0.01" name="rate_${t.id}" value="${esc(v(settings.rates[t.id]))}" aria-label="${esc(t.name)} hourly cost in dollars"><span class="tdc-setrow-unit">per hour</span>`)).join('');
   const sgNote = !suggested || !suggested.ok ? '' : `<div class="tdc-actions"><button class="tdc-btn" type="submit" name="use_qbo_rates" value="1">Use these hourly costs</button></div>`;
   const tgts = Object.entries(T.FIELDS).map(([k, f]) => {
     const val = f.pct ? +(settings.targets[k] * 100).toFixed(2) : settings.targets[k];
-    if (f.money) return `<label class="tdc-field"><span>${esc(f.label)}</span><span class="pn-inline">$ <input type="number" inputmode="decimal" step="100" min="0" name="target_${k}" value="${esc(v(val))}"></span></label>`;
-    return `<label class="tdc-field"><span>${esc(f.label)}</span><span class="pn-inline"><input type="number" inputmode="decimal" step="${f.pct ? '0.5' : '0.1'}" min="0" max="${f.pct ? 100 : 20}" name="target_${k}" value="${esc(v(val))}">${f.pct ? ' %' : ' ×'}</span></label>`;
+    if (f.money) return setRow(esc(f.label), '', `<span class="tdc-setrow-unit">$</span><input type="number" inputmode="decimal" step="100" min="0" name="target_${k}" value="${esc(v(val))}" aria-label="${esc(f.label)}">`);
+    return setRow(esc(f.label), '', `<input type="number" inputmode="decimal" step="${f.pct ? '0.5' : '0.1'}" min="0" max="${f.pct ? 100 : 20}" name="target_${k}" value="${esc(v(val))}" aria-label="${esc(f.label)}"><span class="tdc-setrow-unit">${f.pct ? '%' : '×'}</span>`);
   }).join('');
   let staff;
   if (!employees) staff = '<p class="tdc-muted">Each person is put in a job title here once Open Dental\'s time clock is connected to Practice Numbers (staff hours report). Only first names are shown, and only to owners.</p>';
@@ -1198,15 +1204,17 @@ function settingsPage({ who, range, settings, saved, errors = [], employees = nu
   const msg = errors.length
     ? `<div class="tdc-callout" data-status="alert" role="alert"><span data-icon="alert"></span><div><strong>Not saved</strong>${errors.map((e) => esc(e)).join('<br>')}</div></div>`
     : saved ? '<div class="tdc-callout" data-status="ok" role="status"><span data-icon="check"></span><div><strong>Saved</strong>The pages use these from now on.</div></div>' : '';
-  const body = `${settingsHead('Owner only', 'Targets, staff costs and QuickBooks: used for labour cost, overhead and the faint “typical” marks. Kept only on this office\'s server, never in Open Dental.')}
+  const body = `${settingsHead('Targets, staff costs and QuickBooks: used for labour cost, overhead and the faint “typical” marks. Owners only. Kept only on this office\'s server, never in Open Dental.')}
 ${msg}
 ${qbo ? qboCard(qbo, qboMsg, who) : ''}
 <form class="tdc-form pn-settings" method="post" action="${esc(who.base)}/settings">
-<section class="tdc-card"><h2>Hourly staff cost by job title</h2><p class="tdc-muted">An average for each job title, including payroll taxes and benefits if you want them counted. No one's own pay is stored. Leave blank to skip. With QuickBooks connected, staff cost comes from your payroll accounts instead; these are then used only for the hygienist cost on the Hygiene page.</p>${rates}${sgNote}</section>
-<section class="tdc-card"><h2>Who is in which job title</h2>${staff}</section>
+<h3 class="tdc-gh"><span>Hourly staff cost by job title</span></h3>
+<section class="tdc-card"><p class="tdc-help">An average for each job title, including payroll taxes and benefits if you want them counted. Leave blank to skip. With QuickBooks connected, staff cost comes from your payroll accounts instead; these are then used only for the hygienist cost on the Hygiene page.</p><div class="tdc-setrows">${rates}</div>${sgNote}${SAVE}</section>
+<h3 class="tdc-gh"><span>Who is in which job title</span></h3>
+<section class="tdc-card">${staff}${employees && employees.length ? SAVE : ''}</section>
 ${qboAccounts(oh)}
-<section class="tdc-card"><h2>Goals and typical targets</h2><p class="tdc-muted">Shown next to the numbers. The collection rate and A/R over 90 days goals match the 2027 plan; the others are common rules of thumb. Change them to your own, or clear a box to go back to the usual value.</p>${tgts}</section>
-<div><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
+<h3 class="tdc-gh"><span>Goals and typical targets</span></h3>
+<section class="tdc-card"><p class="tdc-help">Shown next to the numbers. The collection rate and A/R over 90 days goals match the 2027 plan; the others are common rules of thumb. Change them to your own, or clear a box to go back to the usual value.</p><div class="tdc-setrows">${tgts}</div>${SAVE}</section>
 </form>`;
   return layout({ who, title: 'Settings › Practice Numbers', current: '/settings', range, body, scripts: false });
 }
