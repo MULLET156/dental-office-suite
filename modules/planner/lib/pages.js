@@ -131,7 +131,7 @@ function todayList(who, today, nameOf) {
 </div>`).join('\n');
   return `<section class="tdc-list" aria-label="Today's patients" id="today">
 <h3 class="tdc-gh" data-nofold><span>Today's patients</span><span class="tdc-gcount">${today.rows.length}</span></h3>
-${rows || '<div class="tdc-empty"><p>No appointments today.</p>Find any patient below.</div>'}
+${rows || '<div class="tdc-empty"><p>No appointments today.</p>Find any patient above.</div>'}
 </section>`;
 }
 
@@ -183,8 +183,8 @@ ${list}`;
   return layout(who, { title: 'New dictation', current: '/', ...opts, patNum: patient ? patient.PatNum : null }, `${pagehead({ icon: 'clipboard', title: 'New dictation', count: patient ? `#${patient.PatNum}` : '', help: 'Pick the patient, dictate the findings and treatment plan with Wispr Flow or the office mic (or type), then tap Draft. Notes are written in Smart Notes. Claude makes a draft for you to check. Nothing goes into Open Dental until a doctor, hygienist or owner taps Confirm.' })}
 ${error ? callout('alert', 'Couldn\'t make a draft', `${esc(error)}`) : ''}
 ${notice ? callout('ok', notice) : ''}
-${patient ? '' : todayList(who, today, nameOf)}
 ${step1}
+${patient ? '' : todayList(who, today, nameOf)}
 ${form}
 <section class="tdc-list" aria-label="Waiting for Confirm" id="waiting">
 <h3 class="tdc-gh" data-status="new"><span>Waiting for Confirm</span><span class="tdc-gcount">${drafts.length}</span></h3>

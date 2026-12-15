@@ -542,3 +542,14 @@ test('exam note: an empty Active plan note gets just the exam note; someone edit
     assert.match(active.Note, /Made-up line someone typed after/);
   } finally { await t.close(); }
 });
+
+test('New dictation: the patient search comes before today\'s patients (Ryan, 2026-12-14)', async () => {
+  const t = await startApp();
+  try {
+    const r = await t.request('GET', '/', t.as.doctor);
+    const find = r.text.indexOf('class="tdc-find"');
+    const today = r.text.indexOf('aria-label="Today\'s patients"');
+    assert.ok(find > 0 && today > 0, 'both on the page');
+    assert.ok(find < today, 'search first');
+  } finally { await t.close(); }
+});
