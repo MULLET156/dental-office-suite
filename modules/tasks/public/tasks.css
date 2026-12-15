@@ -59,7 +59,7 @@
 .tk-edit.is-off .tk-nm { opacity: 1; }
 .tk-grip { flex: none; display: inline-grid; place-items: center; width: 32px; height: 40px; padding: 0; border: 0; background: none; color: var(--tdc-muted); cursor: grab; touch-action: none; }
 .tk-grip svg { width: 12px; height: 16px; }
-.tk-sw { margin-right: 0 !important; min-width: 70px; }
+.tk-sw { margin-right: 0 !important; }
 .tk-schedwrap { flex: 1 1 100%; padding-left: 42px; }
 .tk-sched { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .tk-sl { font-size: 13px; font-weight: 600; color: var(--tdc-muted); margin-right: 4px; }

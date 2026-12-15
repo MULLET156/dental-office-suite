@@ -53,7 +53,9 @@ test('the page uses the shared look, with no inline scripts', async () => {
 test('the settings page is for owners and admins only, and has no Settings button of its own', async () => {
   const ok = await m.call('GET', '/settings', { roles: 'admin', user: 'adm' });
   assert.equal(ok.status, 200);
-  assert.match(ok.text, /href="\/settings">← Settings/);
+  // DESIGN.md "Module settings pages": the same header as every Settings page.
+  assert.match(ok.text, /<a class="tdc-back" href="\/settings">‹ Settings<\/a>/);
+  assert.match(ok.text, /<span class="tdc-settings-here" id="phTitle">Office Tasks<\/span>/);
   const no = await m.call('GET', '/settings', STAFF);
   assert.equal(no.status, 403);
 });

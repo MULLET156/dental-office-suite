@@ -283,20 +283,18 @@ function backupHTML(){const p=S.imp;let prev="";
       ?[`${pl(p.tasks.length,"task")}: ${p.newT} new, ${p.upd} replacing the current version`,`${pl(p.log.length,"completion log entry").replace("entrys","entries")}: ${p.newL} new to add; ones already here are skipped`,"Schedule rules and reset dates replace the current ones. Team initials and the logo in the backup aren't used here."]
       :[`${pl(p.newT,"new task")} to add`,`${pl(p.upd,"existing task")} to update (matched by name)`,...(p.skipped?[`${pl(p.skipped,"row")} skipped because the frequency wasn't Daily, Weekly, Monthly, Quarterly or Yearly`]:[])];
     prev=`<div class="tdc-callout tk-imp" data-status="info" role="region" aria-label="Import preview"><span data-icon="alert"></span><div><strong>Ready to import “${esc(p.file)}”${p.exportedAt?` (backup from ${esc(fmtLong(isNaN(new Date(p.exportedAt))?p.exportedAt.slice(0,10):iso(new Date(p.exportedAt))))})`:""}</strong><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>${p.kind==="backup"&&p.extra?`<label class="tdc-check"><input type="checkbox" id="imprm" ${S.impRemove?"checked":""}> Also delete the ${p.extra} current task${p.extra===1?"":"s"} that aren't in this backup</label>`:""}<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="button" data-impgo ${S.impBusy?"disabled":""}>${S.impBusy?"Importing…":"Import"}</button><button class="tdc-btn" type="button" data-impcancel ${S.impBusy?"disabled":""}>Cancel</button></div></div></div>`}
-  return `<section class="tdc-card tk-sec" id="sj-io"><h2 class="tdc-section-title">Import &amp; export</h2>
-    <h3 class="tk-h">Export</h3><p class="tdc-muted">A full backup saves every task, setting and completion log entry in one file you can import later. The task list is a spreadsheet you can edit in Excel or Google Sheets and import back.</p>
-    <div class="tdc-btn-row"><button class="tdc-btn" type="button" data-expbackup>Full backup (.json)</button><button class="tdc-btn" type="button" data-exptasks>Task list (.csv)</button></div>
-    <h3 class="tk-h">Import</h3><p class="tdc-muted">Choose a full backup (.json), from here or from the Office Tasks app on Hostinger, to bring its tasks, settings and log in. Or a task list (.csv) with Task, Frequency, Status and (optionally) Days, Due by and Subtasks columns to add or update tasks. You'll see what will change before anything is saved.</p>
-    <div class="tdc-btn-row"><input type="file" id="impfile" class="tdc-sr" accept=".json,.csv,application/json,text/csv"><label class="tdc-btn" for="impfile">Choose file…</label></div>${prev}
+  return gh("sj-io","Import and export")+`<section class="tdc-card tk-sec"><div class="tdc-setrows">
+    ${setRow("Full backup","Every task, setting and completion log entry in one file you can import later.",'<button class="tdc-btn" type="button" data-expbackup>Full backup (.json)</button>')}
+    ${setRow("Task list","A spreadsheet you can edit in Excel or Google Sheets and import back.",'<button class="tdc-btn" type="button" data-exptasks>Task list (.csv)</button>')}
+    ${setRow("Import","A full backup (.json), from here or the old Hostinger app, or a task list (.csv) with Task, Frequency, Status and (optionally) Days, Due by and Subtasks columns. You'll see what will change before anything is saved.",'<input type="file" id="impfile" class="tdc-sr" accept=".json,.csv,application/json,text/csv"><label class="tdc-btn" for="impfile">Choose file…</label>')}
+    </div>${prev}
   </section>`}
 function doneCount(){return S.tasks.filter(t=>!t.off&&t.freq!=="Optional"&&!["new","opt","dt"].includes(statusOf(t).s)).length}
 function resetAllHTML(){const n=doneCount();
-  return `<section class="tdc-card tk-sec" id="sj-reset"><h2 class="tdc-section-title">Reset &amp; delete tasks</h2>
-    <h3 class="tk-h">Mark all tasks not done</h3><p class="tdc-muted">Every task in every section goes back to not done, the same as using Reset on each section. The completion log keeps its history; past entries just stop counting toward what's due.</p>
-    <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-danger" type="button" data-ask="resetall" ${n?"":"disabled"}>Mark all not done…</button>${n?"":`<span class="tdc-muted">Nothing is marked done right now.</span>`}</div>
-    <h3 class="tk-h">Delete all tasks</h3><p class="tdc-muted">Removes every task from every section so you can start fresh or import a different list. The completion log and schedule settings stay. Export a full backup first if you might want the tasks back.</p>
-    <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-danger" type="button" data-ask="clearall" ${S.tasks.length?"":"disabled"}>Delete all tasks…</button></div>
-  </section>`}
+  return gh("sj-reset","Reset and delete")+`<section class="tdc-card tk-sec"><div class="tdc-setrows">
+    ${setRow("Mark all tasks not done","Every task goes back to not done, like Reset on each section. The completion log keeps its history; past entries just stop counting toward what's due."+(n?"":" Nothing is marked done right now."),`<button class="tdc-btn tdc-btn-danger" type="button" data-ask="resetall" ${n?"":"disabled"}>Mark all not done…</button>`)}
+    ${setRow("Delete all tasks","Removes every task so you can start fresh or import a different list. The completion log and schedule settings stay. Export a full backup first if you might want them back.",`<button class="tdc-btn tdc-btn-danger" type="button" data-ask="clearall" ${S.tasks.length?"":"disabled"}>Delete all tasks…</button>`)}
+  </div></section>`}
 function dialogHTML(id,title,text,goAttr,goLbl,busyLbl){
   return `<div class="tdc-scrim" role="presentation"><div class="tdc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="${id}T" aria-describedby="${id}D"><h2 id="${id}T">${title}</h2><p id="${id}D">${text}</p><div class="tdc-btn-row"><button class="tdc-btn" type="button" data-cancel id="${id}No">Cancel</button><button class="tdc-btn tdc-btn-danger" type="button" ${goAttr} ${S.clearing?"disabled":""}>${S.clearing?busyLbl:goLbl}</button></div></div></div>`}
 function resetDialogHTML(){const n=doneCount();
@@ -448,32 +446,32 @@ function subsRowHTML(t,st){const subs=subsOf(t);if(!subs.length||st.s==="opt")re
   const ch=liveChecks(t),n=subs.filter(x=>ch[x.id]).length;
   if(st.s==="ok"&&!n)return `<div class="tk-subprog"><span class="tdc-meter" data-status="ok" style="--value:100%"></span><span class="tdc-meter-label">${subs.length}/${subs.length} subtasks done</span></div>`;
   return `<div class="tk-subs" role="group" aria-label="Subtasks for ${esc(t.name)}">${subs.map(x=>`<label class="tdc-check tk-chk"><input type="checkbox" id="sc-${esc(t.id)}-${esc(x.id)}" data-sub="${esc(t.id)}|${esc(x.id)}" ${ch[x.id]?"checked":""} ${S.canWrite?"":"disabled"}>${esc(x.name)}${ch[x.id]?` <small class="tdc-muted">${esc(ch[x.id])}</small>`:""}</label>`).join("")}<span class="tk-subprog"><span class="tdc-meter" data-status="${SMAP[st.s]||"new"}" style="--value:${Math.round(n/subs.length*100)}%"></span><span class="tdc-meter-label">${n}/${subs.length} done</span></span></div>`}
+// Settings (DESIGN.md "Module settings pages", Ryan 2026-12-14): group headings, one row per setting, switches for on/off.
+const setRow=(name,help,ctl,cls="")=>`<div class="tdc-setrow${cls?" "+cls:""}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help?`<span class="tdc-setrow-help">${help}</span>`:""}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
+const gh=(id,t)=>`<h3 class="tdc-gh" id="${id}"><span>${t}</span></h3>`;
 function clinicHTML(){const od=openDays();
   const fromDash=!!S.officeDays;
-  return `<section class="tdc-card tk-sec" id="sj-clinic"><h2 class="tdc-section-title">Clinic days</h2><p class="tdc-muted">Tasks only come due on days the clinic is open. A daily task done on your last open day of the week is next due on your first open day of the next week, and anything that would fall on a closed day moves to the next open one (a yearly due-by date moves back to the open day before it instead).</p>
-    ${fromDash?`<p><strong>${daysText(od,", ")}</strong></p><p class="tdc-muted">Set for the whole suite in <a href="/settings/office">Dashboard → Settings → Office</a>.</p>`
-    :`<div class="tk-sched">${[1,2,3,4,5,6,0].map(d=>`<label class="tdc-check tk-chk"><input type="checkbox" id="cd-${d}" data-day="${d}" ${od.includes(d)?"checked":""}>${DAYN[d]}</label>`).join("")}</div><p class="tdc-muted">The Dashboard hasn't sent its office days, so these are used.</p>`}
-  </section>`;
+  const help="Tasks only come due on days the clinic is open. A daily task done on the last open day of the week is next due on the first open day of the next week; anything that would fall on a closed day moves to the next open one (a yearly due-by date moves back to the open day before it).";
+  return gh("sj-clinic","Clinic days")+`<section class="tdc-card tk-sec"><div class="tdc-setrows">${fromDash
+    ?setRow(`Open ${esc(daysText(od,", "))}`,help,`<a class="tdc-btn" href="/settings/office">Change in Settings → Office</a>`)
+    :setRow("Days the clinic is open",help+" The Dashboard hasn't sent its office days, so these are used.",`<div class="tdc-togglegrid">${[1,2,3,4,5,6,0].map(d=>`<label class="tdc-toggle"><input type="checkbox" role="switch" id="cd-${d}" data-day="${d}" ${od.includes(d)?"checked":""}><span></span>${DAYN[d]}</label>`).join("")}</div>`,"tdc-setrow-wide")}</div></section>`;
 }
 const PER_TXT={Weekly:"Due every week",Monthly:"Due by the end of each month",Quarterly:"Due by the end of each quarter",Yearly:"Due once a year"};
 function rulesHTML(){
-  const rows=Object.keys(SOON_MAX).map(f=>`<div class="tk-rule"><div><strong>${f}</strong><div class="tdc-muted">${PER_TXT[f]}</div></div>
-    <label>Due soon window <span class="tk-pair"><input type="number" min="0" max="${SOON_MAX[f]}" step="1" id="rl-s-${f}" data-rule="${f}" value="${S.RULE[f].soon}"><span class="tdc-muted">days before it's due</span></span></label></div>`).join("");
+  const rows=Object.keys(SOON_MAX).map(f=>setRow(f,PER_TXT[f],`<input type="number" min="0" max="${SOON_MAX[f]}" step="1" id="rl-s-${f}" data-rule="${f}" value="${S.RULE[f].soon}" aria-label="${f}: due soon window in days"><span class="tdc-setrow-unit">days before it's due</span>`)).join("");
   const changed=Object.keys(S.rulesRaw||{}).length>0;
-  return `<section class="tdc-card tk-sec" id="sj-rules"><h2 class="tdc-section-title">Schedule rules</h2>
-    <p class="tdc-muted">How many days ahead each frequency turns Due soon (0 means only on the day it's due). Monthly and quarterly tasks show up on the 1st of each month or quarter (Jan, Apr, Jul, Oct), turn Due soon this many days before the end of it, and are overdue if the month or quarter ends without a log. Daily tasks are due each of their days. A change applies to every task with that frequency.</p>
-    <div class="tdc-form">${rows}</div>${changed?'<div class="tdc-btn-row"><button class="tdc-btn" type="button" data-ruledef>Restore defaults</button></div>':""}</section>`;
+  return gh("sj-rules","Schedule rules")+`<section class="tdc-card tk-sec"><p class="tdc-help">How many days ahead each frequency turns Due soon (0 means only on the day it's due). Monthly and quarterly tasks show up on the 1st of each month or quarter, turn Due soon this many days before the end of it, and are overdue if it ends without a log. Daily tasks are due each of their days. Saved as you change them.</p>
+    <div class="tdc-setrows">${rows}</div>${changed?'<div class="tdc-setsave"><button class="tdc-btn" type="button" data-ruledef>Restore defaults</button></div>':""}</section>`;
 }
 function viewSetup(){
   if(!S.canEdit)return `<div class="tdc-empty"><p>Only owners and admins can change these settings</p><a href="${esc(BASE)}/">Back to Office Tasks</a></div>`;
-  const jump=`<nav class="tdc-row-chips tk-jump" aria-label="Jump to">${[["sj-clinic","Clinic days"],["sj-rules","Schedule rules"],["sj-tasks","Tasks"],["sj-io","Import & export"],["sj-reset","Reset & delete"]].map(([id,t])=>`<button type="button" class="tdc-btn" data-jump="${id}">${esc(t)}</button>`).join("")}</nav>`;
-  const lists=`<section class="tdc-card tk-sec" id="sj-tasks"><h2 class="tdc-section-title">Tasks</h2><p class="tdc-muted">Tasks are edited on the All tasks page: rename them, change how often they're due, turn them on or off, drag to reorder, set days, quarters, due-by dates or subtasks, and add new ones.</p><div class="tdc-btn-row"><a class="tdc-btn tdc-btn-primary" href="${esc(BASE)}/#all/edit">${ic("edit")}Edit tasks</a></div></section>`;
-  return jump+clinicHTML()+rulesHTML()+lists+backupHTML()+resetAllHTML()+(S.confirm==="clearall"?clearDialogHTML():"")+(S.confirm==="resetall"?resetDialogHTML():"");
+  const lists=gh("sj-tasks","Tasks")+`<section class="tdc-card tk-sec"><div class="tdc-setrows">${setRow("The task lists","Rename tasks, change how often they're due, turn them on or off, reorder them, set days, quarters, due-by dates or subtasks, and add new ones.",`<a class="tdc-btn" href="${esc(BASE)}/#all/edit">${ic("edit")}Edit tasks</a>`)}</div></section>`;
+  return clinicHTML()+rulesHTML()+lists+backupHTML()+resetAllHTML()+(S.confirm==="clearall"?clearDialogHTML():"")+(S.confirm==="resetall"?resetDialogHTML():"");
 }
 const GRIP='<svg viewBox="0 0 14 18" aria-hidden="true" fill="currentColor"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg>';
 function swCell(t){
   const on=!t.off&&t.freq!=="Optional";
-  return `<label class="tdc-check tk-sw" title="${on?"Turn off to stop tracking":"Turn on to track on a schedule"}"><input type="checkbox" id="sw-${t.id}" data-enable="${t.id}" aria-label="Track ${esc(t.name)}" ${on?"checked":""}>${on?"On":"Off"}</label>`;
+  return `<label class="tdc-toggle tk-sw" title="${on?"Turn off to stop tracking":"Turn on to track on a schedule"}"><input type="checkbox" role="switch" id="sw-${t.id}" data-enable="${t.id}" aria-label="Track ${esc(t.name)}" ${on?"checked":""}><span></span></label>`;
 }
 function editListsHTML(only){
   return LISTS.filter(l=>!only||l.k===only).map(l=>{
@@ -523,7 +521,7 @@ function pageHead(C){const h=$("#pageHead");if(!h)return;document.body.dataset.v
     :S.tab==="all"&&S.editTasks?["Edit tasks",all?(()=>{const ts=S.tasks.filter(t=>L?t.list===L.k:LISTS.some(l=>l.k===t.list)),on=ts.filter(t=>!t.off&&t.freq!=="Optional").length,off=ts.length-on;return (L?L.title+" · ":"")+`${on} on`+(off?` · ${off} off`:"")})():"","Rename tasks, change how often they're due, turn them on or off, drag ⠿ to reorder, set days, quarters, due-by dates or subtasks, and add new ones. Changes save as you go."]
     :S.tab==="all"?["All tasks",all?(L?`${L.title} · ${s(lt(L.k))}`:s(S.tasks.filter(t=>!t.off&&t.freq!=="Optional").length)):"",L?SUB[L.k]||"":"Every task that's turned on, grouped by how often it's due. Tap an interval to see just that list."]
     :S.tab==="history"?["Log",S.loaded.l?(()=>{const n=allLog().length,more=!S.olderDone&&S.log.length>=1000;return `${n}${more?"+":""} entr${n===1&&!more?"y":"ies"}`})():"","Every task logged, newest first. Search it, export it, or remove a mistaken entry."]
-    :S.tab==="setup"?["Settings › Office Tasks","","Clinic days, schedule rules, tasks, import and export, and resets. Owners and admins only."]
+    :S.tab==="setup"?["Office Tasks","","Clinic days, schedule rules, tasks, import and export, and resets. Owners and admins only."]
     :null;
   if(!P)return;
   const icn=S.tab==="all"&&S.editTasks?"edit":L?L.k:S.tab;

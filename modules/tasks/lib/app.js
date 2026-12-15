@@ -95,9 +95,8 @@ function page(who, { settings = false } = {}) {
 <body data-module="tasks" data-base="${b}" data-view-mode="${settings ? 'settings' : 'main'}">
 <main class="tdc-main">
 ${actions(b, edit)}
-${settings ? '<p class="tk-back"><a href="/settings">← Settings</a></p>' : ''}
 ${stats}
-<header class="tdc-pagehead" id="pageHead"><h2><span id="phIcon" aria-hidden="true"></span><span id="phTitle">${settings ? 'Settings › Office Tasks' : 'Office Tasks'}</span></h2><span class="tdc-count" id="phN"></span><p class="tdc-help" id="phSub">${settings ? 'Schedule rules, tasks, import and export, and resets.' : 'Everything that needs attention today.'}</p></header>
+<header class="tdc-pagehead" id="pageHead"><h2>${settings ? '<a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here" id="phTitle">Office Tasks</span>' : '<span id="phIcon" aria-hidden="true"></span><span id="phTitle">Office Tasks</span>'}</h2><span class="tdc-count" id="phN"></span><p class="tdc-help" id="phSub">${settings ? 'Clinic days, schedule rules, tasks, import and export, and resets. Owners and admins only.' : 'Everything that needs attention today.'}</p></header>
 ${find}
 <div id="view"><div class="tdc-empty"><p>Loading the checklist…</p>Tasks, statuses and the completion log appear here in a moment.</div></div>
 </main>
