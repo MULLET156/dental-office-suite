@@ -666,58 +666,77 @@ function matFieldset(t, matcats) {
 <div class="tdc-field"><label>Default material<select name="defMaterial"><option value=""${cfg.def ? '' : ' selected'}>None</option>${opts}</select></label><p class="tdc-help">Filled in on new cases of this type (staff can change it). The ticked lists are the materials offered; none ticked offers them all.</p></div></fieldset>`;
 }
 
+// Settings (DESIGN.md "Module settings pages", Ryan 2026-12-14): one row per setting, name and hint on the
+// left, the control on the right; on/off is always a switch.
+const setRow = (name, help, ctl, cls = '') => `<div class="tdc-setrow${cls ? ` ${cls}` : ''}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help ? `<span class="tdc-setrow-help">${help}</span>` : ''}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
+// A switch that saves at once: a small form posting the new value (the server is the same as before).
+const switchForm = (b, fields, on, label) => `<form method="post" action="${b}/settings/save">${fields}<input type="hidden" name="on" value="${on ? '0' : '1'}"><button class="tdc-switch" type="submit" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${label}"><span></span></button></form>`;
+
 function listsCards(who, st, doctors, odLabs) {
   const b = esc(who.base);
   const cur = SET.current(st);
-  const reset = (part, on) => (on ? `<form method="post" action="${b}/settings/save" class="lab-inline-form"><input type="hidden" name="what" value="reset"><input type="hidden" name="part" value="${part}"><button class="tdc-btn" type="submit">Back to the standard list</button></form>` : '');
-  const odCard = `<h3 class="tdc-gh"><span>Open Dental instructions</span></h3>
-<section class="tdc-card"><p>${cur.odSummary ? '<strong>On.</strong> The Lab Tracker keeps every open case\'s instructions in Open Dental in its own layout, by itself and after every change here. What staff type in Open Dental fills the case type, teeth and details; anything it can\'t use stays on top in quotes. Below that: case type, teeth and details, where the case is, its steps and what\'s next. So Open Dental shows how a case is doing without opening the Lab Tracker.' : '<strong>Off.</strong> Turn it on and the Lab Tracker keeps every open case\'s instructions in Open Dental in its own layout: what staff type fills the case type, teeth and details, anything it can\'t use stays on top in quotes, then a tidy summary (case type, teeth, details, steps, what\'s next). You\'ll see an example first.'}</p>
-<form method="post" action="${b}/settings/save"><input type="hidden" name="what" value="odsummary"><input type="hidden" name="on" value="${cur.odSummary ? '0' : '1'}"><button class="tdc-btn${cur.odSummary ? '' : ' tdc-btn-primary'}" type="submit">${cur.odSummary ? 'Turn off' : 'Turn on…'}</button></form></section>
+  const save = (label = 'Save') => `<div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">${label}</button></div>`;
+  const odCard = `<h3 class="tdc-gh"><span>Open Dental</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">${setRow('Keep case instructions in Open Dental up to date',
+    cur.odSummary
+      ? 'Every open case\'s instructions in Open Dental are kept in the Lab Tracker\'s layout, by themselves and after every change here: what staff type fills the case type, teeth and details (anything it can\'t use stays on top in quotes), then where the case is, its steps and what\'s next.'
+      : 'Off. Turn it on and every open case\'s instructions in Open Dental show the case type, teeth, details, where it is, its steps and what\'s next. You\'ll see an example first.',
+    switchForm(b, '<input type="hidden" name="what" value="odsummary">', Boolean(cur.odSummary), `${cur.odSummary ? 'Turn off' : 'Turn on'} keeping case instructions in Open Dental`))}</div></section>
 `;
-  return odCard + `<h3 class="tdc-gh"><span>Labs made here</span></h3>
-<section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="inhouse">
-<p>Cases for these Open Dental labs are made in the office: they follow their case type's steps and show "Ready by", like the Hostinger app's in-house cases. Every other lab is an outside lab (sent, back, checked).</p>
-<fieldset class="lab-fields"><legend>Made here</legend>${(odLabs || []).map((l) => `<label class="tdc-check"><input type="checkbox" name="lab" value="${esc(l)}"${X.isInHouse(l, st) ? ' checked' : ''}> ${esc(l)}</label>`).join('') || '<p class="tdc-help">Open Dental\'s labs can\'t be read right now.</p>'}</fieldset>
-<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form>${reset('inhouse', Array.isArray(st.inHouseLabs))}</section>
-<h3 class="tdc-gh"><span>Clean up</span></h3>
-<section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/cleanup"><p>Cases whose seat appointment is Complete in Open Dental leave the board by themselves. Old cases that were never seated (or never linked to an appointment) stay until someone marks them delivered: this finds them all at once, and shows the list before anything changes.</p>
-<div class="tdc-field"><label for="lab-months">Made more than</label><select id="lab-months" name="months"><option value="3">3 months ago</option><option value="6" selected>6 months ago</option><option value="12">12 months ago</option></select></div>
-<div class="tdc-btn-row"><button class="tdc-btn" type="submit">Find old cases</button></div></form>
-<form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="donebefore">
-<div class="tdc-field"><label for="lab-doneb">Cases made here count as delivered when made before</label><input id="lab-doneb" type="date" name="date" value="${esc(cur.inHouseDoneBefore || '')}"></div>
-<div class="tdc-btn-row"><button class="tdc-btn" type="submit">Save</button></div></form></section>
-<h3 class="tdc-gh"><span>Case types</span><span class="tdc-gcount">${cur.types.filter((t) => !t.off).length} on${cur.types.some((t) => t.off) ? ` · ${cur.types.filter((t) => t.off).length} off` : ''}</span></h3>
-<section class="tdc-card"><p class="tdc-help">Turn off the case types the office doesn't make: they're not offered for new cases, and cases that already have one keep it. The case types staff pick from, their steps (the checklist for in-house cases) and the details each one asks for. Changing a type's steps changes the checklist on cases that pick it from now on; cases already made keep theirs.</p>
-${GROUPS.map((g) => {
+  const typeRows = GROUPS.map((g) => {
     const list = cur.types.filter((t) => (t.group || 'Other') === g);
     if (!list.length) return '';
     const allOff = list.every((t) => t.off);
-    const sw = (fields, on, label) => `<form class="tdc-mod-switch" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="typeon">${fields}<input type="hidden" name="on" value="${on ? '1' : '0'}"><button class="tdc-btn${on ? ' tdc-btn-primary' : ''}" type="submit" aria-label="${label}">${on ? 'Turn on' : 'Turn off'}</button></form>`;
-    return `<div class="lab-typegroup"><h4>${esc(g)}</h4>${sw(`<input type="hidden" name="group" value="${esc(g)}">`, allOff, `${allOff ? 'Turn on' : 'Turn off'} every ${esc(g)} type`).replace(/>Turn (on|off)</, '>Turn $1 all<')}</div>
-${list.map((t) => `<div class="lab-typerow${t.off ? ' lab-off' : ''}"><details class="lab-type"><summary><strong>${esc(t.name)}</strong> ${t.off ? '<span class="tdc-chip" data-status="new">Off</span> ' : ''}<span class="tdc-help">${t.steps.length} steps</span></summary>${typeForm(b, t, false, cur.matcats)}</details>${sw(`<input type="hidden" name="id" value="${esc(t.id)}">`, Boolean(t.off), `${t.off ? 'Turn on' : 'Turn off'} ${esc(t.name)}`)}</div>`).join('')}`;
-  }).join('')}
-<details class="lab-type"><summary><strong>Add a case type</strong></summary>${typeForm(b, null, true, cur.matcats)}</details>
-${reset('types', Array.isArray(st.types))}</section>
+    const sw = (fields, on, label) => switchForm(b, `<input type="hidden" name="what" value="typeon">${fields}`, on, label);
+    return `<div class="tdc-setrow lab-typegroup"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${esc(g)}</span><span class="tdc-setrow-help">All ${esc(g)} types</span></div><div class="tdc-setrow-ctl">${sw(`<input type="hidden" name="group" value="${esc(g)}">`, !allOff, `${allOff ? 'Turn on' : 'Turn off'} every ${esc(g)} type`)}</div></div>
+${list.map((t) => `<div class="tdc-setrow lab-typerow${t.off ? ' is-off' : ''}"><div class="tdc-setrow-text"><details class="lab-type"><summary><span class="tdc-setrow-name">${esc(t.name)}</span><span class="tdc-setrow-help">${t.steps.length} steps · tap to change</span></summary>${typeForm(b, t, false, cur.matcats)}</details></div><div class="tdc-setrow-ctl">${sw(`<input type="hidden" name="id" value="${esc(t.id)}">`, !t.off, `${t.off ? 'Turn on' : 'Turn off'} ${esc(t.name)}`)}</div></div>`).join('')}`;
+  }).join('');
+  return odCard + `<h3 class="tdc-gh"><span>Labs made here</span></h3>
+<section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="inhouse">
+${setRow('Open Dental labs made in the office', 'Their cases follow the case type\'s steps and show "Ready by". Every other lab is an outside lab (sent, back, checked).',
+    (odLabs || []).length ? `<div class="tdc-togglegrid">${odLabs.map((l) => `<label class="tdc-toggle"><input type="checkbox" role="switch" name="lab" value="${esc(l)}"${X.isInHouse(l, st) ? ' checked' : ''}><span></span>${esc(l)}</label>`).join('')}</div>` : '<p class="tdc-help">Open Dental\'s labs can\'t be read right now.</p>', 'tdc-setrow-wide')}
+${save()}</form></section>
+<h3 class="tdc-gh"><span>Case types</span><span class="tdc-gcount">${cur.types.filter((t) => !t.off).length} on${cur.types.some((t) => t.off) ? ` · ${cur.types.filter((t) => t.off).length} off` : ''}</span></h3>
+<section class="tdc-card"><p class="tdc-help">The case types staff pick from. A type that's off isn't offered for new cases; cases that have it keep it. Tap a type to change its steps (the checklist for in-house cases) and the details it asks for: changes apply to new cases from now on.</p>
+<div class="tdc-setrows">${typeRows}</div>
+<details class="lab-type lab-addtype"><summary><span class="tdc-setrow-name">+ Add a case type</span></summary>${typeForm(b, null, true, cur.matcats)}</details></section>
+<h3 class="tdc-gh"><span>New cases and lab slips</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+<form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="doctor">${setRow('Default doctor', 'Picked first on New case.', `<select name="doctor" aria-label="Default doctor"><option value="">None</option>${doctors.map((d) => `<option value="${d.provNum}"${d.provNum === cur.defaultDoctor ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select><button class="tdc-btn" type="submit">Save</button>`)}</form>
+<form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="office">${setRow('Office name on lab slips', 'Printed at the top of every lab slip.', `<input name="officeName" aria-label="Office name on lab slips" value="${esc(st.officeName || '')}" maxlength="80" autocomplete="organization" placeholder="e.g. Toledo Dental Care"><button class="tdc-btn" type="submit">Save</button>`)}</form>
+</div></section>
 <h3 class="tdc-gh"><span>Outside-lab steps</span></h3>
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="outsteps">
-<div class="tdc-field"><label>Checklist for cases at an outside lab, one per line<textarea name="steps" rows="4" maxlength="3000">${esc(cur.outSteps.join('\n'))}</textarea></label><p class="tdc-help">Sent, received and checked are kept in Open Dental (the steps at the top of each case), so they aren't needed here.</p></div>
-<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form>${reset('outsteps', Array.isArray(st.outSteps))}</section>
+${setRow('Checklist for cases at an outside lab', 'One per line. Sent, received and checked are kept in Open Dental, so they aren\'t needed here.', `<textarea name="steps" aria-label="Checklist for cases at an outside lab" rows="4" maxlength="3000">${esc(cur.outSteps.join('\n'))}</textarea>`, 'tdc-setrow-wide')}
+${save()}</form></section>
 <h3 class="tdc-gh"><span>Materials</span></h3>
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="materials">
-<div class="lab-grid">${cur.matcats.map((c) => `<div class="tdc-field"><label>${esc(c.name)}, one per line<textarea name="m_${esc(c.id)}" rows="6" maxlength="10000">${esc(c.items.join('\n'))}</textarea></label></div>`).join('')}</div>
-<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form>${reset('materials', Array.isArray(st.matcats))}</section>
+${setRow('Materials offered on cases', 'One per line in each list. A case type can offer only some lists (tap the type above).', `<div class="lab-grid lab-matgrid">${cur.matcats.map((c) => `<div class="tdc-field"><label>${esc(c.name)}<textarea name="m_${esc(c.id)}" rows="6" maxlength="10000">${esc(c.items.join('\n'))}</textarea></label></div>`).join('')}</div>`, 'tdc-setrow-wide')}
+${save()}</form></section>
 <h3 class="tdc-gh"><span>Shades</span></h3>
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="shades">
-<div class="tdc-field"><label>Shades, one per line<textarea name="shades" rows="5" maxlength="2000">${esc(cur.shades.join('\n'))}</textarea></label></div>
-<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form>${reset('shades', Array.isArray(st.shades))}</section>
-<h3 class="tdc-gh"><span>Lab slip</span></h3>
-<section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="office">
-<div class="tdc-field"><label>Office name at the top of lab slips<input name="officeName" value="${esc(st.officeName || '')}" maxlength="80" autocomplete="organization" placeholder="e.g. Toledo Dental Care"></label></div>
-<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form></section>
-<h3 class="tdc-gh"><span>Default doctor</span></h3>
-<section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="doctor">
-<div class="tdc-field"><label>Picked first on New case<select name="doctor"><option value="">None</option>${doctors.map((d) => `<option value="${d.provNum}"${d.provNum === cur.defaultDoctor ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label></div>
-<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form></section>`;
+${setRow('Shades offered on cases', 'One per line.', `<textarea name="shades" aria-label="Shades" rows="5" maxlength="2000">${esc(cur.shades.join('\n'))}</textarea>`, 'tdc-setrow-wide')}
+${save()}</form></section>`;
+}
+
+/** Settings → Tools (last): clean up, the standard lists, and the import from the old Hostinger app. */
+function toolsCards(who, st, job) {
+  const b = esc(who.base);
+  const cur = SET.current(st);
+  const reset = (part, name, on) => (on ? setRow(name, 'Throws away the office\'s own list.', `<form method="post" action="${b}/settings/save"><input type="hidden" name="what" value="reset"><input type="hidden" name="part" value="${part}"><button class="tdc-btn" type="submit">Use the standard list</button></form>`) : '');
+  const resets = [reset('types', 'Case types', Array.isArray(st.types)), reset('inhouse', 'Labs made here', Array.isArray(st.inHouseLabs)), reset('outsteps', 'Outside-lab steps', Array.isArray(st.outSteps)), reset('materials', 'Materials', Array.isArray(st.matcats)), reset('shades', 'Shades', Array.isArray(st.shades))].join('');
+  return `<h3 class="tdc-gh"><span>Clean up</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+<form class="tdc-form" method="post" action="${b}/settings/cleanup">${setRow('Old cases never seated', 'Cases whose seat appointment is Complete leave the board by themselves. This finds older ones that never were, and shows the list before anything changes.', `<select id="lab-months" name="months" aria-label="Made more than"><option value="3">Over 3 months old</option><option value="6" selected>Over 6 months old</option><option value="12">Over 12 months old</option></select><button class="tdc-btn" type="submit">Find old cases</button>`)}</form>
+<form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="donebefore">${setRow('Cases made here count as delivered when made before', 'Leave empty to keep them all on the board.', `<input id="lab-doneb" type="date" name="date" aria-label="Delivered when made before" value="${esc(cur.inHouseDoneBefore || '')}"><button class="tdc-btn" type="submit">Save</button>`)}</form>
+</div></section>
+${resets ? `<h3 class="tdc-gh"><span>Standard lists</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">${resets}</div></section>
+` : ''}<h3 class="tdc-gh"><span>Import from the Hostinger app</span></h3>
+<section class="tdc-card"><p class="tdc-help">Brings the old Hostinger Lab Tracker's own fields (case type, teeth, details, checklist, notes, lab messages and history) onto Open Dental's lab cases. Names and other patient details aren't copied: they come from Open Dental. Lab website logins aren't copied.</p>
+${job && job.state !== 'done' ? `<p><a class="tdc-btn tdc-btn-primary" href="${b}/settings/import">See the import in progress</a></p>` : `<form class="tdc-form" method="post" action="${b}/settings/import" enctype="multipart/form-data">${setRow('Cases', 'In the Hostinger app: <strong>Setup → Backup, import &amp; export → Full backup (.json)</strong>. You\'ll see what matches before anything is saved.', `<span class="lab-file"><input id="lab-backup" type="file" name="backup" aria-label="Backup file (.json)" accept=".json,application/json" required></span><button class="tdc-btn" type="submit">Check the file</button>`)}</form>`}
+${st.importedIds ? `<form class="tdc-form" method="post" action="${b}/settings/photos" enctype="multipart/form-data">${setRow('Photos', 'After the cases: <strong>Setup → Backup, import &amp; export → Photos for the new Lab Tracker (.json)</strong>. Import each file; a file twice adds nothing.', `<span class="lab-file"><input id="lab-phfile" type="file" name="photos" aria-label="Photos file (.json)" accept=".json,application/json" required></span><button class="tdc-btn" type="submit">Import the photos</button>`)}</form>` : ''}
+</section>`;
 }
 
 /** An invented case, to show what Open Dental's instructions will look like. */
@@ -731,23 +750,15 @@ const SAMPLE_SUMMARY = (() => {
 })();
 
 function settingsPage(who, store, job, doctors = [], flash = null, odLabs = []) {
-  const b = esc(who.base);
   const st = store.settings();
   const n = Object.keys(store.allCases()).length;
-  return page(who, 'Settings', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}<p><a href="/settings">← Settings</a></p><header class="tdc-pagehead"><h2><span data-icon="settings"></span>Settings › Lab Tracker</h2></header>
-<section class="tdc-card"><h3>Import from the Hostinger app</h3>
-<p>Brings the Hostinger Lab Tracker's own fields (case type, teeth, details, checklist, notes, lab messages and history) into this module, matched to Open Dental's lab cases. Names and other patient details aren't copied: they come from Open Dental. Lab website logins aren't copied.</p>
-<dl class="tdc-details"><div><dt>Cases with tracker fields here</dt><dd>${n}</dd></div><div><dt>Case types</dt><dd>${st.types ? `${st.types.length} (the office's own list)` : 'The standard list'}</dd></div>${st.importedAt ? `<div><dt>Last import</dt><dd>${esc(new Date(st.importedAt).toISOString().slice(0, 10))}${st.importedCases === 0 ? ' (case types and lists only, no cases)' : Number.isInteger(st.importedCases) ? ` (${st.importedCases} cases)` : ''}</dd></div>` : ''}</dl>
-${job && job.state !== 'done' ? `<p><a class="tdc-btn tdc-btn-primary" href="${b}/settings/import">See the import in progress</a></p>` : `<ol class="lab-steps-list"><li>In the Hostinger Lab Tracker: <strong>Setup → Backup, import &amp; export → Full backup (.json)</strong>.</li><li>Choose that file here. You'll see what matches before anything is saved.</li></ol>
-<form class="tdc-form" method="post" action="${b}/settings/import" enctype="multipart/form-data">
-<div class="tdc-field lab-file"><label for="lab-backup">Backup file (.json)</label><input id="lab-backup" type="file" name="backup" accept=".json,application/json" required></div>
-<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Check the file</button></div></form>`}
-</section>
-${st.importedIds ? `<section class="tdc-card"><h3>Photos from the Hostinger app</h3>
-<p>After the cases: in the Hostinger Lab Tracker, <strong>Setup → Backup, import &amp; export → Photos for the new Lab Tracker (.json)</strong>. It may make several files of about 20 MB; import each one here. Importing a file twice adds nothing.</p>
-<form class="tdc-form" method="post" action="${b}/settings/photos" enctype="multipart/form-data"><div class="tdc-field lab-file"><label for="lab-phfile">Photos file (.json)</label><input id="lab-phfile" type="file" name="photos" accept=".json,application/json" required></div>
-<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Import the photos</button></div></form></section>` : ''}
-${listsCards(who, st, doctors, odLabs)}`);
+  const cur = SET.current(st);
+  return page(who, 'Settings', `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Lab Tracker</span></h2><p class="tdc-help">How the Lab Tracker works for this office: Open Dental's case instructions, the labs made here, case types and their steps, and the lists staff pick from.</p></header>
+${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}
+${listsCards(who, st, doctors, odLabs)}
+<h3 class="tdc-gh"><span>Status</span></h3>
+<section class="tdc-card"><dl class="tdc-details"><div><dt>Cases with tracker fields</dt><dd>${n}</dd></div><div><dt>Case types</dt><dd>${cur.types.length}${st.types ? ' (the office\'s own list)' : ' (the standard list)'}</dd></div>${st.importedAt ? `<div><dt>Last import from Hostinger</dt><dd>${esc(new Date(st.importedAt).toISOString().slice(0, 10))}${st.importedCases === 0 ? ' (case types and lists only, no cases)' : Number.isInteger(st.importedCases) ? ` (${st.importedCases} cases)` : ''}</dd></div>` : ''}</dl></section>
+${toolsCards(who, st, job)}`);
 }
 
 function importPage(who, job, today) {

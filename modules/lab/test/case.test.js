@@ -302,8 +302,9 @@ test('made here before the cut-off date: done (off the board), sent, received or
 
 test('Settings: which Open Dental labs are made here', async () => {
   let page = await call(mod.port, 'GET', '/settings', { roles: 'admin' });
-  assert.match(page.text, /value="In-house" checked> In-house/);
-  assert.match(page.text, /value="Smile Lab"> Smile Lab/);
+  // Switches (DESIGN.md "Module settings pages"), one per Open Dental lab.
+  assert.match(page.text, /<label class="tdc-toggle"><input type="checkbox" role="switch" name="lab" value="In-house" checked><span><\/span>In-house<\/label>/);
+  assert.match(page.text, /<input type="checkbox" role="switch" name="lab" value="Smile Lab"><span><\/span>Smile Lab/);
   await call(mod.port, 'POST', '/settings/save', { roles: 'admin', form: { what: 'inhouse', lab: 'Smile Lab' } });
   assert.deepStrictEqual(mod.store.settings().inHouseLabs, ['Smile Lab']);
   page = await call(mod.port, 'GET', '/case/701');

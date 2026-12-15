@@ -64,10 +64,6 @@
 .lab-historybox > summary { cursor: pointer; list-style-position: inside; }
 .lab-historybox > summary h3 { display: inline; }
 /* Case types: an on/off switch beside each (Settings), as the Dashboard's modules. */
-.lab-typegroup { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-.lab-typerow { display: flex; align-items: flex-start; gap: 12px; }
-.lab-typerow > .lab-type { flex: 1 1 auto; min-width: 0; }
-.lab-typerow.lab-off summary strong { text-decoration: line-through; }
 .lab-odpreview { white-space: pre-wrap; overflow-x: auto; margin: 0 0 12px; }
 
 /* File fields (#142, DESIGN §11): the browser's "Choose File" box drawn as the shared button. */
@@ -79,3 +75,15 @@
 }
 .lab-file input[type=file]::file-selector-button:hover { background: var(--tdc-accent-soft); }
 .lab-file input[type=file]:focus-visible { outline: 2px solid var(--tdc-accent); outline-offset: 2px; border-radius: var(--tdc-radius); }
+
+/* Settings rows (DESIGN.md "Module settings pages"): a case type is a row; its name opens the edit form. */
+.tdc-setrow .lab-type { border-top: 0; padding: 0; }
+.tdc-setrow .lab-type > summary { display: block; min-height: 0; list-style: none; }
+.tdc-setrow .lab-type > summary::-webkit-details-marker { display: none; }
+.tdc-setrow .lab-type > summary .tdc-setrow-name { text-decoration: underline dotted; text-underline-offset: 3px; }
+.lab-typerow:has(.lab-type[open]) { align-items: flex-start; }
+.lab-typegroup { background: var(--tdc-accent-soft); margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
+.lab-addtype { border-top: 1px solid var(--tdc-line); padding-top: 6px; }
+.lab-file input[type=file] { display: inline-block; width: auto; }
+.lab-matgrid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); max-width: 1100px; }
+.lab-matgrid textarea { width: 100%; font-weight: 400; }
