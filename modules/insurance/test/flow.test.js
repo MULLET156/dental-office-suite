@@ -568,5 +568,6 @@ test('calm home: names=0 hides names on the tile; Settings is the Dashboard door
   assert.doesNotMatch(home.text, /data-kind="setup"/);
   const s = await a.request('GET', '/settings', { roles: 'owner' });
   assert.match(s.text, /class="tdc-back" href="\/settings">‹ Settings/);
-  assert.match(s.text, /› Insurance/);
+  assert.match(s.text, /<span class="tdc-settings-here">Insurance<\/span>/);
+  assert.match(s.text, /class="tdc-setrow"/);
 });
