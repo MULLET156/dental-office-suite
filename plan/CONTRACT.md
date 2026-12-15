@@ -137,7 +137,7 @@ A tile entry may have `"headline": true` (§5): at most one tile in the suite, t
 - Tiles must answer within 3 seconds. Cache them if needed (per user, if the tile depends on who is asking).
 - **Calm home** (Ryan, 2026-12-12, DESIGN.md §5 "Home tiles"):
   - `value` is **short**: a number or amount ("4", "$3,110", "38%"). Optional `label` (at most 40 characters) is the few words under it ("tight spots", "to verify for Monday"). A tile that sends `"value": "4 tight spots"` and no `label` still works: the Dashboard splits off the leading number.
-  - `items` are ordered **most important first**. The home shows the first **3**, then "+N more" linking to `link`. Each item is one short line (at most 60 characters shown). A fact belongs to **one** tile only: don't repeat what another module's tile already says (lab cases are the Lab tile's, not the huddle's).
+  - `items` are ordered **most important first**. The home shows **one row per tile** (Ryan, 2026-12-15, #312): the title, the value, and the **first** item as its one-line detail; the whole row links to `link`. Up to 8 items may still be sent (other views may show more). Each item is one short line (at most 60 characters shown). A fact belongs to **one** tile only: don't repeat what another module's tile already says (lab cases are the Lab tile's, not the huddle's).
   - `status` `ok` with a value of 0 (or no value and no items) means "nothing to do": the home folds it into one **All clear** line.
   - Optional `headline` (at most 60 characters) on a tile whose manifest entry has `"headline": true` (§4; the Daysheet's next clinic day only): the home's one-line start ("Monday: 4 patients · $3,110").
   - Never red for goals or targets (`warn` at most; DESIGN.md §2).
@@ -267,6 +267,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-15: **Home shows one row per tile** (Ryan approved, #312): the first item is the row's detail line; no "+N more". Tile JSON unchanged, so no module needs to change.
 - 2026-12-14: **Users, module access and the provider header** (Ryan approved, #210): Dashboard → Settings → **Users** is the one place for login, roles, per-user module access, the Open Dental provider and optional employee links; new signed `X-TDC-Prov` with `X-TDC-Sig2` (§3). Additive: `X-TDC-Sig` is unchanged. **Smart Notes writes** (Ryan approved, #236): No buildup needed takes a planned D2950 off today's appointment, and same-day unbilled completed procedures can be corrected or removed through the gateway's `plan_change` (§4). Still contract version 1.
 
 - 2026-12-13: wording only: §5b's standalone apps are Supply Room and Office Tasks; the Lab Tracker's Hostinger app is retired and the Lab Tracker is the `lab` module (Ryan, 2026-12-12, #97). Still contract version 1.
