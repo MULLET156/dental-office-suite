@@ -441,6 +441,23 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 
 - **Compact Settings** (Ryan, 2026-12-13): small tiles at every width (name, icon, badge; the description is the tooltip). Each Settings page's opening explanation sits behind the **(i)** in its header. **Connections:** each service is a small card with an **on/off switch**: off is just the name and the switch (switching on asks for the key); on shows name and status, and tapping opens the details and buttons. Group help (what it's for, QuickBooks setup steps) sits behind the group's (i). **Updates:** one small tile per part (version, status, last check, Update now; auto-update and roll back under More).
 - **Every other Settings page** (Ryan, 2026-12-13): field hints hide behind a small (i) after the field's name. Office splits into folded cards (Practice and time zone, Clinic days, Closed dates, Logo) with one Save. Staff are small cards, with **+ Add a staff member** folded. Modules turn on and off with the same switch as Connections; Order and shortcuts, and Add a suite module, are folded. Add a provider, Make a backup (open until the first backup) and the Cloudflare token steps are folded too.
+
+### Module settings pages (Ryan, 2026-12-14)
+
+Every module's own Settings page (Settings → Apps → a module) looks and works the same, like the Dashboard's own Settings pages. Build it from these parts only (all in `/shared/tdc.css`):
+
+1. **Width:** `<main class="tdc-main">`, the full page width like the rest (never `tdc-narrow`).
+2. **Header**, exactly this, with the module's name in `tdc-settings-here` and the opening explanation in the `<p>` (the shell turns it into the (i)):
+   `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Lab Tracker</span></h2><p class="tdc-help">…</p></header>`
+   No separate "← Settings" line, no "Settings › Name" text, no extra tint or bar. Tabs, when a module needs them, are `nav.tdc-tabs` right under the header. The saved / error message (`.tdc-callout`) comes after the header.
+3. **Sections:** a group heading `h3.tdc-gh` (it folds) and one `section.tdc-card` under it. Most-used settings first; **Status** (a `dl.tdc-details`: Open Dental, keys set, versions) near the end; one-time and rarely used **Tools** (import, clean up, back to the standard list) last.
+4. **One setting = one row:** `.tdc-setrow` with `.tdc-setrow-text` (`.tdc-setrow-name`, then a short `.tdc-setrow-help`, one or two lines) on the left and `.tdc-setrow-ctl` on the right. Rows sit in `.tdc-setrows` with thin lines between them, never loose fields stacked down the card.
+   - **On/off is always a switch.** A switch that takes effect at once: `.tdc-switch` (`<button type="submit" role="switch" aria-checked="true|false" aria-label="Turn off …"><span></span></button>` in a small form that posts the new value). A switch inside a form with a Save button: `<label class="tdc-toggle"><input type="checkbox" name="…" role="switch"><span></span></label>`. Never a "Turn on" / "Turn off" button, never a bare checkbox. A list of things that each turn on or off (labs made here, case types) is one row each, or `.tdc-togglegrid` of toggles.
+   - A choice: a `select` on the right (280px). A number: a short input with its unit (`.tdc-setrow-unit`, "days", "per hour").
+   - A long control (word lists, steps, a group of ticks): `.tdc-setrow.tdc-setrow-wide`, with the control under the name, at most 720px wide.
+   - A row that's off: add `is-off` (the name goes grey).
+5. **Saving:** switches save at once. Other fields in a card share **one Save** at the bottom right of the card (`.tdc-setsave`). Removing or resetting asks first.
+6. **Phones:** rows stack (name, then the control full width); a switch stays on the right of its name.
 - **Shorter Settings** (Ryan, 2026-12-13): **Users** (named "People" until #210, Ryan 2026-12-14) is one tile for each person (login, roles, module access, Open Dental provider), Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
 
 - **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.

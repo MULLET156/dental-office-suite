@@ -157,3 +157,9 @@ test('Settings → Modules and updates follow the module bar; the Apps tiles sta
   assert.match((await ctx.req('GET', '/settings', { cookie })).text, /tdc-settiles tdc-settiles-apps" style="--n:\d+"/);
   assert.match(css, /\.tdc-settiles-apps \{ grid-template-columns: repeat\(var\(--n, 4\), minmax\(0, 1fr\)\); \}/);
 });
+
+test('Module settings pages (DESIGN.md, Ryan 2026-12-14): rows, switches and toggles are in the shared CSS', () => {
+  for (const c of ['.tdc-setrow ', '.tdc-setrow-text', '.tdc-setrow-name', '.tdc-setrow-help', '.tdc-setrow-ctl', '.tdc-setrow-wide', '.tdc-setsave', '.tdc-toggle', '.tdc-togglegrid', '.tdc-switch ']) {
+    assert.ok(css.includes(c), c);
+  }
+});
