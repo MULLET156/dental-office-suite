@@ -54,6 +54,7 @@ const sha256 = (t) => crypto.createHash('sha256').update(String(t)).digest('hex'
 const cleanNote = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
 const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const { cleanNoteStart, noteBlanks, NOTE_STARTS } = require('./templates');
+const { readExamNote, startFromExam } = require('./examnote');
 const { textHash } = require('./drafting');
 const { changedShare, startToConfirmSeconds, speedStats } = require('./speed');
 const teeth = require('./teeth');
@@ -802,6 +803,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         // before Draft. No audio, no text.
         draft.visitDate = visitDate;
         if (visitDate !== today()) draft.earlierDay = true;
+        // Treatment Planner's exam note for this day (#91), offered on the draft page.
+        draft.examNote = await readExamNote(od, patNum, visitDate);
         draft.textSource = form.get('source') === 'mic' ? 'mic' : 'typed';
         if (draft.textSource === 'mic') {
           draft.micEdited = form.get('micEdited') === '1';
@@ -945,6 +948,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           const fresh = await makeDraft({ claude, od, store, patNum: draft.patNum, dictation: String(form.get('additions') || ''), who, today: visitDay(draft), settings: store.getSettings(), noteStart: 'blocks', onlyProcNums: ticked.length ? ticked : null });
           draft.note = { ...fresh.note, type: draft.note.type, procNums: ticked.length ? ticked : null };
           draft.warnings = fresh.warnings;
+          draft.examNote = await readExamNote(od, draft.patNum, visitDay(draft));
+          if (draft.examUsed) draft.note.text = startFromExam(draft.note.text, draft.examNote);
           draft.version += 1;
           draft.updatedAt = new Date(now()).toISOString();
           draft.editedBy = { user: who.user, name: who.name };
@@ -955,6 +960,18 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         return redirect(res, `${who.base}/draft/${draft.id}#note-text`);
       }
       applyEdits(draft, form, who);
+      // Start from Treatment Planner's exam note (#91): put it first in the note, once.
+      if (action === 'exam' && !draft.note.written && draft.examNote) {
+        draft.note.text = startFromExam(draft.note.text, draft.examNote).slice(0, 20000);
+        draft.examUsed = true;
+        draft.version += 1;
+        draft.updatedAt = new Date(now()).toISOString();
+        draft.editedBy = { user: who.user, name: who.name };
+        draftCodes.delete(draft.id);
+        flashes.set(flashKey, '');
+        store.saveDraft(draft);
+        return redirect(res, `${who.base}/draft/${draft.id}#note-text`);
+      }
       if (action === 'revise' && !draft.note.written) {
         try {
           const s = store.getSettings();
