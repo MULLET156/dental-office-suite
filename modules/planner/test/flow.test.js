@@ -593,3 +593,16 @@ test('a list Claude hands in as text that can\'t be read: Claude is asked once m
     assert.deepEqual(a.warnings, ['one warning']);
   } finally { await t.close(); }
 });
+
+test('no procedures and no findings back from Claude for a real dictation: asked once more', async () => {
+  let n = 0;
+  const claude = fakeClaude(() => (++n === 1
+    ? { draft: { summary: 'Crown on 30.', warnings: [] } }
+    : { draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' }], warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    assert.equal(n, 2);
+    assert.ok(t.store.getDraft(id).plan.items.some((l) => l.procCode === 'D2740'));
+  } finally { await t.close(); }
+});

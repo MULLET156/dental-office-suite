@@ -459,9 +459,10 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
   // Seen with the real API (2026-12-13/14): a list handed in as one piece of text. Read it as the
   // list if it is one; if it can't be read, ask Claude once more rather than make an empty draft.
   const lists = ['items', 'findings', 'warnings'];
-  if (!readLists(answer, lists)) {
+  const empty = (a) => (!Array.isArray(a.items) || !a.items.length) && (!Array.isArray(a.findings) || !a.findings.length);
+  if (!readLists(answer, lists) || (kind === PLAN && empty(answer) && text.trim().length > 3)) {
     answer = await askClaude({ claude, od, kind, patNum, dictation: text, model: settings.model, words: settings.words, findings: settings.findings, buttons: buttonsText(buttonList), extras, today, numbering, stats,
-      extra: 'Your last answer handed a list (items, findings or warnings) in as text. Hand every list in as a real list of objects.' });
+      extra: 'Your last answer had no usable items or findings (a list was missing, empty or handed in as text). Hand every list in as a real list of objects, with every procedure and finding the dictation names.' });
     if (!readLists(answer, lists)) throw new Error('Claude\'s answer couldn\'t be read twice in a row. Tap Draft again.');
   }
   const warnings = (Array.isArray(answer.warnings) ? answer.warnings : []).map((w) => String(w).slice(0, 300)).slice(0, 10);
