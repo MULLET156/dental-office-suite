@@ -126,7 +126,9 @@ function startFakeGateway({ opendental = 'demo' } = {}) {
       if (!m) return send(403, { error: { message: 'not allowed' } });
       const params = (body && JSON.parse(body).params) || {};
       calls.push({ report: m[1], params });
-      const rows = fakeRows(m[1], params);
+      let rows = fakeRows(m[1], params);
+      // gateway 0.41.1 and later: the board report carries each case's instructions
+      if (rows && m[1] === 'lab_cases_for_sync' && server.api && server.api.reportInstructions) rows = rows.map((r) => ({ ...r, Instructions: (server.api.cases[r.LabCaseNum] || {}).Instructions || '' }));
       if (!rows) return send(403, { error: { message: 'not allowed for this key' } });
       return send(200, { report: m[1], count: rows.length, truncated: false, rows });
     });
