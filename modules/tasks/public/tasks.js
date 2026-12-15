@@ -97,7 +97,7 @@ function toast(msg,undo){
   if(window.TDC&&TDC.toast){TDC.toast(msg,undo?{action:"Undo",onAction:undo,ms:6000}:{ms:6000});return}
 }
 
-/* ---------- sound (on this device; the header's Sound button) ---------- */
+/* ---------- sound: the suite's one switch per device (initials menu, More on phones; localStorage tdc-sound) ---------- */
 let AC=null,lastS=-1;
 function soundOn(){try{return localStorage.getItem("tdc-sound")!=="off"}catch(e){return true}}
 function primeAudio(){if(!soundOn())return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){AC=null}}
@@ -114,8 +114,6 @@ const FINISH=t=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,t+i*.11,.55,
 function playDone(finished){if(window.TDC&&window.TDC.sound){window.TDC.sound(finished?"finish":"chime");return}/* the suite's shared, quieter sounds (Ryan, 2026-12-14) */if(!soundOn()||!AC)return;try{const t0=AC.currentTime+.02;
   if(finished){FINISH(t0);return}
   let i;do{i=Math.floor(Math.random()*SOUNDS.length)}while(i===lastS&&SOUNDS.length>1);lastS=i;SOUNDS[i](t0)}catch(e){}}
-function renderSnd(){const b=document.getElementById("snd");if(!b)return;const on=soundOn();
-  const lbl=on?"Sound on":"Sound off";for(const n of [...b.childNodes])if(n.nodeType===3)n.remove();b.appendChild(document.createTextNode(lbl));b.title=lbl}
 
 /* ---------- writes ---------- */
 async function logDone(taskIds,scope,date,note){
@@ -539,7 +537,7 @@ function renderTabs(C){
     const n=ready?(k==="today"?needN(C.all):C.all[k]):null;
     b.setAttribute("aria-selected",String(S.tab===k));
     const cnt=b.querySelector(".tdc-stat-count");if(cnt)cnt.textContent=n==null?"–":String(n);
-    const lbl=(b.querySelector(".tdc-stat-label")||{}).textContent||k;b.setAttribute("aria-label",`${lbl}${n!=null?`, ${n} task${n===1?"":"s"}`:""}`)}
+    b.removeAttribute("aria-label")} /* DESIGN.md §5 "Spoken name": the visible count and label are the name (#311) */
   /* Header buttons: mark the page we're on. */
   const cur=S.tab==="all"&&S.editTasks?"new":S.tab==="all"?"all":S.tab==="history"?"history":null;
   document.querySelectorAll(".tdc-hbtn[data-pagekey]").forEach(a=>{if(a.dataset.pagekey===cur)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
@@ -576,7 +574,6 @@ function render(){
 /* ---------- events ---------- */
 document.addEventListener("click",async ev=>{
   const b=ev.target.closest("button"); if(!b)return;
-  if(b.id==="snd"){const on=!soundOn();try{localStorage.setItem("tdc-sound",on?"on":"off")}catch(e){}renderSnd();if(on){primeAudio();playDone()}return}
   if("expbackup" in b.dataset){exportBackup();return}
   if(b.dataset.grp){S.grp=b.dataset.grp;try{localStorage.setItem("tdc-grp",S.grp)}catch(e){}render();return}
   if("clearfind" in b.dataset){S.q="";S.ff="";const q=$("#tq"),f=$("#tfreq");if(q)q.value="";if(f)f.value="";render();return}
@@ -712,7 +709,7 @@ function readHash(){if(MODE==="settings"){S.tab="setup";return}
     if(okTab.includes(h)){S.tab=h;if(h==="all"&&LISTS.some(l=>l.k===sub))S.allList=sub}else if(LISTS.some(l=>l.k===h)){S.tab="all";S.allList=h}else S.tab="today"}catch(e){S.tab="today"}}
 window.addEventListener("hashchange",()=>{readHash();render();scrollTo(0,0);
   if(S.editTasks){const f=document.getElementById("new-"+(S.allList||"daily"));if(f&&location.hash.indexOf("edit")>0){f.scrollIntoView({block:"center"});f.focus()}}});
-readHash();renderSnd();render();
+readHash();render();
 (async()=>{
   let me;
   try{me=await STORE.start()}catch(e){$("#view").innerHTML=`<div class="tdc-empty"><p>Can't load the checklist</p>${esc(e.message||"Try again in a moment.")} <button type="button" class="tdc-btn" id="tk-reload">Reload</button></div>`;
