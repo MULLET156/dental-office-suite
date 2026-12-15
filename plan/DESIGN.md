@@ -456,7 +456,7 @@ Every module's own Settings page (Settings → Apps → a module) looks and work
    - A choice: a `select` on the right (280px). A number: a short input with its unit (`.tdc-setrow-unit`, "days", "per hour").
    - A long control (word lists, steps, a group of ticks): `.tdc-setrow.tdc-setrow-wide`, with the control under the name, at most 720px wide.
    - A row that's off: add `is-off` (the name goes grey).
-5. **Saving:** switches save at once. Other fields in a card share **one Save** at the bottom right of the card (`.tdc-setsave`). Removing or resetting asks first.
+5. **Saving:** switches save at once. Other fields in a card share **one Save** at the bottom right of the card (`.tdc-setsave`); a row that saves on its own (one choice, one name) has a small Save right after its control. Removing or resetting asks first.
 6. **Phones:** rows stack (name, then the control full width); a switch stays on the right of its name.
 - **Shorter Settings** (Ryan, 2026-12-13): **Users** (named "People" until #210, Ryan 2026-12-14) is one tile for each person (login, roles, module access, Open Dental provider), Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
 
