@@ -598,6 +598,13 @@ function micText(m) {
 }
 
 /** Settings: the checks shown before Confirm. Built-in ones on/off; the office's own as rows. */
+// Settings (DESIGN.md "Module settings pages", Ryan 2026-12-14): the suite's standard header and setting rows;
+// on/off is a switch. The main settings are one form (the server saves them together), so every card's Save saves all.
+const setRow = (name, help, ctl, cls = '') => `<div class="tdc-setrow${cls ? ` ${cls}` : ''}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help ? `<span class="tdc-setrow-help">${help}</span>` : ''}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
+const toggle = (name, on, label) => `<label class="tdc-toggle"><input type="checkbox" role="switch" name="${name}" value="1"${on ? ' checked' : ''} aria-label="${label}"><span></span></label>`;
+const saveRow = '<div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>';
+const KEY_NAMES = { MODULE_SECRET: 'Module secret', GATEWAY_KEY: 'Gateway key', GATEWAY_URL: 'Gateway address', ANTHROPIC_API_KEY: 'Anthropic key' };
+
 function checksCard(b, checks) {
   const off = new Set(checks.off);
   const groupChip = (g) => `<span class="tdc-chip" data-status="${g === 'board' ? 'warn' : 'info'}">${g === 'board' ? 'Board' : 'Insurance'}</span>`;
@@ -608,35 +615,30 @@ function checksCard(b, checks) {
   <td><input name="c${i}.text" value="${esc(r ? r.text : '')}" maxlength="160" aria-label="Row ${i + 1}: reminder" placeholder="${i === 0 && !r ? 'Crown: why a crown' : ''}"></td>
   <td><select name="c${i}.group" aria-label="Row ${i + 1}: kind"><option value="insurance"${!r || r.group !== 'board' ? ' selected' : ''}>Insurance</option><option value="board"${r && r.group === 'board' ? ' selected' : ''}>Board</option></select></td>
 </tr>`;
-  return `<form class="tdc-card tdc-form" method="post" action="${b}/settings" id="checks">
-  <h3>Checks before Confirm</h3>
-  <p class="tdc-muted">Before Confirm, Smart Notes points out what the Oregon Board of Dentistry (OAR 818-012-0070) or insurers expect but the note doesn't have yet. They are reminders: they never stop Confirm.</p>
-  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Built-in checks"><table class="tdc-table"><thead><tr><th scope="col">On</th><th scope="col">Reminder</th></tr></thead><tbody>
-${CHECK_RULES.map((r) => `<tr><td><label class="tdc-check"><input type="checkbox" name="on.${esc(r.id)}" value="1"${off.has(r.id) ? '' : ' checked'} aria-label="${esc(r.text)}"></label></td><td>${groupChip(r.group)} ${esc(r.text)}<div class="tdc-muted">For: ${esc(r.when)}</div></td></tr>`).join('\n')}
-  </tbody></table></div>
-  <h3>The office's own checks</h3>
-  <p class="tdc-muted">One row per check. <strong>Codes</strong>: the procedures it's for, separated by commas (D27* means every code starting D27). <strong>Words that count</strong>: if the note has any one of them, nothing is shown. <strong>Reminder</strong>: what to show when none is there. Empty a row to remove it.</p>
-  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="The office's own checks"><table class="tdc-table tdc-checks-table"><thead><tr><th scope="col">Codes</th><th scope="col">Words that count</th><th scope="col">Reminder</th><th scope="col">Kind</th></tr></thead><tbody>
+  return `<h3 class="tdc-gh"><span>Checks before Confirm</span></h3>
+<form class="tdc-card tdc-form" method="post" action="${b}/settings" id="checks">
+  <p class="tdc-help">Before Confirm, Smart Notes points out what the Oregon Board of Dentistry (OAR 818-012-0070) or insurers expect but the note doesn't have yet. They are reminders: they never stop Confirm.</p>
+  <div class="tdc-setrows">
+${CHECK_RULES.map((r) => setRow(`${groupChip(r.group)} ${esc(r.text)}`, `For: ${esc(r.when)}`, toggle(`on.${esc(r.id)}`, !off.has(r.id), esc(r.text)))).join('\n')}
+${setRow('The office\'s own checks', '<strong>Codes</strong>: the procedures it\'s for, separated by commas (D27* means every code starting D27). <strong>Words that count</strong>: if the note has any one of them, nothing is shown. <strong>Reminder</strong>: what to show when none is there. Empty a row to remove it; Save, and three empty rows come back.', `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="The office's own checks"><table class="tdc-table tdc-checks-table"><thead><tr><th scope="col">Codes</th><th scope="col">Words that count</th><th scope="col">Reminder</th><th scope="col">Kind</th></tr></thead><tbody>
 ${rows.map(row).join('\n')}
-  </tbody></table></div>
-  <p class="tdc-muted">Need more rows? Save, and three empty ones come back.</p>
-  <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="checks">Save checks</button></div>
+  </tbody></table></div>`, 'tdc-setrow-wide')}
+  </div>
+  <div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="checks">Save checks</button></div>
 </form>`;
 }
 
 /** Settings: link each Open Dental provider to the Dashboard login(s) of that person. */
 function providersCard(b, providers, links) {
   const body = providers === null
-    ? '<p class="tdc-muted">Open Dental\'s provider list can\'t be read right now. Try again once Smart Notes isn\'t paused.</p>'
+    ? '<p class="tdc-help">Open Dental\'s provider list can\'t be read right now. Try again once Smart Notes isn\'t paused.</p>'
     : providers.length
-      ? `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Providers and logins"><table class="tdc-table"><thead><tr><th scope="col">Provider</th><th scope="col">Login name(s) in the Dashboard</th></tr></thead><tbody>
-${providers.map((p) => `<tr><td><strong class="tdc-mono">${esc(p.abbr)}</strong> ${esc(p.name)}</td><td><input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}"></td></tr>`).join('\n')}
-</tbody></table></div>
-  <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="providers">Save providers</button></div>`
-      : '<p class="tdc-muted">Open Dental lists no providers.</p>';
-  return `<form class="tdc-card tdc-form" method="post" action="${b}/settings" id="providers">
-  <h3>Who is which provider</h3>
-  <p class="tdc-muted">Type each provider's login name from Dashboard → Settings → Staff. It decides whose unsigned notes each person sees, and later who may sign which notes. Leave a provider empty if they don't use Smart Notes. Several logins: separate them with commas.</p>
+      ? `<div class="tdc-setrows">${providers.map((p) => setRow(`<span class="tdc-mono">${esc(p.abbr)}</span> ${esc(p.name)}`, '', `<input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}" placeholder="Login name(s)">`)).join('\n')}</div>
+  <div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="providers">Save providers</button></div>`
+      : '<p class="tdc-help">Open Dental lists no providers.</p>';
+  return `<h3 class="tdc-gh"><span>Who is which provider</span></h3>
+<form class="tdc-card tdc-form" method="post" action="${b}/settings" id="providers">
+  <p class="tdc-help">Each provider's login name from Settings → People. It decides whose unsigned notes each person sees, and who may sign which notes. Leave a provider empty if they don't use Smart Notes; separate several logins with commas.</p>
   ${body}
 </form>`;
 }
@@ -669,94 +671,75 @@ function autoNotesCard(b, r, isOwner) {
 ${r.differs.length ? `<li>Already there but different (left as they are): ${esc(r.differs.join(', '))}.</li>` : ''}
 </ul>${nothing ? '' : isOwner ? `<form method="post" action="${b}/settings"><input type="hidden" name="checked" value="${esc(r.version)}"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="autonotes-install">Add them to Open Dental</button></form>` : '<p class="tdc-muted">The owner taps Add.</p>'}`);
   }
-  return `<div class="tdc-card"><h3>Auto Notes in Open Dental</h3>
-<p class="tdc-muted">Puts the office's reviewed "TDC …" Auto Notes into Open Dental's "Smart Notes" folder. Check first: it only reads and shows what would be added. Add only adds what's missing; it never changes or deletes an Auto Note or prompt.</p>
-<form method="post" action="${b}/settings" class="tdc-an-check"><button class="tdc-btn" type="submit" name="action" value="autonotes-check" data-icon="search">Check</button></form>
-${body}</div>`;
+  return `<h3 class="tdc-gh"><span>Auto Notes in Open Dental</span></h3>
+<section class="tdc-card"><div class="tdc-setrows"><form method="post" action="${b}/settings" class="tdc-an-check">${setRow('The office\'s "TDC …" Auto Notes', 'Puts them into Open Dental\'s "Smart Notes" folder. Check only reads and shows what would be added; Add only adds what\'s missing and never changes or deletes an Auto Note or prompt.', '<button class="tdc-btn" type="submit" name="action" value="autonotes-check" data-icon="search">Check</button>')}</form></div>
+${body}</section>`;
 }
 
 function settingsPage(who, opts, { speed = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {}, checks = { off: [], custom: [] }, autoNotes = null, isOwner = false }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
-  return layout(who, { title: 'Settings › Smart Notes', current: '/settings', narrow: true, ...opts }, `<p><a class="tdc-link" href="/settings">← Settings</a></p>
-${pagehead({ icon: 'settings', title: 'Settings › Smart Notes', help: 'Which Claude model drafts, and office words that help Claude understand dictation.' })}
+  return layout(who, { title: 'Settings › Smart Notes', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Smart Notes</span></h2><p class="tdc-help">Where notes start from, the office mic, which Claude model drafts, the checks before Confirm and who is which provider.</p></header>
 ${saved ? callout('ok', 'Saved') : ''}
 ${micTest ? callout(micTest.ok ? 'ok' : 'alert', micTest.ok ? 'Office mic works' : 'Office mic test failed', esc(micTest.text)) : ''}
 ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude works' : 'Claude test failed', esc(claudeTest.text)) : ''}
-<form class="tdc-card tdc-form" method="post" action="${b}/settings">
-  <label>Tooth numbers
-    <select name="numbering">
+<form class="tdc-form" method="post" action="${b}/settings">
+<h3 class="tdc-gh"><span>Notes</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+${setRow('Notes start from', 'The usual starting point for a dictated note. Claude fills in the Auto Note\'s prompts or the procedure default notes from what was said, and leaves ___ (blanks) for anything not said. It can be changed for each note.', `<select name="noteStart" aria-label="Notes start from">${NOTE_STARTS.map((k) => `<option value="${k}"${k === (settings.noteStart || 'autonote') ? ' selected' : ''}>${esc(NOTE_START_NAMES[k])}</option>`).join('')}</select>`)}
+${setRow('Tooth numbers', `How teeth are shown, typed and dictated here. Open Dental always gets them in its own form.${pref === 'match' && numbering.note ? ` ${esc(numbering.note)}` : ''}`, `<select name="numbering" aria-label="Tooth numbers">
       <option value="match"${pref === 'match' ? ' selected' : ''}>Match Open Dental${pref === 'match' ? ` (now: ${esc(usedNow)})` : ''}</option>
       <option value="universal"${pref === 'universal' ? ' selected' : ''}>Universal (1–32, A–T)</option>
       <option value="fdi"${pref === 'fdi' ? ' selected' : ''}>FDI (11–48, 51–85)</option>
-    </select>
-  </label>
-  <p class="tdc-muted">How teeth are shown, typed and dictated here. Open Dental always gets them in its own form, so the chart is right either way.${pref === 'match' && numbering.note ? ` ${esc(numbering.note)}` : ''}</p>
-  <label>Notes start from
-    <select name="noteStart">${NOTE_STARTS.map((k) => `<option value="${k}"${k === (settings.noteStart || 'autonote') ? ' selected' : ''}>${esc(NOTE_START_NAMES[k])}</option>`).join('')}</select>
-  </label>
-  <p class="tdc-muted">The usual starting point for a dictated note. Claude fills in the Auto Note's prompts or the procedure default notes from what was said, and leaves ___(blanks) for anything not said. It can be changed for each note on the dictation page.</p>
-  <label>Office mic
-    <select name="mic">${MIC_CHOICES.map((k) => `<option value="${k}"${k === (settings.mic || 'off') ? ' selected' : ''}>${esc(k === 'off' ? 'Off (Wispr Flow or typing only)' : MODELS[k].label)}</option>`).join('')}</select>
-  </label>
-  <label>Processor threads for the mic
-    <select name="micThreads">${threadChoices.map((n) => `<option value="${n}"${n === (settings.micThreads || (mic && mic.threads)) ? ' selected' : ''}>${n}${n === 8 ? ' (default on the office server)' : ''}</option>`).join('')}</select>
-  </label>
-  <p class="tdc-muted" id="mic-state" data-status-url="${b}/mic" data-state="${esc(mic ? mic.status : 'off')}">${esc(micText(mic))}</p>
-  <label>Claude model<input name="model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80" class="tdc-mono"></label>
-  <p class="tdc-muted">Leave empty for the default (${esc(defaultModel)}).</p>
-  <label>Office words<textarea name="words" rows="10" maxlength="3000" placeholder="One per line, e.g. &#10;Blue Sky Bio = implant brand&#10;KATANA = zirconia block">${esc(settings.words)}</textarea></label>
-  <p class="tdc-muted">Claude reads these with every dictation. Add brand names, shorthand and anything it keeps getting wrong.</p>
-  <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
+    </select>`)}
+</div>${saveRow}</section>
+<h3 class="tdc-gh"><span>Dictation</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+${setRow('Office mic', `<span id="mic-state" data-status-url="${b}/mic" data-state="${esc(mic ? mic.status : 'off')}">${esc(micText(mic))}</span>`, `<select name="mic" aria-label="Office mic">${MIC_CHOICES.map((k) => `<option value="${k}"${k === (settings.mic || 'off') ? ' selected' : ''}>${esc(k === 'off' ? 'Off (Wispr Flow or typing only)' : MODELS[k].label)}</option>`).join('')}</select>`)}
+${setRow('Processor threads for the mic', 'More is faster, up to the office server\'s cores.', `<select name="micThreads" aria-label="Processor threads for the mic">${threadChoices.map((n) => `<option value="${n}"${n === (settings.micThreads || (mic && mic.threads)) ? ' selected' : ''}>${n}${n === 8 ? ' (default on the office server)' : ''}</option>`).join('')}</select>`)}
+${setRow('Office words', 'One per line. Claude reads these with every dictation: brand names, shorthand and anything it keeps getting wrong.', `<textarea name="words" aria-label="Office words" rows="8" maxlength="3000" placeholder="One per line, e.g. &#10;Blue Sky Bio = implant brand&#10;KATANA = zirconia block">${esc(settings.words)}</textarea>`, 'tdc-setrow-wide')}
+</div>${saveRow}</section>
+<h3 class="tdc-gh"><span>Claude</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+${setRow('Claude model', `Leave empty for the default (${esc(defaultModel)}).`, `<input name="model" aria-label="Claude model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80" class="tdc-mono">`)}
+</div>${saveRow}</section>
 </form>
 ${checksCard(b, checks)}
 ${providersCard(b, providers, providerLogins)}
-${mic && mic.status === 'ready' ? `<form class="tdc-card tdc-form" method="post" action="${b}/settings">
-  <h3>Test the office mic</h3>
-  <p class="tdc-muted">Turns a built-in 11-second recording (a public sample, no patient audio) into text and shows how long it took.</p>
-  <button class="tdc-btn" type="submit" name="action" value="test-mic">Test the office mic</button>
-</form>` : ''}
-${sourceStats ? `<div class="tdc-card">
-  <h3>Office mic or typing/Wispr</h3>
-  <p class="tdc-muted">Last 30 days, everyone. "Changed before Draft" means the mic's text was edited in the box first. No audio or text is kept.</p>
+<h3 class="tdc-gh"><span>Tests</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+<form class="tdc-form" method="post" action="${b}/settings">${setRow('Test Claude', 'Sends one short test message with the Anthropic key and model above, the same way a Draft does. No patient data.', '<button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>')}</form>
+${mic && mic.status === 'ready' ? `<form class="tdc-form" method="post" action="${b}/settings">${setRow('Test the office mic', 'Turns a built-in 11-second recording (a public sample, no patient audio) into text and shows how long it took.', '<button class="tdc-btn" type="submit" name="action" value="test-mic">Test the office mic</button>')}</form>` : ''}
+</div></section>
+${autoNotesCard(b, autoNotes, isOwner)}
+<h3 class="tdc-gh"><span>Status</span></h3>
+<section class="tdc-card"><dl class="tdc-details">
+<div><dt>Open Dental</dt><dd>${openDental === 'demo' ? '<span class="tdc-badge-ok">Demo database</span>' : openDental === 'real' ? '<span class="tdc-badge-alert">The practice\'s Open Dental</span>' : '<span class="tdc-badge">Not connected</span>'}${demoOnly ? ' <span class="tdc-badge">test setup: demo only</span>' : ''}</dd></div>
+<div><dt>Writes allowed to</dt><dd>${openDental === 'demo' ? 'Any patient (demo data)' : writePatNums === 'all' ? 'Any patient (after Confirm)' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</dd></div>
+<div><dt>Who can Confirm</dt><dd>Doctor, hygienist, owner</dd></div>
+<div><dt>Signing</dt><dd>Only the note's own provider, on their own tap, after reading it (Unsigned notes → Review).</dd></div>
+${keys.map((k) => `<div><dt>${esc(KEY_NAMES[k.name] || k.name)}</dt><dd>${k.set ? `<span class="tdc-badge-ok">Set ✓</span> <span class="tdc-muted">from ${esc(k.from)}</span>` : k.name === 'GATEWAY_URL' ? '<span class="tdc-muted">Default (this computer)</span>' : '<span class="tdc-badge-alert">Not set</span>'}</dd></div>`).join('')}
+</dl>${keys.length ? '<p class="tdc-help">The module secret and gateway key are added when Smart Notes is switched on in Settings → Modules and updates; the Anthropic key in Settings → Connections. Never shown here.</p>' : ''}</section>
+<h3 class="tdc-gh"><span>Which notes work better</span></h3>
+<section class="tdc-card">
+  <p class="tdc-help">Last 90 days, everyone. "Used as drafted" means Confirmed without changing Claude's text. No note text is kept.</p>
+  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Which notes work better"><table class="tdc-table"><thead><tr><th>Started from</th><th>Written</th><th>Used as drafted</th><th>Discarded</th></tr></thead><tbody>
+    ${['auto_note', 'default_notes', 'blocks', 'dictation'].map((k) => { const r = noteStats[k] || { written: 0, asDrafted: 0, discarded: 0 }; return `<tr><th>${esc(SOURCE_NAMES[k])}</th><td>${r.written}</td><td>${r.asDrafted}</td><td>${r.discarded}</td></tr>`; }).join('')}
+  </tbody></table></div>
+</section>
+${sourceStats ? `<h3 class="tdc-gh"><span>Office mic or typing</span></h3>
+<section class="tdc-card">
+  <p class="tdc-help">Last 30 days, everyone. "Changed before Draft" means the mic's text was edited in the box first. No audio or text is kept.</p>
   <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Office mic or typing"><table class="tdc-table"><thead><tr><th>Dictated with</th><th>Drafts</th><th>Written</th><th>Changed before Draft</th><th>Speech to text (avg)</th></tr></thead><tbody>
     <tr><th>Office mic</th><td>${sourceStats.mic.count}</td><td>${sourceStats.mic.written}</td><td>${sourceStats.mic.edited}</td><td>${sourceStats.mic.count ? `${Math.round((sourceStats.mic.micSeconds / sourceStats.mic.count) * 10) / 10} s` : '—'}</td></tr>
     <tr><th>Typing or Wispr Flow</th><td>${sourceStats.typed.count}</td><td>${sourceStats.typed.written}</td><td>—</td><td>—</td></tr>
   </tbody></table></div>
-</div>` : ''}
+</section>` : ''}
 ${speed ? speedCard(speed) : ''}
-<div class="tdc-card">
-  <h3>Which notes work better</h3>
-  <p class="tdc-muted">Last 90 days, everyone. "Used as drafted" means Confirmed without changing Claude's text. No note text is kept.</p>
-  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Which notes work better"><table class="tdc-table"><thead><tr><th>Started from</th><th>Written</th><th>Used as drafted</th><th>Discarded</th></tr></thead><tbody>
-    ${['auto_note', 'default_notes', 'blocks', 'dictation'].map((k) => { const r = noteStats[k] || { written: 0, asDrafted: 0, discarded: 0 }; return `<tr><th>${esc(SOURCE_NAMES[k])}</th><td>${r.written}</td><td>${r.asDrafted}</td><td>${r.discarded}</td></tr>`; }).join('')}
-  </tbody></table></div>
-</div>
-<div class="tdc-card">
-  <h3>Safety</h3>
-  <table class="tdc-table"><tbody>
-    <tr><th>Open Dental</th><td>${openDental === 'demo' ? '<span class="tdc-badge-ok">Demo database</span>' : openDental === 'real' ? '<span class="tdc-badge-alert">The practice\'s Open Dental</span>' : '<span class="tdc-badge">Not connected</span>'}${demoOnly ? ' <span class="tdc-badge">test setup: demo only</span>' : ''}</td></tr>
-    <tr><th>Writes allowed to</th><td class="tdc-mono">${openDental === 'demo' ? 'Any patient (demo data)' : writePatNums === 'all' ? 'Any patient (after Confirm)' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</td></tr>
-    <tr><th>Who can Confirm</th><td>Doctor, hygienist, owner</td></tr>
-    <tr><th>Signing</th><td>Only the note's own provider, on their own tap, after reading it (Unsigned notes → Review).</td></tr>
-  </tbody></table>
-</div>
-${autoNotesCard(b, autoNotes, isOwner)}
-<form class="tdc-card tdc-form" method="post" action="${b}/settings">
-  <h3>Test Claude</h3>
-  <p class="tdc-muted">Sends one short test message with the Anthropic key and model above, the same way a Draft does. No patient data.</p>
-  <button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>
-</form>
-${keys.length ? `<div class="tdc-card">
-  <h3>Keys</h3>
-  <p class="tdc-muted">The module secret and gateway key are added automatically when Smart Notes is switched on in Dashboard → Settings → Modules. The Anthropic key is entered in Dashboard → Settings → Connections. Never shown here.</p>
-  <table class="tdc-table"><tbody>
-    ${keys.map((k) => `<tr><th>${esc({ MODULE_SECRET: 'Module secret', GATEWAY_KEY: 'Gateway key', GATEWAY_URL: 'Gateway address', ANTHROPIC_API_KEY: 'Anthropic key' }[k.name] || k.name)}</th><td>${k.set ? `<span class="tdc-badge-ok">Set ✓</span> <span class="tdc-muted">from ${esc(k.from)}</span>` : k.name === 'GATEWAY_URL' ? '<span class="tdc-muted">Default (this computer)</span>' : '<span class="tdc-badge-alert">Not set</span>'}</td></tr>`).join('')}
-  </tbody></table>
-</div>` : ''}
-<div class="tdc-card"><h3>Dental words</h3><p class="tdc-muted">The office mic is given the first of these (after your Office words) with every recording; it can only read about 90 words at a time, so add anything it keeps getting wrong to Office words above. Add the ones Wispr Flow gets wrong in Wispr Flow → Dictionary.</p>
-${(WORD_GROUPS || []).map(([name, list]) => `<details><summary>${esc(name)} (${list.length})</summary><p class="tdc-mono">${esc(list.join(' · '))}</p></details>`).join('\n')}</div>`);
+<h3 class="tdc-gh"><span>Dental words</span></h3>
+<section class="tdc-card"><p class="tdc-help">The office mic is given the first of these (after your Office words) with every recording; it can only read about 90 words at a time, so add anything it keeps getting wrong to Office words above. Add the ones Wispr Flow gets wrong in Wispr Flow → Dictionary.</p>
+${(WORD_GROUPS || []).map(([name, list]) => `<details><summary>${esc(name)} (${list.length})</summary><p class="tdc-mono">${esc(list.join(' · '))}</p></details>`).join('\n')}</section>`);
 }
 
 function messagePage(who, opts, { title, status = 'alert', text }) {
