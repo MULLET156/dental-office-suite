@@ -67,7 +67,6 @@ function actions(b, edit) {
   return `<nav class="tdc-actions" aria-label="Page actions">
 <a class="tdc-hbtn" data-kind="list" data-icon="list" data-pagekey="all" href="${b}/#all">All tasks</a>
 ${edit ? `<a class="tdc-hbtn" data-kind="new" data-icon="plus" data-pagekey="new" href="${b}/#all/edit">New task</a>\n` : ''}<a class="tdc-hbtn" data-kind="log" data-icon="history" data-pagekey="history" href="${b}/#history">Log</a>
-<button type="button" class="tdc-hbtn" data-kind="tool" data-icon="bell" id="snd">Sound on</button>
 </nav>`;
 }
 
