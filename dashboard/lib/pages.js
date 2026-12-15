@@ -877,7 +877,15 @@ function updateRows({ parts, meOwner, self, tz, progress = null }) {
     if (/^off \(AUTO_UPDATE=off/.test(r)) return 'Set in the install file';
     const m = /^(updated|rolled-back|pinned):(.+)$/.exec(r);
     if (m) return { updated: `Updated to v${m[2]}`, 'rolled-back': `Went back from v${m[2]}`, pinned: `Held at v${m[2]}` }[m[1]];
+    // What a part's updater writes (its runner's report()), in plain words (Ryan saw "started" and a bare
+    // "Update check failed", 2026-12-15).
+    if (r === 'started') return 'Running';
+    if (/^failed:.*\b(403|429)\b/.test(r)) return 'GitHub was busy; checks again tonight';
     if (/^failed/.test(r)) return 'Update check failed';
+    const sk = /^skipped:([^ ]+)/.exec(r);
+    if (sk) return `Skipped v${sk[1]} (it failed before)`;
+    if (/^roll-back failed/.test(r)) return 'Going back failed';
+    if (/^nothing to roll back to/.test(r)) return 'Nothing to go back to';
     return r;
   };
   // Compact tiles (Ryan, 2026-12-13): name and version, one status, when it last checked; the
@@ -890,7 +898,7 @@ function updateRows({ parts, meOwner, self, tz, progress = null }) {
     const running = u.version?.running || (u.id === 'dashboard' ? self : u.health?.version) || '';
     // #20: AUTO_UPDATE=off in the install file wins; the buttons can't change it.
     const byYaml = /^off \(AUTO_UPDATE=off/.test(u.version?.result || '');
-    const st = !u.version && u.id !== 'dashboard' ? ['', 'Updater not reporting'] : u.control.request ? ['info', u.control.request === 'roll-back' ? 'Going back…' : 'Updating…'] : /fail|rolled-back/.test(u.version?.result || '') ? ['warn', resultText(u.version.result)] : ['ok', resultText(u.version?.result) || 'Running'];
+    const st = !u.version && u.id !== 'dashboard' ? ['', 'Updater not reporting'] : u.control.request ? ['info', u.control.request === 'roll-back' ? 'Going back…' : 'Updating…'] : /fail|rolled-back|skipped/.test(u.version?.result || '') ? ['warn', resultText(u.version.result)] : ['ok', resultText(u.version?.result) || 'Running'];
     const notes = [
       u.version?.lastCheck ? `Checked ${esc(short(u.version.lastCheck))}` : 'No checks yet',
       byYaml ? 'updates off in the install file' : u.control.autoUpdate ? 'updates itself at night' : '<strong>automatic updates off</strong>',
