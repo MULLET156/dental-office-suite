@@ -450,6 +450,28 @@
   function celebrate(el) { burst(el); chime(); }
   document.addEventListener('pointerdown', primeAudio, { once: true });
 
+  // Wording check: put a suggested fix into the note (Ryan, 2026-12-14).
+  function useFix(li) {
+    var o = li.getAttribute('data-orig'), f = li.getAttribute('data-fix');
+    if (!o || ta.value.indexOf(o) < 0) { if (window.TDC && window.TDC.toast) window.TDC.toast('That part of the note changed. Fix it in the text.', 'warn'); return false; }
+    ta.value = ta.value.replace(o, f);
+    li.remove();
+    markDirty(); clearTimeout(timer); refresh(); paint();
+    var list = document.querySelector('.tdc-proof-list');
+    if (list && !list.children.length) { var card = document.getElementById('proof'); if (card) card.hidden = true; }
+    return true;
+  }
+  var proofCardEl = document.getElementById('proof');
+  if (proofCardEl) proofCardEl.addEventListener('click', function (e) {
+    var one = e.target.closest('[data-proof-use]');
+    if (one) { var at5 = one.getBoundingClientRect(); if (useFix(one.closest('.tdc-proof-item'))) celebrate(at5); return; }
+    if (e.target.closest('[data-proof-all]')) {
+      var at6 = e.target.closest('[data-proof-all]').getBoundingClientRect();
+      [].slice.call(document.querySelectorAll('.tdc-proof-item')).forEach(useFix);
+      celebrate(at6);
+    }
+  });
+
   // Picked rows hide (Ryan, 2026-12-14); "Show all choices" brings every row back.
   var allBtn = document.getElementById('picks-all');
   var empty = document.getElementById('picks-empty');

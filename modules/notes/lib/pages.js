@@ -22,6 +22,7 @@ let NB = 'universal';
 const setNumbering = (system) => { NB = system === 'fdi' ? 'fdi' : 'universal'; };
 const T = (u) => teeth.show(u, NB);
 const { orderProcs } = require('./procorder');
+const sha256 = (t) => require('node:crypto').createHash('sha256').update(String(t || '')).digest('hex');
 const hintNote = () => (NB === 'fdi' ? 'For example: “Two carpules lido with epi, MOD composite on one six, A2, patient tolerated well.”' : 'For example: “Two carpules lido with epi, MOD composite on three, A2, patient tolerated well.”');
 
 function esc(s) {
@@ -344,6 +345,18 @@ ${orderProcs(planned).map((g) => `<div class="tdc-proc">${line(g.p)}</div>` + g.
   return `<p class="tdc-muted">${earlierDay ? `No completed procedures on ${esc(ymdDate(earlierDay))}.` : 'No procedures today yet.'} Set the work complete in Open Dental, then Confirm.</p>`;
 }
 
+// The wording check's suggestions (Ryan, 2026-12-14): use a fix, use them all, or Confirm again to keep the note.
+function proofCard(issues) {
+  return `<section class="tdc-card tdc-proof" id="proof" aria-labelledby="proof-h">
+  <h3 id="proof-h"><span data-icon="spark"></span> Wording check before Confirm</h3>
+  <ul class="tdc-proof-list">${issues.map((i, k) => `<li class="tdc-proof-item" data-orig="${esc(i.original)}" data-fix="${esc(i.fix)}">
+    <span class="tdc-chip" data-status="warn">${esc(i.why || 'wording')}</span>
+    <span class="tdc-proof-was"><del>${esc(i.original)}</del></span> <span aria-hidden="true">→</span> <span class="tdc-proof-fix"><ins>${esc(i.fix)}</ins></span>
+    <button type="button" class="tdc-btn" data-proof-use="${k}">Use fix</button></li>`).join('')}</ul>
+  <div class="tdc-btn-row"><button type="button" class="tdc-btn tdc-btn-primary" data-proof-all>Use all fixes</button><span class="tdc-muted">Or keep it as is: tap Confirm again.</span></div>
+</section>`;
+}
+
 function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '', micReady = false }) {
   const b = esc(who.base);
   const d = draft;
@@ -359,7 +372,7 @@ function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], r
   <div class="tdc-hlwrap"><div class="tdc-hl" id="note-hl" aria-hidden="true"></div><textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false" aria-describedby="note-hl-hint">${esc(n.text)}</textarea></div>
   ${n.written ? '' : '<p class="tdc-muted" id="note-hl-hint"><mark class="tdc-hl-blank">Yellow</mark> still needs you; <mark class="tdc-hl-pick">blue</mark> can be changed. Tap one to open its choices.</p>'}
 </div>
-<div class="tdc-notework-left">${n.written ? '' : `<div class="tdc-btn-row tdc-leftbar"><button class="tdc-btn tdc-save-top" type="submit" name="action" value="save" id="save-top" data-icon="check">Save changes</button>${n.start === 'blocks' ? '<button class="tdc-btn tdc-redo-btn" type="submit" name="action" value="redo" formnovalidate title="Changed today&#39;s procedures in Open Dental? Rebuilds the note from the ticked procedures; what&#39;s typed in the note is replaced."><span data-icon="refresh"></span> Redo from chart</button>' : ''}</div>`}${n.written ? '' : `<div class="tdc-card tdc-form tdc-revise" id="revise">
+<div class="tdc-notework-left">${!n.written && d.proof && d.proof.hash === sha256(n.text) ? proofCard(d.proof.issues) : ''}${n.written ? '' : `<div class="tdc-btn-row tdc-leftbar"><button class="tdc-btn tdc-save-top" type="submit" name="action" value="save" id="save-top" data-icon="check">Save changes</button>${n.start === 'blocks' ? '<button class="tdc-btn tdc-redo-btn" type="submit" name="action" value="redo" formnovalidate title="Changed today&#39;s procedures in Open Dental? Rebuilds the note from the ticked procedures; what&#39;s typed in the note is replaced."><span data-icon="refresh"></span> Redo from chart</button>' : ''}</div>`}${n.written ? '' : `<div class="tdc-card tdc-form tdc-revise" id="revise">
   <label for="additions">Add or correct</label>
   <textarea id="additions" name="additions" rows="2" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="Say it or type it: two carps articaine, shade A2, PARQ given"></textarea>
   <div class="tdc-btn-row">${micReady ? `<button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" data-target="additions" data-next="Update the note" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
