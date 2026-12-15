@@ -352,8 +352,8 @@ function proofCard(issues) {
   <h3 id="proof-h"><span data-icon="spark"></span> Wording check before Confirm</h3>
   <ul class="tdc-proof-list">${issues.map((i, k) => `<li class="tdc-proof-item" data-orig="${esc(i.original)}" data-fix="${esc(i.fix)}">
     <span class="tdc-chip" data-status="warn">${esc(i.why || 'wording')}</span>
-    <span class="tdc-proof-was"><del>${esc(i.original)}</del></span> <span aria-hidden="true">→</span> <span class="tdc-proof-fix"><ins>${esc(i.fix)}</ins></span>
-    <button type="button" class="tdc-btn" data-proof-use="${k}">Use fix</button></li>`).join('')}</ul>
+    <span class="tdc-proof-was"><del>${esc(i.original)}</del></span> <span aria-hidden="true">→</span> <span class="tdc-proof-fix">${i.fix ? `<ins>${esc(i.fix)}</ins>` : '<em>remove it</em>'}</span>
+    <button type="button" class="tdc-btn" data-proof-use="${k}">${i.fix ? 'Use fix' : 'Remove'}</button></li>`).join('')}</ul>
   <div class="tdc-btn-row"><button type="button" class="tdc-btn tdc-btn-primary" data-proof-all>Use all fixes</button><span class="tdc-muted">Or keep it as is: tap Confirm again.</span></div>
 </section>`;
 }

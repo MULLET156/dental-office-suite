@@ -34,7 +34,17 @@ function verifyTdcRequest(secret, req, now = Date.now()) {
   if (!crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex'))) return null;
   let name = h['x-tdc-name'] || user;
   if (name.includes('%')) { try { name = decodeURIComponent(name); } catch { /* keep as is */ } }
-  return { user, name, roles: roles ? roles.split(',') : [], base };
+  // X-TDC-Prov (CONTRACT §3, #210): the user's Open Dental ProvNum from Dashboard → Settings → Users,
+  // trusted only when X-TDC-Sig2 (the same six values plus prov) checks out; otherwise no provider.
+  let prov = null;
+  const provRaw = typeof h['x-tdc-prov'] === 'string' ? h['x-tdc-prov'] : null;
+  const sig2 = h['x-tdc-sig2'];
+  if (provRaw !== null && typeof sig2 === 'string' && /^[0-9a-f]{64}$/.test(sig2)) {
+    const msg2 = [time, req.method.toUpperCase(), req.url, user, roles, base, provRaw].join('\n');
+    const exp2 = crypto.createHmac('sha256', String(secret)).update(msg2, 'utf8').digest('hex');
+    if (crypto.timingSafeEqual(Buffer.from(sig2, 'hex'), Buffer.from(exp2, 'hex')) && /^\d{1,9}$/.test(provRaw)) prov = Number(provRaw);
+  }
+  return { user, name, roles: roles ? roles.split(',') : [], base, prov, provSigned: provRaw !== null && typeof sig2 === 'string' };
 }
 
 // True if the user has at least one of the allowed roles.
