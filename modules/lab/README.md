@@ -10,7 +10,20 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.29.0)
+## What it does (0.30.0)
+
+0.30.0 (Ryan, 2026-12-14): with Settings → Open Dental instructions on, **every open case's instructions in Open Dental are put in the Lab Tracker's layout by themselves**, right away (no test-patient step, no button to press). What staff type in Open Dental fills the case type, teeth, shade, material and the other details (never over what was set here); **anything it can't use stays on top in quotes**; then the tidy block, ending with `== End Lab Tracker ==`. When someone types in Open Dental again, the next board or tile load (within about a minute) reads it the same way. Cases with nothing typed, cancelled and delivered cases are left alone. Older cases with `== Notes ==` move to the new layout by themselves.
+
+```
+"call pt when ready"
+== Lab Tracker ==
+Crown (CEREC) | #3 | Shade A2 | e.max CAD
+Being made here | Ready by Fri | 2/6 steps
+[x] Scan / prep scan
+...
+Next: Mill
+== End Lab Tracker ==
+```
 
 0.29.0 (Ryan, 2026-12-14): with Settings → Open Dental instructions on, **a started case** (one with a case type, picked here or read from the words typed in Open Dental) **gets the Lab Tracker layout in its Open Dental instructions by itself**, without anyone changing it here: a few cases per board or tile load, checked against the patient and read back, typed words kept under "== Notes ==". It starts with the test patient only (Pt #8133); Settings → Open Dental instructions → **Use for every case** turns it on for all open cases. Cases without a case type are left as typed.
 

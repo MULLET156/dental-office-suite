@@ -4,8 +4,15 @@
 // Staff type a few words into Open Dental's instructions ("crown #3 A2 emax", "NG upper",
 // "TB NP 3.5 GH1 straumann blt 4.1x10"). read() finds the case type and details in that
 // text, so a new case arrives in the tracker already sorted. summary() writes the tracker's
-// view back as a tidy block at the top of the instructions, with what staff typed kept
-// below "== Notes ==", so Open Dental shows how the case is doing without opening the module.
+// view back into the instructions (Ryan, 2026-12-14): what the Lab Tracker couldn't use from
+// what staff typed stays at the top in quotes, then the tidy block, so Open Dental shows how
+// the case is doing without opening the module:
+//   "call pt when ready"
+//   == Lab Tracker ==
+//   Crown (CEREC) | #3 | Shade A2 | e.max CAD
+//   ...
+//   == End Lab Tracker ==
+// Older cases have the block first and the typed words below "== Notes ==" (0.27–0.29).
 // Everything here is pure: no Open Dental calls, nothing logged.
 
 const { SHADES, FIELDS } = require('./library');
@@ -13,16 +20,40 @@ const { parseTeeth, typeOf, types, teethLabel } = require('./extras');
 
 const HEAD = '== Lab Tracker ==';
 const NOTES = '== Notes ==';
+const END = '== End Lab Tracker ==';
+const QUOTED = /^"(.*)"$/;
 
-/** What staff typed: everything except the tracker's own block. */
-function notesOf(text) {
+/**
+ * The instructions taken apart: quoted = what the tracker kept from earlier typing (the quoted
+ * lines at the top), fresh = anything typed since (outside the tracker's block, not in quotes).
+ */
+function parse(text) {
   const t = String(text || '').replace(/\r\n?/g, '\n');
   const h = t.indexOf(HEAD);
-  if (h < 0) return t.trim();
-  const before = t.slice(0, h).trim();
+  if (h < 0) return { quoted: [], fresh: t.trim(), block: false };
+  const e = t.indexOf(END, h);
   const n = t.indexOf(NOTES, h);
-  const after = n < 0 ? '' : t.slice(n + NOTES.length).trim();
-  return [before, after].filter(Boolean).join('\n');
+  const after = e >= 0 ? t.slice(e + END.length) : n >= 0 ? t.slice(n + NOTES.length) : '';
+  const quoted = [];
+  const fresh = [];
+  for (const line of t.slice(0, h).split('\n').map((x) => x.trim()).filter(Boolean)) {
+    const q = QUOTED.exec(line);
+    if (q) { if (q[1].trim()) quoted.push(q[1].trim()); } else fresh.push(line);
+  }
+  if (after.trim()) fresh.push(after.trim());
+  return { quoted, fresh: fresh.join('\n'), block: true };
+}
+
+/** What staff typed: everything except the tracker's own block (quotes taken off). */
+function notesOf(text) {
+  const p = parse(text);
+  return [...p.quoted, p.fresh].filter(Boolean).join('\n');
+}
+
+/** True when the instructions aren't in the Lab Tracker's layout yet, or someone typed outside it since. */
+function needsLayout(text) {
+  const p = parse(text);
+  return !p.block ? Boolean(p.fresh) : Boolean(p.fresh) || !String(text).includes(END);
 }
 
 // Words staff use for each standard case type, most specific first.
@@ -130,37 +161,81 @@ function findTibase(text) {
  */
 function read(text, settings) {
   const notes = notesOf(text).replace(/^CANCELLED\b[:\s-]*/i, '');
-  const out = { type: null, teeth: [], fields: {}, rush: false, due: '', found: [] };
+  return readText(notes, settings);
+}
+
+/** read() of plain typed words; out.used are the patterns it used, for leftover(). */
+function readText(notes, settings) {
+  const out = { type: null, teeth: [], fields: {}, rush: false, due: '', found: [], used: [] };
   if (!notes) return out;
+  const use = (re) => out.used.push(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'));
   const t = findType(notes, settings);
-  if (t) { out.type = t.id; out.found.push('case type'); }
+  if (t) {
+    out.type = t.id; out.found.push('case type');
+    const name = t.name.replace(/\s*\(.*\)\s*$/, '').trim();
+    use(new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*')}\\b`, 'i'));
+    const w = TYPE_WORDS.find(([id]) => id === t.id);
+    if (w) use(w[1]);
+  }
   out.teeth = findTeeth(notes);
-  if (out.teeth.length) out.found.push('teeth');
+  if (out.teeth.length) { out.found.push('teeth'); use(/(?:#|\btooth\s*#?|\bteeth\s*#?|\bon\s*#)\s*(\d{1,2}(?:\s*[-,&/]\s*#?\d{1,2})*)/i); }
   const want = t ? t.fields : ['shade', 'material'];
-  const put = (k, v) => { if (v && want.includes(k) && FIELDS[k]) { out.fields[k] = v; out.found.push(FIELDS[k].label.replace(/ \(mm\)$/, '').toLowerCase()); } };
-  put('shade', findShade(notes));
-  put('material', (MATERIALS.find(([re]) => re.test(notes)) || [])[1]);
-  put('implantSystem', (SYSTEMS.find(([re]) => re.test(notes)) || [])[1]);
-  const size = /\b(\d(?:\.\d)?)\s*(?:mm)?\s*[x×]\s*(\d{1,2}(?:\.\d)?)\s*(?:mm)?\b/i.exec(notes);
-  if (size) { put('implantDia', size[1]); put('implantLen', size[2]); }
-  put('tibase', findTibase(notes));
-  put('arch', want.includes('arch') ? findArch(notes) : '');
-  put('sleeve', ((/\b(\d(?:\.\d)?\s*mm\s*sleeve[^,;\n]{0,30})/i.exec(notes) || [])[1] || '').trim());
-  put('mold', ((/\bmold\s*[:\-]?\s*([A-Z0-9/ ]{1,12})\b/i.exec(notes) || [])[1] || '').trim());
-  if (/\b(rush|asap|stat|urgent)\b/i.test(notes)) { out.rush = true; out.found.push('rush'); }
-  const due = /\b(?:due|need(?:ed)?\s*by|seat(?:ing)?|by)\s*[:\-]?\s*((?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?(?:\s+\d{1,2}\/\d{1,2})?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/i.exec(notes);
+  const put = (k, v, re) => { if (v && want.includes(k) && FIELDS[k]) { out.fields[k] = v; out.found.push(FIELDS[k].label.replace(/ \(mm\)$/, '').toLowerCase()); if (re) use(re); return true; } return false; };
+  const shade = findShade(notes);
+  put('shade', shade, new RegExp(`(?:\\bshade\\s*[:\\-]?\\s*)?\\b${shade.replace('.', '\\.')}\\b`, 'i'));
+  const mat = MATERIALS.find(([re]) => re.test(notes)) || [];
+  put('material', mat[1], mat[0]);
+  const sys = SYSTEMS.find(([re]) => re.test(notes)) || [];
+  put('implantSystem', sys[1], sys[0]);
+  const SIZE = /\b(\d(?:\.\d)?)\s*(?:mm)?\s*[x×]\s*(\d{1,2}(?:\.\d)?)\s*(?:mm)?\b/i;
+  const size = SIZE.exec(notes);
+  if (size) { put('implantDia', size[1], SIZE); put('implantLen', size[2], SIZE); }
+  const tb = findTibase(notes);
+  put('tibase', tb, tb ? new RegExp(`\\b(?:ti[-\\s]?base|tibase|TB)\\b\\s*[:\\-]?\\s*${tb.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}`, 'i') : null);
+  if (want.includes('arch')) put('arch', findArch(notes), /\b(upper|maxillary|lower|mandibular|mand|both\s*arch(es)?)\b/i);
+  const SLEEVE = /\b(\d(?:\.\d)?\s*mm\s*sleeve[^,;\n]{0,30})/i;
+  put('sleeve', ((SLEEVE.exec(notes) || [])[1] || '').trim(), SLEEVE);
+  const MOLD = /\bmold\s*[:\-]?\s*([A-Z0-9/ ]{1,12})\b/i;
+  put('mold', ((MOLD.exec(notes) || [])[1] || '').trim(), MOLD);
+  if (/\b(rush|asap|stat|urgent)\b/i.test(notes)) { out.rush = true; out.found.push('rush'); use(/\b(rush|asap|stat|urgent)\b/i); }
+  const DUE = /\b(?:due|need(?:ed)?\s*by|seat(?:ing)?|by)\s*[:\-]?\s*((?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?(?:\s+\d{1,2}\/\d{1,2})?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/i;
+  const due = DUE.exec(notes);
   if (due) out.due = due[1];
   return out;
+}
+
+/**
+ * What the Lab Tracker couldn't use from what staff typed (Ryan, 2026-12-14): the words left
+ * once the case type, teeth, shade, material and the other details it read are taken out.
+ * "crown #3 A2 emax, call pt when ready" -> "call pt when ready". '' when nothing is left.
+ */
+function leftover(text, settings) {
+  const notes = String(text || '').replace(/^CANCELLED\b[:\s-]*/i, '').trim();
+  if (!notes) return '';
+  let rest = notes;
+  for (const re of readText(notes, settings).used) rest = rest.replace(re, ' ');
+  rest = rest
+    .split('\n').map((line) => line
+      .replace(/\s+/g, ' ')
+      .replace(/(^|[\s,;:|/])(?:shade|tooth|teeth|#)(?=$|[\s,;:|/])/gi, '$1')
+      .replace(/\s*([,;:|/])\s*(?=[,;:|/]|$)/g, '')
+      .replace(/^[\s,;:|/.-]+|[\s,;:|/-]+$/g, '')
+      .replace(/\s+([,;:])/g, '$1')
+      .replace(/\s{2,}/g, ' ')
+      .trim())
+    .filter((line) => /[A-Za-z0-9]{2,}/.test(line))
+    .join('; ');
+  return rest.replace(/"/g, "'");
 }
 
 /**
  * The tracker's fields, filled in from the instructions where nothing is set yet. Never
  * overwrites what staff set; fromOd lists what came from the instructions, for the case page.
  */
-function fill(extras, text, settings) {
+function fill(extras, text, settings, { fresh = false } = {}) {
   const e = extras ? { ...extras } : {};
-  if (e.readOd) return e; // already looked at once; staff own it from then on
-  const r = read(text, settings);
+  if (e.readOd && !fresh) return e; // already looked at once; staff own it from then on
+  const r = fresh ? readText(String(text || '').trim(), settings) : read(text, settings);
   if (!r.found.length) return e;
   const from = [];
   if (!e.type && r.type) { e.type = r.type; from.push('case type'); }
@@ -205,11 +280,15 @@ function summary({ c, e, st, list, settings, today, dayLabel }) {
     const next = list.slice(k + 1).find((s) => !s.done) || list.find((s) => !s.done);
     if (next && !st.ready) lines.push(`Next: ${next.l}`);
   }
-  const notes = notesOf(c.instructions);
-  lines.push(NOTES);
-  if (notes) lines.push(notes);
+  lines.push(END);
+  // What wasn't read stays on top, in quotes: what was kept before, then what's left of anything typed since.
+  const p = parse(c.instructions);
+  const quoted = [...p.quoted];
+  const left = leftover(p.fresh, settings);
+  if (left && !quoted.includes(left)) quoted.push(left);
+  if (quoted.length) lines.unshift(`"${quoted.join('; ')}"`);
   // Plain ASCII where we can: Open Dental's database may not keep other characters.
   return lines.join('\n').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u00b7/g, '|').slice(0, 4800);
 }
 
-module.exports = { read, fill, summary, notesOf, HEAD, NOTES };
+module.exports = { read, readText, fill, summary, notesOf, parse, leftover, needsLayout, HEAD, NOTES, END };

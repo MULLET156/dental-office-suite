@@ -87,7 +87,8 @@ test('Open Dental instructions: rewritten after a change, read back, typed words
     assert.match(text, /\nOverdue \| Due back Nov 13 \| 1\/5 steps\n/);
     assert.match(text, /\nNext: Lab confirmed received\n/);
     assert.match(text, /\n\[x\] Shipped \/ uploaded\n/);
-    assert.match(text, /\n== Notes ==\nZirconia crown #3, shade A2$/);
+    assert.match(text, /\n== End Lab Tracker ==$/); // everything typed was used: no quoted line on top
+    assert.strictEqual((text.match(/Zirconia/g) || []).length, 1);
     assert.ok(mod.logs.some((l) => /"event":"od_instructions_saved","case":701/.test(l)));
     assert.ok(!mod.logs.some((l) => /Zirconia/.test(l))); // the text itself is never logged
     // the same again: nothing new to write
@@ -97,9 +98,9 @@ test('Open Dental instructions: rewritten after a change, read back, typed words
     // a step ticked here shows in Open Dental; the typed words stay once, under Notes
     await call(mod.port, 'POST', '/case/701/hold', { form: { on: '1' } });
     assert.match(gw.api.cases[701].Instructions, /^== Lab Tracker ==\n.*\nON HOLD \| /);
-    assert.strictEqual((gw.api.cases[701].Instructions.match(/Zirconia crown #3/g) || []).length, 1);
+    assert.strictEqual((gw.api.cases[701].Instructions.match(/== Lab Tracker ==/g) || []).length, 1);
     // read again: the tracker's own block isn't taken as typed words
-    assert.strictEqual(INS.notesOf(gw.api.cases[701].Instructions), 'Zirconia crown #3, shade A2');
+    assert.strictEqual(INS.notesOf(gw.api.cases[701].Instructions), '');
   } finally { await close(mod.app); await close(gw); }
 });
 
@@ -127,55 +128,52 @@ test('Open Dental instructions: not kept → staff are told; cancelled cases are
   } finally { await close(mod.app); await close(gw); }
 });
 
-test('Open Dental instructions: a started case gets the Lab Tracker layout by itself (Ryan, 2026-12-14)', async () => {
+test('Open Dental instructions: every open case gets the layout by itself; typed words fill fields, the rest stays on top in quotes (Ryan, 2026-12-14)', async () => {
   const gw = await startFakeGateway(); const mod = await startModule({ gateway: gw });
-  const settle = async (ok) => { for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); };
+  const settle = async (ok) => { for (let i = 0; i < 150 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); };
+  const puts = () => gw.calls.filter((c) => c.method === 'PUT').length;
+  const board = async () => { await call(mod.port, 'GET', '/'); await new Promise((r) => setTimeout(r, 150)); };
   try {
+    gw.api.reportInstructions = true; // the board report carries the instructions (gateway 0.41.1 and later)
+    gw.api.cases[702].Instructions = 'crown #30 A3 emax, call pt when ready';
     // off: loading the board writes nothing
-    await call(mod.port, 'GET', '/');
-    await settle(() => (mod.store.getCase(701) || {}).readOd);
-    await new Promise((r) => setTimeout(r, 100));
-    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, 0);
+    await board();
+    assert.strictEqual(puts(), 0);
     mod.store.setSettings((s) => ({ ...s, odSummary: true }));
-    // first only the test patient (8133): 701 isn't theirs, so nothing is written yet
-    await call(mod.port, 'GET', '/');
-    await new Promise((r) => setTimeout(r, 150));
-    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, 0);
-    let page = await call(mod.port, 'GET', '/settings', { roles: 'admin' });
-    assert.match(page.text, /only the test patient's \(Pt #8133\)/);
-    const r = await call(mod.port, 'POST', '/settings/save', { roles: 'admin', form: { what: 'odformatall', on: '1' } });
-    assert.strictEqual(r.status, 303);
-    assert.strictEqual(mod.store.settings().odFormatAll, true);
-    // 701 was typed in Open Dental ("Zirconia crown #3, shade A2"): started, so it's reformatted
-    await call(mod.port, 'GET', '/');
-    await settle(() => (mod.store.getCase(701) || {}).odFormatted);
-    assert.match(gw.api.cases[701].Instructions, /^== Lab Tracker ==\nCrown \(CEREC\) \| #3 \| Shade A2 \| Zirconia\n[\s\S]*\n== Notes ==\nZirconia crown #3, shade A2$/);
-    // 704 has no case type yet: left as typed
+    await board(); await board();
+    await settle(() => /^"/.test(gw.api.cases[702].Instructions));
+    // 702: the typed words fill the fields; what wasn't used is on top in quotes
+    assert.strictEqual(gw.api.cases[702].Instructions.split('\n')[0], '"call pt when ready"');
+    assert.match(gw.api.cases[702].Instructions, /\n== Lab Tracker ==\nCrown \(CEREC\) \| #30 \| Shade A3 \| e\.max CAD\n[\s\S]*\n== End Lab Tracker ==$/);
+    assert.strictEqual(mod.store.getCase(702).type, 'crown');
+    // 701 too ("Zirconia crown #3, shade A2": all of it used, no quotes)
+    await settle(() => /^== Lab Tracker ==/.test(gw.api.cases[701].Instructions));
+    // 704 has nothing typed: left alone
     assert.strictEqual(gw.api.cases[704].Instructions, '');
-    assert.ok(!(mod.store.getCase(704) || {}).odFormatted);
-    // done once: another board load writes nothing more
-    const puts = gw.calls.filter((c) => c.method === 'PUT').length;
-    await call(mod.port, 'GET', '/');
-    await new Promise((r) => setTimeout(r, 150));
-    assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT').length, puts);
-    // a type picked here starts 704: reformatted after that change (as before)
+    // once in the layout, nothing more is written
+    const n = puts();
+    await board();
+    assert.strictEqual(puts(), n);
+    // staff type something new on top in Open Dental: it fills an empty field, the rest joins the quotes
+    gw.api.cases[702].Instructions = 'rush, pt leaving town\n' + gw.api.cases[702].Instructions;
+    // (the board report is kept a minute; a change on another case here reads it again sooner)
     await call(mod.port, 'POST', '/case/704/details', { form: { type: 'nightguard' } });
     assert.match(gw.api.cases[704].Instructions, /^== Lab Tracker ==\nNight guard/);
-    assert.ok(!mod.logs.some((l) => /Zirconia/.test(l)));
+    await board();
+    await settle(() => /pt leaving town"/.test(gw.api.cases[702].Instructions.split('\n')[0]));
+    assert.strictEqual(gw.api.cases[702].Instructions.split('\n')[0], '"call pt when ready; pt leaving town"');
+    assert.strictEqual(mod.store.getCase(702).rush, true);
+    assert.match(gw.api.cases[702].Instructions, /\n== Lab Tracker ==\nCrown \(CEREC\)[^\n]*\nRUSH \| /);
+    assert.strictEqual((gw.api.cases[702].Instructions.match(/== Lab Tracker ==/g) || []).length, 1);
+    assert.ok(!mod.logs.some((l) => /call pt|Zirconia/.test(l))); // the text itself is never logged
   } finally { await close(mod.app); await close(gw); }
 });
 
-test('Open Dental instructions: before "every case", only the test patient\'s started cases are reformatted', async () => {
-  process.env.TDC_TEST_PATNUM = '9001'; // the invented patient of case 701 plays the test patient here
-  const gw = await startFakeGateway(); const mod = await startModule({ gateway: gw });
-  try {
-    mod.store.setSettings((s) => ({ ...s, odSummary: true }));
-    mod.store.updateCase(702, (x) => ({ ...x, type: 'crown', readOd: true })); // started, another patient
-    await call(mod.port, 'GET', '/');
-    for (let i = 0; i < 100 && !(mod.store.getCase(701) || {}).readOd; i++) await new Promise((r) => setTimeout(r, 20));
-    await call(mod.port, 'GET', '/'); // the fake board report has no instructions: they're read in the background first
-    for (let i = 0; i < 100 && !(mod.store.getCase(701) || {}).odFormatted; i++) await new Promise((r) => setTimeout(r, 20));
-    assert.match(gw.api.cases[701].Instructions, /^== Lab Tracker ==/);
-    assert.strictEqual(gw.api.cases[702].Instructions, '');
-  } finally { delete process.env.TDC_TEST_PATNUM; await close(mod.app); await close(gw); }
+test('Open Dental instructions: an older case with "== Notes ==" moves to the new layout', () => {
+  const old = '== Lab Tracker ==\nCrown (CEREC) | #3\nNot sent yet\n== Notes ==\ncrown #3 call pt';
+  assert.strictEqual(INS.needsLayout(old), true);
+  assert.strictEqual(INS.parse(old).fresh, 'crown #3 call pt');
+  assert.strictEqual(INS.leftover('crown #3 call pt', {}), 'call pt');
+  assert.strictEqual(INS.leftover('please call Dr re: margin', {}), 'please call Dr re: margin');
+  assert.strictEqual(INS.needsLayout('"call pt"\n== Lab Tracker ==\nCrown (CEREC)\n== End Lab Tracker =='), false);
 });

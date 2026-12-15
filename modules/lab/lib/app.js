@@ -477,7 +477,6 @@ ${c.doctor ? `<div><dt>Doctor</dt><dd>${esc(c.doctor)}</dd></div>` : ''}
 ${!st.inHouse && c.sent ? `<div><dt>Sent</dt><dd>${esc(when(c.sent, today))}${e.tracking ? ` · Tracking ${esc(e.tracking)}` : ''}</dd></div>` : ''}
 </dl>
 ${c.instructions ? `<h4>Instructions (Open Dental)</h4><p class="lab-instructions">${esc(c.instructions)}</p>` : ''}
-${SET.current(settings).odSummary && !cancelled ? `<form class="lab-actions" method="post" action="${b}/case/${n}/odsync"><p class="tdc-help">The Lab Tracker keeps these instructions up to date once the case is started and after every change here; what was typed stays under "== Notes ==".</p><button class="tdc-btn" type="submit">Update Open Dental now</button></form>` : ''}
 <p class="tdc-help"><a href="${b}/labs">Labs</a>: phone, email, address and turnarounds.</p></section>`;
   return page(who, Number(c.patNum) > 0 ? `Pt #${Number(c.patNum)}` : 'Lab case', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status" data-tdc-celebrate="${flash.status === 'ok' ? 'chime' : flash.status === 'alert' ? 'bonk' : 'tick'}"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}
 <header class="tdc-pagehead"><h2><span data-icon="flask"></span>${esc(c.patient)}</h2><span class="tdc-count">Pt #${esc(c.patNum)}</span>
@@ -672,9 +671,8 @@ function listsCards(who, st, doctors, odLabs) {
   const cur = SET.current(st);
   const reset = (part, on) => (on ? `<form method="post" action="${b}/settings/save" class="lab-inline-form"><input type="hidden" name="what" value="reset"><input type="hidden" name="part" value="${part}"><button class="tdc-btn" type="submit">Back to the standard list</button></form>` : '');
   const odCard = `<h3 class="tdc-gh"><span>Open Dental instructions</span></h3>
-<section class="tdc-card"><p>${cur.odSummary ? '<strong>On.</strong> Once a case is started (it has a case type) and after every change to it here, its instructions in Open Dental are rewritten: case type, teeth and details, where it is, its steps and what\'s next, with what staff typed kept below "== Notes ==". So Open Dental shows how a case is doing without opening the Lab Tracker.' : '<strong>Off.</strong> Turn it on and every started case (one with a case type) and every change to a case here rewrites its instructions in Open Dental with a tidy summary (case type, teeth, details, steps, what\'s next), keeping what staff typed below it. You\'ll see an example first.'}</p>
-<form method="post" action="${b}/settings/save"><input type="hidden" name="what" value="odsummary"><input type="hidden" name="on" value="${cur.odSummary ? '0' : '1'}"><button class="tdc-btn${cur.odSummary ? '' : ' tdc-btn-primary'}" type="submit">${cur.odSummary ? 'Turn off' : 'Turn on…'}</button></form>${cur.odSummary ? `<p class="tdc-help">${cur.odFormatAll ? '<strong>Started cases:</strong> every open case with a case type gets this layout by itself, a few at a time, without anyone changing it here.' : `<strong>Started cases:</strong> for now only the test patient's (Pt #${Number(process.env.TDC_TEST_PATNUM) || 8133}) get this layout by themselves, to check it first. Every other case gets it after a change here.`}</p>
-<form method="post" action="${b}/settings/save"><input type="hidden" name="what" value="odformatall"><input type="hidden" name="on" value="${cur.odFormatAll ? '0' : '1'}"><button class="tdc-btn" type="submit">${cur.odFormatAll ? 'Test patient only' : 'Use for every case'}</button></form>` : ''}</section>
+<section class="tdc-card"><p>${cur.odSummary ? '<strong>On.</strong> The Lab Tracker keeps every open case\'s instructions in Open Dental in its own layout, by itself and after every change here. What staff type in Open Dental fills the case type, teeth and details; anything it can\'t use stays on top in quotes. Below that: case type, teeth and details, where the case is, its steps and what\'s next. So Open Dental shows how a case is doing without opening the Lab Tracker.' : '<strong>Off.</strong> Turn it on and the Lab Tracker keeps every open case\'s instructions in Open Dental in its own layout: what staff type fills the case type, teeth and details, anything it can\'t use stays on top in quotes, then a tidy summary (case type, teeth, details, steps, what\'s next). You\'ll see an example first.'}</p>
+<form method="post" action="${b}/settings/save"><input type="hidden" name="what" value="odsummary"><input type="hidden" name="on" value="${cur.odSummary ? '0' : '1'}"><button class="tdc-btn${cur.odSummary ? '' : ' tdc-btn-primary'}" type="submit">${cur.odSummary ? 'Turn off' : 'Turn on…'}</button></form></section>
 `;
   return odCard + `<h3 class="tdc-gh"><span>Labs made here</span></h3>
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="inhouse">
@@ -846,8 +844,12 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
       try {
         const c = await data.caseDetail(num);
         if (!c) return null;
+        if ((store.getCase(num) || {}).cancelled || /^\s*CANCELLED/i.test(c.instructions)) return null;
+        // Ryan, 2026-12-14: whatever was typed in Open Dental since fills the tracker's empty fields
+        // (never what staff set here); what it can't use stays on top in quotes (INS.summary).
+        const fresh = INS.parse(c.instructions).fresh;
+        if (fresh) store.updateCase(num, (x) => ({ ...INS.fill(x, fresh, settings, { fresh: true }), readOd: true }));
         const e0 = store.getCase(num) || {};
-        if (e0.cancelled || /^\s*CANCELLED/i.test(c.instructions)) return null;
         const e = X.view(e0, settings, X.isInHouse(c.lab, settings));
         const st = X.caseState(c, e, settings, today);
         const text = INS.summary({ c, e, st, list: stepList(c, e, st), settings, today, dayLabel });
@@ -862,26 +864,22 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
     }
     return 'failed';
   };
-  // Ryan, 2026-12-14: once a case is started (it has a case type, picked here or read from the
-  // words typed in Open Dental), its Open Dental instructions get the Lab Tracker's layout by
-  // themselves, without anyone changing the case here. Only with Settings → Open Dental
-  // instructions on; open cases only; a few per board or tile load, one at a time, so Open
-  // Dental is never flooded; a case that fails is tried again after an hour. Each write is the
-  // same as after a change here (pushSummary: checked against the patient, read back).
-  const TEST_PATNUM = Number(process.env.TDC_TEST_PATNUM) || 8133;
+  // Ryan, 2026-12-14: right away, every open case's Open Dental instructions get the Lab Tracker
+  // layout by themselves: what was typed fills the case type, teeth and details; what can't be
+  // used stays on top in quotes; then the tidy block. It runs again whenever someone types in
+  // Open Dental outside the block. Only with Settings → Open Dental instructions on; a few cases
+  // per board or tile load, one at a time, so Open Dental is never flooded; a case that failed is
+  // tried again after an hour. Each write is checked against the patient and read back (pushSummary).
   let formatting = false;
   const formatStarted = (cases, today) => {
-    const cur = SET.current(store.settings());
-    if (formatting || !cur.odSummary) return;
+    if (formatting || !SET.current(store.settings()).odSummary) return;
     const now = Date.now();
     const todo = [];
     for (const c of cases) {
+      if (typeof c.instructions !== 'string' || /^\s*CANCELLED/i.test(c.instructions)) continue; // not in the board report: next load
       const e = store.getCase(c.labCaseNum) || {};
-      if (!e.type || e.odFormatted || e.cancelled || e.delivered) continue;
-      if (!cur.odFormatAll && Number(c.patNum) !== TEST_PATNUM) continue; // checked on the test patient first
-      if (typeof c.instructions === 'string' && /^\s*CANCELLED/i.test(c.instructions)) continue;
-      if (typeof c.instructions === 'string' && c.instructions.includes(INS.HEAD)) { store.updateCase(c.labCaseNum, (x) => ({ ...x, odFormatted: true })); continue; }
-      if (e.odFormatTry && now - e.odFormatTry < 3600e3) continue;
+      if (e.cancelled || e.delivered || !INS.needsLayout(c.instructions)) continue;
+      if (e.odFormatFailed && now - e.odFormatFailed < 3600e3) continue;
       todo.push(c.labCaseNum);
       if (todo.length >= 5) break;
     }
@@ -889,10 +887,9 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
     formatting = true;
     (async () => {
       for (const num of todo) {
-        store.updateCase(num, (x) => ({ ...x, odFormatTry: Date.now() }));
         const r = await pushSummary(num, today);
-        if (r === 'saved' || r === 'same') store.updateCase(num, (x) => ({ ...x, odFormatted: true }));
-        if (r === null) break; // switched off, or Open Dental not answering: next load
+        if (r === 'failed') store.updateCase(num, (x) => ({ ...x, odFormatFailed: Date.now() }));
+        if (r === null && !SET.current(store.settings()).odSummary) break; // switched off meanwhile
       }
     })().catch(() => {}).finally(() => { formatting = false; });
   };
@@ -1059,7 +1056,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
         const form = await readForm(req, 65536);
         if (form.get('what') === 'odsummary' && form.get('on') === '1' && form.get('confirm') !== 'yes') {
           return send(res, 200, page(who, 'Confirm', `<section class="tdc-card tdc-dialog lab-confirm" role="alertdialog" aria-labelledby="lab-confirm-title"><h2 id="lab-confirm-title" class="tdc-dtitle">Keep Open Dental's instructions up to date?</h2>
-<p>From now on, once a case is started (it has a case type) and whenever someone changes it here (a step, its details, hold, delivered), the Lab Tracker rewrites that case's <strong>instructions in Open Dental</strong> like this, and reads it back. What staff typed stays below "== Notes ==". Cancelled cases are left alone.</p>
+<p>From now on, the Lab Tracker keeps every open case's <strong>instructions in Open Dental</strong> like this, by itself and whenever someone changes it here (a step, its details, hold, delivered). What staff type in Open Dental fills the case type, teeth and details; anything it can't use stays on top in quotes. Every change is read back. Cancelled cases are left alone.</p>
 <pre class="lab-odpreview">${esc(SAMPLE_SUMMARY)}</pre>
 <form method="post" action="${esc(who.base)}/settings/save"><input type="hidden" name="what" value="odsummary"><input type="hidden" name="on" value="1"><input type="hidden" name="confirm" value="yes"><div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Yes, keep them up to date</button> <a class="tdc-btn" href="${esc(who.base)}/settings">Not now</a></div></form></section>`));
         }
@@ -1244,7 +1241,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
           seed(c);
           const done = STEPS.find((x) => x.step === url.searchParams.get('done'));
           const saved = { details: 'Details saved.', comm: 'Note added.', new: 'Case made in Open Dental.', photo: 'Photo added.', photodel: 'Photo deleted.', link: 'Cases linked.', unlink: 'Cases unlinked.', delivered: 'Marked delivered. It\'s off the board.', undelivered: 'Back on the board.', cancel: 'Cancelled in Open Dental. It\'s off the board.', hold: 'Put on hold.', unhold: 'Taken off hold.', addstep: 'Check added.', odsync: 'Open Dental\'s instructions are up to date.' }[url.searchParams.get('saved')];
-          if (url.searchParams.get('od') === 'failed') return show(200, c, { status: 'warn', html: '<strong>Saved here, but Open Dental\'s instructions weren\'t updated.</strong>Open Dental may be busy. Press "Update Open Dental now" on this case in a moment.' });
+          if (url.searchParams.get('od') === 'failed') return show(200, c, { status: 'warn', html: `<strong>Saved here, but Open Dental's instructions weren't updated.</strong>Open Dental may be busy. Try again in a moment. <form class="lab-inline-form" method="post" action="${esc(who.base)}/case/${c.labCaseNum}/odsync"><button class="tdc-btn" type="submit">Update Open Dental now</button></form>` });
           const nr = url.searchParams.get('note');
           const noteMsg = { added: ' The seat appointment\'s note now says it\'s ready to deliver.', there: ' The seat appointment\'s note already said it was ready.', failed: '' }[nr] ?? '';
           if (nr === 'failed') return show(200, c, { status: 'warn', html: `<strong>${done ? 'Saved in Open Dental, but the appointment note was not added.' : 'The appointment note was not added.'}</strong>${done ? esc(done.done) + ' ' : ''}Try "Add the ready note" below, or add it in Open Dental.` });

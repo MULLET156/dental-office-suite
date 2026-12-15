@@ -19,9 +19,6 @@ const current = (st) => ({
   inHouseDoneBefore: st.inHouseDoneBefore === '' ? '' : st.inHouseDoneBefore || '2026-10-01',
   // Ryan, 2026-12-12: the tracker keeps Open Dental's instructions tidy and up to date. Off until an owner or admin turns it on.
   odSummary: st.odSummary === true,
-  // Ryan, 2026-12-14: started cases are reformatted by themselves; first only for the test patient
-  // (PatNum 8133, TDC_TEST_PATNUM), until an owner or admin turns it on for every case.
-  odFormatAll: st.odFormatAll === true,
 });
 
 function slug(name, taken) {
@@ -124,10 +121,6 @@ function applySettings(st, what, form, { doctors = [], labs = [] } = {}) {
   if (what === 'odsummary') {
     next.odSummary = form.get('on') === '1';
     return { settings: next, message: next.odSummary ? 'Open Dental\'s instructions are kept up to date from now on.' : 'Open Dental\'s instructions are no longer changed by the Lab Tracker.' };
-  }
-  if (what === 'odformatall') {
-    next.odFormatAll = form.get('on') === '1';
-    return { settings: next, message: next.odFormatAll ? 'Started cases now get the Lab Tracker layout in Open Dental by themselves.' : 'Started cases get the layout by themselves for the test patient only.' };
   }
   if (what === 'donebefore') {
     const d = String(form.get('date') || '');
