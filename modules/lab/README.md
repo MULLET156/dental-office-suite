@@ -10,7 +10,9 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.30.1)
+## What it does (0.31.4)
+
+0.31.4 (Ryan, 2026-12-15): **the import from the Hostinger app is gone** (Settings → Import from the Hostinger app and Photos from the Hostinger app, their pages and code). The Hostinger app and its database are deleted, so there is nothing left to import, and the module no longer takes a file that could hold patient names. What came over at the switch stays. 0.31.0–0.31.3: Settings in the suite's standard layout with on/off switches, patient names out of tab titles, tile spoken names (other sessions).
 
 0.30.1 (Ryan, 2026-12-14): Settings → Open Dental instructions is one clean row with an **on/off switch**; the explanation and the example are behind its (i). Switching it on still shows the example and asks first.
 
@@ -72,15 +74,13 @@ It works like the Hostinger app (0.23.0): the same board groups, one checklist p
 - **Dashboard tiles:** Due back this week, Late, Received not checked.
 - **New case:** find the patient, choose who makes it (in-house first) and the doctor, the due date, the seat appointment (one of the patient's scheduled ones) and the lab instructions, plus the case type, teeth and Rush. After a confirm step the case is made **in Open Dental** (so it shows there and on the Daysheet) and read back; the tracker's fields are saved here.
 - **The tracker's own fields** on each case, kept in the module (not Open Dental): case type, teeth, shade, material and the type's other details, rush, on hold, remake, lab case #, tracking #, notes, lab messages and history. In-house cases get their case type's steps as a checklist (who checked each step and when); outside labs get the steps Open Dental doesn't keep. Each row on the board shows the case type, teeth, lab, Rush / Remake / On hold, "Next: … · Last: …", and the checklist progress ("2/6 steps").
-- **Settings → Import from the Hostinger app** (owners and admins): choose the Hostinger app's *Full backup (.json)*. Each tracker case is matched to its Open Dental lab case: cases the old Open Dental sync made are looked up by their key through the gateway (when the gateway has `LAB_SYNC_SECRET`), the rest by patient number, lab and dates. You see the matches, the open cases with no match and what stays behind **before** anything is saved; then **Import** copies the tracker's own fields and the office's case types, steps and lists. Names, chart numbers, birth dates and lab website logins are not copied. Delete the backup file from your computer afterwards: it has patient names and the labs' website passwords.
 - **Settings** (owners and admins): edit the case types (name, group, steps, details asked for), add or remove one, the outside-lab steps, materials, shades and the default doctor for New case. Each list can go back to the standard one.
 - **Photos** on each case: add (JPEG, PNG or WebP, up to 12 MB, 30 per case), view, delete (asks first). They're kept in `data/photos/` on the office server, never on Hostinger.
-- **Photos from the Hostinger app:** after the cases, Settings → Photos from the Hostinger app takes the Hostinger app's *Photos for the new Lab Tracker (.json)* files (about 20 MB each) and puts each photo on its imported case. Importing a file twice adds nothing.
 - **Case label** for the box or bin, as in the Hostinger app: the same label printers and sizes (DYMO, Brother, Zebra / Rollo, remembered on the device), with a QR code that opens the case. `public/qr.js` is the Dashboard's QR maker, for the browser.
 - **Cancel this case** (asks first, with an optional reason): Open Dental never deletes lab cases, so "CANCELLED – <reason> (date, who)" goes at the top of its instructions in Open Dental, read back, and the case leaves the board. A case whose instructions already start with CANCELLED (cancelled in Open Dental itself) shows as cancelled and is off the board too.
 - **Mark delivered** (or **Already delivered** on an older open case) takes it off the board now, for a case with no seat appointment to complete; **Put it back on the board** undoes it. **Settings → Clean up** finds every case made more than 3, 6 or 12 months ago that is still on the board and marks them delivered at once, after showing the list. None of this changes Open Dental. Delivered cases from the Hostinger app come over delivered.
 - **Labs page:** every lab in Open Dental with its phone, fax, email and address, its turnarounds, how it did in the last 12 months (cases back, average and longest days, late returns), and its open cases. Contacts are kept in Open Dental (Lists → Laboratories); the labs' website logins stay behind on Hostinger.
-- **Linked cases**, as in the Hostinger app: link a case to another of the same patient's lab cases (a crown and its abutment, upper and lower), both ways, with a Linked chip on the board. The import brings links over when both cases matched.
+- **Linked cases**, as in the Hostinger app: link a case to another of the same patient's lab cases (a crown and its abutment, upper and lower), both ways, with a Linked chip on the board.
 - **Lab slip (PDF)** on every case, the same slip as the Hostinger app (US Letter, built with built-ins): patient and Pt #, case type, teeth, lab, details, dates, doctor, lab case #, tracking #, rush, remake, instructions, notes and the steps. The office name at the top is set in Settings. No birth date.
 
 ## Try it on a Windows laptop with the demo Open Dental
@@ -106,7 +106,7 @@ Nothing from Open Dental is written to disk: lab cases are asked for when a page
 
 ## The old Hostinger app (retired)
 
-The PHP Lab Tracker on Hostinger ([MULLET156/lab-tracker](https://github.com/MULLET156/lab-tracker)) is retired (Ryan, 2026-12-12): staff use this module. At the switch (2026-12-12) its **case types, their on/off switches, detail labels and shades** were brought into the module and checked one by one; its cases (checklist ticks, notes, lab messages, photos) were **not** imported, by Ryan's choice. The Dashboard no longer shows the old app or its tiles. Settings → Import from the Hostinger app stays, in case its full backup is ever needed.
+The PHP Lab Tracker on Hostinger ([MULLET156/lab-tracker](https://github.com/MULLET156/lab-tracker)) is retired (Ryan, 2026-12-12): staff use this module. At the switch (2026-12-12) its **case types, their on/off switches, detail labels and shades** were brought into the module and checked one by one; its cases (checklist ticks, notes, lab messages, photos) were **not** imported, by Ryan's choice. The Dashboard no longer shows the old app or its tiles. The Settings import from the Hostinger app was removed in 0.31.4 (Ryan, 2026-12-15): with the app and its database deleted, there is nothing left to import.
 
 ### Delete the patient information from Hostinger (once, about a week after the switch)
 

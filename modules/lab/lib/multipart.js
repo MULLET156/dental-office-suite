@@ -1,6 +1,6 @@
 'use strict';
-// A small multipart/form-data reader for the one upload the module takes: the Hostinger
-// app's backup file on Settings → Import. Text fields and files, size-limited.
+// A small multipart/form-data reader for the module's one upload: a photo on a case page.
+// Text fields and files, size-limited.
 // (Same approach as the Dashboard's lib/multipart.js.)
 
 function readBody(req, limit) {
