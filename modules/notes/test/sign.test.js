@@ -145,3 +145,35 @@ test('one-patient pages show the patient number in the title, never the name (DE
     }
   } finally { await t.close(); }
 });
+
+test('edit: the provider changes a written note; Open Dental keeps a new version; a stale page is refused', async () => {
+  const g = withNotes(fakeGateway());
+  const t = await startApp({ gateway: g });
+  try {
+    await linkProviders(t);
+    let r = await t.request('GET', '/unsigned/902?pat=8133', t.as.doctor);
+    assert.match(r.text, /href="[^"]*\/edit\/902\?pat=8133"/);
+    r = await t.request('GET', '/edit/902?pat=8133', t.as.doctor);
+    assert.equal(r.status, 200);
+    assert.match(r.text, /Edit note/);
+    const h = hashOf(r.text);
+    const changed = TEXT.replace('Tolerated well.', 'Tolerated well. Post-op instructions given.');
+    r = await t.request('POST', '/edit/902', { ...t.as.doctor, body: { pat: '8133', h, note: changed } });
+    assert.equal(r.status, 200, r.text);
+    assert.match(r.text, /Saved in Open Dental/);
+    assert.equal(g.notes.filter((n) => n.ProcNum === 902).at(-1).Note, changed);
+    // The page from before the edit is stale now: nothing is saved over the new text.
+    r = await t.request('POST', '/edit/902', { ...t.as.doctor, body: { pat: '8133', h, note: 'something else' } });
+    assert.equal(r.status, 409);
+    assert.equal(g.notes.filter((n) => n.ProcNum === 902).at(-1).Note, changed);
+    // Another provider can't; assistants can't.
+    r = await t.request('GET', '/edit/902?pat=8133', t.as.hygienist);
+    assert.match(r.text, /Not yours to edit/);
+    assert.equal((await t.request('GET', '/edit/902?pat=8133', t.as.assistant)).status, 403);
+    // Until the gateway has edit_note, the page says so and nothing changes.
+    g.noEditNote = true;
+    r = await t.request('GET', '/edit/902?pat=8133', t.as.doctor);
+    r = await t.request('POST', '/edit/902', { ...t.as.doctor, body: { pat: '8133', h: hashOf(r.text), note: 'x y z.' } });
+    assert.match(r.text, /doesn(&#39;|')t let Smart Notes edit notes yet/);
+  } finally { await t.close(); }
+});

@@ -43,6 +43,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 - **From this patient's earlier notes.** For visit blocks, Smart Notes reads the patient's earlier notes and fills what they already say: the shade used on that tooth (or another tooth), the implant size and Ti-base on that tooth, the diagnosis written when it was planned, and if the patient had plain anesthetic or no topical before (with a warning so you see it). The row shows which note it came from, like *May 1, 2025 note, #3*. Other note starts give the same hints to Claude.
 - **Add or correct** gets those hints too, so saying "same shade as last time" fills the shade.
 
+- **Edit a note after Confirm** (0.20.0): after Confirm, the page has **Review and sign** and **Edit note**. Unsigned notes and signed notes also have **Edit note**. Change the text and tap **Save to Open Dental**: Open Dental keeps the old text in the note's history and shows the new one. Only the note's own provider (or the owner) can edit it. If the note changed in Open Dental since the page opened, nothing is saved and you're asked to reload. Editing a signed note saves it as a new, unsigned version, so it has to be signed again. Needs the gateway's `edit_note` action (dental-office-suite#285); until then the page says so and nothing changes.
+
 **Safety holds and learning** (0.11.0):
 - **Kids' anesthetic maximum.** For a patient under 18 with local anesthetic in the note, the note asks for the weight (*Weight: ___ lb*). If the carpules are over the maximum for that weight and anesthetic (two anesthetics add up), Confirm waits with a red **Fix first** item that shows the numbers.
 - **Note vs chart.** If the note says a tooth or surfaces that today's chart doesn't have (for example the note says *#31 O* and the chart has *#30 O*), Confirm waits and shows both, until the note or the chart is fixed.
@@ -76,7 +78,7 @@ Only the owner or an admin can change this, so nobody can make themselves someon
 
 ## Safety
 
-- Claude only **reads** Open Dental. Only Confirm writes, and Smart Notes can write **notes only** (the visit's group note, or a line added to an earlier procedure's note). It can't plan or chart procedures.
+- Claude only **reads** Open Dental. Only Confirm writes, and Smart Notes can write **notes only** (the visit's group note, a line added to an earlier procedure's note, or a new version of a note when you tap Edit note). It can't plan or chart procedures.
 - Every write is read back. A failed Confirm never writes the same note twice.
 - What you say or type is sent to Claude and dropped. It's never stored or logged. The draft note waits in Smart Notes until Confirm or Discard.
 - Assistants can start and edit notes; a doctor, hygienist or owner confirms.
