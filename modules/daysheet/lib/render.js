@@ -647,7 +647,8 @@ ${panelShell}`,
 /** The panel as its own page (no-JavaScript fallback and direct links). */
 function patientPage(panel, { base, today, back, settings, canPlan = false, self = '', notice = '' }) {
   return page({
-    base, title: shortName(panel.name), current: '', notice,
+    // DESIGN §5 Names: the tab title carries the Open Dental number, never the name (browsers keep titles in history).
+    base, title: Number(panel.patNum) > 0 ? `Pt #${Number(panel.patNum)}` : 'Patient', current: '', notice,
     body: `<p style="margin:0 0 12px"><a class="tdc-btn" href="${esc(back)}">‹ Back</a></p>
 <div class="tdc-card">${renderPanel(panel, { today, settings, showFinder: true, plan: { can: canPlan, base, today, back: self } }).replace(/<button class="tdc-btn[^"]*" type="button" data-close[^>]*>Close<\/button>/g, '')}</div>`,
   });

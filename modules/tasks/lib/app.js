@@ -75,11 +75,11 @@ function page(who, { settings = false } = {}) {
   const b = esc(who.base);
   const edit = canEdit(who);
   const stats = settings ? '' : `<nav class="tdc-stats" role="tablist" aria-label="Show">
-<button class="tdc-stat" role="tab" id="pt-today" data-tab="today" data-status="accent" aria-selected="true"><span class="tdc-stat-count">–</span><span data-icon="bell"></span><span class="tdc-stat-label">Today</span></button>
-<button class="tdc-stat" role="tab" id="pt-over" data-tab="over" data-status="alert" aria-selected="false"><span class="tdc-stat-count">–</span><span data-icon="alert"></span><span class="tdc-stat-label">Overdue</span></button>
-<button class="tdc-stat" role="tab" id="pt-soon" data-tab="soon" data-status="warn" aria-selected="false"><span class="tdc-stat-count">–</span><span data-icon="clock"></span><span class="tdc-stat-label" data-short="Soon">Due soon</span></button>
-<button class="tdc-stat" role="tab" id="pt-new" data-tab="new" data-status="new" aria-selected="false"><span class="tdc-stat-count">–</span><span data-icon="pending"></span><span class="tdc-stat-label" data-short="New">Not started</span></button>
-<button class="tdc-stat" role="tab" id="pt-ok" data-tab="ok" data-status="ok" aria-selected="false"><span class="tdc-stat-count">–</span><span data-icon="check"></span><span class="tdc-stat-label" data-short="Done">Completed</span></button>
+<button class="tdc-stat" role="tab" id="pt-today" data-tab="today" data-status="accent" aria-selected="true"><span class="tdc-stat-count">–</span> <span data-icon="bell"></span><span class="tdc-stat-label">Today</span></button>
+<button class="tdc-stat" role="tab" id="pt-over" data-tab="over" data-status="alert" aria-selected="false"><span class="tdc-stat-count">–</span> <span data-icon="alert"></span><span class="tdc-stat-label">Overdue</span></button>
+<button class="tdc-stat" role="tab" id="pt-soon" data-tab="soon" data-status="warn" aria-selected="false"><span class="tdc-stat-count">–</span> <span data-icon="clock"></span><span class="tdc-stat-label" data-short="Soon">Due soon</span></button>
+<button class="tdc-stat" role="tab" id="pt-new" data-tab="new" data-status="new" aria-selected="false"><span class="tdc-stat-count">–</span> <span data-icon="pending"></span><span class="tdc-stat-label" data-short="New">Not started</span></button>
+<button class="tdc-stat" role="tab" id="pt-ok" data-tab="ok" data-status="ok" aria-selected="false"><span class="tdc-stat-count">–</span> <span data-icon="check"></span><span class="tdc-stat-label" data-short="Done">Completed</span></button>
 </nav>`;
   const find = settings ? '' : `<div class="tdc-find" id="findBar"><input id="tq" type="search" placeholder="Search tasks and subtasks…" aria-label="Search tasks" autocomplete="off" enterkeyhint="search"><select id="tfreq" aria-label="Show frequency"><option value="">All frequencies</option></select></div>`;
   return `<!doctype html>

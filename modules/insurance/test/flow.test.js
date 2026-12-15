@@ -56,6 +56,9 @@ test('breakdown (full reports): maximum, deductible, coverage, limits, estimate 
   const r = await a.request('GET', '/patient/101', { roles: 'doctor' });
   assert.equal(r.status, 200);
   assert.match(r.text, /Example Dental PPO/);
+  // DESIGN §5 Names (#143): the tab title has the Open Dental number, never the name.
+  assert.match(r.text, /<title>Pt #101 · Insurance<\/title>/);
+  assert.doesNotMatch(/<title>[^<]*/.exec(r.text)[0], /Applewood|Dana/);
   // Benefits left, shared design: $1,100 of $1,500 (1500 max − 400 used), green (at or above $500).
   assert.match(r.text, /class="tdc-benefits" data-status="ok"[\s\S]*?\$1,100<\/span> of \$1,500 left/);
   assert.match(r.text, /--tdc-pct:73\.3%/);

@@ -262,7 +262,7 @@ function boardPage(who, all, today, store, query = {}) {
     const n911 = t.id === 'overdue' ? list.filter((c) => seatRisk(c, today, st(c))).length : 0;
     // Zero overdue is a normal day: show it green, not red (DESIGN.md §5 tile colours).
     const status = t.id === 'overdue' && !list.length ? 'ok' : t.id === 'hold' && !list.length ? 'new' : t.status;
-    return `<button class="tdc-stat" type="submit" name="t" value="${t.id}" data-status="${status}" aria-pressed="${t === tile}" aria-label="${list.length} ${esc(t.label)}${n911 ? `, ${n911} 911` : ''}"><span class="tdc-stat-count">${list.length}</span><span data-icon="${t.icon}"></span><span class="tdc-stat-label" data-short="${esc(t.short)}">${esc(t.label)}</span>${n911 ? `<span class="tdc-stat-badge">${n911} 911</span>` : ''}</button>`;
+    return `<button class="tdc-stat" type="submit" name="t" value="${t.id}" data-status="${status}" aria-pressed="${t === tile}" aria-label="${list.length} ${esc(t.label)}${n911 ? `, ${n911} 911` : ''}"><span class="tdc-stat-count">${list.length}</span> <span data-icon="${t.icon}"></span><span class="tdc-stat-label" data-short="${esc(t.short)}">${esc(t.label)}</span>${n911 ? ` <span class="tdc-stat-badge">${n911} 911</span>` : ''}</button>`;
   }).join('');
   const haystack = (c) => { const e = ex(c); return [c.patient, c.lastName, c.lab, typeName(c), X.teethLabel(e.teeth), e.labNo, e.tracking, e.notes, ...Object.values(e.fields || {})].join(' ').toLowerCase(); };
   // Rush first, then by date, as in the Hostinger app.
