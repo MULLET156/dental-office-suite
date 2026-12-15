@@ -47,8 +47,12 @@ test('settings are for owners and admins only', async () => {
   assert.match(r.text, /Full backup \(\.json\)/);
   // one Settings door: no Settings button in the module; the page links back to the Dashboard's
   assert.doesNotMatch((await call(mod.port, 'GET', '/', { roles: 'admin' })).text, /\/settings"/);
-  assert.match(r.text, /<a href="\/settings">← Settings<\/a>/);
-  assert.match(r.text, /Settings › Lab Tracker/);
+  // DESIGN.md "Module settings pages": the same header as the Dashboard's own Settings pages.
+  assert.match(r.text, /<a class="tdc-back" href="\/settings">‹ Settings<\/a>/);
+  assert.match(r.text, /<span class="tdc-settings-here">Lab Tracker<\/span>/);
+  // On/off is a switch, never a Turn on / Turn off button.
+  assert.match(r.text, /class="tdc-switch" type="submit" role="switch" aria-checked="(true|false)"/);
+  assert.doesNotMatch(r.text, />Turn (on|off)( all)?<\/button>/);
 });
 
 test('a file that is not a backup is refused', async () => {
@@ -166,7 +170,7 @@ test('the import remembers which Hostinger case became which Open Dental case (i
   await call(mod.port, 'POST', '/settings/import/apply', { roles: 'admin', form: { job: jobId } });
   assert.deepStrictEqual(mod.store.settings().importedIds, { 'od-aaaaaaaaaaaaaaaaaaaaaaaa': 701, x1: 703 });
   const page = await call(mod.port, 'GET', '/settings', { roles: 'admin' });
-  assert.match(page.text, /Photos from the Hostinger app/);
+  assert.match(page.text, /Photos for the new Lab Tracker/);
 });
 
 test('the import brings each case type\'s materials and default material', () => {
