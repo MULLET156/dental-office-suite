@@ -58,7 +58,7 @@ ${exportHref ? `<a class="tdc-hbtn" data-kind="tool" data-icon="down" href="${ba
 </nav>`;
 }
 
-function page({ base, title, current, body, exportHref }) {
+function page({ base, title, current, body, exportHref, narrow = false }) {
   const b = esc(base);
   return `<!doctype html>
 <html lang="en"><head>
@@ -71,7 +71,7 @@ function page({ base, title, current, body, exportHref }) {
 <script src="${b}/static/finder.js" defer></script>
 </head>
 <body data-module="finder" data-base="${b}">
-<main class="tdc-main">
+<main class="tdc-main${narrow ? ' tdc-narrow' : ''}">
 ${actions(b, current, { exportHref })}
 ${body}
 </main>
@@ -98,7 +98,7 @@ function banner(icon, title, count, help) {
  */
 function statLink({ href, status, icon, label, short, count, current, key = '' }) {
   const n = typeof count === 'number' ? count.toLocaleString('en-US') : count;
-  return `<a class="tdc-stat" role="tab" href="${href}" data-status="${status}" aria-selected="${current ? 'true' : 'false'}"${key ? ` data-count="${esc(key)}"` : ''}><span class="tdc-stat-count">${esc(n)}</span><span data-icon="${icon}"></span><span class="tdc-stat-label"${short ? ` data-short="${esc(short)}"` : ''}>${esc(label)}</span></a>`;
+  return `<a class="tdc-stat" role="tab" href="${href}" data-status="${status}" aria-selected="${current ? 'true' : 'false'}"${key ? ` data-count="${esc(key)}"` : ''}><span class="tdc-stat-count">${esc(n)}</span> <span data-icon="${icon}"></span> <span class="tdc-stat-label"${short ? ` data-short="${esc(short)}"` : ''}>${esc(label)}</span></a>`;
 }
 
 // ---------- Find patients ----------
@@ -378,7 +378,7 @@ function listResults(list, booked) {
 function noteConfirmPage({ base, list, patNum, name, text, show }) {
   const b = esc(base);
   return page({
-    base, title: 'Confirm call note', current: 'lists',
+    base, title: 'Confirm call note', current: 'lists', narrow: true, // DESIGN: one patient to read, 1140px
     body: `${banner('list', 'Add this note to Open Dental?', '', '')}
 <div class="tdc-card" style="padding:16px">
   <p style="margin:0 0 8px"><strong>${esc(fullName(name))}</strong> <span class="tdc-mono tdc-muted">#${esc(patNum)}</span>, communication log, as a phone call:</p>

@@ -286,3 +286,9 @@ test('call lists: a results line (reached, scheduled, $ now booked, call notes)'
   const page = await call(port, 'GET', `/lists/${id}`);
   assert.match(page.text, /Results: <strong>2 patients<\/strong> reached · <strong>1<\/strong> scheduled \(50%\) · <strong>\$1,500<\/strong> of planned treatment now booked/);
 }, { gateway: { booked: true } }));
+
+test('quick-pick tiles have spaces between their parts, so the spoken name matches (DESIGN "Spoken name")', () => withModule(async ({ port }) => {
+  const page = await call(port, 'GET', '/');
+  assert.match(page.text, /<span class="tdc-stat-count">[^<]*<\/span> <span data-icon="[a-z-]+"><\/span> <span class="tdc-stat-label"/);
+  assert.doesNotMatch(page.text, /<span class="tdc-stat-count">[^<]*<\/span><span/);
+}));

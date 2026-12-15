@@ -77,7 +77,10 @@
         if (row) row.setAttribute('data-status', { '': 'new', called: 'info', scheduled: 'ok', declined: 'warn' }[d.status] || 'new');
         toast(d.label + (d.status ? ' · saved' : ''));
         // Sound and a pop (the Dashboard shell, Ryan 2026-12-14): Scheduled gets the chime.
-        if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(btn, d.status === 'scheduled' ? 'chime' : d.status ? 'tick' : 'untick');
+        // DESIGN "Sounds": the last patient on the list given a status = the whole list done.
+        var left = document.querySelectorAll('[data-row][data-status="new"]').length;
+        var done = d.status && left === 0 && document.querySelectorAll('[data-row]').length > 0;
+        if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(btn, done ? 'finish' : d.status === 'scheduled' ? 'chime' : d.status ? 'tick' : 'untick');
       })
       .catch(function () { if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(btn, 'bonk'); toast('Could not save. Try again.'); });
   });
@@ -221,6 +224,7 @@
         })
         .catch(function (err) {
           yes.disabled = false; yes.textContent = 'Confirm';
+          if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(yes, 'bonk');
           toast(err === 'not_allowed' ? 'Call notes aren’t switched on in the gateway yet. Nothing was saved.' : 'The note wasn’t saved. Try again.');
         });
     });
