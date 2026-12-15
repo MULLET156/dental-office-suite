@@ -326,7 +326,7 @@ The home page is read in a few seconds between patients. The old cards said the 
 5. **Start line:** one line above the card: "Today" (or the next clinic day), patients and production, and how many rows need you in red ("Today 3 patients · $1,820 · 4 need you"). **No "Needs you today" banner.** The red and amber rows at the top of the list are that list.
 6. **Reminders** such as no settings backup or setup not finished are **one small muted line under the card**, with a link each. They are not banners above it.
 7. **Phones:** the same list, full width, with no "All tiles" dropdown.
-8. **Each person's home:** Settings → Home tiles sets which roles see each tile by default (front: schedule, verify, unscheduled; doctors: huddle, notes, month; and so on). Each person can **Customize my home** (a button under the list) to hide a row or move it up or down. It is saved with their login, and "Reset" goes back to the role's default.
+8. **Each person's home:** Settings → Home tiles sets which roles see each tile by default (front: schedule, verify, unscheduled; doctors: huddle, notes, month; and so on). Each person can **Customize my home** (a button under the list) to hide a row or drag it up or down by its ⠿ grip (see Reordering). It is saved with their login, and "Reset" goes back to the role's default.
 9. **No patient names on Home by default** (CONTRACT §5 `names=0`). Settings → Office → "Show patient names on Home" turns them back on for offices whose screens never face patients.
 10. **What a tile sends** (CONTRACT §5) is unchanged. The row uses the tile's title, its number and the first of its lines as the detail. The other lines are still sent and shown in the module.
 

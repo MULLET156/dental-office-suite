@@ -163,3 +163,20 @@ test('Module settings pages (DESIGN.md, Ryan 2026-12-14): rows, switches and tog
     assert.ok(css.includes(c), c);
   }
 });
+
+test('Home is one quiet list (DESIGN.md §5, Ryan 2026-12-15, option A)', async (t) => {
+  const { startAll, setupOwner } = require('./helpers');
+  const ctx = await startAll({ hello: true });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  const page = (await ctx.req('GET', '/', { cookie })).text;
+  assert.match(page, /<div class="tdc-card tdc-homelist">\s*<ul class="tdc-hrows" id="tiles"/);
+  assert.match(page, /<p class="tdc-allclear" id="allclear" hidden><\/p>\s*<\/div>/, 'All clear is the last line of the card');
+  assert.doesNotMatch(page, /id="callout"|tiles-fold|Needs you today/, 'no banner, no phone fold');
+  assert.match(page, /<p class="tdc-home-reminders">/, 'reminders are one small line under the card');
+  const home = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'home.js'), 'utf8');
+  assert.match(home, /'tdc-hrow-in', href: p\.link/, 'the whole row is the link');
+  assert.match(home, /' need you'/);
+  assert.doesNotMatch(home, /Needs you today'|\+N more|'Move up'/);
+  assert.match(css, /\.tdc-hrow\[data-status\] \.tdc-hrow-num \{ color: var\(--s-text\); \}/);
+});

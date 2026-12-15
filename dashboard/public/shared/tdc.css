@@ -475,26 +475,40 @@ html .tdc-gh[data-status] { --gc: var(--s); --gc-soft: var(--s-soft); }
 .tdc-tile li a:hover { color: var(--tdc-accent-ink); }
 .tdc-tile-foot { margin-top: auto; font-family: var(--tdc-font-mono); font-size: 12px; color: var(--tdc-muted); }
 .tdc-tile-down { border-style: dashed; box-shadow: none; }
-/* Calm home (DESIGN.md §5 "Home tiles", Ryan 2026-12-12): tiles as tall as their content,
-   one number with a short label, at most 3 lines, an All clear line, a one-line start. */
-.tdc-home-grid { align-items: start; }
-.tdc-home-grid .tdc-tile { min-height: 0; }
-.tdc-tile-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.tdc-tile-big .tdc-tile-value { font-size: 30px; line-height: 1.1; }
-.tdc-tile-label { color: var(--tdc-muted); font-weight: 600; }
-.tdc-tile-more { display: block; padding: 8px 0 0; border-top: 1px solid var(--tdc-line); font-weight: 700; font-size: 14px; color: var(--tdc-accent-ink); text-decoration: none; }
-.tdc-tile li a, .tdc-tile li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tdc-startline { margin: 0 0 14px; font-size: 18px; font-weight: 600; color: var(--tdc-ink); }
+/* Home: one quiet list (DESIGN.md §5, Ryan 2026-12-15, option A). One card, one row per tile: icon in the
+   module's colour, title, one detail line, the number on the right, a chevron; the whole row is the link.
+   Colour only on rows that need someone (a dot and the number in red or amber). */
+.tdc-startline { margin: 0 0 12px; font-size: 18px; font-weight: 600; color: var(--tdc-ink); }
 .tdc-startline [data-status] { color: var(--s-text); }
-.tdc-callout-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.tdc-callout-links a { color: var(--tdc-ink); font-weight: 600; }
-.tdc-allclear { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 16px 0 0; padding: 10px 14px; border-radius: var(--tdc-radius); background: var(--tdc-ok-soft); color: var(--tdc-ink); }
-.tdc-allclear .tdc-icon { color: var(--tdc-ok); width: 20px; height: 20px; }
-.tdc-allclear a { color: var(--tdc-ink); font-weight: 600; }
-.tdc-home-tools { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin: 14px 0 0; }
-.tdc-tile-edit { display: flex; gap: 6px; margin-left: auto; }
-.tdc-tile-edit .tdc-btn { min-height: 36px; padding: 4px 10px; }
-.tdc-tile-hidden { opacity: .55; border-style: dashed; }
+.tdc-homelist { padding: 4px 0; }
+.tdc-hrows { list-style: none; margin: 0; padding: 0; }
+.tdc-hrow + .tdc-hrow { border-top: 1px solid var(--tdc-line); }
+.tdc-hrow-in { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 20px; color: var(--tdc-ink); text-decoration: none; }
+a.tdc-hrow-in:hover { background: var(--tdc-sunk); }
+a.tdc-hrow-in:focus-visible { outline: 2px solid var(--tdc-accent); outline-offset: -2px; border-radius: 8px; }
+.tdc-hrow-icon { flex: none; display: inline-flex; color: var(--tdc-accent-ink); }
+.tdc-hrow-icon .tdc-icon, .tdc-hrow-icon svg { width: 20px; height: 20px; }
+.tdc-hrow-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tdc-hrow-title { font-size: 16px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdc-hrow-detail { font-size: 13px; color: var(--tdc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdc-hrow-num { flex: none; display: inline-flex; align-items: center; gap: 8px; font-family: var(--tdc-font-mono); font-weight: 700; font-size: 17px; color: var(--tdc-ink); }
+.tdc-hrow[data-status] .tdc-hrow-num { color: var(--s-text); }
+.tdc-hrow-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--s); }
+.tdc-hrow-chev { flex: none; width: 8px; height: 8px; margin: 0 2px 0 4px; border-right: 2px solid var(--tdc-muted); border-top: 2px solid var(--tdc-muted); transform: rotate(45deg); }
+.tdc-hrow.is-down .tdc-hrow-detail, .tdc-hrow.is-down .tdc-hrow-num { color: var(--tdc-muted); }
+.tdc-hrows.is-editing .tdc-hrow-in { padding-left: 8px; }
+.tdc-hrow.is-hidden .tdc-hrow-text, .tdc-hrow.is-hidden .tdc-hrow-icon, .tdc-hrow.is-hidden .tdc-hrow-num { opacity: .5; }
+.tdc-hrow.is-hidden .tdc-hrow-title { text-decoration: line-through; }
+.tdc-allclear { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; margin: 0; padding: 12px 20px; border-top: 1px solid var(--tdc-line); font-size: 14px; color: var(--tdc-muted); }
+.tdc-hrows:empty + .tdc-allclear { border-top: 0; }
+.tdc-allclear .tdc-icon, .tdc-allclear svg { color: var(--tdc-ok); width: 18px; height: 18px; }
+.tdc-allclear strong { color: var(--tdc-muted); font-weight: 600; }
+.tdc-allclear a { color: var(--tdc-muted); text-decoration: underline; text-underline-offset: 2px; }
+.tdc-allclear a:hover { color: var(--tdc-ink); }
+.tdc-home-tools { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin: 12px 0 0; }
+.tdc-home-reminders { margin: 12px 0 0; font-size: 13px; color: var(--tdc-muted); }
+.tdc-home-reminders a { color: var(--tdc-muted); text-decoration: underline; }
+@media (max-width: 640px) { .tdc-hrow-in { padding: 8px 14px; gap: 12px; } .tdc-allclear { padding: 12px 14px; } }
 .tdc-tilerole { padding: 8px 0; border-top: 1px solid var(--tdc-line); }
 .tdc-tilerole:first-of-type { border-top: 0; }
 .tdc-tile-down::before { display: none; }
@@ -844,15 +858,6 @@ fieldset.tdc-choices { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
   .tdc-settile-head { font-size: 15px; gap: 8px; }
   .tdc-settile .tdc-sbadge { white-space: normal; }
 }
-/* Calm home on phones (Ryan, 2026-12-13): the tiles fold into one "All tiles (N)" line under Needs you today. */
-.tdc-tiles-fold { display: none; }
-@media (max-width: 640px) {
-  .tdc-tiles-fold { display: flex; width: 100%; justify-content: space-between; }
-  .tdc-tiles-fold::after { content: "▾"; }
-  .tdc-tiles-fold[aria-expanded="true"]::after { content: "▴"; }
-  .tdc-tiles-fold[hidden] { display: none; }
-  .tdc-tiles-folded #tiles { display: none; }
-}
 
 /* Patient-first links (Ryan, 2026-12-13): a link marked data-tdc-needs="<module>" shows only once the shell
    knows that module is on and allowed for this person. */
@@ -1093,3 +1098,5 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
 .is-sorting, .is-sorting * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 [data-tdc-sort].is-dragging { position: relative; z-index: 2; opacity: .92; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); outline: 2px solid var(--tdc-accent); outline-offset: -2px; border-radius: 10px; }
 @media (prefers-reduced-motion: no-preference) { [data-tdc-sort] { transition: box-shadow .12s; } }
+.tdc-hrow .tdc-btn { min-height: 36px; padding: 4px 12px; }
+.tdc-hrow .tdc-btn { color: var(--tdc-ink); border-color: var(--tdc-line); }

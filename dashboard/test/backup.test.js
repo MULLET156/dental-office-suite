@@ -184,7 +184,7 @@ test('a Dashboard without a gateway backs up its own part; the reminder shows wh
   const cookie = await setupOwner(ctx);
   assert.match((await ctx.req('GET', '/settings/backup', { cookie })).text, /No settings backup yet/);
   // #40: owners and admins see it on the home page too; other staff don't.
-  assert.match((await ctx.req('GET', '/', { cookie })).text, /data-status="warn"[^>]*data-backup-warn[\s\S]*There is no settings backup yet/);
+  assert.match((await ctx.req('GET', '/', { cookie })).text, /class="tdc-home-reminders"><span data-backup-warn>There is no settings backup yet/);
   await addUser(ctx, cookie, { username: 'hyg1', roles: ['hygienist'] });
   const hyg = (await login(ctx, 'hyg1', 'staff-password-1')).cookie;
   assert.ok(!/data-backup-warn/.test((await ctx.req('GET', '/', { cookie: hyg })).text));
