@@ -121,7 +121,7 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 
 ## 4. The logo
 
-**Two logos, two places (Ryan, 2026-12-14):** in the suite header the **Dental Office Suite mark** (the molar, no words, `suite-mark.png`) always sits top left, and **the practice's own logo** sits in the **centre of the header** when Settings → Office has one; without one, the practice's name is shown there in plain text (nothing on a fresh install). The login page and the Hostinger apps keep the old rule: the practice's logo when there is one, else the suite logo.
+**Two logos, two places (Ryan, 2026-12-14):** in the suite header the **Dental Office Suite mark** (the molar, no words, `suite-mark.png`) always sits top left, and **the practice's own logo** sits **right after the module name, in the same place in every module**, when Settings → Office has one; without one, the practice's name is shown there in plain text (nothing on a fresh install). The login page and the Hostinger apps keep the old rule: the practice's logo when there is one, else the suite logo.
 - Toledo Dental Care's install uses the TDC logo.
 - A fresh install anywhere else shows the suite logo until the practice uploads its own.
 - The Lab Tracker, Supply Room and Office Tasks on Hostinger show the TDC logo, uploaded in their Setup.
@@ -184,10 +184,10 @@ Desktop and wide tablet (1100px and up): a bar that runs the full width of the w
 **One line in the suite (Ryan, 2026-12-12).** On the Dashboard and every module (641px and up), the header's right side is **a single line**, never two or three:
 
 ```
-| suite mark | App name · date |      practice logo (centred)      | [page button] … [More ▾] [Lock] [initials ▾] |
+| suite mark | App name · date (300px) | practice logo | [page button] … [More ▾] [Lock] [initials ▾] |
 ```
 
-- **Practice logo in the middle (Ryan, 2026-12-14):** on the true centre of the header, on the same white tile as the suite mark, at most 240px wide and 68px tall. The buttons keep to the right half beside it (more of them go into More ▾ to make room). From 1000px up; narrower screens leave it out.
+- **Practice logo in a fixed place (Ryan, 2026-12-14):** the app name and date get a fixed 300px column (the longest name, "Toledo Dental Care", is about 280px), so the logo starts at the same spot in every module. It is on the same white tile as the suite mark, at most 240px wide and 68px tall. It may sit left of centre: the page buttons get all the room to its right. From 1000px up; narrower screens leave it out. A new module name longer than about 280px needs this column widened for everyone, not one module.
 
 - **Initials ▾** opens the account menu, the same one phones use: the person's name, Settings (owners and admins), My account, Dark/Light mode and Log out. These no longer sit in the header as their own buttons.
 - **Lock** stays visible (padlock + "Lock"), because staff use it at the chair all day.

@@ -845,9 +845,10 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
   .tdc-settiles-apps .tdc-settile-head, .tdc-settiles-apps .tdc-settile-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
-/* ---------- Header (Ryan, 2026-12-14): | suite mark | module name · date | practice logo (centred on the page) | buttons | ----------
-   The practice logo sits on the true middle of the header (at most 240px wide); the buttons keep to the right half
-   beside it and fold into More ▾ when they don't fit. Below 1000px there's no room, so the logo is left out. */
+/* ---------- Header (Ryan, 2026-12-14): | suite mark | module name · date | practice logo | buttons | ----------
+   The practice logo is in the same place in every module: the name gets a fixed 300px column (the longest
+   name, "Toledo Dental Care", is about 280px), the logo follows it (at most 240px), and the buttons get all the
+   rest. Below 1000px there's no room, so the logo is left out. */
 @media (min-width: 641px) {
   .tdc-header-in { grid-template-columns: auto max-content minmax(0, 1fr) minmax(0, max-content); }
   .tdc-brand { width: auto; }
@@ -858,9 +859,8 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
   .tdc-practice-name { font-family: var(--tdc-font-head); font-weight: 700; font-size: 18px; color: var(--tdc-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
 }
 @media (min-width: 1000px) {
-  .tdc-header-in { position: relative; grid-template-columns: auto max-content minmax(0, 1fr) minmax(0, calc(50% - 136px)); }
-  .tdc-hcenter { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; max-width: 240px; pointer-events: none; }
-  .tdc-hcenter > * { pointer-events: auto; }
+  .tdc-header-in { grid-template-columns: auto 300px auto minmax(0, 1fr); }
+  .tdc-hcenter { display: flex; align-items: center; justify-content: flex-start; max-width: 240px; min-width: 0; }
   .tdc-hright { grid-column: 4; }
 }
 @media (max-width: 999px) { .tdc-hcenter { display: none; } }
