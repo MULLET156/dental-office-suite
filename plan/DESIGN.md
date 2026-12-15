@@ -468,6 +468,10 @@ Every module's own Settings page (Settings → Apps → a module) looks and work
    - A row that's off: add `is-off` (the name goes grey).
 5. **Saving:** switches save at once. Other fields in a card share **one Save** at the bottom right of the card (`.tdc-setsave`); a row that saves on its own (one choice, one name) has a small Save right after its control. Removing or resetting asks first.
 6. **Phones:** rows stack (name, then the control full width); a switch stays on the right of its name.
+
+### Reordering (Ryan, 2026-12-15)
+
+Anything that can be put in order is **dragged up and down by its grip (⠿)**, never moved with arrow or Move up / Move down buttons. Use the shared one in `shell.js`: a list with `data-tdc-sortable`, each item `data-tdc-sort="<id>"` with `<button type="button" class="tdc-grip" aria-label="Drag to reorder …">` (the dots are filled in). It works with a mouse or a finger, and from the keyboard (focus the grip, ↑ / ↓). When the order changes the list fires `tdc-sorted` (`detail.order`); with `data-tdc-sort-form="<form id>"` it fills that form's `order` field and sends it. The item being dragged lifts (shadow and outline); nothing else moves until it passes another item. Today: Settings → Modules and updates → Order and shortcuts, Customize my home, and Office Tasks' Edit tasks (its own grip, same look).
 - **Shorter Settings** (Ryan, 2026-12-13): **Users** (named "People" until #210, Ryan 2026-12-14) is one tile for each person (login, roles, module access, Open Dental provider), Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
 
 - **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.

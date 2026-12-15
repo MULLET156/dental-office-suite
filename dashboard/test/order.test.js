@@ -17,7 +17,10 @@ test('standard order, Move up / Move down, history, nav order, reset', async (t)
   let page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   assert.match(page, /Home<\/span><kbd>Alt \+ 1<\/kbd>/);
   assert.match(page, /data-order="lab"[\s\S]*?<kbd>Alt \+ 8<\/kbd>/);
-  assert.match(page, /aria-label="Move Dental Daysheet up" disabled/, 'the first one can\'t go up');
+  // Drag ⠿ to reorder (Ryan, 2026-12-15): a grip on each module, no Move up / Move down buttons.
+  assert.match(page, /<ol class="tdc-order" data-tdc-sortable data-tdc-sort-form="order-form"/);
+  assert.match(page, /<li data-tdc-sort="daysheet" data-order="daysheet"><button class="tdc-grip" type="button" aria-label="Drag to reorder Dental Daysheet/);
+  assert.doesNotMatch(page, /Move up|Move down/);
 
   await ctx.post('/settings/modules/order', { id: 'lab', move: 'up' }, { cookie });
   assert.deepEqual((await nav()).slice(6, 9), ['lab', 'numbers', 'supply']);
@@ -64,4 +67,23 @@ test('Smart Notes (notes, 3109) is a known module with the note icon (#398, issu
   assert.ok(fs.existsSync(path.join(ctx.modulesDir, 'notes', 'module.env')), 'its settings folder is made');
   const nav = JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).order;
   assert.equal(nav.indexOf('notes'), nav.indexOf('planner') + 1);
+});
+
+test('drag to reorder: the whole order at once, only the same modules', async (t) => {
+  const ctx = await startAll({ hello: false, shared: true });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  const nav = async () => JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).order;
+  const want = ['lab', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'supply', 'tasks'];
+  await ctx.post('/settings/modules/order', { order: want.join(',') }, { cookie });
+  assert.deepEqual(await nav(), ['dashboard', ...want]);
+  assert.match((await ctx.req('GET', '/settings/history', { cookie })).text, /Module order saved\./);
+  // A missing, doubled or unknown module changes nothing.
+  for (const bad of [want.slice(1).join(','), [...want, 'lab'].join(','), [...want.slice(1), 'nope'].join(',')]) {
+    await ctx.post('/settings/modules/order', { order: bad }, { cookie });
+    assert.deepEqual(await nav(), ['dashboard', ...want]);
+  }
+  assert.match(shell, /function sortable\(list\)/);
+  assert.match(shell, /'tdc-sorted'/);
+  assert.match(shell, /ArrowUp/);
 });

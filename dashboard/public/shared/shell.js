@@ -924,6 +924,104 @@
     }, 30000);
   }
 
+
+  // ---------- Drag to reorder (Ryan, 2026-12-15; DESIGN.md "Reordering") ----------
+  // Anything that can be put in order is dragged by its grip (⠿), never moved with arrow buttons.
+  // Markup: a list with data-tdc-sortable; each item has data-tdc-sort="<id>" and a
+  // <button type="button" class="tdc-grip" aria-label="Drag to reorder …"> inside. Works with a
+  // mouse or a finger (pointer events), and from the keyboard: focus the grip, ↑ / ↓ to move.
+  // When the order changes the list fires "tdc-sorted" (detail.order: the ids in order); if the list
+  // has data-tdc-sort-form="<form id>", that form's "order" field is filled and the form is sent.
+  var GRIP_SVG = '<svg viewBox="0 0 14 18" aria-hidden="true" fill="currentColor"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg>';
+  function sortItems(list) {
+    return Array.prototype.filter.call(list.children, function (c) { return c.hasAttribute('data-tdc-sort') && !c.hidden; });
+  }
+  function sortOrder(list) { return sortItems(list).map(function (c) { return c.getAttribute('data-tdc-sort'); }); }
+  function sortCommit(list, before) {
+    var order = sortOrder(list);
+    if (order.join('\n') === before.join('\n')) return;
+    list.dispatchEvent(new CustomEvent('tdc-sorted', { bubbles: true, detail: { order: order } }));
+    var fid = list.getAttribute('data-tdc-sort-form');
+    var form = fid && document.getElementById(fid);
+    if (form) {
+      var f = form.querySelector('input[name="order"]');
+      if (!f) { f = document.createElement('input'); f.type = 'hidden'; f.name = 'order'; form.appendChild(f); }
+      f.value = order.join(',');
+      if (form.requestSubmit) form.requestSubmit(); else form.submit();
+    }
+  }
+  function sortable(list) {
+    if (!list) return;
+    // Grips added later (tiles drawn by a script) get their dots on the next call.
+    Array.prototype.forEach.call(list.querySelectorAll('.tdc-grip'), function (g) { if (!g.innerHTML.trim()) g.innerHTML = GRIP_SVG; });
+    if (list.__tdcSortable) return;
+    list.__tdcSortable = true;
+    var drag = null;
+    list.addEventListener('pointerdown', function (e) {
+      var grip = e.target.closest && e.target.closest('.tdc-grip');
+      if (!grip || !list.contains(grip) || e.button > 0) return;
+      var item = grip.closest('[data-tdc-sort]');
+      if (!item || item.parentNode !== list) return;
+      e.preventDefault();
+      drag = { item: item, before: sortOrder(list), id: e.pointerId };
+      try { grip.setPointerCapture(e.pointerId); } catch (x) { /* old browser */ }
+      item.classList.add('is-dragging');
+      list.classList.add('is-sorting');
+    });
+    list.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      e.preventDefault();
+      var items = sortItems(list);
+      var from = items.indexOf(drag.item);
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (it === drag.item) continue;
+        var r = it.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) continue;
+        // Moving down (or right in a grid): go after the one under the finger; moving up: before it.
+        if (i > from) list.insertBefore(drag.item, it.nextSibling); else list.insertBefore(drag.item, it);
+        break;
+      }
+      // Keep scrolling when dragging near the top or bottom of the screen.
+      if (e.clientY < 60) window.scrollBy(0, -12); else if (e.clientY > window.innerHeight - 60) window.scrollBy(0, 12);
+    });
+    function end(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      var d = drag; drag = null;
+      d.item.classList.remove('is-dragging');
+      list.classList.remove('is-sorting');
+      sortCommit(list, d.before);
+    }
+    list.addEventListener('pointerup', end);
+    list.addEventListener('pointercancel', end);
+    // Keyboard: ↑ / ↓ (← / → too) on a grip moves its item; the new order is saved when the grip
+    // loses focus or after a short pause, so several moves make one save.
+    var kb = null;
+    function kbDone() { if (!kb) return; clearTimeout(kb.t); var b = kb.before; kb = null; sortCommit(list, b); }
+    list.addEventListener('keydown', function (e) {
+      var grip = e.target.closest && e.target.closest('.tdc-grip');
+      if (!grip || ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) < 0) return;
+      var item = grip.closest('[data-tdc-sort]');
+      var items = sortItems(list);
+      var i = items.indexOf(item);
+      var j = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? i - 1 : i + 1;
+      e.preventDefault();
+      if (i < 0 || j < 0 || j >= items.length) return;
+      if (!kb) kb = { before: sortOrder(list) };
+      kb.moving = true; // moving a focused item blurs it; that isn't leaving the list
+      if (j > i) list.insertBefore(item, items[j].nextSibling); else list.insertBefore(item, items[j]);
+      grip.focus();
+      kb.moving = false;
+      var live = document.getElementById('tdc-sort-live');
+      if (!live) { live = el('div', { id: 'tdc-sort-live', 'class': 'tdc-visually-hidden', 'aria-live': 'polite' }); document.body.appendChild(live); }
+      live.textContent = 'Moved to ' + (j + 1) + ' of ' + items.length + '.';
+      clearTimeout(kb.t);
+      kb.t = setTimeout(kbDone, 1500);
+    });
+    list.addEventListener('focusout', function (e) { if (kb && !kb.moving && e.target.closest && e.target.closest('.tdc-grip')) kbDone(); });
+  }
+  function sortables() { Array.prototype.forEach.call(document.querySelectorAll('[data-tdc-sortable]'), sortable); }
+
   var resolveReady, rejectReady;
   window.TDC = {
     icon: icon,
@@ -934,6 +1032,7 @@
     sound: sound,
     soundOn: soundOn,
     celebrate: celebrate,
+    sortable: sortable,
     ready: new Promise(function (res, rej) { resolveReady = res; rejectReady = rej; })
   };
   window.TDC.ready.catch(function () {});
@@ -1054,6 +1153,7 @@
     infoButtons();
     hintButtons();
     groupHeadings();
+    sortables();
     loadSharedScript();
     explicitPage = document.body.hasAttribute('data-page-status') || document.body.hasAttribute('data-page-kind');
     watchPageColour();
