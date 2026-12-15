@@ -116,12 +116,6 @@ function startFakeGateway({ opendental = 'demo' } = {}) {
         server.notesDone.add(b.LabCaseNum);
         return send(200, { action: 'lab_ready_note', note: { PatNum: b.PatNum, AptNum: b.AptNum, LabCaseNum: b.LabCaseNum, AptDateTime: '2026-11-18 10:00:00', text: 'Lab case ready to deliver (In-house)', added, checked: c && c.DateTimeChecked } });
       }
-      if (url.pathname === '/v1/actions/lab_sync_keys') {
-        const keys = (JSON.parse(body || '{}').keys) || [];
-        calls.push({ action: 'lab_sync_keys', count: keys.length });
-        if (!server.syncKeys) return send(503, { error: { code: 'not_configured', message: 'LAB_SYNC_SECRET is not set on this gateway.' } });
-        return send(200, { action: 'lab_sync_keys', matches: keys.filter((k) => server.syncKeys[k]).map((k) => ({ key: k, labCaseNum: server.syncKeys[k] })), unmatched: keys.filter((k) => !server.syncKeys[k]).length });
-      }
       const m = url.pathname.match(/^\/v1\/reports\/([a-z0-9_]+)$/);
       if (!m) return send(403, { error: { message: 'not allowed' } });
       const params = (body && JSON.parse(body).params) || {};

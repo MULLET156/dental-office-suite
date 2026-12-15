@@ -314,25 +314,7 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, client, now = () => Date
     }).sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /**
-   * The Hostinger sync's case keys ("od-" + 24 hex) → LabCaseNum, from the gateway
-   * (lab_sync_keys). null when the gateway can't (no LAB_SYNC_SECRET there).
-   */
-  async function syncKeys(keys) {
-    const o = await live();
-    const out = new Map();
-    for (let i = 0; i < keys.length; i += 2000) {
-      let r;
-      try { r = await o.action('lab_sync_keys', { keys: keys.slice(i, i + 2000) }); } catch (e) {
-        if (e && (e.code === 'not_configured' || e.status === 503 || e.status === 403 || e.status === 404)) return null;
-        throw e;
-      }
-      for (const m of (r && r.matches) || []) if (m && m.key && Number(m.labCaseNum)) out.set(String(m.key), Number(m.labCaseNum));
-    }
-    return out;
-  }
-
-  /** Patients for the New case search: "smi" or "smi, j" (last, first). Name and birth date only. */
+    /** Patients for the New case search: "smi" or "smi, j" (last, first). Name and birth date only. */
   async function searchPatients(q) {
     const o = await live();
     const [last, first] = String(q || '').split(',').map((x) => x.trim());
@@ -406,7 +388,7 @@ function createData({ gatewayUrl, gatewayKey, demoOnly, client, now = () => Date
     return { added: Boolean(r.note.added) };
   }
 
-  return { checkNow, recheck, ready, setGatewayKey, isOff, openCases, caseDetail, instructionsOf, setInstructions, setStep, cancelCase, readyNote, labsOverview, labCasesFor, labs, syncKeys, searchPatients, patientName, upcomingAppointments, doctors, createCase, guard: () => ({ ...guard }) };
+  return { checkNow, recheck, ready, setGatewayKey, isOff, openCases, caseDetail, instructionsOf, setInstructions, setStep, cancelCase, readyNote, labsOverview, labCasesFor, labs, searchPatients, patientName, upcomingAppointments, doctors, createCase, guard: () => ({ ...guard }) };
 }
 
 module.exports = { createData, caseFromRow, shortName, odDay, odDateTime, doctorName };

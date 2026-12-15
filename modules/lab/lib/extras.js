@@ -1,6 +1,6 @@
 'use strict';
 // The tracker's own fields on a case (lib/store.js), checked and changed here. Same
-// shape as the Hostinger app's cases, so the import carries them over as they are:
+// shape as the old Hostinger app's cases:
 //   type, teeth[], fields{}, steps[{ l, done, by, at }], notes, rush, hold, remake, remakeReason,
 //   labNo, tracking, comms[{ at, by, text }], log[{ at, by, what }]
 
