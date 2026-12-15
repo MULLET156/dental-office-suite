@@ -488,6 +488,7 @@ function createApp(opts) {
       canLock: !!user.pinHash,
       width: config.pageWidth(), // DESIGN.md §5 Page width: shell.js applies it on every suite page
       practice: String(config.data.practiceName || '').trim() || 'Dental Office Suite', // #40: neutral until set
+      practiceLogo: branding.custom(), // the header shows it in the middle (Ryan, 2026-12-14)
       // CONTRACT §6: the shared header shows a Demo data badge on every page.
       demo: !!(shared && shared.gatewayStatus()?.demo),
     };
