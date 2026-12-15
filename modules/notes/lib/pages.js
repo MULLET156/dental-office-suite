@@ -203,6 +203,7 @@ ${list}`;
     <button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
     <meter id="mic-level" min="0" max="1" value="0" hidden aria-label="Mic level"></meter>
     <span class="tdc-muted" id="mic-status" role="status" aria-live="polite">Tap, speak, tap again. Speech is turned into text on the office server; nothing is kept.</span>
+    <p class="tdc-mic-live" id="mic-live" aria-hidden="true" hidden></p>
   </div>` : ''}
   <p class="tdc-muted tdc-dictate-hint" id="dictation-hint">${esc(hintNote())}</p>
   <div class="tdc-btn-row">
@@ -377,7 +378,7 @@ function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], r
   <textarea id="additions" name="additions" rows="2" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="Say it or type it: two carps articaine, shade A2, PARQ given"></textarea>
   <div class="tdc-btn-row">${micReady ? `<button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" data-target="additions" data-next="Update the note" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
     <meter id="mic-level" min="0" max="1" value="0" hidden aria-label="Mic level"></meter>` : ''}<button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="revise" formnovalidate><span data-icon="edit"></span> Update the note</button></div>
-  ${micReady ? '<span class="tdc-muted" id="mic-status" role="status" aria-live="polite"></span>' : ''}
+  ${micReady ? '<span class="tdc-muted" id="mic-status" role="status" aria-live="polite"></span><p class="tdc-mic-live" id="mic-live" aria-hidden="true" hidden></p>' : ''}
 </div>`}
 ${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: `${who.base}/draft/${d.id}/remove-buildup`, surfacesUrl: `${who.base}/draft/${d.id}/surfaces` })}</div></div>
 
