@@ -18,7 +18,7 @@ Part of the TDC Office suite (Dental Office Suite). The Treatment Finder helps t
 - **Call lists**: keep today's patients from a search, then mark each one **Called**, **Scheduled** or **Declined**. Everyone sees the same lists. A patient who books an appointment after the list was made is marked **Scheduled by Open Dental** by itself. Once someone is reached, a **Results** line shows how many were reached and scheduled (and what share), the planned treatment now booked for them, and the call notes.
 - **Call notes** on a call list: tap **Call notes** under a patient to see their latest notes from Open Dental, type a note (or tap a quick phrase like "Left voicemail"), tap **Add to Open Dental**, check it, then **Confirm**. It's saved in the patient's commlog as "Treatment Finder call (by <your login>): …", and read back to make sure it's there.
 - **Export CSV** of a search or a call list (owner, admin and front desk only). The CSV has no phone numbers.
-- Dashboard tile **Unscheduled treatment**: the $ total, how many patients, and the 3 largest amounts (with procedure codes; patient names only if the office shows names on Home).
+- Dashboard tile **Unscheduled treatment**: the $ total, and on Home one line "in N patients · largest $…"; then the largest amounts (with procedure codes; patient names only if the office shows names on Home).
 - Patient names show as "J. Smith"; the full name only on the call-note page for one patient.
 
 It **reads** Open Dental through the office's Open Dental gateway. The one thing it adds is **call notes**: on a call list, a note you confirm goes into the patient's communication log (commlog) in Open Dental as a phone call. It never edits or deletes anything there.

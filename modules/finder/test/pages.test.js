@@ -32,7 +32,7 @@ test('manifest and tile', () => withModule(async ({ port }) => {
   assert.equal(t.json.status, 'ok', 'unscheduled treatment is never red (plan item 5)');
   assert.equal(t.json.value, '$2,140', 'calm home: a short value');
   assert.equal(t.json.label, 'in 2 patients');
-  assert.ok(t.json.items.length <= 3);
+  assert.ok(t.json.items.length <= 8);
   assert.ok(t.json.items.every((i) => i.href.startsWith('/')));
   assert.doesNotMatch(JSON.stringify(t.json), /555-|<[a-z]/);
 }));
@@ -242,9 +242,10 @@ test('#15: the tile answers from its last good answer at once, top patients foll
   const again = await call(port, 'GET', '/tiles/unscheduled');
   assert.ok(Date.now() - t0 < 200, 'served from memory');
   assert.equal(again.json.value, first.json.value);
-  assert.equal(again.json.items[0].text, 'A. Testerson — $1,500', 'largest first, "J. Smith"');
+  assert.equal(again.json.items[0].text, 'in 2 patients · largest $1,500', 'first item = the Home row\'s detail line (CONTRACT §5)');
+  assert.equal(again.json.items[1].text, 'A. Testerson — $1,500', 'then largest first, "J. Smith"');
   const noNames = await call(port, 'GET', '/tiles/unscheduled', { headers: { 'x-tdc-office': 'tz=America/Los_Angeles;names=0' } });
-  assert.match(noNames.json.items[0].text, /^\$1,500 · D\d{4}/, 'amount and codes');
+  assert.match(noNames.json.items[1].text, /^\$1,500 · D\d{4}/, 'amount and codes');
   assert.doesNotMatch(JSON.stringify(noNames.json.items), /Testerson|Sampleton|A\. /, 'names=0: no names on Home (CONTRACT §5)');
   assert.equal(again.json.at, undefined, 'internal time not sent');
 }));

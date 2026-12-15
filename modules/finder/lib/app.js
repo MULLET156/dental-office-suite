@@ -139,7 +139,11 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
       text: (names ? `${R.shortName(p.name)} — ${R.money(p.total)}` : `${R.money(p.total)}${p.codes && p.codes.length ? ` · ${p.codes.slice(0, 4).join(', ')}${p.codes.length > 4 ? ' …' : ''}` : ''}`).slice(0, 60),
       href: '/?planned=1&sort=planned&dir=desc',
     }));
-    return { ...rest, items };
+    // CONTRACT §5 (2026-12-15): Home shows one row per tile with the FIRST item as its detail
+    // line, so the first item says how many patients the total is ("in 1,593 patients ·
+    // largest $48,200"); the largest amounts follow for views that show more.
+    const lead = rest.label ? [{ text: `${rest.label}${top[0] ? ` · largest ${R.money(top[0].total)}` : ''}`.slice(0, 60), href: '/?planned=1&sort=planned&dir=desc' }] : [];
+    return { ...rest, items: [...lead, ...items].slice(0, 8) };
   };
 
   async function tileUnscheduled(res, names) {
