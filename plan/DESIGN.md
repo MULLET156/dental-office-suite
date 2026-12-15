@@ -271,7 +271,7 @@ A row of 4–6 tiles, one per status of the thing the page lists (Today / Overdu
   - **`warn` (amber)** = worth a look, but nothing breaks today: due soon, on hold, needs a delivery date.
   - **`ok` (green)** = a normal day. A full schedule is a normal day, never red.
   - `new` (grey) and `info` (blue) only describe, they never call for action.
-  - The Dashboard's **"Needs you today"** banner lists only `alert` items.
+  - On the Dashboard's home list, `alert` and `warn` rows come first with a red or amber dot (§5 Home).
 - A small **corner badge** (red, mono) can flag urgent items inside a tile, for example `2 911`. Use an icon or text, never emoji.
 - Phone: the tiles become the **bottom tab bar** (icon over a short label, count as a badge) plus a **More** tab at the end.
 
@@ -308,17 +308,27 @@ A segmented control labelled **Group by** above the list (for example Due date �
 Keep the existing `.tdc-card`, `.tdc-tile`, `.tdc-table`, `.tdc-form` and `.tdc-badge-*` classes, restyled with the tokens above. Dashboard tiles get a 5px accent strip on top in the colour of the module they come from.
 
 
-### Home tiles (Ryan, 2026-12-12: "calm home", all 8 ideas approved)
+### Home: one quiet list (Ryan, 2026-12-15, option A; replaces the "calm home" cards)
 
-The home page is read in a few seconds between patients. It shows what needs someone, and nothing twice.
-1. **Compact tiles:** icon, short title and **Open** on top; one big number with a short label under it; at most **3 lines**, then "+N more" (to the tile's link). No module-name line (the icon and accent say it). "Updated …" shows only when the tile is late (older than twice its refresh time).
-2. **Tiles are as tall as their content** (`align-items: start`), never stretched to the tallest in the row.
-3. **Order:** red tiles first, then amber, then the rest in each person's order. Tiles with nothing to do (status `ok` and 0, or empty) are folded into one green **All clear** line at the bottom naming them ("All clear: My drafts, Production MTD"), each name a link.
-4. **"Needs you today"** is one line of links to the red and amber tiles ("4 lab cases · 4 to verify · 3 unsigned notes"), not a copy of their text. Each fact lives on one tile (CONTRACT §5).
-5. **Each person's home:** Settings → Home tiles sets which roles see each tile by default (front: schedule, verify, unscheduled; doctors: huddle, notes, month; and so on). Each person can **Customize my home** (a button under the tiles): hide a tile or move it up or down. Saved with their login, not per device. "Reset" goes back to the role's default.
-6. **No patient names on Home by default** (CONTRACT §5 `names=0`). Settings → Office → "Show patient names on Home" turns them back on for offices whose screens never face patients.
-7. **Start line:** one sentence above the tiles: the next clinic day's headline and how many things need you ("Monday: 4 patients · $3,110 · 2 things need you"). Nothing else.
-8. Goals and targets are never red (amber at most).
+The home page is read in a few seconds between patients. The old cards said the same things three times (start line, Needs-you banner, eight cards), each with its own stripe, icon chip, big number and detail lines. Now each tile is **one row in one list**, and it says each thing once. Picture: design canvas › "Home page · rows" › A (desktop and phone).
+
+1. **One card, one row per tile.** Each row has, left to right:
+   - the module's icon, in its accent colour, with no chip behind it;
+   - the tile's **short title** (16px, 600);
+   - **one** short detail line under the title (13px, muted, cut with "…");
+   - on the right, the **number** (mono, bold);
+   - a chevron.
+
+   The whole row is the link (44px min height). No "Open" link, no stripes, no big numbers, no second or third detail line, no "+N more".
+2. **Colour only where it means something.** A row that needs someone has a small dot and its number in red (`alert`) or amber (`warn`). Every other row is plain ink: no colour except the module icon. Goals and targets are never red (amber at most).
+3. **Order:** red rows first, then amber, then the rest in each person's order.
+4. **All clear:** tiles with nothing to do (status `ok` and 0, or empty) fold into **one grey line** at the bottom of the card: a green check, "All clear:", then their names as links.
+5. **Start line:** one line above the card: "Today" (or the next clinic day), patients and production, and how many rows need you in red ("Today 3 patients · $1,820 · 4 need you"). **No "Needs you today" banner.** The red and amber rows at the top of the list are that list.
+6. **Reminders** such as no settings backup or setup not finished are **one small muted line under the card**, with a link each. They are not banners above it.
+7. **Phones:** the same list, full width, with no "All tiles" dropdown.
+8. **Each person's home:** Settings → Home tiles sets which roles see each tile by default (front: schedule, verify, unscheduled; doctors: huddle, notes, month; and so on). Each person can **Customize my home** (a button under the list) to hide a row or move it up or down. It is saved with their login, and "Reset" goes back to the role's default.
+9. **No patient names on Home by default** (CONTRACT §5 `names=0`). Settings → Office → "Show patient names on Home" turns them back on for offices whose screens never face patients.
+10. **What a tile sends** (CONTRACT §5) is unchanged. The row uses the tile's title, its number and the first of its lines as the detail. The other lines are still sent and shown in the module.
 
 ### Demo data badge (CONTRACT §6; issue #146)
 
@@ -426,7 +436,7 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 - **Bottom bar on pages without status tiles:** Home and the three modules the person's role uses most, then More. Defaults: front Daysheet · Finder · Insurance; doctor Daysheet · Planner · Notes; hygiene Daysheet · Notes · Planner; assistant Daysheet · Lab · Notes; admin Daysheet · Finder · Numbers; owner Daysheet · Numbers · Planner. People with several roles get their clinical role's choice first. Modules that are off or not allowed are skipped, and the office order fills the gap. Pages with status tiles keep the tiles as their bar.
 - **More sheet:** **Apps** comes first (every module the person can open, in the office order), then the page's actions, Other apps and the account.
 - **Patient-first links:** a patient in the Daysheet panel has **Start note** (Smart Notes) and **Plan treatment** (Treatment Planner). Those two have each other and **Open in Daysheet** under the patient. A link to another module carries `data-tdc-needs="<module id>"`; `shell.js` shows it only when that module is on and allowed for the person.
-- **Calm home:** when the Lab module has a tile on Home, the Daysheet's "Lab cases due" tile is left out (one lab tile). On phones the tiles fold into one **All tiles (N)** button under Needs you today.
+- **Calm home:** when the Lab module has a tile on Home, the Daysheet's "Lab cases due" tile is left out (one lab tile).
 
 ### Settings and other pages with many tabs (issues #105, #251; Ryan approved the Settings and Connections redesign 2026-12-01, Dashboard #52)
 
@@ -607,6 +617,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-15: **Home is one quiet list** (Ryan, option A): one row per tile (icon, title, one detail, number), red/amber dots only where something needs someone, one All clear line, no Needs-you banner, reminders as a small line, same list on phones. Replaces the calm-home cards.
 - 2026-12-14: reference pictures 2 and 5 redone from the Lab Tracker **module** (the Hostinger app is retired), made-up data.
 - 2026-12-14: Settings home, the Modules tile joins Office and People in Practice; no Modules group of its own (Ryan).
 - 2026-12-14: suite pages up to **1600px** wide (was 1140px); forms and reading pages stay 1140px; Settings → Office › Page width: Standard or Full width (Ryan).
