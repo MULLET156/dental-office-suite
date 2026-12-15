@@ -26,7 +26,7 @@ The logo gives the base: slate navy `#23333D` and forest olive `#51573D`. All co
 
 ## Reference pictures
 
-`reference/`: what the finished design looks like. Agents compare their pages with these. Pictures 0–6 were updated on 2026-12-01: colour sheet, group headings above their card, provider colours, step bar, Demo data badge. They show made-up test data only. Picture 7 (Dashboard) is from 2026-11-16; the live Dashboard is the reference for its own pages.
+`reference/`: what the finished design looks like. Agents compare their pages with these. Pictures 0–6 were updated on 2026-12-01: colour sheet, group headings above their card, provider colours, step bar, Demo data badge. They show made-up test data only. Picture 7 (Dashboard home, the one quiet list) is from 2026-12-15 (Dashboard 0.45.0).
 
 | File | Shows |
 |---|---|
@@ -35,6 +35,6 @@ The logo gives the base: slate navy `#23333D` and forest olive `#51573D`. All co
 | `2-desktop-lab.png` | A **suite module** list page (the Lab Tracker module at 1180px, 2026-12-14): one-line header, module bar, tiles, banner, search, Group by, 911 group, rows with steps |
 | `4-phone-maintenance.png`, `6-phone-supply.png` | Hostinger apps' phone layout: mark, slim banner, search, bottom tab bar with More |
 | `5-phone-lab.png` | A suite module on a phone (the Lab Tracker module at 390px): mark, module name ▾, initials, banner in the header, Group by + New case, tiles as the bottom bar with More |
-| `7-desktop-dashboard.png` | Dental Dashboard home in the same family |
+| `7-desktop-dashboard.png` | Dental Dashboard home: one quiet list (DESIGN §5 Home), 1400px |
 
 The pictures use sample numbers and made-up names. The editable originals are on Ryan's design canvas ("TDC apps – design options").
