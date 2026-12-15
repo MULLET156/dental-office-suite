@@ -1225,6 +1225,15 @@ function createApp(opts) {
         // DESIGN.md §5 (Ryan, 2026-12-02): Move up / Move down, or back to the standard order.
         if (parts[2] === 'order' && parts.length === 3) {
           if (f.move === 'reset') { config.setModuleOrder(null); back('ok', 'Module order: back to the standard order.'); return; }
+          // Drag to reorder (Ryan, 2026-12-15): the whole new order at once. It must be the same modules, just moved.
+          if (typeof f.order === 'string') {
+            const now = orderIds();
+            const next = f.order.split(',').map((x) => x.trim()).filter(Boolean);
+            if (next.length !== now.length || new Set(next).size !== next.length || next.some((x) => !now.includes(x))) { back('error', 'That order didn\'t match the modules. Reload and try again.'); return; }
+            config.setModuleOrder(next);
+            back('ok', 'Module order saved.');
+            return;
+          }
           const list = orderIds();
           const i = list.indexOf(String(f.id || ''));
           const j = f.move === 'up' ? i - 1 : f.move === 'down' ? i + 1 : -1;

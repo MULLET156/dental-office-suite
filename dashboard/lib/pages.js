@@ -365,12 +365,12 @@ function modulesPage({ modules, flash, newSecret, shared = false, known = {}, re
   // DESIGN.md §5 (Ryan, 2026-12-02): the office's module order and fixed Alt shortcuts.
   const chip = (id, icon) => `<span class="tdc-modchip tdc-modchip-sm" data-module="${esc(id)}" aria-hidden="true"><span data-icon="${esc(icon)}"></span></span>`;
   const orderCard = order.length ? foldCard('order', 'Order and shortcuts', ['Alt + 1–9', 'info'], `
-<p class="tdc-muted">The module bar, Go to and the phone's Switch to… list use this order for everyone in the office, and it sets each module's <strong>Alt</strong> shortcut. Home is always first and Alt + 1. A module that's off keeps its place.</p>
-<ol class="tdc-order">
-<li><span class="tdc-order-name">${chip('dashboard', 'home')}Home</span><kbd>Alt + 1</kbd><span class="tdc-order-btns"></span></li>
-${order.map((o, i) => `<li data-order="${esc(o.id)}"><span class="tdc-order-name">${chip(o.id, o.icon)}${esc(o.name)}${o.state ? ` <span class="tdc-muted">${esc(o.state)}</span>` : ''}</span>${i + 2 <= 9 ? `<kbd>Alt + ${i + 2}</kbd>` : '<span class="tdc-muted">No shortcut</span>'}
-<form class="tdc-order-btns" method="post" action="/settings/modules/order"><input type="hidden" name="id" value="${esc(o.id)}"><button class="tdc-btn" type="submit" name="move" value="up" aria-label="Move ${esc(o.name)} up"${i === 0 ? ' disabled' : ''}>Move up</button><button class="tdc-btn" type="submit" name="move" value="down" aria-label="Move ${esc(o.name)} down"${i === order.length - 1 ? ' disabled' : ''}>Move down</button></form></li>`).join('\n')}
+<p class="tdc-muted">Drag ⠿ to reorder. The module bar, Go to and the phone's Switch to… list use this order for everyone in the office, and it sets each module's <strong>Alt</strong> shortcut. Home is always first and Alt + 1. A module that's off keeps its place.</p>
+<ol class="tdc-order" data-tdc-sortable data-tdc-sort-form="order-form" aria-label="Module order: drag ⠿ to reorder">
+<li class="tdc-order-fixed"><span class="tdc-order-name">${chip('dashboard', 'home')}Home</span><kbd>Alt + 1</kbd></li>
+${order.map((o, i) => `<li data-tdc-sort="${esc(o.id)}" data-order="${esc(o.id)}"><button class="tdc-grip" type="button" aria-label="Drag to reorder ${esc(o.name)}. Arrow keys move it up or down." title="Drag to reorder"></button><span class="tdc-order-name">${chip(o.id, o.icon)}${esc(o.name)}${o.state ? ` <span class="tdc-muted">${esc(o.state)}</span>` : ''}</span>${i + 2 <= 9 ? `<kbd>Alt + ${i + 2}</kbd>` : '<span class="tdc-muted">No shortcut</span>'}</li>`).join('\n')}
 </ol>
+<form id="order-form" method="post" action="/settings/modules/order" hidden><input type="hidden" name="order" value="${esc(order.map((o) => o.id).join(','))}"></form>
 <form method="post" action="/settings/modules/order"><input type="hidden" name="move" value="reset"><button class="tdc-btn" type="submit">Reset to the standard order</button></form>
 `) : '';
   const example = 'http://127.0.0.1:3101';

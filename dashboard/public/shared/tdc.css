@@ -809,14 +809,11 @@ fieldset.tdc-choices { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
 
 /* Settings → Modules: order and Alt shortcuts (DESIGN.md §5, Ryan 2026-12-02). */
 .tdc-order { list-style: none; margin: 12px 0 16px; padding: 0; }
-.tdc-order li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--tdc-line); }
+.tdc-order li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 6px 0; border-top: 1px solid var(--tdc-line); background: var(--tdc-surface); }
+.tdc-order li.tdc-order-fixed { padding-left: 56px; grid-template-columns: minmax(0, 1fr) auto; }
 .tdc-order li:first-child { border-top: 0; }
 .tdc-order-name { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; flex-wrap: wrap; }
 .tdc-order kbd { font-family: var(--tdc-font-mono); font-size: 12px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--tdc-line); background: var(--tdc-sunk); color: var(--tdc-ink); white-space: nowrap; }
-.tdc-order-btns { display: flex; gap: 6px; min-width: 0; }
-.tdc-order-btns .tdc-btn { min-height: 36px; padding: 0 12px; }
-@media (pointer: coarse) { .tdc-order-btns .tdc-btn { min-height: 44px; } }
-@media (max-width: 640px) { .tdc-order li { grid-template-columns: minmax(0, 1fr) auto; } .tdc-order-btns { grid-column: 1 / -1; } }
 
 /* ---------- DESIGN.md §5 "One line in the suite" (#103), 641px and up ----------
    | logo | app name · date | [page buttons that fit] [More ▾] [Lock] [initials ▾] |
@@ -1086,3 +1083,13 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
   .tdc-info, .tdc-info-sm { position: relative; }
   .tdc-info::after, .tdc-info-sm::after { content: ""; position: absolute; inset: -11px; }
 }
+
+/* ---------- Drag to reorder (Ryan, 2026-12-15; DESIGN.md "Reordering") ----------
+   The grip (⠿) is the handle: drag it with a mouse or finger, or focus it and use ↑ / ↓. No arrow buttons. */
+.tdc-grip { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--tdc-muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.tdc-grip svg { width: 14px; height: 18px; }
+.tdc-grip:hover { background: var(--tdc-sunk); color: var(--tdc-ink); }
+.tdc-grip:focus-visible { outline: 2px solid var(--tdc-accent); outline-offset: 1px; color: var(--tdc-ink); }
+.is-sorting, .is-sorting * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+[data-tdc-sort].is-dragging { position: relative; z-index: 2; opacity: .92; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); outline: 2px solid var(--tdc-accent); outline-offset: -2px; border-radius: 10px; }
+@media (prefers-reduced-motion: no-preference) { [data-tdc-sort] { transition: box-shadow .12s; } }

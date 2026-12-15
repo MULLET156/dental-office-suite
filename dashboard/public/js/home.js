@@ -136,11 +136,12 @@
     if (open) open.hidden = true;
     var box = el('div', { 'class': 'tdc-tile-edit' });
     var hidden = prefs.hidden.indexOf(key) >= 0;
-    [['up', 'Move up', '↑'], ['down', 'Move down', '↓'], ['hide', hidden ? 'Show' : 'Hide', hidden ? 'Show' : 'Hide']].forEach(function (b) {
-      var btn = el('button', { type: 'button', 'class': 'tdc-btn', 'aria-label': b[1] + ': ' + (state[key].t.title) }, b[2]);
-      btn.addEventListener('click', function () { edit(key, b[0]); });
-      box.appendChild(btn);
-    });
+    // Drag ⠿ to reorder (Ryan, 2026-12-15): no Move up / Move down buttons.
+    var grip = el('button', { type: 'button', 'class': 'tdc-grip', 'aria-label': 'Drag to reorder ' + state[key].t.title + '. Arrow keys move it.', title: 'Drag to reorder' });
+    h.insertBefore(grip, h.firstChild);
+    var btn = el('button', { type: 'button', 'class': 'tdc-btn', 'aria-label': (hidden ? 'Show' : 'Hide') + ': ' + state[key].t.title }, hidden ? 'Show' : 'Hide');
+    btn.addEventListener('click', function () { edit(key, 'hide'); });
+    box.appendChild(btn);
     h.appendChild(box);
   }
 
@@ -155,9 +156,20 @@
     Object.keys(state).forEach(function (k) {
       var c = state[k].card;
       c.hidden = true;
-      Array.prototype.forEach.call(c.querySelectorAll('.tdc-tile-edit'), function (x) { x.remove(); });
+      Array.prototype.forEach.call(c.querySelectorAll('.tdc-tile-edit, .tdc-tile-head > .tdc-grip'), function (x) { x.remove(); });
+      if (editing) c.setAttribute('data-tdc-sort', state[k].t.key); else c.removeAttribute('data-tdc-sort');
       Array.prototype.forEach.call(c.querySelectorAll('.tdc-tile-open'), function (x) { x.hidden = false; });
     });
+    if (editing && !grid.__tdcSorted) {
+      grid.__tdcSorted = true;
+      grid.addEventListener('tdc-sorted', function (e) {
+        // Tiles not shown while editing (none today) keep their place after the dragged ones.
+        var shown = e.detail.order;
+        prefs.order = shown.concat(orderedKeys().filter(function (k) { return shown.indexOf(k) < 0; }));
+        save(false);
+      });
+    }
+    grid.classList.toggle('tdc-tiles-sorting', editing);
     var calm = [];
     list.forEach(function (s) {
       if (s.kind === 'calm' && !editing) { calm.push(s); return; }
@@ -167,6 +179,8 @@
       s.card.hidden = false;
       grid.appendChild(s.card);
     });
+
+    if (window.TDC && window.TDC.sortable) window.TDC.sortable(grid);
 
     // All clear: one line naming the tiles with nothing to do, each a link.
     var clear = document.getElementById('allclear');
