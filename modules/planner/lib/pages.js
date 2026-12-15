@@ -17,6 +17,8 @@ const getTimeZone = () => TZ;
 // Teeth are kept in Universal, as Open Dental stores them; T() shows them the office's way.
 const teeth = require('./teeth');
 const examNote = require('../public/examnote');
+// The version in the stylesheet and script addresses, so a browser never keeps last version's copy.
+const ASSET_V = require('../package.json').version;
 let NB = 'universal';
 const setNumbering = (system) => { NB = system === 'fdi' ? 'fdi' : 'universal'; };
 const T = (u) => teeth.show(u, NB);
@@ -58,10 +60,10 @@ function layout(who, { title, current = '', canSettings = false, patNum = null }
 <meta name="robots" content="noindex">
 <title>${esc(title)} · Treatment Planner</title>
 <link rel="stylesheet" href="/shared/tdc.css">
-<link rel="stylesheet" href="${b}/static/planner.css">
+<link rel="stylesheet" href="${b}/static/planner.css?v=${ASSET_V}">
 <script src="/shared/shell.js" defer></script>
-<script src="${b}/static/examnote.js" defer></script>
-<script src="${b}/static/planner.js" defer></script>
+<script src="${b}/static/examnote.js?v=${ASSET_V}" defer></script>
+<script src="${b}/static/planner.js?v=${ASSET_V}" defer></script>
 </head>
 <body data-module="planner">
 <main class="tdc-main">
