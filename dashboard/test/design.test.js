@@ -127,7 +127,7 @@ test('Page width (DESIGN §5, #239): Standard or Full width in Settings → Offi
   assert.match(shell, /applyWidth\(nav\.width\)/);
 });
 
-test('Header (Ryan, 2026-12-14): suite mark top left, module name, practice logo or name centred', async (t) => {
+test('Header (Ryan, 2026-12-14): suite mark top left, module name, practice logo or name in the same place in every module', async (t) => {
   const { startAll, setupOwner } = require('./helpers');
   const ctx = await startAll({ hello: false });
   t.after(() => ctx.close());
@@ -141,7 +141,8 @@ test('Header (Ryan, 2026-12-14): suite mark top left, module name, practice logo
   assert.equal((await ctx.req('GET', '/shared/suite-mark.png')).status, 200);
   assert.match(shell, /'tdc-hcenter'/);
   assert.match(shell, /nav\.practiceLogo/);
-  assert.match(css, /\.tdc-hcenter \{ position: absolute; left: 50%;/);
+  // Same place in every module (Ryan, 2026-12-14): a fixed 300px name column, then the logo, then the buttons.
+  assert.match(css, /\.tdc-header-in \{ grid-template-columns: auto 300px auto minmax\(0, 1fr\); \}/);
   assert.match(css, /\.tdc-hright \{ grid-column: 4; \}/);
 });
 
