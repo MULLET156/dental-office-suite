@@ -77,3 +77,23 @@ test('Modules and updates (Ryan, 2026-12-14): one slim row per part with Update 
   // The Settings page is called Modules and updates.
   assert.match(page, /Modules and updates/);
 });
+
+test('updater results in plain words: started, GitHub busy, skipped (Ryan, 2026-12-15)', async (t) => {
+  const ctx = await startAll({ hello: false, shared: true, stage: 'live' });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  const say = async (result) => {
+    fs.mkdirSync(path.join(ctx.modulesDir, 'gateway'), { recursive: true });
+    fs.writeFileSync(path.join(ctx.modulesDir, 'gateway', 'version.json'), JSON.stringify({ running: '0.18.0', lastCheck: '2026-12-15T18:26:26Z', result }));
+    return (await ctx.req('GET', '/settings/modules', { cookie })).text;
+  };
+  let page = await say('started');
+  assert.match(page, /<span class="tdc-badge-ok">Running<\/span>/);
+  assert.doesNotMatch(page, />started</);
+  page = await say('failed:GitHub answered 403 for the latest release');
+  assert.match(page, /<span class="tdc-badge-warn">GitHub was busy; checks again tonight<\/span>/);
+  page = await say('failed:no network');
+  assert.match(page, /<span class="tdc-badge-warn">Update check failed<\/span>/);
+  page = await say('skipped:0.19.0 (it failed before)');
+  assert.match(page, /<span class="tdc-badge-warn">Skipped v0\.19\.0 \(it failed before\)<\/span>/);
+});
