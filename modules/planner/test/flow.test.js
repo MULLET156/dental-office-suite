@@ -481,7 +481,7 @@ test('exam note panel sits beside the plan draft, with Copy and a link to Smart 
     assert.match(page.text, /class="tdc-plan-split"/);
     assert.match(page.text, /<pre class="tdc-examnote-text" id="exam-note"[^>]*>Diagnosis and treatment planned:/);
     assert.match(page.text, /href="\/m\/notes\/\?pat=8133" target="_blank" rel="noopener">Open Smart Notes/);
-    assert.match(page.text, /<script src="\/m\/planner\/static\/examnote\.js" defer><\/script>/);
+    assert.match(page.text, /<script src="\/m\/planner\/static\/examnote\.js\?v=\d+\.\d+\.\d+" defer><\/script>/, "versioned, so browsers fetch each new version");
     assert.match(page.text, /data-note="\{&quot;kind&quot;:&quot;plan&quot;/);
     const js = await t.request('GET', '/static/examnote.js', t.as.doctor);
     assert.equal(js.status, 200);
