@@ -407,28 +407,27 @@ ${opts.canSettings ? `<nav class="tdc-seg" aria-label="Whose"><a class="tdc-btn"
 ${entries.length ? `<div class="tdc-list">${rows}</div>` : '<div class="ins-empty"><strong>Nothing yet.</strong> Confirmed cards, booklets and EOBs show here.</div>'}`);
 }
 
+// Settings (DESIGN.md "Module settings pages", Ryan 2026-12-14): the suite's standard header and setting rows.
+const setRow = (name, help, ctl, cls = '') => `<div class="tdc-setrow${cls ? ` ${cls}` : ''}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help ? `<span class="tdc-setrow-help">${help}</span>` : ''}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
+
 function settingsPage(who, opts, { settings, defaultModel, openDental, demoOnly, writePatNums, saved, keys, canWrite, claudeTest = null }) {
   const b = esc(who.base);
   // "‹ Settings" goes back to the Dashboard's Settings (site root), like the Dashboard's own pages.
-  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">› Insurance</span></h2></header>
+  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Insurance</span></h2><p class="tdc-help">Which Claude model reads insurance cards, booklets and EOBs, and whether everything Insurance needs is set up.</p></header>
 ${saved ? callout('ok', 'Saved.') : ''}
-<form class="tdc-card tdc-form" method="post" action="${b}/settings">
-  <label>Claude model <input name="model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80"></label>
-  <p class="tdc-muted">Leave empty for ${esc(defaultModel)}.</p>
-  <button class="tdc-btn tdc-btn-primary" type="submit">Save</button>
-</form>
-<form class="tdc-card tdc-form" method="post" action="${b}/settings">
-  <h3>Test Claude</h3>
-  <p class="tdc-muted">Sends one invented card (no patient data) with the Anthropic key and model above, the same way reading a card does.</p>
-  ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude read the test card.' : 'Claude didn\'t work', `<p>${esc(claudeTest.text)}</p>`) : ''}
-  <button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>
-</form>
-<section class="tdc-card"><h3>Status</h3><table class="tdc-table"><tbody>
-<tr><th scope="row">Open Dental</th><td>${openDental === 'demo' ? 'Demo database' : openDental === 'real' ? 'The practice\'s own' : 'Not connected'}${demoOnly ? ' (test setup: demo only)' : ''}</td></tr>
-<tr><th scope="row">Saving to Open Dental</th><td>${canWrite ? 'Ready' : 'Waiting for the Connector\'s insurance tools'}</td></tr>
-<tr><th scope="row">On real data, Confirm writes to</th><td>${writePatNums === 'all' ? 'any patient' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</td></tr>
-${keys.map((k) => `<tr><th scope="row">${esc(k.name)}</th><td>${k.set ? `<span class="tdc-badge-ok">Set ✓</span> <span class="tdc-muted">${esc(k.from)}</span>` : '<span class="tdc-badge-warn">Not set</span>'}</td></tr>`).join('')}
-</tbody></table></section>`);
+${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude read the test card.' : 'Claude didn\'t work', `<p>${esc(claudeTest.text)}</p>`) : ''}
+<h3 class="tdc-gh"><span>Claude</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+<form class="tdc-form" method="post" action="${b}/settings">${setRow('Claude model', `Leave empty for ${esc(defaultModel)}.`, `<input name="model" aria-label="Claude model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80"><button class="tdc-btn" type="submit">Save</button>`)}</form>
+<form class="tdc-form" method="post" action="${b}/settings">${setRow('Test Claude', 'Sends one invented card (no patient data) with the Anthropic key and the model above, the same way reading a card does.', '<button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>')}</form>
+</div></section>
+<h3 class="tdc-gh"><span>Status</span></h3>
+<section class="tdc-card"><dl class="tdc-details">
+<div><dt>Open Dental</dt><dd>${openDental === 'demo' ? 'Demo database' : openDental === 'real' ? 'The practice\'s own' : 'Not connected'}${demoOnly ? ' (test setup: demo only)' : ''}</dd></div>
+<div><dt>Saving to Open Dental</dt><dd>${canWrite ? 'Ready' : 'Waiting for the Connector\'s insurance tools'}</dd></div>
+<div><dt>On real data, Confirm writes to</dt><dd>${writePatNums === 'all' ? 'any patient' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</dd></div>
+${keys.map((k) => `<div><dt>${esc(k.name)}</dt><dd>${k.set ? `<span class="tdc-badge-ok">Set ✓</span> <span class="tdc-muted">${esc(k.from)}</span>` : '<span class="tdc-badge-warn">Not set</span>'}</dd></div>`).join('')}
+</dl></section>`);
 }
 
 module.exports = {
