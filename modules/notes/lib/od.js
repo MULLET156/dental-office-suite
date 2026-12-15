@@ -98,6 +98,15 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
     return writeClient.action('plan_change', body);
   }
 
+  /**
+   * Edit a written note (Ryan, 2026-12-14; gateway action edit_note, dental-office-suite#285): a new
+   * version the way Open Dental edits (earlier ones stay in its history), only if the note still reads
+   * as shownNote. A signed note's new version is unsigned. Never signs.
+   */
+  async function editNote({ patNum, procNum, note, shownNote }) {
+    return writeClient.action('edit_note', { PatNum: patNum, ProcNum: procNum, note, shownNote });
+  }
+
   async function installAutoNotes(set, install = false) {
     return writeClient.action('autonotes_install', { ...set, install: install === true });
   }
@@ -188,7 +197,7 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
   }
 
   function reset() { names.clear(); pri = null; autos = null; defaults = null; }
-  return { client, read, write, signNote, installAutoNotes, planChange, getPatient, searchPatients, priorities, lookupCode, report, autoNotes, defaultNotes, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
+  return { client, read, write, signNote, installAutoNotes, planChange, editNote, getPatient, searchPatients, priorities, lookupCode, report, autoNotes, defaultNotes, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
 }
 
 /**
@@ -236,7 +245,7 @@ function createSwitchableOd({ getUrl, getKey, fetch, now, refreshMs = REFRESH_MS
     return od[name](...args);
   };
   return {
-    read: call('read'), write: call('write'), signNote: call('signNote'), installAutoNotes: call('installAutoNotes'), planChange: call('planChange'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
+    read: call('read'), write: call('write'), signNote: call('signNote'), installAutoNotes: call('installAutoNotes'), planChange: call('planChange'), editNote: call('editNote'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
     priorities: call('priorities'), lookupCode: call('lookupCode'), report: call('report'), autoNotes: call('autoNotes'), defaultNotes: call('defaultNotes'), health: call('health'), checkStage: call('checkStage'),
     cachedName: (n) => (inner ? inner.cachedName(n) : null),
     /** Forget everything remembered from Open Dental (names, codes, priorities). */

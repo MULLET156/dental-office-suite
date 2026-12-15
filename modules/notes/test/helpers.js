@@ -125,6 +125,19 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     }
     // sign_note (gateway 0.42.0) with the real one's checks: own provider, completed work, the
     // exact text shown, not signed yet. Answers like the gateway: { signed: {...} }.
+    // edit_note (asked on dental-office-suite#285): a new version if the note still reads as shown.
+    if (u.pathname === '/v1/actions/edit_note' && method === 'POST') {
+      if (o.noEditNote) return jsonResponse(404, { error: { message: 'Unknown action edit_note.', code: 'not_found' } });
+      const pr = o.procs.find((x) => x.ProcNum === Number(body.ProcNum));
+      if (!pr || pr.PatNum !== Number(body.PatNum)) return jsonResponse(403, { error: { message: 'Procedure belongs to a different patient. Nothing was changed.', code: 'forbidden' } });
+      const latest = o.notes.filter((n) => n.ProcNum === pr.ProcNum).sort((a, b) => b.ProcNoteNum - a.ProcNoteNum)[0];
+      const clean = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g, '');
+      if (!latest || clean(latest.Note) !== clean(body.shownNote)) return jsonResponse(409, { error: { message: 'The note changed since it was shown. Nothing was changed.', code: 'exists' } });
+      const n = { ProcNoteNum: nextNote++, PatNum: pr.PatNum, ProcNum: pr.ProcNum, Note: String(body.note), isSigned: 'false', EntryDateTime: '2026-11-16 09:05:00' };
+      o.notes.push(n);
+      o.calls.push({ method: 'POST', path: '/procnotes(edited)' });
+      return jsonResponse(200, { edited: { ProcNoteNum: n.ProcNoteNum, wasSigned: latest.isSigned === 'true', note: n.Note } });
+    }
     if (u.pathname === '/v1/actions/sign_note' && method === 'POST') {
       const fail = (status, code, error) => jsonResponse(status, { error, code });
       const pr = o.procs.find((x) => x.ProcNum === Number(body.ProcNum));

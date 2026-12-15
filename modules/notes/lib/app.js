@@ -682,6 +682,43 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     // Unsigned notes: the logged-in provider's own (the owner may look at everyone's).
     // Reading only. Signing waits for the Connector's sign_note (#5); until then, in Open Dental.
     // One unsigned note: read it in full, and Sign it if it's yours (reading until the tap).
+    // Edit a written note (Ryan, 2026-12-14): the note's own provider (or the owner) changes the text;
+    // Open Dental keeps the earlier version in its history. Only if the note still reads as shown.
+    const em = /^\/edit\/(\d{1,12})$/.exec(p);
+    if (em && (M === 'GET' || M === 'POST')) {
+      if (!canConfirm(who)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Notes are edited by doctors, hygienists and the owner.' }));
+      const procNum = Number(em[1]);
+      const form = M === 'POST' ? new URLSearchParams(await readBody(req, 64 * 1024)) : null;
+      const patNum = Number((form && form.get('pat')) || url.searchParams.get('pat'));
+      if (!Number.isInteger(patNum) || patNum <= 0) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Which patient?', text: 'Open the note from Unsigned notes or History.' }));
+      if (!(await ensureStage())) return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
+      const view = await unsignedNote(patNum, procNum, who);
+      if (!view || !view.text) return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'Note not found', text: 'That note isn\'t on this patient\'s chart any more.' }));
+      const editBlocked = !view.mine && !hasRole(who, ['owner']) ? `Only the note's own provider (${view.provAbbr || `provider ${view.provNum}`}) or the owner can edit it.` : '';
+      if (M === 'GET') return send(res, 200, pages.editPage(who, pageOpts(who), { ...view, editBlocked }));
+      const next = String(form.get('note') || '').replace(/\r\n/g, '\n').trim();
+      if (editBlocked) return send(res, 403, pages.editPage(who, pageOpts(who), { ...view, editBlocked, draftText: next }));
+      if (form.get('h') !== view.hash) return send(res, 409, pages.editPage(who, pageOpts(who), { ...view, draftText: next, error: 'The note changed in Open Dental since you opened it. Its new text is below; make your change again.' }));
+      if (!next) return send(res, 400, pages.editPage(who, pageOpts(who), { ...view, draftText: next, error: 'The note can\'t be empty.' }));
+      if (/___\(/.test(next)) return send(res, 400, pages.editPage(who, pageOpts(who), { ...view, draftText: next, error: 'Fill in or delete the ___( ) blanks first.' }));
+      if (next === view.text) return redirect(res, `${who.base}/unsigned/${procNum}?pat=${patNum}`);
+      const allowed = writeAllowed(policy(), patNum);
+      if (!allowed.ok) return send(res, 403, pages.editPage(who, pageOpts(who), { ...view, draftText: next, error: allowed.why }));
+      try {
+        await od.editNote({ patNum, procNum, note: next, shownNote: view.text });
+        const after = await unsignedNote(patNum, procNum, who);
+        const ok = after && after.text === cleanNote(next);
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'note-edited', user: who.user, ok: !!ok }));
+        tileCache.clear();
+        if (!ok) return send(res, 502, pages.editPage(who, pageOpts(who), { ...(after || view), draftText: next, error: 'Open Dental answered, but the note doesn\'t read back with your text. Check it in Open Dental.' }));
+        return send(res, 200, pages.signPage(who, pageOpts(who), { ...after, notice: `Saved in Open Dental${view.signed ? '. The earlier signed version stays in its history; this one needs signing' : ''}.` }));
+      } catch (e) {
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'edit-failed', user: who.user, code: e && (e.code || e.status) }));
+        const msg = e && e.status === 404 && /unknown action/i.test(String(e.message)) ? 'The gateway doesn\'t let Smart Notes edit notes yet (dental-office-suite#285). Edit it in Open Dental for now.' : `Not saved. ${String((e && e.message) || '').slice(0, 300)}`;
+        return send(res, 502, pages.editPage(who, pageOpts(who), { ...view, draftText: next, error: msg }));
+      }
+    }
+
     const um = /^\/unsigned\/(\d{1,12})$/.exec(p);
     if (um && (M === 'GET' || M === 'POST')) {
       if (!canConfirm(who)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Unsigned notes are for doctors, hygienists and the owner.' }));

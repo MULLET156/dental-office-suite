@@ -441,12 +441,12 @@ function donePage(who, opts, { result, patient, patNum }) {
   <p class="tdc-row-title">${r.noteType === 'addendum' ? `Added to the note on ProcNum ${esc(r.procNum)}` : `Group note covering ${plural(r.covered.length, 'procedure')}`}</p>
   <div class="tdc-row-chips"><span class="tdc-chip">ProcNum ${esc(r.procNum)}</span>${r.ok ? '<span class="tdc-chip" data-status="ok">Read back</span>' : '<span class="tdc-chip" data-status="alert">Check in Open Dental</span>'}<span class="tdc-chip" data-status="warn">Unsigned</span></div>
   </div>
+  <div class="tdc-btn-row"><a class="tdc-btn tdc-btn-primary" href="${b}/unsigned/${esc(r.procNum)}?pat=${esc(patNum)}"><span data-icon="check"></span> Review and sign</a><a class="tdc-btn" href="${b}/edit/${esc(r.procNum)}?pat=${esc(patNum)}"><span data-icon="edit"></span> Edit note</a></div>
 </div>
 </section>`;
   const head = r.allOk ? 'Written to Open Dental' : 'Written. Please check it in Open Dental';
-  return layout(who, { title: ptTitle(patNum), ...opts }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the note in Open Dental as usual.' })}
+  return layout(who, { title: ptTitle(patNum), ...opts }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed yet: Review and sign, or Edit note to change it.' })}
 ${r.readBackError ? callout('warn', 'Read-back failed', `${esc(r.readBackError)}`) : ''}
-${callout('info', 'Not signed', 'Sign it in Open Dental as usual.')}
 ${rows}
 <div class="tdc-btn-row">
   <a class="tdc-btn tdc-btn-primary" href="${b}/?pat=${esc(patNum)}">Another note for this patient</a>
@@ -512,7 +512,7 @@ function signPage(who, opts, v) {
   const blanks = noteBlanks(v.text);
   const can = !v.signBlocked && !blanks.length;
   return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', narrow: true, ...opts }, `${pagehead({ icon: 'note', title: 'Review note', count: `${esc(name)} · ${esc(ymdDate(v.date))}`, help: 'Read the note exactly as it is in Open Dental. Sign adds a line saying you reviewed and signed it, with the time and your login, and signs it in Open Dental. Nothing else changes.' })}
-${v.error ? callout('alert', 'Not signed', esc(v.error)) : ''}
+${v.notice ? `<div data-tdc-celebrate="chime">${callout('ok', v.notice)}</div>` : ''}${v.error ? callout('alert', 'Not signed', esc(v.error)) : ''}
 <section class="tdc-card" aria-label="The note">
   <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span></div>
   ${v.text ? `<pre class="tdc-note-text">${esc(v.text)}</pre>` : '<p class="tdc-muted">No note on this procedure.</p>'}
@@ -521,9 +521,30 @@ ${blanks.length ? callout('warn', 'Blanks left', ` Fill these in Open Dental bef
 ${!v.error && v.signBlocked ? callout('info', 'Sign in Open Dental', esc(v.signBlocked)) : ''}
 <div class="tdc-btn-row">
 ${can ? `<form method="post" action="${b}/unsigned/${esc(v.procNum)}" style="display:contents"><input type="hidden" name="pat" value="${esc(v.patNum)}"><input type="hidden" name="h" value="${esc(v.hash)}"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="sign"><span data-icon="check"></span> Sign as ${esc(who.name || who.user)}</button></form>` : ''}
+${v.text ? `<a class="tdc-btn" href="${b}/edit/${esc(v.procNum)}?pat=${esc(v.patNum)}"><span data-icon="edit"></span> Edit note</a>` : ''}
 <a class="tdc-btn" href="${b}/unsigned">Back to Unsigned notes</a>
 </div>
 ${can ? '<p class="tdc-muted">By signing you confirm you read this note and it is correct. If the note changes in Open Dental before you tap, nothing is signed and you\'ll see the new text.</p>' : ''}`);
+}
+
+// Edit a written note (Ryan, 2026-12-14). Saving makes a new version in Open Dental (the old one
+// stays in its history); a signed note's new version needs signing again.
+function editPage(who, opts, v) {
+  const b = esc(who.base);
+  const name = v.patient ? patientName(v.patient) : `Patient #${v.patNum}`;
+  const what = `${v.code === '~GRP~' ? 'Group note' : v.code}${v.tooth ? ` #${T(v.tooth)}` : ''}${v.surf ? ` ${v.surf}` : ''}`;
+  const text = v.draftText != null ? v.draftText : v.text;
+  return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', narrow: true, ...opts }, `${pagehead({ icon: 'note', title: 'Edit note', count: `${esc(name)} · ${esc(ymdDate(v.date))}`, help: 'Change the note and tap Save. Open Dental keeps the earlier version in its note history.' })}
+${v.error ? callout('alert', 'Not saved', esc(v.error)) : ''}
+${v.editBlocked ? callout('info', 'Not yours to edit', esc(v.editBlocked)) : ''}
+${v.signed && !v.editBlocked ? callout('warn', 'This note is signed', 'Saving keeps the signed version in Open Dental\'s history and makes your new text unsigned: you\'ll sign it again.') : ''}
+<form class="tdc-card tdc-form" method="post" action="${b}/edit/${esc(v.procNum)}">
+  <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span></div>
+  <input type="hidden" name="pat" value="${esc(v.patNum)}"><input type="hidden" name="h" value="${esc(v.hash)}">
+  <label for="edit-text">Note text</label>
+  <textarea id="edit-text" name="note" class="tdc-dictation" rows="14" maxlength="20000" spellcheck="true"${v.editBlocked ? ' readonly' : ''}>${esc(text)}</textarea>
+  <div class="tdc-btn-row">${v.editBlocked ? '' : '<button class="tdc-btn tdc-btn-primary" type="submit" data-icon="check">Save in Open Dental</button>'}<a class="tdc-btn" href="${b}/unsigned/${esc(v.procNum)}?pat=${esc(v.patNum)}">Cancel</a></div>
+</form>`);
 }
 
 /** After Sign: what Open Dental now holds. */
@@ -745,4 +766,4 @@ ${callout(status, title, `${esc(text)}`)}
 }
 
 module.exports = {
-  statusOf, picksCard, layout, homePage, draftPage, donePage, historyPage, unsignedPage, signPage, signedPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, ymdDate, setTimeZone, getTimeZone, setNumbering };
+  statusOf, picksCard, layout, homePage, draftPage, donePage, historyPage, unsignedPage, signPage, signedPage, editPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, ymdDate, setTimeZone, getTimeZone, setNumbering };
