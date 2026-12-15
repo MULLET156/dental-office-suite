@@ -11,7 +11,11 @@ const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const LATEST = { dashboard: '0.2.0', 'opendental-claude': '0.19.0', daysheet: '0.8.4', finder: '1.0.0', insurance: '0.5.0' };
 const fakeGitHub = async (url) => {
   // The suite: one list, tags "<part>-v<version>" (dental-office-suite, 2026-12-12).
-  if (/repos\/MULLET156\/dental-office-suite\/releases\?per_page=100$/.test(url)) {
+  // Page 1 is 100 newer releases of another part, so the parts here are on page 2 (2026-12-15).
+  if (/repos\/MULLET156\/dental-office-suite\/releases\?per_page=100&page=1$/.test(url)) {
+    return { ok: true, status: 200, json: async () => Array.from({ length: 100 }, (_, i) => ({ tag_name: `notes-v0.0.${i}`, prerelease: false, draft: false })) };
+  }
+  if (/repos\/MULLET156\/dental-office-suite\/releases\?per_page=100&page=2$/.test(url)) {
     const rels = Object.entries(LATEST).filter(([k]) => k !== 'opendental-claude').map(([k, v]) => ({ tag_name: `${k}-v${v}`, prerelease: false, draft: false }));
     rels.push({ tag_name: 'daysheet-v9.9.9', prerelease: true, draft: false }, { tag_name: 'v5.0.0', prerelease: false, draft: false });
     return { ok: true, status: 200, json: async () => rels };

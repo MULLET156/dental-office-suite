@@ -75,3 +75,20 @@ test('the runner looks for speech-v releases in dental-office-suite and checks p
   assert.match(src, /env\.PORT \|\| 3110/);
   assert.equal(require('../lib/runner').TAR_PREFIX, 'speech');
 });
+
+test('the runner finds its release past the first 100 of the suite (2026-12-15)', async () => {
+  const { partReleases } = require('../lib/runner');
+  const asked = [];
+  const fake = async (url) => {
+    asked.push(url);
+    const page = Number(/[?&]page=(\d+)/.exec(url)[1]);
+    const rels = page === 1 ? Array.from({ length: 100 }, (_, i) => ({ tag_name: `notes-v0.0.${i}` }))
+      : [{ tag_name: 'speech-v0.1.0' }, { tag_name: 'speech-v0.1.1' }, { tag_name: 'speech-v0.2.0-rc', prerelease: true }];
+    return { ok: true, status: 200, json: async () => rels };
+  };
+  const f = partReleases(fake, 'https://api.github.com', 'MULLET156/dental-office-suite', 'speech-v');
+  const res = await f('https://api.github.com/repos/MULLET156/dental-office-suite/releases/latest', {});
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).tag_name, 'v0.1.1');
+  assert.equal(asked.length, 2);
+});
