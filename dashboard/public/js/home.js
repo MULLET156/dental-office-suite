@@ -1,7 +1,7 @@
-/* Dashboard home: the calm home (DESIGN.md §5 "Home tiles", Ryan 2026-12-12).
- * One start line, "Needs you today" as links, compact tiles (number + label, 3 lines,
- * +N more), red then amber first, nothing-to-do tiles folded into one All clear line,
- * and Customize my home (hide or move tiles, saved with the person's login). */
+/* Dashboard home: one quiet list (DESIGN.md §5 "Home: one quiet list", Ryan 2026-12-15).
+ * One start line; one card with one row per tile (icon, title, one detail line, number);
+ * red then amber first with a small dot, plain rows after; nothing-to-do tiles folded into
+ * one All clear line; Customize my home (drag ⠿ to reorder, Hide), saved with the login. */
 (function () {
   'use strict';
 
@@ -13,8 +13,6 @@
     { id: 'planner', name: 'Treatment Planner', icon: 'clipboard' },
     { id: 'notes', name: 'Smart Notes', icon: 'note' }
   ];
-  var SHOWN_ITEMS = 3;
-  var phoneOpen = false;
   var RANK = { alert: 0, warn: 1, normal: 2, down: 3, loading: 4, calm: 5 };
 
   function el(tag, attrs, text) {
@@ -84,65 +82,67 @@
     return 'normal';
   }
 
-  function renderDown(card, t) {
-    card.className = 'tdc-card tdc-tile tdc-tile-down';
-    card.textContent = '';
-    card.appendChild(head(t.icon, t.title));
-    card.appendChild(el('div', { 'class': 'tdc-tile-value tdc-muted' }, 'Not responding'));
-  }
-
-  function renderTile(card, t, data) {
-    card.className = 'tdc-card tdc-tile';
-    card.textContent = '';
-    card.appendChild(head(t.icon, data.title || t.title, data.link, false));
+  // One row per tile: icon, title, one detail line, number, chevron. The whole row is the link.
+  var NEEDS = { alert: 'Needs you today: ', warn: 'Worth a look: ' };
+  function rowParts(t, data, kind) {
+    var p = { title: t.title, detail: '', value: '', link: '' };
+    if (data === 'down') { p.detail = 'Not responding'; return p; }
+    if (!data) { p.detail = 'Loading…'; return p; }
     var b = bigParts(data);
-    if (b.value || b.label) {
-      var big = el('div', { 'class': 'tdc-tile-big' });
-      if (b.value) {
-        var v = el('span', { 'class': 'tdc-tile-value' }, b.value);
-        if (data.status !== 'ok') v.setAttribute('data-status', data.status);
-        big.appendChild(v);
-      }
-      if (b.label) big.appendChild(el('span', { 'class': 'tdc-tile-label' }, b.label));
-      card.appendChild(big);
-    }
     var items = data.items || [];
-    if (items.length) {
-      var ul = el('ul');
-      items.slice(0, SHOWN_ITEMS).forEach(function (i) {
-        var li = el('li');
-        li.appendChild(i.href ? el('a', { href: i.href, title: i.text }, i.text) : el('span', { title: i.text }, i.text));
-        ul.appendChild(li);
-      });
-      card.appendChild(ul);
-      if (items.length > SHOWN_ITEMS) {
-        var more = '+' + (items.length - SHOWN_ITEMS) + ' more';
-        card.appendChild(data.link ? el('a', { 'class': 'tdc-tile-more', href: data.link }, more) : el('span', { 'class': 'tdc-tile-more' }, more));
-      }
+    p.title = data.title || t.title;
+    p.value = b.value;
+    p.detail = items.length ? (items[0].text || '') : (b.label || '');
+    p.link = data.link || '';
+    return p;
+  }
+  function renderRow(card, t, data, kind) {
+    var p = rowParts(t, data, kind);
+    card.textContent = '';
+    var row = el(p.link && !editing ? 'a' : 'div', p.link && !editing ? { 'class': 'tdc-hrow', href: p.link } : { 'class': 'tdc-hrow' });
+    if (kind === 'alert' || kind === 'warn') row.setAttribute('data-kind', kind);
+    if (data === 'down') row.setAttribute('data-kind', 'down');
+    var ic = el('span', { 'class': 'tdc-hrow-icon' });
+    ic.innerHTML = window.TDC.icon(t.icon || 'list');
+    row.appendChild(ic);
+    var tx = el('span', { 'class': 'tdc-hrow-text' });
+    if (NEEDS[kind]) tx.appendChild(el('span', { 'class': 'tdc-visually-hidden' }, NEEDS[kind]));
+    tx.appendChild(el('span', { 'class': 'tdc-hrow-title' }, p.title));
+    if (p.detail) tx.appendChild(el('span', { 'class': 'tdc-hrow-detail', title: p.detail }, p.detail));
+    row.appendChild(tx);
+    var dot = el('span', { 'class': 'tdc-hrow-dot', 'aria-hidden': 'true' });
+    if (NEEDS[kind]) dot.setAttribute('data-status', kind);
+    row.appendChild(dot);
+    var v = el('span', { 'class': 'tdc-hrow-value' }, p.value);
+    if (NEEDS[kind]) v.setAttribute('data-status', kind);
+    row.appendChild(v);
+    if (row.tagName === 'A') {
+      var ch = el('span', { 'class': 'tdc-hrow-chev', 'aria-hidden': 'true' });
+      ch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+      row.appendChild(ch);
     }
     // "Updated …" only when the tile is late (older than twice its refresh time).
-    if (data.updated) {
+    if (data && data !== 'down' && data.updated) {
       var d = new Date(data.updated);
       if (!isNaN(d) && Date.now() - d.getTime() > 2 * (t.refreshSeconds || 300) * 1000) {
-        card.appendChild(el('div', { 'class': 'tdc-tile-foot' }, 'Updated ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })));
+        tx.appendChild(el('span', { 'class': 'tdc-hrow-detail' }, 'Updated ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })));
       }
     }
+    card.appendChild(row);
   }
 
   function editButtons(card, key) {
-    var h = card.querySelector('.tdc-tile-head');
-    if (!h) return;
-    var open = h.querySelector('.tdc-tile-open');
-    if (open) open.hidden = true;
-    var box = el('div', { 'class': 'tdc-tile-edit' });
+    var row = card.querySelector('.tdc-hrow');
+    if (!row) return;
     var hidden = prefs.hidden.indexOf(key) >= 0;
     // Drag ⠿ to reorder (Ryan, 2026-12-15): no Move up / Move down buttons.
     var grip = el('button', { type: 'button', 'class': 'tdc-grip', 'aria-label': 'Drag to reorder ' + state[key].t.title + '. Arrow keys move it.', title: 'Drag to reorder' });
-    h.insertBefore(grip, h.firstChild);
+    row.insertBefore(grip, row.firstChild);
+    var box = el('span', { 'class': 'tdc-tile-edit' });
     var btn = el('button', { type: 'button', 'class': 'tdc-btn', 'aria-label': (hidden ? 'Show' : 'Hide') + ': ' + state[key].t.title }, hidden ? 'Show' : 'Hide');
     btn.addEventListener('click', function () { edit(key, 'hide'); });
     box.appendChild(btn);
-    h.appendChild(box);
+    row.appendChild(box);
   }
 
   function draw() {
@@ -156,9 +156,7 @@
     Object.keys(state).forEach(function (k) {
       var c = state[k].card;
       c.hidden = true;
-      Array.prototype.forEach.call(c.querySelectorAll('.tdc-tile-edit, .tdc-tile-head > .tdc-grip'), function (x) { x.remove(); });
       if (editing) c.setAttribute('data-tdc-sort', state[k].t.key); else c.removeAttribute('data-tdc-sort');
-      Array.prototype.forEach.call(c.querySelectorAll('.tdc-tile-open'), function (x) { x.hidden = false; });
     });
     if (editing && !grid.__tdcSorted) {
       grid.__tdcSorted = true;
@@ -173,7 +171,7 @@
     var calm = [];
     list.forEach(function (s) {
       if (s.kind === 'calm' && !editing) { calm.push(s); return; }
-      if (s.data === 'down') renderDown(s.card, s.t); else if (s.data) renderTile(s.card, s.t, s.data);
+      renderRow(s.card, s.t, s.data, s.kind);
       s.card.classList.toggle('tdc-tile-hidden', editing && prefs.hidden.indexOf(s.t.key) >= 0);
       if (editing) editButtons(s.card, s.t.key);
       s.card.hidden = false;
@@ -196,29 +194,11 @@
       });
     }
 
-    // "Needs you today": one line of links to the red and amber tiles (and red app rows).
+    // No "Needs you today" banner (DESIGN §5 Home): the red and amber rows at the top are that list.
     var need = list.filter(function (s) { return s.kind === 'alert' || s.kind === 'warn'; });
-    var box = document.getElementById('callout');
-    box.textContent = '';
     var appList = Object.keys(appAlerts).map(function (k) { return appAlerts[k]; }).filter(Boolean);
     var count = need.length + appList.length;
-    if (count && !editing) {
-      var worst = need.some(function (s) { return s.kind === 'alert'; }) || appList.length ? 'alert' : 'warn';
-      var c = el('div', { 'class': 'tdc-callout', 'data-status': worst, role: 'status' });
-      c.innerHTML = window.TDC.icon('alert');
-      var tx = el('div');
-      tx.appendChild(el('strong', {}, 'Needs you today'));
-      var links = el('div', { 'class': 'tdc-callout-links' });
-      need.forEach(function (s) {
-        var b = bigParts(s.data);
-        var text = (b.value + ' ' + (b.label || s.data.title || s.t.title)).trim();
-        links.appendChild(s.data.link ? el('a', { href: s.data.link }, text) : el('span', {}, text));
-      });
-      appList.forEach(function (a) { links.appendChild(a.href ? el('a', { href: a.href, target: '_blank', rel: 'noopener' }, a.text) : el('span', {}, a.text)); });
-      tx.appendChild(links);
-      c.appendChild(tx);
-      box.appendChild(c);
-    }
+    var worst = need.some(function (s) { return s.kind === 'alert'; }) || appList.length ? 'alert' : 'warn';
 
     // Start line: the next clinic day's headline, and how many things need you.
     var start = document.getElementById('startline');
@@ -228,22 +208,12 @@
       start.appendChild(document.createTextNode(hl.data.headline));
       if (count) {
         start.appendChild(document.createTextNode(' · '));
-        start.appendChild(el('span', { 'data-status': 'warn' }, count === 1 ? '1 thing needs you' : count + ' things need you'));
+        start.appendChild(el('span', { 'data-status': worst }, count + ' need you'));
       }
     }
     start.hidden = !start.textContent;
-
-    // Phones (Ryan, 2026-12-13): Needs you today already lists what matters, so the tiles fold
-    // into one "All tiles" line under it; tap to open them. Desktop is unchanged.
-    var fold = document.getElementById('tiles-fold');
-    var section = document.getElementById('tiles-section');
-    if (fold) {
-      var shown = list.filter(function (s) { return !(s.kind === 'calm' && !editing); }).length;
-      fold.hidden = editing || !shown;
-      fold.querySelector('span').textContent = 'All tiles (' + shown + ')';
-      section.classList.toggle('tdc-tiles-folded', !editing && !!shown && !phoneOpen);
-      fold.setAttribute('aria-expanded', phoneOpen ? 'true' : 'false');
-    }
+    var ht = document.getElementById('home-title');
+    if (ht) ht.classList.toggle('tdc-visually-hidden', !start.hidden);
 
     var tools = document.getElementById('home-tools');
     tools.textContent = '';
@@ -352,13 +322,9 @@
       setInterval(function () { if (!document.hidden) loadAppRow(row, t); }, (t.refreshSeconds || 120) * 1000);
     });
     document.getElementById('tiles-section').hidden = !tiles.length;
-    var fold = document.getElementById('tiles-fold');
-    if (fold) fold.addEventListener('click', function () { phoneOpen = !phoneOpen; draw(); });
     document.getElementById('no-tiles').hidden = !!(r.tiles.length || nav.links.length);
     tiles.forEach(function (t) {
-      var card = el('section', { 'class': 'tdc-card tdc-tile', 'data-module': t.module, 'aria-label': t.title });
-      card.appendChild(head(t.icon, t.title));
-      card.appendChild(el('div', { 'class': 'tdc-muted' }, 'Loading…'));
+      var card = el('div', { 'class': 'tdc-hrow-item', 'data-module': t.module });
       state[t.key] = { t: t, card: card, data: null, kind: 'loading' };
       if (t.down && !t.url) { state[t.key].data = 'down'; state[t.key].kind = 'down'; return; }
       loadTile(t);
