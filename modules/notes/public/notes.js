@@ -450,6 +450,20 @@
   function celebrate(el) { burst(el); chime(); }
   document.addEventListener('pointerdown', primeAudio, { once: true });
 
+  // Deep caries → a liner on that tooth; shallower again → back to no liner if Smart Notes set it (Ryan, 2026-12-14).
+  function depthToLiner(row, val) {
+    if (row.getAttribute('data-label') !== 'Caries Depth') return;
+    var where = row.getAttribute('data-where');
+    var liner = [].filter.call(document.querySelectorAll('.tdc-pick[data-label="Liner"]'), function (r) { return r.getAttribute('data-where') === where; })[0];
+    if (!liner) return;
+    var deep = /deep/i.test(val), now = liner.getAttribute('data-value');
+    if (deep && /^no liner$/i.test(now)) {
+      if (swap(liner, 'TheraCal LC')) { liner.setAttribute('data-auto', '1'); if (window.TDC && window.TDC.toast) window.TDC.toast('Deep caries' + (where ? ' on ' + where : '') + ': liner set to TheraCal LC.', 'ok'); }
+    } else if (!deep && liner.getAttribute('data-auto') === '1' && now === 'TheraCal LC') {
+      if (swap(liner, 'no liner')) liner.removeAttribute('data-auto');
+    }
+  }
+
   // Wording check: put a suggested fix into the note (Ryan, 2026-12-14).
   function useFix(li) {
     var o = li.getAttribute('data-orig'), f = li.getAttribute('data-fix');
@@ -562,7 +576,7 @@
       var nb = e.target.closest('[data-nobuildup]');
       if (nb) { var at4 = nb.getBoundingClientRect(); noBuildup(row, nb.getAttribute('data-nobuildup')); celebrate(at4); return; }
       var b = e.target.closest('[data-pick]');
-      if (b) { var at = b.getBoundingClientRect(); if (swap(row, b.getAttribute('data-pick'))) celebrate(at); return; }
+      if (b) { var at = b.getBoundingClientRect(); if (swap(row, b.getAttribute('data-pick'))) { celebrate(at); depthToLiner(row, b.getAttribute('data-pick')); } return; }
       if (e.target.closest('[data-pick-typed]')) {
         var input = row.querySelector('.tdc-pick-type input');
         var v = input && input.value.trim();
