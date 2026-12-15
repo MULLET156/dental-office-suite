@@ -198,3 +198,10 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 .tdc-notestatus-item { cursor: help; }
 .tdc-notestatus-item:hover .tdc-tip, .tdc-notestatus-item:focus .tdc-tip, .tdc-notestatus-item:focus-visible .tdc-tip { display: block; }
 .tdc-leftbar { margin: 0; gap: 8px; }
+/* Wording check before Confirm. */
+.tdc-proof { border: 2px solid var(--tdc-warn); }
+.tdc-proof h3 { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
+.tdc-proof-list { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 10px; }
+.tdc-proof-item { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.tdc-proof-item del { color: var(--tdc-muted); }
+.tdc-proof-item ins { text-decoration: none; font-weight: 600; }

@@ -11,6 +11,7 @@ const { safetyChecks } = require('./safety');
 const { observe, suggestions } = require('./learning');
 const { installSet, describe: describeInstall } = require('./autonotes-set');
 const { COMPOSITE, lettersFor, cleanSurfaces, compositeCode } = require('./surfaces');
+const { proofread, hashOf } = require('./proofread');
 const blocksData = require('./blocks');
 /** The office usual for each pick label (lib/tdc-autonotes.json). */
 function usualDefaults() {
@@ -933,6 +934,16 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (stop.length) { flashes.set(flashKey, `Fix this first: ${stop.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
       const held = all.filter((c) => c.group === 'insurance');
       if (held.length) { flashes.set(flashKey, `Add the reason insurance asks for first: ${held.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      // A last wording check (Ryan, 2026-12-14): once per version of the text; Confirm again keeps it as is.
+      const textHash = hashOf(draft.note.text);
+      if (store.getSettings().proofread !== false && draft.proofedHash !== textHash) {
+        const pr = await proofread({ claude, text: draft.note.text, model: store.getSettings().model || undefined });
+        draft.proofedHash = textHash;
+        draft.proof = pr.issues.length ? { hash: textHash, issues: pr.issues } : null;
+        store.saveDraft(draft);
+        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'proofread', user: who.user, ok: pr.ok, issues: pr.issues.length }));
+        if (pr.issues.length) { flashes.set(flashKey, ''); return redirect(res, `${who.base}/draft/${draft.id}#proof`); }
+      }
       writing.add(draft.id);
       try {
         const save = async (d) => { store.saveDraft(d); };

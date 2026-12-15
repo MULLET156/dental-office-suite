@@ -229,6 +229,8 @@ function fakeClaude(answerFor) {
   c.fetch = async (url, init) => {
     const req = JSON.parse(init.body);
     c.requests.push({ url, headers: init.headers, body: req });
+    // The wording check on Confirm (lib/proofread.js): c.proofIssues, none by default.
+    if (req.tools && req.tools[0] && req.tools[0].name === 'report_issues') return jsonResponse(200, { content: [{ type: 'tool_use', id: 'tp1', name: 'report_issues', input: { issues: c.proofIssues || [] } }] });
     const isPlan = req.tools.find((t) => t.name === 'submit_draft').input_schema.properties.items;
     const answer = answerFor(isPlan ? 'plan' : 'note', req);
     const toolResults = req.messages.filter((m) => m.role === 'user' && Array.isArray(m.content));
