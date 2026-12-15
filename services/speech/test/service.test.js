@@ -76,19 +76,19 @@ test('the runner looks for speech-v releases in dental-office-suite and checks p
   assert.equal(require('../lib/runner').TAR_PREFIX, 'speech');
 });
 
-test('the runner finds its release past the first 100 of the suite (2026-12-15)', async () => {
+test('the runner finds its newest release from its tags, whatever the suite has (2026-12-15)', async () => {
   const { partReleases } = require('../lib/runner');
   const asked = [];
   const fake = async (url) => {
     asked.push(url);
-    const page = Number(/[?&]page=(\d+)/.exec(url)[1]);
-    const rels = page === 1 ? Array.from({ length: 100 }, (_, i) => ({ tag_name: `notes-v0.0.${i}` }))
-      : [{ tag_name: 'speech-v0.1.0' }, { tag_name: 'speech-v0.1.1' }, { tag_name: 'speech-v0.2.0-rc', prerelease: true }];
-    return { ok: true, status: 200, json: async () => rels };
+    if (url.includes('/git/matching-refs/tags/speech-v')) return { ok: true, status: 200, json: async () => ['0.1.0', '0.9.0', '0.10.0', '0.11.0'].map((v) => ({ ref: `refs/tags/speech-v${v}` })) };
+    if (url.endsWith('/releases/tags/speech-v0.11.0')) return { ok: true, status: 200, json: async () => ({ tag_name: 'speech-v0.11.0', prerelease: true }) };
+    if (url.endsWith('/releases/tags/speech-v0.10.0')) return { ok: true, status: 200, json: async () => ({ tag_name: 'speech-v0.10.0', assets: [] }) };
+    return { ok: false, status: 404, json: async () => ({}) };
   };
   const f = partReleases(fake, 'https://api.github.com', 'MULLET156/dental-office-suite', 'speech-v');
   const res = await f('https://api.github.com/repos/MULLET156/dental-office-suite/releases/latest', {});
   assert.equal(res.status, 200);
-  assert.equal((await res.json()).tag_name, 'v0.1.1');
-  assert.equal(asked.length, 2);
+  assert.equal((await res.json()).tag_name, 'v0.10.0', '0.10 beats 0.9; the 0.11 pre-release is skipped');
+  assert.equal(asked.length, 3);
 });

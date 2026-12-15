@@ -83,19 +83,22 @@ function partReleases(fetchImpl, api, repo, prefix) {
   const answer = (status, body) => ({ ok: status === 200, status, json: async () => body });
   return async (url, opts) => {
     if (url === `${base}/latest`) {
-      // GitHub lists at most 100 releases a page, newest first, for the whole suite. A part that
-      // hasn't released lately falls off page 1 (the speech service did, 2026-12-15), so read on
-      // until this part shows up (at most 10 pages).
-      let mine = [];
-      for (let page = 1; page <= 10 && !mine.length; page++) {
-        const res = await fetchImpl(`${base}?per_page=100&page=${page}`, opts);
+      // The newest release of this part, read from its tags (one call, every tag, no pages), then
+      // that release. GitHub's release list is 100 a page and not in date order, so a part could
+      // fall off page 1 (the speech service did, 2026-12-15). A tag whose release is a pre-release,
+      // or still being built, is skipped for the next one down.
+      const refs = await fetchImpl(`${api}/repos/${repo}/git/matching-refs/tags/${prefix}`, opts);
+      if (!refs.ok) return refs;
+      const versions = (await refs.json()).map((r) => String(r.ref || '').replace(`refs/tags/${prefix}`, '')).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+      versions.sort((a, b) => cmp(b, a));
+      for (const v of versions.slice(0, 3)) {
+        const res = await fetchImpl(`${base}/tags/${prefix}${v}`, opts);
+        if (res.status === 404) continue;
         if (!res.ok) return res;
-        const rels = await res.json();
-        mine = rels.filter((r) => !r.draft && !r.prerelease && String(r.tag_name).startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(String(r.tag_name).slice(prefix.length)));
-        if (rels.length < 100) break;
+        const rel = await res.json();
+        if (!rel.draft && !rel.prerelease) return answer(200, asV(rel));
       }
-      mine.sort((a, b) => cmp(String(b.tag_name).slice(prefix.length), String(a.tag_name).slice(prefix.length)));
-      return mine.length ? answer(200, asV(mine[0])) : answer(404, { message: 'Not Found' });
+      return answer(404, { message: 'Not Found' });
     }
     if (url.startsWith(`${base}/tags/v`)) {
       const res = await fetchImpl(`${base}/tags/${prefix}${url.slice(`${base}/tags/v`.length)}`, opts);

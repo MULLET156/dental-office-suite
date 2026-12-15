@@ -1,6 +1,6 @@
 {
   "name": "speech",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Dental Office Suite speech service: the office mic's speech to text (whisper.cpp) for Treatment Planner and Smart Notes, on the office server only.",
   "private": true,
   "main": "server.js",

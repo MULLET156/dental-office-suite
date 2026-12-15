@@ -184,9 +184,12 @@ http.createServer((q, s) => { s.setHeader('content-type', 'application/json'); s
       { name, browser_download_url: `https://example.test/dl/${name}` },
       { name: 'SHA256SUMS', browser_download_url: 'https://example.test/dl/SHA256SUMS' },
     ] };
-    if (u.pathname === '/repos/MULLET156/dental-office-suite/releases') {
-      return new Response(JSON.stringify([{ tag_name: 'daysheet-v99.0.0', prerelease: false, assets: [] }, rel, { tag_name: 'dashboard-v98.0.0', prerelease: true, assets: [] }]), { status: 200 });
+    // Since 2026-12-15 the runner reads this part's tags (all of them, one call), then that release;
+    // the newest tag here is a pre-release, which it skips.
+    if (u.pathname === '/repos/MULLET156/dental-office-suite/git/matching-refs/tags/dashboard-v') {
+      return new Response(JSON.stringify([{ ref: `refs/tags/dashboard-v${version}` }, { ref: 'refs/tags/dashboard-v98.0.0' }]), { status: 200 });
     }
+    if (u.pathname === '/repos/MULLET156/dental-office-suite/releases/tags/dashboard-v98.0.0') return new Response(JSON.stringify({ tag_name: 'dashboard-v98.0.0', prerelease: true, assets: [] }), { status: 200 });
     if (u.pathname === `/repos/MULLET156/dental-office-suite/releases/tags/dashboard-v${version}`) return new Response(JSON.stringify(rel), { status: 200 });
     return files[u.pathname] ? new Response(files[u.pathname], { status: 200 }) : new Response('no', { status: 404 });
   };
