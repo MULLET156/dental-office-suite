@@ -45,13 +45,15 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 - **Edit a note after Confirm** (0.20.0): after Confirm, the page has **Review and sign** and **Edit note**. Unsigned notes and signed notes also have **Edit note**. Change the text and tap **Save to Open Dental**: Open Dental keeps the old text in the note's history and shows the new one. Only the note's own provider (or the owner) can edit it. If the note changed in Open Dental since the page opened, nothing is saved and you're asked to reload. Editing a signed note saves it as a new, unsigned version, so it has to be signed again. Needs the gateway's `edit_note` action (dental-office-suite#285); until then the page says so and nothing changes.
 
+- **Start from Treatment Planner's exam note** (0.22.0): when Treatment Planner was confirmed for this patient on the visit day, its exam note (findings, diagnosis and treatment planned, what was discussed) is in the plan's note in Open Dental. The note draft then shows a card **Exam note from Treatment Planner**: tap **Start from the exam note** and it goes at the top of the note; add the rest by voice or typing. Smart Notes only reads the plan; it never changes it. Redo from chart keeps it at the top.
+
 **Safety holds and learning** (0.11.0):
 - **Kids' anesthetic maximum.** For a patient under 18 with local anesthetic in the note, the note asks for the weight (*Weight: ___ lb*). If the carpules are over the maximum for that weight and anesthetic (two anesthetics add up), Confirm waits with a red **Fix first** item that shows the numbers.
 - **Note vs chart.** If the note says a tooth or surfaces that today's chart doesn't have (for example the note says *#31 O* and the chart has *#30 O*), Confirm waits and shows both, until the note or the chart is fixed.
 - **Your usual picks learn.** Smart Notes counts which option of each usual pick ends up in your confirmed notes (counts only: no patients, no note text). When another option wins most of your last month (at least 5 notes), the Smart Notes home page asks: *Make it my usual* or *Keep*. Nothing changes until you tap, and it's only for your own notes.
 - **Auto Notes into Open Dental.** Dashboard → Settings → Apps → Smart Notes → *Auto Notes in Open Dental*: **Check** shows what would be added to the "Smart Notes" folder (it writes nothing). Then the owner taps **Add them to Open Dental**. It only adds what's missing; it never changes or deletes an Auto Note or prompt. Installed in the office on 2026-12-14 (50 Auto Notes, 114 prompts; gateway 0.44.1 or later). Prompt names may only use letters, numbers, underscores and spaces.
 
-**Coming next:** signing group notes (#5); notes for comprehensive exams from Treatment Planner's plan note; the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
+**Coming next:** the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
 
 ## Change the checks before Confirm
 

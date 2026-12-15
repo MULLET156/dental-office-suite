@@ -207,3 +207,6 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 .tdc-proof-item ins { text-decoration: none; font-weight: 600; }
 /* Words as you speak (like Treatment Planner). */
 .tdc-mic-live { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--tdc-accent); background: var(--tdc-sunk); border-radius: 6px; font-size: 1.05rem; flex-basis: 100%; }
+
+/* Exam note from Treatment Planner (#91) */
+.tdc-exam .tdc-exam-text { white-space: pre-wrap; font: inherit; margin: .5rem 0 0; max-height: 18rem; overflow: auto; }

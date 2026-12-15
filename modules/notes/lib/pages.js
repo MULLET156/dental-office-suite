@@ -347,6 +347,16 @@ ${orderProcs(planned).map((g) => `<div class="tdc-proc">${line(g.p)}</div>` + g.
 }
 
 // The wording check's suggestions (Ryan, 2026-12-14): use a fix, use them all, or Confirm again to keep the note.
+/** Treatment Planner's exam note for this visit (#91): shown until it's in the note. */
+function examCard(exam) {
+  return `<section class="tdc-card tdc-exam" id="exam" aria-labelledby="exam-h">
+  <h3 id="exam-h"><span data-icon="clipboard"></span> Exam note from Treatment Planner</h3>
+  <p class="tdc-muted">Findings, diagnosis and the plan confirmed today. Start the note from it, then add the rest.</p>
+  <details><summary>Show it</summary><pre class="tdc-exam-text">${esc(exam)}</pre></details>
+  <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="exam" formnovalidate><span data-icon="plus"></span> Start from the exam note</button></div>
+</section>`;
+}
+
 function proofCard(issues) {
   return `<section class="tdc-card tdc-proof" id="proof" aria-labelledby="proof-h">
   <h3 id="proof-h"><span data-icon="spark"></span> Wording check before Confirm</h3>
@@ -373,7 +383,7 @@ function draftPage(who, opts, { draft, patient, todayProcs, plannedProcs = [], r
   <div class="tdc-hlwrap"><div class="tdc-hl" id="note-hl" aria-hidden="true"></div><textarea id="note-text" name="noteText" class="tdc-dictation" rows="12" maxlength="20000" spellcheck="false" aria-describedby="note-hl-hint">${esc(n.text)}</textarea></div>
   ${n.written ? '' : '<p class="tdc-muted" id="note-hl-hint"><mark class="tdc-hl-blank">Yellow</mark> still needs you; <mark class="tdc-hl-pick">blue</mark> can be changed. Tap one to open its choices.</p>'}
 </div>
-<div class="tdc-notework-left">${!n.written && d.proof && d.proof.hash === sha256(n.text) ? proofCard(d.proof.issues) : ''}${n.written ? '' : `<div class="tdc-btn-row tdc-leftbar"><button class="tdc-btn tdc-save-top" type="submit" name="action" value="save" id="save-top" data-icon="check">Save changes</button>${n.start === 'blocks' ? '<button class="tdc-btn tdc-redo-btn" type="submit" name="action" value="redo" formnovalidate title="Changed today&#39;s procedures in Open Dental? Rebuilds the note from the ticked procedures; what&#39;s typed in the note is replaced."><span data-icon="refresh"></span> Redo from chart</button>' : ''}</div>`}${n.written ? '' : `<div class="tdc-card tdc-form tdc-revise" id="revise">
+<div class="tdc-notework-left">${!n.written && d.examNote && !String(n.text || '').includes(String(d.examNote).trim()) ? examCard(d.examNote) : ''}${!n.written && d.proof && d.proof.hash === sha256(n.text) ? proofCard(d.proof.issues) : ''}${n.written ? '' : `<div class="tdc-btn-row tdc-leftbar"><button class="tdc-btn tdc-save-top" type="submit" name="action" value="save" id="save-top" data-icon="check">Save changes</button>${n.start === 'blocks' ? '<button class="tdc-btn tdc-redo-btn" type="submit" name="action" value="redo" formnovalidate title="Changed today&#39;s procedures in Open Dental? Rebuilds the note from the ticked procedures; what&#39;s typed in the note is replaced."><span data-icon="refresh"></span> Redo from chart</button>' : ''}</div>`}${n.written ? '' : `<div class="tdc-card tdc-form tdc-revise" id="revise">
   <label for="additions">Add or correct</label>
   <textarea id="additions" name="additions" rows="2" maxlength="8000" spellcheck="false" autocomplete="off" placeholder="Say it or type it: two carps articaine, shade A2, PARQ given"></textarea>
   <div class="tdc-btn-row">${micReady ? `<button class="tdc-btn" type="button" id="mic-btn" data-url="${b}/transcribe" data-target="additions" data-next="Update the note" aria-pressed="false"><span data-icon="mic"></span> <span id="mic-label">Office mic</span></button>
