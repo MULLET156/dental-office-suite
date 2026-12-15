@@ -64,8 +64,16 @@ class Releases {
 
   async suiteList(opts) {
     if (this.list && this.now() - this.list.at < 60 * 1000) return this.list.rels;
-    const res = await this.fetchImpl(`${this.api}/repos/${SUITE}/releases?per_page=100`, opts);
-    const rels = res.ok ? await res.json() : null;
+    // Every page (newest first, 100 a page, at most 10): a part that hasn't released lately is
+    // past page 1 once the suite has more than 100 releases (2026-12-15).
+    let rels = [];
+    for (let page = 1; page <= 10; page++) {
+      const res = await this.fetchImpl(`${this.api}/repos/${SUITE}/releases?per_page=100&page=${page}`, opts);
+      if (!res.ok) { if (page === 1) rels = null; break; }
+      const got = await res.json();
+      rels.push(...got);
+      if (got.length < 100) break;
+    }
     this.list = { at: this.now(), rels };
     return rels;
   }

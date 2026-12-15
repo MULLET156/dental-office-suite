@@ -82,9 +82,17 @@ function partReleases(fetchImpl, api, repo, prefix) {
   const answer = (status, body) => ({ ok: status === 200, status, json: async () => body });
   return async (url, opts) => {
     if (url === `${base}/latest`) {
-      const res = await fetchImpl(`${base}?per_page=100`, opts);
-      if (!res.ok) return res;
-      const mine = (await res.json()).filter((r) => !r.draft && !r.prerelease && String(r.tag_name).startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(String(r.tag_name).slice(prefix.length)));
+      // GitHub lists at most 100 releases a page, newest first, for the whole suite. A part that
+      // hasn't released lately falls off page 1 (the speech service did, 2026-12-15), so read on
+      // until this part shows up (at most 10 pages).
+      let mine = [];
+      for (let page = 1; page <= 10 && !mine.length; page++) {
+        const res = await fetchImpl(`${base}?per_page=100&page=${page}`, opts);
+        if (!res.ok) return res;
+        const rels = await res.json();
+        mine = rels.filter((r) => !r.draft && !r.prerelease && String(r.tag_name).startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(String(r.tag_name).slice(prefix.length)));
+        if (rels.length < 100) break;
+      }
       mine.sort((a, b) => cmp(String(b.tag_name).slice(prefix.length), String(a.tag_name).slice(prefix.length)));
       return mine.length ? answer(200, asV(mine[0])) : answer(404, { message: 'Not Found' });
     }
