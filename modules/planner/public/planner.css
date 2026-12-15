@@ -89,8 +89,8 @@
 .tdc-line-extra { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; margin-bottom: 0.25rem; }
 .tdc-line-extra input { width: 1.25rem; height: 1.25rem; }
 
-/* Live words while the office mic listens: a preview line under the mic row (text colour from tdc-muted). */
-.tdc-mic-live { min-height: 1.5em; margin: 0.25rem 0 0; font-style: italic; overflow-wrap: anywhere; }
+/* Live words go into the dictation box while the office mic listens: an accent border shows it's listening. */
+.tdc-dictation.tdc-dictation-live { border-color: var(--tdc-accent); box-shadow: 0 0 0 3px var(--tdc-accent-soft); }
 
 /* Exam note beside the plan draft: two columns on wide screens, below the plan on phones. */
 .tdc-plan-split { display: grid; gap: 16px; align-items: start; }
