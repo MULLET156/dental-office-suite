@@ -548,81 +548,71 @@ function speedCard(s) {
 </div>`;
 }
 
+// Settings (DESIGN.md "Module settings pages", Ryan 2026-12-14): the suite's standard header and setting rows;
+// on/off is a switch. All the settings are one form (the server saves them together), so every card's Save saves all.
+const setRow = (name, help, ctl, cls = '') => `<div class="tdc-setrow${cls ? ` ${cls}` : ''}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help ? `<span class="tdc-setrow-help">${help}</span>` : ''}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
+const toggle = (name, on, label) => `<label class="tdc-toggle"><input type="checkbox" role="switch" name="${name}" value="1" aria-label="${label}"${on ? ' checked' : ''}><span></span></label>`;
+const saveRow = '<div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>';
+const KEY_NAMES = { MODULE_SECRET: 'Module secret', GATEWAY_KEY: 'Gateway key', GATEWAY_URL: 'Gateway address', ANTHROPIC_API_KEY: 'Anthropic key' };
+
 function settingsPage(who, opts, { speed = null, buttons = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' } }) {
   const pref = settings.numbering || 'match';
   const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
   const b = esc(who.base);
-  return layout(who, { title: 'Settings › Treatment Planner', current: '/settings', ...opts }, `<p><a class="tdc-link" href="/settings">← Settings</a></p>
-${pagehead({ icon: 'settings', title: 'Settings › Treatment Planner', help: 'Which Claude model drafts, and office words that help Claude understand dictation.' })}
+  const buttonsHelp = buttons ? (buttons.count ? `${buttons.count} buttons read from Open Dental. Seat and delivery codes added by themselves: ${buttons.bundles.length ? buttons.bundles.map((x) => `<span class="tdc-mono">${esc(x.code)} → ${esc(x.add.join(', '))}</span>`).join(', ') : 'none'}.` : 'Open Dental\'s procedure buttons can\'t be read right now; the code bundles below still work.') : 'Packages, and seat codes added with their procedure.';
+  return layout(who, { title: 'Settings › Treatment Planner', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Treatment Planner</span></h2><p class="tdc-help">Tooth numbers, the codes a plan adds, the office mic, and which Claude model drafts.</p></header>
 ${saved ? callout('ok', 'Saved') : ''}
 ${micTest ? callout(micTest.ok ? 'ok' : 'alert', micTest.ok ? 'Office mic works' : 'Office mic test failed', esc(micTest.text)) : ''}
 ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude works' : 'Claude test failed', esc(claudeTest.text)) : ''}
-<form class="tdc-card tdc-form" method="post" action="${b}/settings">
-  <label>Tooth numbers
-    <select name="numbering">
+<form class="tdc-form" method="post" action="${b}/settings">
+<h3 class="tdc-gh"><span>Plans and codes</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+${setRow('Tooth numbers', `How teeth are shown, typed and dictated here. Open Dental always gets them in its own form.${pref === 'match' && numbering.note ? ` ${esc(numbering.note)}` : ''}`, `<select name="numbering" aria-label="Tooth numbers">
       <option value="match"${pref === 'match' ? ' selected' : ''}>Match Open Dental${pref === 'match' ? ` (now: ${esc(usedNow)})` : ''}</option>
       <option value="universal"${pref === 'universal' ? ' selected' : ''}>Universal (1–32, A–T)</option>
       <option value="fdi"${pref === 'fdi' ? ' selected' : ''}>FDI (11–48, 51–85)</option>
-    </select>
-  </label>
-  <p class="tdc-muted">How teeth are shown, typed and dictated here. Open Dental always gets them in its own form, so the chart is right either way.${pref === 'match' && numbering.note ? ` ${esc(numbering.note)}` : ''}</p>
-  <label>Office mic
-    <select name="mic">${MIC_CHOICES.map((k) => `<option value="${k}"${k === (settings.mic || 'off') ? ' selected' : ''}>${esc(k === 'off' ? 'Off (Wispr Flow or typing only)' : MODELS[k].label)}</option>`).join('')}</select>
-  </label>
-  <label>Processor threads for the mic
-    <select name="micThreads">${threadChoices.map((n) => `<option value="${n}"${n === (settings.micThreads || (mic && mic.threads)) ? ' selected' : ''}>${n}${n === 8 ? ' (default on the office server)' : ''}</option>`).join('')}</select>
-  </label>
-  <p class="tdc-muted" id="mic-state" data-status-url="${b}/mic" data-state="${esc(mic ? mic.status : 'off')}">${esc(micText(mic))}</p>
-  <label>Claude model<input name="model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80" class="tdc-mono"></label>
-  <p class="tdc-muted">Leave empty for the default (${esc(defaultModel)}).</p>
-  <label>Office words<textarea name="words" rows="10" maxlength="3000" placeholder="One per line, e.g. &#10;Blue Sky Bio = implant brand&#10;KATANA = zirconia block">${esc(settings.words)}</textarea></label>
-  <p class="tdc-muted">Claude reads these with every dictation. Add brand names, shorthand and anything it keeps getting wrong.</p>
-  <label class="tdc-check"><input type="checkbox" name="useButtons" value="1"${settings.useButtons === false ? '' : ' checked'}> Use the office's procedure buttons from Open Dental (packages, and seat codes added with their procedure)</label>
-  <p class="tdc-muted">${buttons ? (buttons.count ? `${buttons.count} buttons read from Open Dental. Seat and delivery codes added automatically: ${buttons.bundles.length ? buttons.bundles.map((b) => `<span class="tdc-mono">${esc(b.code)} → ${esc(b.add.join(', '))}</span>`).join(', ') : 'none'}.` : 'Open Dental\'s procedure buttons can\'t be read right now; the code bundles below still work.') : ''}</p>
-  <label class="tdc-check"><input type="checkbox" name="requireDx" value="1"${settings.requireDx === false ? '' : ' checked'}> Require a diagnosis on every planned line (from the office's Open Dental diagnosis list)</label>
-  <label>Code bundles<textarea name="bundles" rows="6" maxlength="3000" class="tdc-mono" placeholder="One per line, e.g.&#10;D2740 -> N4119&#10;D6010 -> D6056, D6058">${esc(settings.bundles || '')}</textarea></label>
-  <p class="tdc-muted">When the main code is planned, Treatment Planner adds these codes on the same tooth with the same priority. They show in the draft marked “with D2740” (for example), so they can be removed before Confirm. Codes are checked against Open Dental when you save.</p>
-  <label>Finding codes<textarea name="findings" rows="5" maxlength="2000" placeholder="One per line, e.g.&#10;decay = 15105&#10;fracture = ...">${esc(settings.findings || '')}</textarea></label>
-  <p class="tdc-muted">The condition codes to chart for findings such as decay. Findings are charted as conditions on the tooth, never planned and never on a treatment plan.</p>
-  <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
+    </select>`)}
+${setRow('Use the office\'s procedure buttons', buttonsHelp, toggle('useButtons', settings.useButtons !== false, 'Use the office\'s procedure buttons from Open Dental'))}
+${setRow('Require a diagnosis on every planned line', 'From the office\'s Open Dental diagnosis list.', toggle('requireDx', settings.requireDx !== false, 'Require a diagnosis on every planned line'))}
+${setRow('Code bundles', 'One per line. When the main code is planned, these are added on the same tooth with the same priority, marked “with D2740” (for example) so they can be removed before Confirm. Checked against Open Dental when you save.', `<textarea name="bundles" aria-label="Code bundles" rows="6" maxlength="3000" class="tdc-mono" placeholder="One per line, e.g.&#10;D2740 -> N4119&#10;D6010 -> D6056, D6058">${esc(settings.bundles || '')}</textarea>`, 'tdc-setrow-wide')}
+${setRow('Finding codes', 'The condition codes to chart for findings such as decay. Findings are charted on the tooth, never planned.', `<textarea name="findings" aria-label="Finding codes" rows="5" maxlength="2000" placeholder="One per line, e.g.&#10;decay = 15105&#10;fracture = ...">${esc(settings.findings || '')}</textarea>`, 'tdc-setrow-wide')}
+</div>${saveRow}</section>
+<h3 class="tdc-gh"><span>Dictation</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+${setRow('Office mic', `<span id="mic-state" data-status-url="${b}/mic" data-state="${esc(mic ? mic.status : 'off')}">${esc(micText(mic))}</span>`, `<select name="mic" aria-label="Office mic">${MIC_CHOICES.map((k) => `<option value="${k}"${k === (settings.mic || 'off') ? ' selected' : ''}>${esc(k === 'off' ? 'Off (Wispr Flow or typing only)' : MODELS[k].label)}</option>`).join('')}</select>`)}
+${setRow('Processor threads for the mic', 'More is faster, up to the office server\'s cores.', `<select name="micThreads" aria-label="Processor threads for the mic">${threadChoices.map((n) => `<option value="${n}"${n === (settings.micThreads || (mic && mic.threads)) ? ' selected' : ''}>${n}${n === 8 ? ' (default on the office server)' : ''}</option>`).join('')}</select>`)}
+${setRow('Office words', 'One per line. Claude reads these with every dictation: brand names, shorthand and anything it keeps getting wrong.', `<textarea name="words" aria-label="Office words" rows="8" maxlength="3000" placeholder="One per line, e.g. &#10;Blue Sky Bio = implant brand&#10;KATANA = zirconia block">${esc(settings.words)}</textarea>`, 'tdc-setrow-wide')}
+</div>${saveRow}</section>
+<h3 class="tdc-gh"><span>Claude</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+${setRow('Claude model', `Leave empty for the default (${esc(defaultModel)}).`, `<input name="model" aria-label="Claude model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80" class="tdc-mono">`)}
+</div>${saveRow}</section>
 </form>
-${mic && mic.status === 'ready' ? `<form class="tdc-card tdc-form" method="post" action="${b}/settings">
-  <h3>Test the office mic</h3>
-  <p class="tdc-muted">Turns a built-in 11-second recording (a public sample, no patient audio) into text and shows how long it took.</p>
-  <button class="tdc-btn" type="submit" name="action" value="test-mic">Test the office mic</button>
-</form>` : ''}
-${sourceStats ? `<div class="tdc-card">
-  <h3>Office mic or typing/Wispr</h3>
-  <p class="tdc-muted">Last 30 days, everyone. "Changed before Draft" means the mic's text was edited in the box first. No audio or text is kept.</p>
+<h3 class="tdc-gh"><span>Tests</span></h3>
+<section class="tdc-card"><div class="tdc-setrows">
+<form class="tdc-form" method="post" action="${b}/settings">${setRow('Test Claude', 'Sends one short test message with the Anthropic key and model above, the same way a Draft does. No patient data.', '<button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>')}</form>
+${mic && mic.status === 'ready' ? `<form class="tdc-form" method="post" action="${b}/settings">${setRow('Test the office mic', 'Turns a built-in 11-second recording (a public sample, no patient audio) into text and shows how long it took.', '<button class="tdc-btn" type="submit" name="action" value="test-mic">Test the office mic</button>')}</form>` : ''}
+</div></section>
+<h3 class="tdc-gh"><span>Status</span></h3>
+<section class="tdc-card"><dl class="tdc-details">
+<div><dt>Open Dental</dt><dd>${openDental === 'demo' ? '<span class="tdc-badge-ok">Demo database</span>' : openDental === 'real' ? '<span class="tdc-badge-alert">The practice\'s Open Dental</span>' : '<span class="tdc-badge">Not connected</span>'}${demoOnly ? ' <span class="tdc-badge">test setup: demo only</span>' : ''}</dd></div>
+<div><dt>Writes allowed to</dt><dd>${openDental === 'demo' ? 'Any patient (demo data)' : writePatNums === 'all' ? 'Any patient (after Confirm)' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</dd></div>
+<div><dt>Who can Confirm</dt><dd>Doctor, hygienist, owner</dd></div>
+<div><dt>Signing</dt><dd>Never. Notes and plans are signed in Open Dental.</dd></div>
+${keys.map((k) => `<div><dt>${esc(KEY_NAMES[k.name] || k.name)}</dt><dd>${k.set ? `<span class="tdc-badge-ok">Set ✓</span> <span class="tdc-muted">from ${esc(k.from)}</span>` : k.name === 'GATEWAY_URL' ? '<span class="tdc-muted">Default (this computer)</span>' : '<span class="tdc-badge-alert">Not set</span>'}</dd></div>`).join('')}
+</dl>${keys.length ? '<p class="tdc-help">The module secret and gateway key are added when Treatment Planner is switched on in Settings → Modules and updates; the Anthropic key in Settings → Connections. Never shown here.</p>' : ''}</section>
+${sourceStats ? `<h3 class="tdc-gh"><span>Office mic or typing</span></h3>
+<section class="tdc-card">
+  <p class="tdc-help">Last 30 days, everyone. "Changed before Draft" means the mic's text was edited in the box first. No audio or text is kept.</p>
   <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="Office mic or typing"><table class="tdc-table"><thead><tr><th>Dictated with</th><th>Drafts</th><th>Written</th><th>Changed before Draft</th><th>Speech to text (avg)</th></tr></thead><tbody>
     <tr><th>Office mic</th><td>${sourceStats.mic.count}</td><td>${sourceStats.mic.written}</td><td>${sourceStats.mic.edited}</td><td>${sourceStats.mic.count ? `${Math.round((sourceStats.mic.micSeconds / sourceStats.mic.count) * 10) / 10} s` : '—'}</td></tr>
     <tr><th>Typing or Wispr Flow</th><td>${sourceStats.typed.count}</td><td>${sourceStats.typed.written}</td><td>—</td><td>—</td></tr>
   </tbody></table></div>
-</div>` : ''}
+</section>` : ''}
 ${speed ? speedCard(speed) : ''}
-<div class="tdc-card">
-  <h3>Safety</h3>
-  <table class="tdc-table"><tbody>
-    <tr><th>Open Dental</th><td>${openDental === 'demo' ? '<span class="tdc-badge-ok">Demo database</span>' : openDental === 'real' ? '<span class="tdc-badge-alert">The practice\'s Open Dental</span>' : '<span class="tdc-badge">Not connected</span>'}${demoOnly ? ' <span class="tdc-badge">test setup: demo only</span>' : ''}</td></tr>
-    <tr><th>Writes allowed to</th><td class="tdc-mono">${openDental === 'demo' ? 'Any patient (demo data)' : writePatNums === 'all' ? 'Any patient (after Confirm)' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</td></tr>
-    <tr><th>Who can Confirm</th><td>Doctor, hygienist, owner</td></tr>
-    <tr><th>Signing</th><td>Never. Notes and plans are signed in Open Dental.</td></tr>
-  </tbody></table>
-</div>
-<form class="tdc-card tdc-form" method="post" action="${b}/settings">
-  <h3>Test Claude</h3>
-  <p class="tdc-muted">Sends one short test message with the Anthropic key and model above, the same way a Draft does. No patient data.</p>
-  <button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>
-</form>
-${keys.length ? `<div class="tdc-card">
-  <h3>Keys</h3>
-  <p class="tdc-muted">The module secret and gateway key are added automatically when Treatment Planner is switched on in Dashboard → Settings → Modules. The Anthropic key is entered in Dashboard → Settings → Connections. Never shown here.</p>
-  <table class="tdc-table"><tbody>
-    ${keys.map((k) => `<tr><th>${esc({ MODULE_SECRET: 'Module secret', GATEWAY_KEY: 'Gateway key', GATEWAY_URL: 'Gateway address', ANTHROPIC_API_KEY: 'Anthropic key' }[k.name] || k.name)}</th><td>${k.set ? `<span class="tdc-badge-ok">Set ✓</span> <span class="tdc-muted">from ${esc(k.from)}</span>` : k.name === 'GATEWAY_URL' ? '<span class="tdc-muted">Default (this computer)</span>' : '<span class="tdc-badge-alert">Not set</span>'}</td></tr>`).join('')}
-  </tbody></table>
-</div>` : ''}
-<div class="tdc-card"><h3>Dental words</h3><p class="tdc-muted">The office mic is given the first of these (after your Office words) with every recording; it can only read about 90 words at a time, so add anything it keeps getting wrong to Office words above. Add the ones Wispr Flow gets wrong in Wispr Flow → Dictionary.</p>
-${(WORD_GROUPS || []).map(([name, list]) => `<details><summary>${esc(name)} (${list.length})</summary><p class="tdc-mono">${esc(list.join(' · '))}</p></details>`).join('\n')}</div>`);
+<h3 class="tdc-gh"><span>Dental words</span></h3>
+<section class="tdc-card"><p class="tdc-help">The office mic is given the first of these (after your Office words) with every recording; it can only read about 90 words at a time, so add anything it keeps getting wrong to Office words above. Add the ones Wispr Flow gets wrong in Wispr Flow → Dictionary.</p>
+${(WORD_GROUPS || []).map(([name, list]) => `<details><summary>${esc(name)} (${list.length})</summary><p class="tdc-mono">${esc(list.join(' · '))}</p></details>`).join('\n')}</section>`);
 }
 
 function messagePage(who, opts, { title, status = 'alert', text }) {
