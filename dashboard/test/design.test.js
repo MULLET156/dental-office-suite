@@ -65,7 +65,10 @@ test('content width is 1600px for header and page; forms and reading pages 1140p
 test('shell.js uses the brand logos and never inserts scripts', () => {
   // DESIGN.md §5 (#289): the logo sits on a white tile in the tinted header, so the shell uses
   // the light logos in both themes; the dark ones stay for pages without the header.
-  for (const f of ['logo-horizontal.png', 'logo-mark.png']) assert.ok(shell.includes(`/shared/${f}`), f);
+  // Ryan, 2026-12-14: the suite's own mark top left (never replaced by an upload), the practice's logo in the middle.
+  for (const f of ['suite-mark.png', 'logo-horizontal.png']) assert.ok(shell.includes(`/shared/${f}`), f);
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'suite-mark.png')).equals(fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'logo-mark.png'))), 'suite-mark.png is the suite mark');
+  assert.ok(!require('../lib/branding').SERVES || !Object.keys(require('../lib/branding').SERVES).includes('suite-mark.png'), 'an uploaded logo never replaces it');
   for (const f of ['logo-horizontal.png', 'logo-horizontal-dark.png', 'logo-mark.png', 'logo-mark-dark.png']) {
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'shared', f)), f);
   }
@@ -94,13 +97,13 @@ test('header line and page banner follow the page colour (DESIGN.md 2026-11-16)'
   assert.ok(shell.includes('function pageColour()'));
 });
 
-test('Settings pages are narrow (1140px), Home is wide (DESIGN §5, #239)', async (t) => {
+test('Settings pages use the same width as the rest (Ryan, 2026-12-14), text boxes capped', async (t) => {
   const { startAll, setupOwner } = require('./helpers');
   const ctx = await startAll({ hello: false });
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
-  for (const p of ['/settings', '/settings/staff', '/settings/modules']) assert.match((await ctx.req('GET', p, { cookie })).text, /<main class="tdc-main tdc-narrow">/, p);
-  assert.doesNotMatch((await ctx.req('GET', '/', { cookie })).text, /tdc-main tdc-narrow/);
+  for (const p of ['/settings', '/settings/staff', '/settings/modules', '/']) assert.doesNotMatch((await ctx.req('GET', p, { cookie })).text, /tdc-main tdc-narrow/, p);
+  assert.match(css, /\.tdc-form select, \.tdc-form textarea \{ max-width: 720px; \}/);
 });
 
 test('Page width (DESIGN §5, #239): Standard or Full width in Settings → Office, sent in /api/nav, history says which', async (t) => {
@@ -122,4 +125,34 @@ test('Page width (DESIGN §5, #239): Standard or Full width in Settings → Offi
   assert.match(css, /html\[data-tdc-width="full"\] \{ --tdc-width: none; \}/);
   const shell = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'shell.js'), 'utf8');
   assert.match(shell, /applyWidth\(nav\.width\)/);
+});
+
+test('Header (Ryan, 2026-12-14): suite mark top left, module name, practice logo or name centred', async (t) => {
+  const { startAll, setupOwner } = require('./helpers');
+  const ctx = await startAll({ hello: false });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  const nav = async () => JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text);
+  assert.equal((await nav()).practiceLogo, false);
+  fs.mkdirSync(path.join(ctx.dataDir, 'branding'), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, '..', 'public', 'shared', 'logo-horizontal.png'), path.join(ctx.dataDir, 'branding', 'wide.png'));
+  assert.equal((await nav()).practiceLogo, true);
+  // The suite mark is never swapped for an upload; the practice's logo goes in the middle.
+  assert.equal((await ctx.req('GET', '/shared/suite-mark.png')).status, 200);
+  assert.match(shell, /'tdc-hcenter'/);
+  assert.match(shell, /nav\.practiceLogo/);
+  assert.match(css, /\.tdc-hcenter \{ position: absolute; left: 50%;/);
+  assert.match(css, /\.tdc-hright \{ grid-column: 4; \}/);
+});
+
+test('Settings → Modules and updates follow the module bar; the Apps tiles stay on one line', async (t) => {
+  const { startAll, setupOwner } = require('./helpers');
+  const ctx = await startAll({ hello: true });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  const page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
+  assert.match(page, /tdc-prow-name"><strong>Hello/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'lib', 'pages.js'), 'utf8'), /const navIdx = \(id\) =>/, 'rows sorted by the module bar order');
+  assert.match((await ctx.req('GET', '/settings', { cookie })).text, /tdc-settiles tdc-settiles-apps" style="--n:\d+"/);
+  assert.match(css, /\.tdc-settiles-apps \{ grid-template-columns: repeat\(var\(--n, 4\), minmax\(0, 1fr\)\); \}/);
 });

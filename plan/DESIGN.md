@@ -121,7 +121,7 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 
 ## 4. The logo
 
-**Two logos, one rule:** the header shows **the practice's own logo** when Settings → Office has one, and the **Dental Office Suite logo** when it doesn't.
+**Two logos, two places (Ryan, 2026-12-14):** in the suite header the **Dental Office Suite mark** (the molar, no words, `suite-mark.png`) always sits top left, and **the practice's own logo** sits in the **centre of the header** when Settings → Office has one; without one, the practice's name is shown there in plain text (nothing on a fresh install). The login page and the Hostinger apps keep the old rule: the practice's logo when there is one, else the suite logo.
 - Toledo Dental Care's install uses the TDC logo.
 - A fresh install anywhere else shows the suite logo until the practice uploads its own.
 - The Lab Tracker, Supply Room and Office Tasks on Hostinger show the TDC logo, uploaded in their Setup.
@@ -156,7 +156,7 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 ## 5. Page layout
 
 - **Width (Ryan, 2026-12-14: use more of the screen):** suite pages are at most **1600px** wide, centred, with 16px side padding (24px from 1600px up). The header and module bar line up with the page. On a 1920px office monitor that leaves about 160px each side instead of 390px. Schedules, boards, lists and the glance cards use the extra room (more cards per row, more page buttons in the header before More).
-- **Narrow pages stay narrow:** forms and reading pages (Settings pages, setup, a single note or plan to read) keep **1140px** (`.tdc-main.tdc-narrow` or `--tdc-width-narrow`) so lines don't get too long. Text blocks inside wide pages stay at most about 75 characters per line.
+- **Narrow pages stay narrow:** reading pages and setup (a single note or plan to read) keep **1140px**. **Settings pages use the full page width like the rest** (Ryan, 2026-12-14), with text boxes capped at 720px (`.tdc-main.tdc-narrow` or `--tdc-width-narrow`) so lines don't get too long. Text blocks inside wide pages stay at most about 75 characters per line.
 - **Page width setting (Ryan, 2026-12-14):** Settings → Office has **Page width**, two choice cards: **Standard** (up to 1600px, the default) and **Full width** (the page fills the window, keeping its side padding; for very wide monitors). It applies to every suite page in the office. Narrow pages (forms, Settings, reading) stay 1140px either way, and phones and tablets are unchanged. Like the other office settings, it is recorded in settings history.
 - The tokens are `--tdc-width` (1600px, or `none` for Full width) and `--tdc-width-narrow` (1140px). The Hostinger apps keep 1140px until changed with them.
 - **Page background:** plain `--tdc-bg` (warm off-white) under the header on every page. Don't tint it with the page colour, and don't add a second line at the top of the page area. Sticky bars inside the page (like "Add to list") use the same plain background.
@@ -184,8 +184,10 @@ Desktop and wide tablet (1100px and up): a bar that runs the full width of the w
 **One line in the suite (Ryan, 2026-12-12).** On the Dashboard and every module (641px and up), the header's right side is **a single line**, never two or three:
 
 ```
-| logo | App name · date | [page button] [page button] … [More ▾] [Lock] [initials ▾] |
+| suite mark | App name · date |      practice logo (centred)      | [page button] … [More ▾] [Lock] [initials ▾] |
 ```
+
+- **Practice logo in the middle (Ryan, 2026-12-14):** on the true centre of the header, on the same white tile as the suite mark, at most 240px wide and 68px tall. The buttons keep to the right half beside it (more of them go into More ▾ to make room). From 1000px up; narrower screens leave it out.
 
 - **Initials ▾** opens the account menu, the same one phones use: the person's name, Settings (owners and admins), My account, Dark/Light mode and Log out. These no longer sit in the header as their own buttons.
 - **Lock** stays visible (padlock + "Lock"), because staff use it at the chair all day.

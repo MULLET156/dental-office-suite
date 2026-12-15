@@ -442,6 +442,8 @@ html .tdc-gh[data-status] { --gc: var(--s); --gc-soft: var(--s-soft); }
 /* ---------- Forms ---------- */
 .tdc-form { display: grid; gap: 14px; }
 .tdc-form label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+/* Settings use the full page width (Ryan, 2026-12-14); a single text box doesn't stretch across a wide screen. */
+.tdc-form input:not([type=checkbox]):not([type=radio]):not([type=hidden]), .tdc-form select, .tdc-form textarea { max-width: 720px; }
 .tdc-form .tdc-hint { font-weight: 400; font-size: 13px; color: var(--tdc-muted); }
 .tdc-form input[type="text"], .tdc-form input[type="password"], .tdc-form input[type="url"], .tdc-form input[type="number"],
 .tdc-form input[type="search"], .tdc-form input[type="date"], .tdc-form input:not([type]), .tdc-form select, .tdc-form textarea {
@@ -835,12 +837,6 @@ fieldset.tdc-choices { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
 .tdc-pagemore-menu .tdc-hbtn { display: flex; width: 100%; color: var(--k-ink); background: var(--k-soft); border: 1.5px solid var(--k); border-radius: 999px; min-height: 40px; padding: 0 14px; font-weight: 600; }
 .tdc-pagemore-menu .tdc-hbtn:hover { background: var(--k-soft); filter: brightness(.97); }
 @media (pointer: coarse) { .tdc-pagemore-menu .tdc-hbtn { min-height: var(--tdc-touch); } }
-/* Small tablets: the logo mark instead of the full logo, so the current page's button, Lock and
-   initials always fit beside the app name (#103). */
-@media (min-width: 641px) and (max-width: 899px) {
-  .tdc-logo-full { display: none !important; }
-  .tdc-logo-mark { display: block !important; }
-}
 
 /* Shorter Settings on phones (Ryan, 2026-12-13): two compact tiles a row: icon, name and badge; the description hides. */
 .tdc-set-foot { margin-top: 22px; }
@@ -1008,3 +1004,35 @@ input[type="checkbox"]:checked { animation: tdc-pop .22s ease-out; }
 }
 .tdc-prow-acts .tdc-btn { min-height: 34px; padding: 0 12px; font-size: 14px; }
 @media (pointer: coarse) { .tdc-prow-acts .tdc-btn { min-height: var(--tdc-touch); } }
+
+/* Ryan, 2026-12-14: one line each. Module rows don't wrap (long badges are cut off with …), and the
+   Apps tiles on the Settings home page share one line, in module bar order. */
+@media (min-width: 641px) {
+  .tdc-prow-status { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .tdc-prow-status > * { flex: 0 0 auto; }
+  .tdc-prow-status > :last-child { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 1100px) {
+  .tdc-settiles-apps { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+  .tdc-settiles-apps .tdc-settile-head, .tdc-settiles-apps .tdc-settile-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ---------- Header (Ryan, 2026-12-14): | suite mark | module name · date | practice logo (centred on the page) | buttons | ----------
+   The practice logo sits on the true middle of the header (at most 240px wide); the buttons keep to the right half
+   beside it and fold into More ▾ when they don't fit. Below 1000px there's no room, so the logo is left out. */
+@media (min-width: 641px) {
+  .tdc-header-in { grid-template-columns: auto max-content minmax(0, 1fr) minmax(0, max-content); }
+  .tdc-brand { width: auto; }
+  .tdc-brand .tdc-logo-mark { display: block !important; height: 56px; width: auto; }
+  .tdc-logo-full { display: none !important; }
+  /* Same white tile as the suite mark, so a dark logo still reads in dark mode (DESIGN.md §5). */
+  .tdc-practice-logo { display: block; box-sizing: border-box; max-height: 68px; max-width: 240px; width: auto; object-fit: contain; background: #FFFFFF; border-radius: 12px; padding: 6px 12px; }
+  .tdc-practice-name { font-family: var(--tdc-font-head); font-weight: 700; font-size: 18px; color: var(--tdc-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+}
+@media (min-width: 1000px) {
+  .tdc-header-in { position: relative; grid-template-columns: auto max-content minmax(0, 1fr) minmax(0, calc(50% - 136px)); }
+  .tdc-hcenter { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; max-width: 240px; pointer-events: none; }
+  .tdc-hcenter > * { pointer-events: auto; }
+  .tdc-hright { grid-column: 4; }
+}
+@media (max-width: 999px) { .tdc-hcenter { display: none; } }

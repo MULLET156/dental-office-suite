@@ -233,7 +233,7 @@ function settingsLayout(tab, inner, flash) {
   if (lead) inner = inner.slice(lead[0].length);
   return layout({
     title: `${label} · Settings`, pageKind: 'setup', // DESIGN.md: Setup pages take the Setup grey
-    body: `<main class="tdc-main tdc-narrow">
+    body: `<main class="tdc-main">
 <header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">${esc(set ? set[0] : label)}</span></h2>${lead ? `<p class="tdc-help">${lead[1]}</p>` : ''}</header>
 ${tabs}
 ${msg(flash)}
@@ -277,13 +277,13 @@ function settingsIndexPage({ badges = {}, needs = [], flash, apps = [] }) {
 <div class="tdc-needs-list">${needs.map((n) => esc(n.text)).join(' · ')}</div></div><a href="${esc(needs[0].href)}">${needs.length === 1 ? 'Fix it' : 'Fix the first one'}</a></div>` : '';
   const appsGroup = apps.length ? `<section class="tdc-set-group" aria-labelledby="sg-apps">
 <h3 class="tdc-gh" data-nofold id="sg-apps"><span>Apps</span></h3>
-<div class="tdc-settiles">
+<div class="tdc-settiles tdc-settiles-apps" style="--n:${apps.length}">
 ${apps.map((a) => `<a class="tdc-settile" href="${esc(a.href)}" data-tile="app-${esc(a.id)}" data-module="${esc(a.id)}"><span class="tdc-settile-head"><span data-icon="${esc(a.icon)}"></span>${esc(a.name)}</span><span class="tdc-settile-desc">${esc(a.description || `Settings for ${a.name} only.`)}</span>${sbadge([`${a.name} settings`, 'info'])}</a>`).join('\n')}
 </div>
 </section>` : '';
   return layout({
     title: 'Settings', pageKind: 'setup',
-    body: `<main class="tdc-main tdc-narrow">
+    body: `<main class="tdc-main">
 <header class="tdc-pagehead"><h2><span data-icon="settings"></span>Settings</h2></header>
 ${msg(flash)}
 ${banner}
@@ -408,7 +408,10 @@ ${m.files.gatewayKey ? `<form method="post" action="/settings/modules/${esc(m.id
   // version, its status, Update now and the on/off switch; the rest behind the expand button.
   const U = updates && updates.length ? updateRows({ parts: updates, meOwner, self, tz, progress }) : null;
   const byId = new Map(modules.map((m) => [m.id, m]));
-  const ids = [...(updates || []).map((u) => u.id), ...modules.map((m) => m.id).filter((id) => !(updates || []).some((u) => u.id === id))];
+  // Ryan, 2026-12-14: same order as the module bar (the Dashboard and the gateway first).
+  const navIdx = (id) => (id === 'dashboard' ? -2 : id === 'gateway' ? -1 : (order.findIndex((o) => o.id === id) + 1 || 999));
+  const ids = [...(updates || []).map((u) => u.id), ...modules.map((m) => m.id).filter((id) => !(updates || []).some((u) => u.id === id))]
+    .map((id, i) => [id, i]).sort((a, b) => navIdx(a[0]) - navIdx(b[0]) || a[1] - b[1]).map(([id]) => id);
   const row = (id) => {
     const m = byId.get(id); const u = U && U.byId.get(id);
     const name = (u && u.name) || m.name;
@@ -973,7 +976,7 @@ function wizardPage({ step, steps, wizard, shared, flash, office, practiceName, 
   const skip = `<button class="tdc-btn" type="submit" name="action" value="skip" formnovalidate>Skip, do this later</button>`;
   const shell = (title, intro, inner) => layout({
     title: `Setup: ${title}`, pageKind: 'setup',
-    body: `<main class="tdc-main tdc-narrow">
+    body: `<main class="tdc-main">
 <header class="tdc-pagehead"><h2><span data-icon="settings"></span>Set up ${esc(BRAND)}</h2></header>
 ${progress}
 ${msg(flash)}

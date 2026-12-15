@@ -294,10 +294,12 @@
 
     var practice = 'Dental Office Suite'; // replaced by the practice's name once /api/nav answers
     // DESIGN.md §5 (#289): the logo sits on a white tile in the tinted header, so it's always the light one.
+    // Ryan, 2026-12-14: the suite's mark (no words) top left, then the module's name, then the
+    // practice's own logo in the middle. suite-mark.png is never replaced by an uploaded logo.
     var brand = el('a', { 'class': 'tdc-brand', href: '/', 'aria-label': practice + ' — Home' }, [
-      logoImg('tdc-logo-full', '/shared/logo-horizontal.png', '/shared/logo-horizontal.png', practice),
-      logoImg('tdc-logo-mark', '/shared/logo-mark.png', '/shared/logo-mark.png', practice)
+      logoImg('tdc-logo-mark', '/shared/suite-mark.png', '/shared/suite-mark.png', 'Dental Office Suite')
     ]);
+    var center = el('div', { 'class': 'tdc-hcenter' });
     // The module chip + name is one button: Go to… on desktop, the Switch to… sheet on phones.
     var chip = el('span', { 'class': 'tdc-modchip', 'aria-hidden': 'true', html: icon(moduleId === 'dashboard' ? 'home' : 'grid') });
     var title = el('span', { 'class': 'tdc-appname-title', text: document.body.getAttribute('data-module-name') || (moduleId === 'dashboard' ? 'Dental Dashboard' : '') });
@@ -320,13 +322,13 @@
     var right = el('div', { 'class': 'tdc-hright' }, [row2, pageMore, row1]);
     var userBtn = el('button', { type: 'button', 'class': 'tdc-hctl tdc-user-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Menu' });
 
-    row.appendChild(brand); row.appendChild(appname); row.appendChild(right); row.appendChild(userBtn);
+    row.appendChild(brand); row.appendChild(appname); row.appendChild(center); row.appendChild(right); row.appendChild(userBtn);
     header.appendChild(row);
     var phoneBox = el('div', { 'class': 'tdc-header-phone' });
     header.appendChild(phoneBox);
     document.body.insertBefore(header, document.body.firstChild);
 
-    parts = { header: header, title: title, chip: chip, sw: sw, row1: row1, row2: row2, right: right, pageMore: pageMore, pageMoreBtn: pageMoreBtn, pageMoreMenu: pageMoreMenu, userBtn: userBtn, phoneBox: phoneBox, moduleId: moduleId };
+    parts = { header: header, center: center, title: title, chip: chip, sw: sw, row1: row1, row2: row2, right: right, pageMore: pageMore, pageMoreBtn: pageMoreBtn, pageMoreMenu: pageMoreMenu, userBtn: userBtn, phoneBox: phoneBox, moduleId: moduleId };
   }
 
   var openMenu = null;
@@ -364,7 +366,12 @@
     applyWidth(nav.width);
     if (nav && nav.practice) {
       document.querySelectorAll('.tdc-brand').forEach(function (a) { a.setAttribute('aria-label', nav.practice + ' — Home'); });
-      document.querySelectorAll('.tdc-brand img').forEach(function (img) { img.setAttribute('alt', nav.practice); });
+    }
+    // The practice: its uploaded logo (Settings → Office), or its name when there's none.
+    if (parts.center && nav) {
+      parts.center.textContent = '';
+      if (nav.practiceLogo) parts.center.appendChild(logoImg('tdc-practice-logo', '/shared/logo-horizontal.png', '/shared/logo-horizontal.png', nav.practice || 'Practice logo'));
+      else if (nav.practice && nav.practice !== 'Dental Office Suite') parts.center.appendChild(el('span', { 'class': 'tdc-practice-name', text: nav.practice }));
     }
     var cur = (nav.modules || []).filter(function (m) { return m.id === parts.moduleId; })[0];
     if (cur && !parts.title.textContent) parts.title.textContent = cur.name;
