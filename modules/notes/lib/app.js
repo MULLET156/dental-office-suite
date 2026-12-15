@@ -645,8 +645,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const wav = await readBytes(req, MAX_AUDIO_BYTES);
         const s = store.getSettings();
         const prompt = WORDS.micPrompt(s.words);
-        const out = await mic.transcribe(wav, { prompt });
-        log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'transcribe', user: who.user, kb: Math.round(wav.length / 1024), seconds: out.seconds }));
+        // ?live=1: a preview piece while the person is still talking (not logged; nothing kept).
+        const live = url.searchParams.get('live') === '1';
+        const out = await mic.transcribe(wav, { prompt, live });
+        if (!live) log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'transcribe', user: who.user, kb: Math.round(wav.length / 1024), seconds: out.seconds }));
         return json(res, 200, out);
       } catch (e) {
         return json(res, e.status || 500, { error: e.status === 413 ? 'That recording is too long (about 8 minutes at most).' : String(e.message || 'Speech to text failed.').slice(0, 200) });

@@ -118,7 +118,8 @@
       if (afterMic !== null && box.value !== afterMic && editedInput) editedInput.value = '1';
     });
 
-    var toWav = function (chunks, rate) {
+    var toWav = function (chunks, rate, from, to) {
+      if (from != null) chunks = chunks.slice(from, to);
       var n = 0; chunks.forEach(function (c) { n += c.length; });
       var all = new Float32Array(n); var o = 0;
       chunks.forEach(function (c) { all.set(c, o); o += c.length; });
@@ -153,26 +154,74 @@
       box.focus();
     };
 
+    // Live words (Ryan, 2026-12-14, like Treatment Planner): while listening, the words said so far
+    // show under the mic a second or two behind. The recording is cut into pieces of about 10 s at a
+    // quiet moment; each finished piece is turned into text once, so at Stop only the last piece is
+    // left. Nothing is kept; the preview is never sent anywhere else.
+    var live = document.getElementById('mic-live');
+    var LIVE_EVERY = 1500, PIECE = 10;
+    var showLive = function (r, tail) {
+      if (!live) return;
+      var t = (r.done.join(' ') + ' ' + (tail || '')).replace(/\s+/g, ' ').trim();
+      live.textContent = t; live.hidden = !t;
+    };
+    var quietCut = function (r, end) {
+      var per = 4096 / r.ctx.sampleRate, back = Math.max(r.from + 1, end - Math.ceil(2 / per)), best = end, low = Infinity;
+      for (var i = back; i < end; i++) { if (r.rms[i] < low) { low = r.rms[i]; best = i + 1; } }
+      return best;
+    };
+    var liveTick = function (r) {
+      if (!live || r.busy || rec !== r) return;
+      var end = r.chunks.length, secs = (end - r.from) * 4096 / r.ctx.sampleRate;
+      if (secs < 1) return;
+      var closing = secs >= PIECE, to = closing ? quietCut(r, end) : end;
+      r.busy = true;
+      fetch(micBtn.getAttribute('data-url') + '?live=1', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: toWav(r.chunks, r.ctx.sampleRate, r.from, to), credentials: 'same-origin' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (j) {
+          if (!j || r.stopped) return;
+          if (closing) { if (j.text) r.done.push(j.text); r.from = to; showLive(r, ''); } else showLive(r, j.text);
+        })
+        .catch(function () { /* the next update tries again */ })
+        .then(function () { r.busy = false; });
+    };
+
     var stop = function () {
       if (!rec) return;
-      var r = rec; rec = null;
-      clearInterval(r.tick);
+      var r = rec; rec = null; r.stopped = true;
+      clearInterval(r.tick); clearInterval(r.liveTick);
       if (level) { level.value = 0; level.hidden = true; }
       micBtn.setAttribute('aria-pressed', 'false'); if (micLabel) micLabel.textContent = 'Office mic';
       r.node.disconnect(); r.src.disconnect(); r.stream.getTracks().forEach(function (t) { t.stop(); });
-      var wav = toWav(r.chunks, r.ctx.sampleRate); r.chunks = []; r.ctx.close();
-      if (wav.size < 16000) { say('That was too short. Tap and speak again.'); return; }
+      var done = r.done.join(' ');
+      var wav = toWav(r.chunks, r.ctx.sampleRate, r.from, r.chunks.length); r.chunks = []; r.rms = []; r.ctx.close();
+      var finish = function (text, seconds) {
+        if (live) { live.textContent = ''; live.hidden = true; }
+        var all = (done + ' ' + (text || '')).replace(/\s+/g, ' ').trim();
+        if (secondsInput) secondsInput.value = String((Number(secondsInput.value) || 0) + (Number(seconds) || 0));
+        insert(all);
+        say(all ? 'Added. Check it, then tap ' + (micBtn.getAttribute('data-next') || 'Draft') + '.' : 'Nothing was heard. Try again a little closer to the mic.');
+        micBtn.disabled = false;
+      };
+      if (wav.size < 16000) {
+        if (done) { finish('', 0); return; }
+        if (live) { live.textContent = ''; live.hidden = true; }
+        say('That was too short. Tap and speak again.'); return;
+      }
       micBtn.disabled = true; say('Turning speech into text…');
       fetch(micBtn.getAttribute('data-url'), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav, credentials: 'same-origin' })
         .then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
         .then(function (r2) {
-          if (!r2.ok) { say(r2.j.error || 'Speech to text failed.'); return; }
-          if (secondsInput) secondsInput.value = String((Number(secondsInput.value) || 0) + (Number(r2.j.seconds) || 0));
-          insert(r2.j.text);
-          say(r2.j.text ? 'Added (' + r2.j.seconds + ' s). Check it, then tap ' + (micBtn.getAttribute('data-next') || 'Draft') + '.' : 'Nothing was heard. Try again a little closer to the mic.');
+          if (!r2.ok) {
+            if (done) { finish('', 0); say('Added what was heard before the end (' + (r2.j.error || 'the last part failed') + ').'); return; }
+            say(r2.j.error || 'Speech to text failed.'); micBtn.disabled = false; return;
+          }
+          finish(r2.j.text, r2.j.seconds);
         })
-        .catch(function () { say('The office server could not be reached. Try again.'); })
-        .then(function () { micBtn.disabled = false; });
+        .catch(function () {
+          if (done) { finish('', 0); say('Added what was heard; the office server could not be reached for the last part.'); return; }
+          say('The office server could not be reached. Try again.'); micBtn.disabled = false;
+        });
     };
 
     micBtn.addEventListener('click', function () {
@@ -183,10 +232,11 @@
         var ctx = new AC();
         var src = ctx.createMediaStreamSource(stream);
         var node = ctx.createScriptProcessor(4096, 1, 1);
-        var r = { ctx: ctx, src: src, node: node, stream: stream, chunks: [], started: Date.now() };
+        var r = { ctx: ctx, src: src, node: node, stream: stream, chunks: [], rms: [], from: 0, done: [], busy: false, stopped: false, started: Date.now() };
         node.onaudioprocess = function (e) {
           var data = e.inputBuffer.getChannelData(0);
           r.chunks.push(new Float32Array(data));
+          var sq = 0; for (var q = 0; q < data.length; q += 8) sq += data[q] * data[q]; r.rms.push(sq);
           if (level) { var peak = 0; for (var i = 0; i < data.length; i += 16) peak = Math.max(peak, Math.abs(data[i])); level.value = Math.min(1, peak * 2); }
           if (Date.now() - r.started > LIMIT * 1000) stop();
         };
@@ -199,9 +249,10 @@
           say('Listening… ' + Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2) + ' (3:00 at most). Tap Stop when you\'re done.');
         };
         show(); r.tick = setInterval(show, 1000);
+        if (live) { live.textContent = ''; r.liveTick = setInterval(function () { liveTick(r); }, LIVE_EVERY); }
       }).catch(function () { say('The microphone wasn\'t allowed. Allow it in the browser\'s address bar, then try again.'); });
     });
-    window.addEventListener('pagehide', function () { if (rec) { clearInterval(rec.tick); rec.stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; } });
+    window.addEventListener('pagehide', function () { if (rec) { clearInterval(rec.tick); clearInterval(rec.liveTick); rec.stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; } });
   }
 
   // ---- Settings: while the speech model downloads or starts, refresh the status line.
@@ -450,6 +501,20 @@
   function celebrate(el) { burst(el); chime(); }
   document.addEventListener('pointerdown', primeAudio, { once: true });
 
+  // Deep caries → a liner on that tooth; shallower again → back to no liner if Smart Notes set it (Ryan, 2026-12-14).
+  function depthToLiner(row, val) {
+    if (row.getAttribute('data-label') !== 'Caries Depth') return;
+    var where = row.getAttribute('data-where');
+    var liner = [].filter.call(document.querySelectorAll('.tdc-pick[data-label="Liner"]'), function (r) { return r.getAttribute('data-where') === where; })[0];
+    if (!liner) return;
+    var deep = /deep/i.test(val), now = liner.getAttribute('data-value');
+    if (deep && /^no liner$/i.test(now)) {
+      if (swap(liner, 'TheraCal LC')) { liner.setAttribute('data-auto', '1'); if (window.TDC && window.TDC.toast) window.TDC.toast('Deep caries' + (where ? ' on ' + where : '') + ': liner set to TheraCal LC.', 'ok'); }
+    } else if (!deep && liner.getAttribute('data-auto') === '1' && now === 'TheraCal LC') {
+      if (swap(liner, 'no liner')) liner.removeAttribute('data-auto');
+    }
+  }
+
   // Wording check: put a suggested fix into the note (Ryan, 2026-12-14).
   function useFix(li) {
     var o = li.getAttribute('data-orig'), f = li.getAttribute('data-fix');
@@ -562,7 +627,7 @@
       var nb = e.target.closest('[data-nobuildup]');
       if (nb) { var at4 = nb.getBoundingClientRect(); noBuildup(row, nb.getAttribute('data-nobuildup')); celebrate(at4); return; }
       var b = e.target.closest('[data-pick]');
-      if (b) { var at = b.getBoundingClientRect(); if (swap(row, b.getAttribute('data-pick'))) celebrate(at); return; }
+      if (b) { var at = b.getBoundingClientRect(); if (swap(row, b.getAttribute('data-pick'))) { celebrate(at); depthToLiner(row, b.getAttribute('data-pick')); } return; }
       if (e.target.closest('[data-pick-typed]')) {
         var input = row.querySelector('.tdc-pick-type input');
         var v = input && input.value.trim();

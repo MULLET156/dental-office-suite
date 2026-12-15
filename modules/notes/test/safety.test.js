@@ -34,6 +34,9 @@ test('mismatch: tooth and surfaces in the note must match today\'s chart', () =>
   const surf = mismatchCheck('COMPOSITE #30 MO', procs);
   assert.equal(surf[0].id, 'mismatch-surfaces');
   assert.deepEqual(mismatchCheck('#30 O', []), []);
+  // The next visit and the plan name other teeth: not today's work (Ryan, 2026-12-14).
+  assert.deepEqual(mismatchCheck('COMPOSITE #30 O\nNext visit: composite #5 DO', procs), []);
+  assert.deepEqual(mismatchCheck('COMPOSITE #3 MOD\nRecommend #14 MO when the patient is ready.', procs), []);
   assert.deepEqual(mismatchCheck('#30 BO', [{ ToothNum: '30', Surf: 'OF' }]), []);
 });
 
@@ -161,4 +164,12 @@ test('Redo from chart: only the ticked procedures are in the rebuilt note', asyn
     assert.doesNotMatch(page.text, /COMPOSITE #19/);
     assert.match(page.text, /name="proc" value="903"(?! checked)/, '#19 stays unticked');
   } finally { await t.close(); }
+});
+
+test('deep caries with no liner: a Board reminder for that tooth', () => {
+  const { linerCheck } = require('../lib/safety');
+  const deep = 'COMPOSITE #3 MOD\nDx: caries, deep dentin, close to the pulp (no exposure).\nLiner: no liner. Matrix: Garrison.';
+  assert.match(linerCheck(deep)[0].text, /Deep caries on #3: add a liner/);
+  assert.deepEqual(linerCheck(deep.replace('no liner', 'TheraCal LC')), []);
+  assert.deepEqual(linerCheck(deep.replace('deep dentin, close to the pulp (no exposure)', 'into dentin')), []);
 });

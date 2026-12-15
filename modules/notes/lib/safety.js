@@ -59,6 +59,7 @@ function doseCheck(text, age) {
 
 // "#30 MO", "#K DO" in the note vs today's charted fillings.
 const TOOTH_SURF = /#\s?(\d{1,2}|[A-T])\s+([MODBFLI]{1,5})\b/g;
+const FUTURE = /\b(next visit|next appt|next appointment|nv\s*:|return (for|to|in)|rtc|recommend\w*|planned for|treatment plan|tx plan|future|refer\w*|watch|monitor|to be done|pending)\b/i;
 const normSurf = (s) => [...new Set(String(s || '').toUpperCase().replace(/F/g, 'B').replace(/I/g, 'O').split(''))].sort().join('');
 
 /** The note names a tooth/surfaces that today's chart doesn't have: show both and hold Confirm. */
@@ -77,7 +78,10 @@ function mismatchCheck(text, procs) {
   const chartList = [...byTooth].map(([t, ss]) => `#${t}${shown(ss) ? ` ${shown(ss)}` : ''}`).join(', ');
   const out = [];
   const seen = new Set();
-  for (const m of String(text || '').matchAll(TOOTH_SURF)) {
+  // Only today's work counts: lines about the next visit or the plan name teeth that aren't
+  // charted today (Ryan, 2026-12-14: "#5 DO is in the next visit").
+  const today = String(text || '').split('\n').filter((l) => !FUTURE.test(l)).join('\n');
+  for (const m of today.matchAll(TOOTH_SURF)) {
     const tooth = m[1].toUpperCase();
     const surf = normSurf(m[2]);
     const key = `${tooth} ${surf}`;
@@ -102,8 +106,19 @@ function buildupCheck(text, procs) {
   return out;
 }
 
-function safetyChecks({ text, age, procs }) {
-  return [...doseCheck(text, age), ...mismatchCheck(text, procs), ...buildupCheck(text, procs)];
+// Deep caries but "Liner: no liner" in the same filling (Ryan, 2026-12-14): a Board reminder.
+function linerCheck(text) {
+  const out = [];
+  for (const block of String(text || '').split(/\n\s*\n/)) {
+    if (!/deep dentin|close to the pulp|near (the )?pulp/i.test(block) || !/Liner:\s*no liner/i.test(block)) continue;
+    const t = (block.match(/#\s?(\d{1,2}|[A-T])\b/) || [])[1];
+    out.push({ group: 'board', id: 'deep-no-liner', text: `Deep caries${t ? ` on #${t}` : ''}: add a liner (TheraCal LC), or say why not.` });
+  }
+  return out.slice(0, 4);
 }
 
-module.exports = { safetyChecks, doseCheck, mismatchCheck, buildupCheck, weightKg, carpulesByAnesthetic };
+function safetyChecks({ text, age, procs }) {
+  return [...doseCheck(text, age), ...mismatchCheck(text, procs), ...buildupCheck(text, procs), ...linerCheck(text)];
+}
+
+module.exports = { safetyChecks, doseCheck, mismatchCheck, buildupCheck, linerCheck, weightKg, carpulesByAnesthetic };

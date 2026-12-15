@@ -87,6 +87,11 @@ test('transcribe route: text back, never logged; Settings switches the mic; butt
     assert.equal(JSON.parse(r.text).text, 'Crown on thirty, phase two.', 'office words reach the speech server as its prompt');
     assert.ok(!t.logs.some((l) => /Crown on thirty/.test(l)), 'the text is never logged');
     assert.ok(t.logs.some((l) => /"event":"transcribe"/.test(l)));
+    // Live words while talking (?live=1): text back, not even the event is logged.
+    const before = t.logs.filter((l) => /"event":"transcribe"/.test(l)).length;
+    const lv = await t.request('POST', '/transcribe?live=1', { ...t.as.assistant, raw: wav(), type: 'audio/wav' });
+    assert.equal(lv.status, 200, lv.text);
+    assert.equal(t.logs.filter((l) => /"event":"transcribe"/.test(l)).length, before);
     assert.equal((await t.request('POST', '/transcribe', { ...t.as.doctor, raw: Buffer.from('x'), type: 'audio/wav' })).status, 400);
     assert.match((await t.request('GET', '/settings', t.as.owner)).text, /Ready \(fast\.bin/);
   } finally { mic.stop(); await t.close(); }
