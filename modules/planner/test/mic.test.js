@@ -89,7 +89,7 @@ test('transcribe route: text back, never logged; Settings switches the mic; butt
     const lv = await t.request('POST', '/transcribe?live=1', { ...t.as.doctor, raw: wav(), type: 'audio/wav' });
     assert.equal(lv.status, 200, lv.text);
     assert.ok(!t.logs.slice(n).some((l) => /"event":"transcribe"/.test(l)));
-    assert.match(home.text, /id="mic-live"[^>]*aria-hidden="true"[^>]*hidden/);
+    assert.doesNotMatch(home.text, /id="mic-live"/, "live words go into the box itself (2026-12-14)");
     assert.match((await t.request('GET', '/settings', t.as.owner)).text, /Ready \(fast\.bin/);
   } finally { mic.stop(); await t.close(); }
 });

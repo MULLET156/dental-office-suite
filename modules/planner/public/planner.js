@@ -153,16 +153,23 @@
       box.focus();
     };
 
-    // Live words (2026-12-13): while listening, the words said so far show under the mic, a
-    // second or two behind. The recording is cut into pieces of about 10 seconds at a quiet
-    // moment; each finished piece is turned into text once. At Stop only the last piece is
-    // left to do, so the text lands quickly. Nothing is kept; the preview is never sent.
-    var live = document.getElementById('mic-live');
+    // Live words (Ryan, 2026-12-14: in the box itself): while listening, the words said so far
+    // appear in the dictation box where the cursor was, a second or two behind, with "…" after
+    // the part that is still a guess. The recording is cut into pieces of about 10 seconds at a
+    // quiet moment; each finished piece becomes settled text. At Stop the guess is replaced by
+    // the final text of the last piece. The box can't be typed in while listening.
+    var live = true;
     var LIVE_EVERY = 1500; var PIECE = 10; // ms between updates; seconds per piece
     var showLive = function (r, tail) {
-      if (!live) return;
-      var t = (r.done.join(' ') + ' ' + (tail || '')).replace(/\s+/g, ' ').trim();
-      live.textContent = t; live.hidden = !t;
+      var words = (r.done.join(' ') + ' ' + (tail || '')).replace(/\s+/g, ' ').trim();
+      var add = words ? (r.before && !/\s$/.test(r.before) ? ' ' : '') + words + (tail ? ' …' : '') : '';
+      box.value = r.before + add + r.after;
+      box.selectionStart = box.selectionEnd = (r.before + add).length;
+    };
+    var endLive = function (r) {
+      box.readOnly = false; box.classList.remove('tdc-dictation-live');
+      box.value = r.before + r.after; // the final text goes in with insert(), at the same spot
+      box.selectionStart = box.selectionEnd = r.before.length;
     };
     var quietCut = function (r, end) {
       // The quietest chunk in the last 2 seconds before `end`, so a word isn't cut in two.
@@ -198,7 +205,7 @@
       var done = r.done.join(' ');
       var wav = toWav(r.chunks, r.ctx.sampleRate, r.from, r.chunks.length); r.chunks = []; r.rms = []; r.ctx.close();
       var finish = function (text, seconds) {
-        if (live) { live.textContent = ''; live.hidden = true; }
+        endLive(r);
         var all = (done + ' ' + (text || '')).replace(/\s+/g, ' ').trim();
         if (secondsInput) secondsInput.value = String((Number(secondsInput.value) || 0) + (Number(seconds) || 0));
         insert(all);
@@ -207,7 +214,7 @@
       };
       if (wav.size < 16000) {
         if (done) { finish('', 0); return; }
-        if (live) { live.textContent = ''; live.hidden = true; }
+        endLive(r);
         say('That was too short. Tap and speak again.'); return;
       }
       micBtn.disabled = true; say('Turning speech into text…');
@@ -217,13 +224,13 @@
           if (!r2.ok) {
             // Keep what was already turned into text rather than lose it.
             if (done) { finish('', 0); say('Added what was heard before the end (' + (r2.j.error || 'the last part failed') + ').'); return; }
-            say(r2.j.error || 'Speech to text failed.'); micBtn.disabled = false; return;
+            endLive(r); say(r2.j.error || 'Speech to text failed.'); micBtn.disabled = false; return;
           }
           finish(r2.j.text, r2.j.seconds);
         })
         .catch(function () {
           if (done) { finish('', 0); say('Added what was heard; the office server could not be reached for the last part.'); return; }
-          say('The office server could not be reached. Try again.'); micBtn.disabled = false;
+          endLive(r); say('The office server could not be reached. Try again.'); micBtn.disabled = false;
         });
     };
 
@@ -252,10 +259,15 @@
           say('Listening… ' + Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2) + ' (3:00 at most). Tap Stop when you\'re done.');
         };
         show(); r.tick = setInterval(show, 1000);
-        if (live) { live.textContent = ''; r.liveTick = setInterval(function () { liveTick(r); }, LIVE_EVERY); }
+        // Where the words go: at the cursor, as with typing.
+        var at = box.selectionStart == null ? box.value.length : box.selectionStart;
+        var to2 = box.selectionEnd == null ? at : box.selectionEnd;
+        r.before = box.value.slice(0, at); r.after = box.value.slice(to2);
+        box.readOnly = true; box.classList.add('tdc-dictation-live');
+        r.liveTick = setInterval(function () { liveTick(r); }, LIVE_EVERY);
       }).catch(function () { say('The microphone wasn\'t allowed. Allow it in the browser\'s address bar, then try again.'); });
     });
-    window.addEventListener('pagehide', function () { if (rec) { clearInterval(rec.tick); clearInterval(rec.liveTick); rec.stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; } });
+    window.addEventListener('pagehide', function () { if (rec) { clearInterval(rec.tick); clearInterval(rec.liveTick); box.readOnly = false; rec.stream.getTracks().forEach(function (t) { t.stop(); }); rec = null; } });
   }
 
   // ---- Settings: while the speech model downloads or starts, refresh the status line.
