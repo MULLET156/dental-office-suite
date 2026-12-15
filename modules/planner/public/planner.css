@@ -100,3 +100,23 @@
 }
 .tdc-examnote h3 { margin: 0 0 4px; }
 .tdc-examnote-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 15px; line-height: 1.5; margin: 12px 0; padding: 12px; background: var(--tdc-sunk); border-radius: 8px; }
+
+/* Draft, tooth by tooth (Ryan, 2026-12-14): tooth number, then Existing (blue), Findings (black),
+   Treatment (red); compact. Colours from the shared tokens. */
+.tdc-teeth-key { margin: 0 0 8px; font-size: 13px; }
+.tdc-tooth { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 4px 12px; padding: 10px 12px; border-bottom: 1px solid var(--tdc-line); border-left: 4px solid var(--tdc-line); }
+.tdc-tooth[data-status="alert"] { border-left-color: var(--tdc-alert); }
+.tdc-tooth[data-status="ok"] { border-left-color: var(--tdc-ok); }
+.tdc-tooth-num { font-family: var(--tdc-font-head); font-size: 20px; font-weight: 700; line-height: 1.2; }
+.tdc-tooth-body p { margin: 0 0 2px; font-size: 15px; line-height: 1.4; }
+.tdc-tx-h { display: inline-block; min-width: 5.5rem; font-size: 12px; font-weight: 700; text-transform: none; }
+.tdc-tx-existing { color: var(--tdc-info); }
+.tdc-tx-finding { color: var(--tdc-ink); }
+.tdc-tx-plan { color: var(--tdc-alert); }
+.tdc-tx-meta { font-size: 13px; }
+.tdc-tooth-edit { margin-top: 4px; }
+.tdc-tooth-edit > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--tdc-muted); min-height: 32px; display: flex; align-items: center; }
+.tdc-tooth-edit[open] > summary { margin-bottom: 4px; }
+.tdc-tooth-edit .tdc-row { padding-left: 0; padding-right: 0; }
+@media (pointer: coarse) { .tdc-tooth-edit > summary { min-height: 44px; } }
+@media (max-width: 640px) { .tdc-tooth { grid-template-columns: 1fr; } .tdc-tx-h { min-width: 0; margin-right: 4px; } }

@@ -352,13 +352,18 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const error = flashes.get(flashKey) || '';
     flashes.delete(flashKey);
     const patient = await od.getPatient(draft.patNum).catch(() => null);
-    let priorities = []; let plans = []; let todayProcs = []; let recentProcs = []; let diagnoses = [];
+    let priorities = []; let plans = []; let todayProcs = []; let recentProcs = []; let diagnoses = []; let existing = [];
     if (draft.kind === PLAN) {
       priorities = await od.priorities();
       diagnoses = await od.diagnoses().catch(() => []);
       plans = (await od.read('od_get_treatment_plans', { pat_num: draft.patNum, include_items: false })).results || [];
+      // What's already on each tooth (completed and existing work), for the tooth-by-tooth view (Ryan, 2026-12-14).
+      try {
+        const r = await od.read('od_get_procedures', { pat_num: draft.patNum, max_rows: 1000 });
+        existing = (r.results || []).filter((p) => ['C', 'EC', 'EO'].includes(String(p.ProcStatus)) && String(p.procCode || p.ProcCode) !== '~GRP~');
+      } catch { existing = null; }
     }
-    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, priorities, diagnoses, plans, todayProcs, recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum) }));
+    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, priorities, diagnoses, plans, todayProcs, recentProcs, existing, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum) }));
   }
 
   async function homeData(who, url) {
