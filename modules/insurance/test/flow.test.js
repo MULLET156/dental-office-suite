@@ -594,7 +594,7 @@ test('working with Flex: FLEX_URL from Dashboard → Connections, call and prepa
   env.FLEX_URL = 'https://yourpractice.myflex.app:45622';
   assert.equal((await save({ callCarriers: 'Example Dental', prepayCarriers: '' })).status, 200);
   p = await a.request('GET', '/patient/101');
-  assert.match(p.text, /href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101"[^>]*>Open in Flex/);
+  assert.match(p.text, /<a class="tdc-btn tdc-flex" href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex \(opens in a new tab\)" title="Open in Flex"><img src="\/shared\/flex-mark\.png" alt="" width="22" height="22"><\/a>/);
   assert.match(p.text, /Verify by phone/);
   let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
   assert.equal(tile.value, '1'); // still to do, by phone
@@ -621,10 +621,10 @@ test('Flex button on every patient row once the Flex address is set (Ryan 2026-1
   const env = {};
   const a = await startApp(t, { appOpts: { settings: { get: (k) => env[k] || '' } } });
   let home = await a.request('GET', '/?q=Applewood');
-  assert.doesNotMatch(home.text, /aria-label="Open in Flex"/);
+  assert.doesNotMatch(home.text, /aria-label="Open in Flex/);
   env.FLEX_URL = 'https://yourpractice.myflex.app:45622'; // from Dashboard → Settings → Connections
   home = await a.request('GET', '/?q=Applewood');
-  assert.match(home.text, /href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101" target="_blank" rel="noopener" aria-label="Open in Flex">Flex<\/a>/);
+  assert.match(home.text, /class="tdc-btn tdc-flex" href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101"[^>]*><img src="\/shared\/flex-mark\.png"/);
   const list = await a.request('GET', '/');
-  assert.match(list.text, /TO VERIFY[\s\S]*aria-label="Open in Flex"/);
+  assert.match(list.text, /TO VERIFY[\s\S]*aria-label="Open in Flex/);
 });
