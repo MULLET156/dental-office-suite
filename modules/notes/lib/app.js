@@ -28,9 +28,8 @@ function usualDefaults() {
 }
 const { checkNote, checksFromForm, cleanConfig } = require('./checks');
 const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
-const { DEFAULT_MODEL } = require('./claude');
 const WORDS = require('./words');
-const { MIC_CHOICES, THREAD_CHOICES, MAX_AUDIO_BYTES } = require('./whisper');
+const { MAX_AUDIO_BYTES } = require('./whisper');
 const { shortName } = require('./od');
 const { linksFromForm, provsFor, providerList } = require('./providers');
 const UNSIGNED_DAYS = 30;
@@ -85,7 +84,7 @@ const MANIFEST = {
     { label: 'History', path: '/history' },
   ],
   // One Settings door (CONTRACT §4): shown in Dashboard → Settings → Apps.
-  settings: { path: '/settings', description: 'Note templates, office words, Claude model and the office mic' },
+  settings: { path: '/settings', description: 'Where notes start, checks before Confirm, who is which provider' },
   // Calm home (CONTRACT §5).
   tiles: [
     { id: 'drafts', title: 'Notes to finish', path: '/tiles/drafts', roles: VIEW_ROLES, refreshSeconds: 60 },
@@ -197,13 +196,28 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     for (const [k, v] of tileCache) if (now() - v.at > 10 * 60 * 1000) tileCache.delete(k);
   }
 
+  // Shared office settings (CONTRACT §8, Ryan 2026-12-15): tooth numbers, the Claude model and the office
+  // words are set once in Dashboard → Settings and arrive in module.env. A line that isn't there yet means
+  // what was saved here before (or the default), so nothing changes until the Dashboard's page is saved.
+  const shared = (k) => (settings && typeof settings.get === 'function' ? String(settings.get(k) || '') : '');
+  function officeSettings() {
+    const s = store.getSettings();
+    const words = shared('TDC_OFFICE_WORDS');
+    return {
+      ...s,
+      model: shared('TDC_AI_MODEL') || s.model,
+      words: words ? words.split('\\n').join('\n').slice(0, 3000) : s.words,
+      numbering: ['match', 'universal', 'fdi'].includes(shared('TDC_TEETH')) ? shared('TDC_TEETH') : s.numbering,
+    };
+  }
+
   // ------------------------------------------------------------ tooth numbering
   // Settings → Tooth numbers: "match" Open Dental (default), "universal" or "fdi".
   // Open Dental's own setting comes from the gateway report "tooth_numbering"
   // (requested from the Connector agent); until it exists, Universal is used.
   let odNumbering = { at: 0, value: null };
   async function numbering() {
-    const pref = store.getSettings().numbering || 'match';
+    const pref = officeSettings().numbering || 'match';
     if (pref === 'universal' || pref === 'fdi') return { system: pref, source: 'setting' };
     if (!odNumbering.at || now() - odNumbering.at > 10 * 60 * 1000) {
       let value = null;
@@ -429,7 +443,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
 
   // The visit's codes per draft, for the live Board / Insurance status while typing (memory only).
-  const myProvs = (who) => myProvsFrom(who, store.getSettings().providerLogins);
+  const myProvs = (who) => myProvsFrom(who, officeSettings().providerLogins);
   const draftCodes = new Map();
   /** The checks before Confirm for this draft (that day's completed and planned codes). */
   async function draftChecks(draft, todayProcs) {
@@ -443,12 +457,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const chart = [...procs.map((p) => ({ ToothNum: p.ToothNum, Surf: p.Surf, procCode: p.procCode || p.ProcCode })), ...planned];
     draftCodes.set(draft.id, { codes, procs: chart, age, at: now() });
     if (draftCodes.size > 200) draftCodes.delete(draftCodes.keys().next().value);
-    return [...safetyChecks({ text: draft.note.text, age, procs: chart }), ...checkNote(codes, draft.note.text, store.getSettings().checks)];
+    return [...safetyChecks({ text: draft.note.text, age, procs: chart }), ...checkNote(codes, draft.note.text, officeSettings().checks)];
   }
   /** Board / Insurance status for some note text (Ryan, 2026-12-14): green when nothing is missing. */
   function noteStatus(draftId, text) {
     const c = draftCodes.get(draftId);
-    const checks = c ? [...safetyChecks({ text, age: c.age, procs: c.procs }), ...checkNote(c.codes, text, store.getSettings().checks)] : [];
+    const checks = c ? [...safetyChecks({ text, age: c.age, procs: c.procs }), ...checkNote(c.codes, text, officeSettings().checks)] : [];
     const blanks = noteBlanks(text);
     return pages.statusOf(checks, blanks);
   }
@@ -469,7 +483,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   async function homeData(who, url) {
     const drafts = visibleDrafts(who);
     await warmNames(drafts.map((d) => d.patNum)).catch(() => {});
-    return { drafts, nameOf, canConfirm: canConfirm(who), noteStart: cleanNoteStart(store.getSettings().noteStart), micReady: !!mic && mic.status().status === 'ready' };
+    return { drafts, nameOf, canConfirm: canConfirm(who), noteStart: cleanNoteStart(officeSettings().noteStart), micReady: !!mic && mic.status().status === 'ready' };
   }
 
   /** That day's appointments (everyone's), soonest first, with any note draft already started. */
@@ -492,23 +506,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     }
   }
 
-  /** One harmless request (no patient data) the way drafts are made: a tool the model must call. */
-  async function testClaude() {
-    const model = store.getSettings().model || undefined;
-    try {
-      const r = await claude.message({
-        model, maxTokens: 2000,
-        system: 'This is a connection test. Answer ONLY by calling the reply tool with ok set to true.',
-        messages: [{ role: 'user', content: 'Connection test from Smart Notes.' }],
-        tools: [{ name: 'reply', description: 'Answer the connection test.', input_schema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] } }],
-      });
-      const used = r.content.some((c) => c.type === 'tool_use' && c.name === 'reply');
-      return used ? { ok: true, text: `Claude answered and used a tool, as drafts need (model ${String(r.model || model || 'default').slice(0, 60)}).` }
-        : { ok: false, text: 'Claude answered but didn\'t use the tool. Drafts will ask it once more; if Draft keeps failing, try another model in Settings.' };
-    } catch (e) {
-      return { ok: false, text: String(e.message || 'Claude could not be reached.').slice(0, 300) };
-    }
-  }
+
 
   /** Office mic trial: mic vs typed/Wispr dictations in the last 30 days (no text). */
   function sourceStats() {
@@ -577,12 +575,11 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (p === '/settings') {
       if (!hasRole(who, SETTINGS_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Only the owner or an admin can change Smart Notes settings.' }));
       let saved = false;
-      let claudeTest = null;
       const form = M === 'POST' ? new URLSearchParams(await readBody(req, 16 * 1024)) : null;
-      let micTest = null;
       let autoNotes = null;
-      if (form && form.get('action') === 'test-claude') claudeTest = await testClaude();
-      else if (form && ['autonotes-check', 'autonotes-install'].includes(form.get('action'))) {
+      // Test Claude, the office mic, the model, words and tooth numbers are in Dashboard → Settings now
+      // (CONTRACT §8, Ryan 2026-12-15); this page keeps only Smart Notes' own settings.
+      if (form && ['autonotes-check', 'autonotes-install'].includes(form.get('action'))) {
         // The reviewed TDC Auto Notes into Open Dental (opendental-claude#138): dry run first; Install
         // only by the owner, only with the version they checked. Adds only; never changes or deletes.
         const install = form.get('action') === 'autonotes-install';
@@ -597,13 +594,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           } catch (e) { autoNotes = { ok: false, text: `Open Dental (the gateway) said: ${String(e.message || 'it didn\'t answer').slice(0, 500)}` }; }
           log(JSON.stringify({ time: new Date(now()).toISOString(), event: install ? 'autonotes-install' : 'autonotes-check', user: who.user, ok: autoNotes.ok }));
         }
-      }
-      else if (form && form.get('action') === 'test-mic') {
-        try {
-          const r = await mic.test();
-          micTest = { ok: true, text: `Turned ${r.audioSeconds} s of speech into text in ${r.seconds} s (${mic.status().model}, ${mic.status().threads} threads): "${r.text.slice(0, 120)}"` };
-          log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'mic-test', seconds: r.seconds, threads: mic.status().threads, model: mic.status().model }));
-        } catch (e) { micTest = { ok: false, text: String(e.message || 'The test failed.').slice(0, 300) }; }
       }
       else if (form && form.get('action') === 'checks') {
         // Checks before Confirm: built-in ones on or off, plus the office's own (no patient data).
@@ -624,23 +614,14 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           saved = true;
         } else return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
       }
-      else if (form && form.get('action') !== 'test-mic') {
-        const model = String(form.get('model') || '').trim();
-        if (model && !/^[a-z0-9][a-z0-9.\-_]{1,79}$/i.test(model)) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Not saved', text: 'That doesn\'t look like a Claude model name (letters, numbers, dots and dashes).' }));
-        const numberingPref = ['match', 'universal', 'fdi'].includes(form.get('numbering')) ? form.get('numbering') : 'match';
-        const micChoice = MIC_CHOICES.includes(form.get('mic')) ? form.get('mic') : (store.getSettings().mic || 'off');
-        const micThreads = THREAD_CHOICES.includes(Number(form.get('micThreads'))) ? Number(form.get('micThreads')) : (store.getSettings().micThreads || null);
-        const micChanged = micChoice !== (store.getSettings().mic || 'off') || micThreads !== (store.getSettings().micThreads || null);
-        store.saveSettings({ model, words: String(form.get('words') || '').slice(0, 3000), numbering: numberingPref, noteStart: cleanNoteStart(form.get('noteStart')), mic: micChoice, micThreads });
-        if (mic && (micChanged || mic.status().status === 'error')) mic.apply(micChoice, { threads: micThreads }); // runs in the background (download, start)
-        odNumbering = { at: 0, value: null };
+      else if (form) {
+        store.saveSettings({ noteStart: cleanNoteStart(form.get('noteStart')) });
         saved = true;
       }
       if (M !== 'GET' && M !== 'POST') return send(res, 405, 'Method not allowed', 'text/plain');
-      const nb = state.paused ? { system: 'universal', source: 'fallback', note: 'Checked once Open Dental can be reached.' } : await numbering();
       let provList = null;
       if (!state.paused) { try { provList = await withTimeout(providers(), 5000); } catch { provList = null; } }
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES, providers: provList, providerLogins: store.getSettings().providerLogins || {}, checks: cleanConfig(store.getSettings().checks), autoNotes, isOwner: hasRole(who, ['owner']) }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: officeSettings(), saved, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), providers: provList, providerLogins: officeSettings().providerLogins || {}, checks: cleanConfig(officeSettings().checks), autoNotes, isOwner: hasRole(who, ['owner']) }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Smart Notes is for doctors, hygienists, assistants and the owner.' }));
@@ -652,7 +633,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (!mic) return json(res, 503, { error: 'The office mic is off.' });
       try {
         const wav = await readBytes(req, MAX_AUDIO_BYTES);
-        const s = store.getSettings();
+        const s = officeSettings();
         const prompt = WORDS.micPrompt(s.words);
         // ?live=1: a preview piece while the person is still talking (not logged; nothing kept).
         const live = url.searchParams.get('live') === '1';
@@ -792,13 +773,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (p === '/draft' && M === 'POST') {
       const form = new URLSearchParams(await readBody(req, 64 * 1024));
       const patNum = Number(form.get('pat'));
-      const noteStart = cleanNoteStart(form.get('noteStart'), cleanNoteStart(store.getSettings().noteStart));
+      const noteStart = cleanNoteStart(form.get('noteStart'), cleanNoteStart(officeSettings().noteStart));
       const dictation = String(form.get('dictation') || '');
       const visitDate = pickDay(form.get('day'));
       const patient = Number.isInteger(patNum) && patNum > 0 ? await od.getPatient(patNum).catch(() => null) : null;
       try {
         if (!patient) throw new Error('Pick the patient first.');
-        const draft = await makeDraft({ claude, od, store, patNum, dictation, who, today: visitDate, settings: store.getSettings(), numbering: nb.system, noteStart });
+        const draft = await makeDraft({ claude, od, store, patNum, dictation, who, today: visitDate, settings: officeSettings(), numbering: nb.system, noteStart });
         // Office mic trial (#28): where the text came from, and whether the mic's text was changed
         // before Draft. No audio, no text.
         draft.visitDate = visitDate;
@@ -945,7 +926,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (action === 'redo' && draft.note.start === 'blocks' && !draft.note.written) {
         try {
           const ticked = form.getAll('proc').map(Number).filter((x) => Number.isInteger(x) && x > 0);
-          const fresh = await makeDraft({ claude, od, store, patNum: draft.patNum, dictation: String(form.get('additions') || ''), who, today: visitDay(draft), settings: store.getSettings(), noteStart: 'blocks', onlyProcNums: ticked.length ? ticked : null });
+          const fresh = await makeDraft({ claude, od, store, patNum: draft.patNum, dictation: String(form.get('additions') || ''), who, today: visitDay(draft), settings: officeSettings(), noteStart: 'blocks', onlyProcNums: ticked.length ? ticked : null });
           draft.note = { ...fresh.note, type: draft.note.type, procNums: ticked.length ? ticked : null };
           draft.warnings = fresh.warnings;
           draft.examNote = await readExamNote(od, draft.patNum, visitDay(draft));
@@ -974,7 +955,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       }
       if (action === 'revise' && !draft.note.written) {
         try {
-          const s = store.getSettings();
+          const s = officeSettings();
           const hints = await historyHints(od, draft.patNum, visitDay(draft)).catch(() => []);
           const out = await reviseNote({ claude, note: draft.note.text, additions: form.get('additions'), model: s.model || undefined, words: s.words, hints });
           draft.note.text = out.text;
@@ -1000,8 +981,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (held.length) { flashes.set(flashKey, `Add the reason insurance asks for first: ${held.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
       // A last wording check (Ryan, 2026-12-14): once per version of the text; Confirm again keeps it as is.
       const textHash = hashOf(draft.note.text);
-      if (store.getSettings().proofread !== false && draft.proofedHash !== textHash) {
-        const pr = await proofread({ claude, text: draft.note.text, model: store.getSettings().model || undefined });
+      if (officeSettings().proofread !== false && draft.proofedHash !== textHash) {
+        const pr = await proofread({ claude, text: draft.note.text, model: officeSettings().model || undefined });
         draft.proofedHash = textHash;
         draft.proof = pr.issues.length ? { hash: textHash, issues: pr.issues } : null;
         store.saveDraft(draft);

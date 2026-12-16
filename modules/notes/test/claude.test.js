@@ -60,22 +60,7 @@ test("Anthropic's error message is shown (capped), with plain words for credit a
   assert.match(await call(401, 'invalid x-api-key'), /key was refused/);
 });
 
-test('Settings → Test Claude: one harmless request, shows whether it worked', async () => {
-  const ok = { fetch: async (u, init) => { const b = JSON.parse(init.body); assert.ok(!/8133|Testpatient/.test(init.body)); return jsonResponse(200, { model: b.model, content: [{ type: 'tool_use', id: 'x', name: 'reply', input: { ok: true } }] }); } };
-  let t = await startApp({ claude: ok });
-  try {
-    const r = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'test-claude' } });
-    assert.match(r.text, /Claude works/);
-    assert.equal((await t.request('POST', '/settings', { ...t.as.doctor, body: { action: 'test-claude' } })).status, 403);
-  } finally { await t.close(); }
-  const bad = { fetch: async () => jsonResponse(400, { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }) };
-  t = await startApp({ claude: bad });
-  try {
-    const r = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'test-claude' } });
-    assert.match(r.text, /Claude test failed/);
-    assert.match(r.text, /out of credit/);
-  } finally { await t.close(); }
-});
+// Test Claude moved to Dashboard → Settings → Connections (CONTRACT §8, Ryan 2026-12-15).
 
 test('speed (#18): a note prefetches today\'s work and the Auto Notes with their text', async () => {
   const claude = fakeClaude(() => ({ draft: { note_text: 'x', started_from: 'dictation', template_names: [], warnings: [] } }));

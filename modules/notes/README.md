@@ -95,4 +95,4 @@ Only the owner or an admin can change this, so nobody can make themselves someon
 
 ## The office mic
 
-Smart Notes uses the suite's shared speech service on the office server (`127.0.0.1:3110`). It is its own part of the suite (`services/speech/`). The owner picks Fast or Accurate in Treatment Planner → Settings → Office mic, then switches the mic on in Smart Notes → Settings. Audio and text are never stored or logged. Never the browser's built-in speech (it sends audio to Google).
+Smart Notes uses the suite's shared speech service on the office server (`127.0.0.1:3110`). It is its own part of the suite (`services/speech/`). The owner picks Off, Fast or Accurate once for the suite in **Dashboard → Settings → Dictation**, with the office words. Tooth numbers (Settings → Office) and the Claude model (Settings → Connections) are shared with Treatment Planner too (CONTRACT §8); Smart Notes' own Settings page keeps only where notes start, the checks before Confirm and who is which provider. Audio and text are never stored or logged. Never the browser's built-in speech (it sends audio to Google).

@@ -86,7 +86,8 @@ test('a new module secret and gateway key work without a restart', async (t) => 
   await app.checkStage();
   assert.equal((await get('/?q=Apple', SECRET_A)).status, 200);
   const settingsPage = await get('/settings', SECRET_A);
-  assert.match(settingsPage.text, /Anthropic key<\/dt><dd><span class="tdc-badge-ok">Set ✓<\/span> <span class="tdc-muted">from Dashboard/);
+  // Keys and Open Dental status are in Dashboard → Settings now (CONTRACT §8, Ryan 2026-12-15).
+  assert.doesNotMatch(settingsPage.text, /Anthropic key|name="model"|name="numbering"|name="words"|name="mic"/);
   assert.match(settingsPage.text, /<span class="tdc-settings-here">Smart Notes<\/span>/);
   assert.ok(!settingsPage.text.includes('sk-test-not-real') && !settingsPage.text.includes(GW_KEY) && !settingsPage.text.includes(SECRET_A));
   fs.writeFileSync(file, `MODULE_SECRET=${SECRET_B}\nGATEWAY_KEY=${GW_KEY}\nANTHROPIC_API_KEY=sk-test-not-real\n`);

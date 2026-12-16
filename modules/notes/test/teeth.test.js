@@ -44,16 +44,13 @@ function gatewayWithNumbering(value) {
   return g;
 }
 
-test('Settings: Universal or FDI chosen by hand wins; "Match Open Dental" falls back to Universal when it cannot be read', async () => {
-  const t = await startApp(); // the plain fake gateway has no tooth_numbering report
+test('Tooth numbers come from Dashboard → Settings → Office (TDC_TEETH in module.env, CONTRACT §8)', async () => {
+  const t = await startApp({ settings: { get: (k) => (k === 'TDC_TEETH' ? 'fdi' : '') } });
   try {
-    let s = await t.request('GET', '/settings', t.as.owner);
-    assert.match(s.text, /<option value="match" selected>Match Open Dental \(now: Universal\)/);
-    assert.match(s.text, /can&#39;t be read yet, so Universal is used/);
-    await t.request('POST', '/settings', { ...t.as.owner, body: { model: '', words: '', numbering: 'fdi' } });
-    s = await t.request('GET', '/settings', t.as.owner);
-    assert.match(s.text, /<option value="fdi" selected>FDI/);
-    const home = await t.request('GET', '/?pat=8133', t.as.doctor);
-    assert.match(home.text, /MOD composite on one six/);
+    assert.match((await t.request('GET', '/?pat=8133', t.as.doctor)).text, /MOD composite on one six/);
   } finally { await t.close(); }
+  const t2 = await startApp(); // no line: Match Open Dental, Universal when it can't be read
+  try {
+    assert.doesNotMatch((await t2.request('GET', '/?pat=8133', t2.as.doctor)).text, /MOD composite on one six/);
+  } finally { await t2.close(); }
 });

@@ -686,51 +686,21 @@ ${r.differs.length ? `<li>Already there but different (left as they are): ${esc(
 ${body}</section>`;
 }
 
-function settingsPage(who, opts, { speed = null, mic = null, micTest = null, sourceStats = null, threadChoices = [], claudeTest = null, noteStats = {}, settings, defaultModel, openDental = null, demoOnly = false, writePatNums, saved, words, keys = [], numbering = { system: 'universal', source: 'fallback' }, providers = null, providerLogins = {}, checks = { off: [], custom: [] }, autoNotes = null, isOwner = false }) {
-  const pref = settings.numbering || 'match';
-  const usedNow = `${teeth.SYSTEMS[numbering.system].name}${numbering.source === 'opendental' ? ', from Open Dental' : ''}`;
+function settingsPage(who, opts, { speed = null, sourceStats = null, noteStats = {}, settings, saved, providers = null, providerLogins = {}, checks = { off: [], custom: [] }, autoNotes = null, isOwner = false }) {
   const b = esc(who.base);
-  return layout(who, { title: 'Settings › Smart Notes', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Smart Notes</span></h2><p class="tdc-help">Where notes start from, the office mic, which Claude model drafts, the checks before Confirm and who is which provider.</p></header>
+  // Only Smart Notes' own settings (Ryan, 2026-12-15): tooth numbers, the Claude model and dictation are
+  // in Dashboard → Settings (CONTRACT §8).
+  return layout(who, { title: 'Settings › Smart Notes', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Smart Notes</span></h2><p class="tdc-help">Where notes start from, the checks before Confirm and who is which provider. Tooth numbers are in Settings → Office, the Claude model in Settings → Connections, and the office mic and office words in Settings → Dictation, shared with Treatment Planner.</p></header>
 ${saved ? callout('ok', 'Saved') : ''}
-${micTest ? callout(micTest.ok ? 'ok' : 'alert', micTest.ok ? 'Office mic works' : 'Office mic test failed', esc(micTest.text)) : ''}
-${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude works' : 'Claude test failed', esc(claudeTest.text)) : ''}
 <form class="tdc-form" method="post" action="${b}/settings">
 <h3 class="tdc-gh"><span>Notes</span></h3>
 <section class="tdc-card"><div class="tdc-setrows">
 ${setRow('Notes start from', 'The usual starting point for a dictated note. Claude fills in the Auto Note\'s prompts or the procedure default notes from what was said, and leaves ___ (blanks) for anything not said. It can be changed for each note.', `<select name="noteStart" aria-label="Notes start from">${NOTE_STARTS.map((k) => `<option value="${k}"${k === (settings.noteStart || 'autonote') ? ' selected' : ''}>${esc(NOTE_START_NAMES[k])}</option>`).join('')}</select>`)}
-${setRow('Tooth numbers', `How teeth are shown, typed and dictated here. Open Dental always gets them in its own form.${pref === 'match' && numbering.note ? ` ${esc(numbering.note)}` : ''}`, `<select name="numbering" aria-label="Tooth numbers">
-      <option value="match"${pref === 'match' ? ' selected' : ''}>Match Open Dental${pref === 'match' ? ` (now: ${esc(usedNow)})` : ''}</option>
-      <option value="universal"${pref === 'universal' ? ' selected' : ''}>Universal (1–32, A–T)</option>
-      <option value="fdi"${pref === 'fdi' ? ' selected' : ''}>FDI (11–48, 51–85)</option>
-    </select>`)}
-</div>${saveRow}</section>
-<h3 class="tdc-gh"><span>Dictation</span></h3>
-<section class="tdc-card"><div class="tdc-setrows">
-${setRow('Office mic', `<span id="mic-state" data-status-url="${b}/mic" data-state="${esc(mic ? mic.status : 'off')}">${esc(micText(mic))}</span>`, `<select name="mic" aria-label="Office mic">${MIC_CHOICES.map((k) => `<option value="${k}"${k === (settings.mic || 'off') ? ' selected' : ''}>${esc(k === 'off' ? 'Off (Wispr Flow or typing only)' : MODELS[k].label)}</option>`).join('')}</select>`)}
-${setRow('Processor threads for the mic', 'More is faster, up to the office server\'s cores.', `<select name="micThreads" aria-label="Processor threads for the mic">${threadChoices.map((n) => `<option value="${n}"${n === (settings.micThreads || (mic && mic.threads)) ? ' selected' : ''}>${n}${n === 8 ? ' (default on the office server)' : ''}</option>`).join('')}</select>`)}
-${setRow('Office words', 'One per line. Claude reads these with every dictation: brand names, shorthand and anything it keeps getting wrong.', `<textarea name="words" aria-label="Office words" rows="8" maxlength="3000" placeholder="One per line, e.g. &#10;Blue Sky Bio = implant brand&#10;KATANA = zirconia block">${esc(settings.words)}</textarea>`, 'tdc-setrow-wide')}
-</div>${saveRow}</section>
-<h3 class="tdc-gh"><span>Claude</span></h3>
-<section class="tdc-card"><div class="tdc-setrows">
-${setRow('Claude model', `Leave empty for the default (${esc(defaultModel)}).`, `<input name="model" aria-label="Claude model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80" class="tdc-mono">`)}
 </div>${saveRow}</section>
 </form>
 ${checksCard(b, checks)}
 ${providersCard(b, providers, providerLogins)}
-<h3 class="tdc-gh"><span>Tests</span></h3>
-<section class="tdc-card"><div class="tdc-setrows">
-<form class="tdc-form" method="post" action="${b}/settings">${setRow('Test Claude', 'Sends one short test message with the Anthropic key and model above, the same way a Draft does. No patient data.', '<button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>')}</form>
-${mic && mic.status === 'ready' ? `<form class="tdc-form" method="post" action="${b}/settings">${setRow('Test the office mic', 'Turns a built-in 11-second recording (a public sample, no patient audio) into text and shows how long it took.', '<button class="tdc-btn" type="submit" name="action" value="test-mic">Test the office mic</button>')}</form>` : ''}
-</div></section>
 ${autoNotesCard(b, autoNotes, isOwner)}
-<h3 class="tdc-gh"><span>Status</span></h3>
-<section class="tdc-card"><dl class="tdc-details">
-<div><dt>Open Dental</dt><dd>${openDental === 'demo' ? '<span class="tdc-badge-ok">Demo database</span>' : openDental === 'real' ? '<span class="tdc-badge-alert">The practice\'s Open Dental</span>' : '<span class="tdc-badge">Not connected</span>'}${demoOnly ? ' <span class="tdc-badge">test setup: demo only</span>' : ''}</dd></div>
-<div><dt>Writes allowed to</dt><dd>${openDental === 'demo' ? 'Any patient (demo data)' : writePatNums === 'all' ? 'Any patient (after Confirm)' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</dd></div>
-<div><dt>Who can Confirm</dt><dd>Doctor, hygienist, owner</dd></div>
-<div><dt>Signing</dt><dd>Only the note's own provider, on their own tap, after reading it (Unsigned notes → Review).</dd></div>
-${keys.map((k) => `<div><dt>${esc(KEY_NAMES[k.name] || k.name)}</dt><dd>${k.set ? `<span class="tdc-badge-ok">Set ✓</span> <span class="tdc-muted">from ${esc(k.from)}</span>` : k.name === 'GATEWAY_URL' ? '<span class="tdc-muted">Default (this computer)</span>' : '<span class="tdc-badge-alert">Not set</span>'}</dd></div>`).join('')}
-</dl>${keys.length ? '<p class="tdc-help">The module secret and gateway key are added when Smart Notes is switched on in Settings → Modules and updates; the Anthropic key in Settings → Connections. Never shown here.</p>' : ''}</section>
 <h3 class="tdc-gh"><span>Which notes work better</span></h3>
 <section class="tdc-card">
   <p class="tdc-help">Last 90 days, everyone. "Used as drafted" means Confirmed without changing Claude's text. No note text is kept.</p>
@@ -747,9 +717,7 @@ ${sourceStats ? `<h3 class="tdc-gh"><span>Office mic or typing</span></h3>
   </tbody></table></div>
 </section>` : ''}
 ${speed ? speedCard(speed) : ''}
-<h3 class="tdc-gh"><span>Dental words</span></h3>
-<section class="tdc-card"><p class="tdc-help">The office mic is given the first of these (after your Office words) with every recording; it can only read about 90 words at a time, so add anything it keeps getting wrong to Office words above. Add the ones Wispr Flow gets wrong in Wispr Flow → Dictionary.</p>
-${(WORD_GROUPS || []).map(([name, list]) => `<details><summary>${esc(name)} (${list.length})</summary><p class="tdc-mono">${esc(list.join(' · '))}</p></details>`).join('\n')}</section>`);
+`);
 }
 
 function messagePage(who, opts, { title, status = 'alert', text }) {
