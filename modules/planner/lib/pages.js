@@ -234,41 +234,96 @@ function noteAttrs(m) {
   return `data-note="${esc(JSON.stringify(m))}"`;
 }
 
-function planLine(line, i, priorities, diagnoses = []) {
-  const nm = noteModel(line, priorities, diagnoses);
-  if (line.written) {
-    return `<div class="tdc-row tdc-line-done" data-status="ok" ${noteAttrs(nm)}>
-  <div class="tdc-row-main">
-    <p class="tdc-row-title"><span class="tdc-mono">${esc(line.procCode)}</span> ${esc(line.descript)}</p>
-    <div class="tdc-row-chips">${kindChip(line)}${line.tooth ? `<span class="tdc-chip">#${esc(T(line.tooth))}</span>` : ''}${line.surfaces ? `<span class="tdc-chip">${esc(line.surfaces)}</span>` : ''}<span class="tdc-chip" data-status="ok">Written · ProcNum ${esc(line.written.procNum)}</span></div>
-  </div>
-  <input type="hidden" name="l${i}.id" value="${esc(line.id)}">
-</div>`;
+/**
+ * One value on a plan line, shown as plain text (Ryan, 2026-12-15): tap it to change it.
+ * The field sits beside it, hidden, so the form always sends it. A value with a problem
+ * opens by itself, outlined, so the doctor sees what needs checking.
+ */
+function ed(label, shown, control, { check = false, more = false, empty = false, cls = '' } = {}) {
+  return `<span class="tdc-ed${check ? ' is-check' : ''}${empty ? ' is-empty' : ''}${cls ? ` ${cls}` : ''}"${more ? ' data-more hidden' : ''}><button type="button" class="tdc-ed-val" aria-label="Change ${esc(label)}"${check ? ' hidden' : ''}>${shown}</button><span class="tdc-ed-ctl"${check ? '' : ' hidden'}><span class="tdc-ed-name">${esc(label)}</span>${control}</span></span>`;
+}
+
+/** Which values a line's problems point at (lib/drafting.js lineProblems). */
+function problemFields(problems) {
+  const f = new Set();
+  for (const p of problems || []) {
+    if (/procedure code|code list/i.test(p)) f.add('code');
+    if (/range|list of teeth/i.test(p)) f.add('range');
+    else if (/tooth/i.test(p)) f.add('tooth');
+    if (/surface/i.test(p)) f.add('surfaces');
+    if (/priority/i.test(p)) f.add('priority');
+    if (/diagnosis/i.test(p)) f.add('dx');
+    if (/note/i.test(p)) f.add('note');
   }
-  const bad = line.problems.length > 0;
-  // A combo-button extra (e.g. the buildup with a crown): a checkbox, ticked unless left out.
-  const extra = line.optional ? `<label class="tdc-line-extra"><input type="checkbox" name="l${i}.on" value="1"${line.off ? '' : ' checked'}> Add ${esc(extraName(line))} <span class="tdc-muted">with <span class="tdc-mono">${esc(line.bundleOf)}</span>${line.tooth ? ` #${esc(T(line.tooth))}` : ''}</span></label>` : '';
-  return `<div class="tdc-row tdc-line" data-status="${line.optional && line.off ? 'muted' : bad ? 'alert' : 'accent'}" ${noteAttrs(nm)}>
-  <div class="tdc-row-main">
-    <input type="hidden" name="l${i}.id" value="${esc(line.id)}">
-    ${extra}
-    <p class="tdc-row-title">${line.descript ? esc(line.descript) : '<span class="tdc-muted">Unknown code</span>'}${line.optional && line.off ? ' <span class="tdc-muted">(left out)</span>' : ''}</p>
-    ${kindChip(line) ? `<div class="tdc-row-chips">${kindChip(line)}</div>` : ''}
-    <div class="tdc-line-fields">
-      <label>Code<input name="l${i}.procCode" value="${esc(line.procCode)}" class="tdc-mono" maxlength="15" required autocapitalize="characters"></label>
-      <label>Tooth${NB === 'fdi' ? ' (FDI)' : ''}<input name="l${i}.tooth" value="${esc(line.toothBad || T(line.tooth))}" class="tdc-mono" maxlength="4" inputmode="text" autocapitalize="characters"></label>
-      <label>Surfaces<input name="l${i}.surfaces" value="${esc(line.surfaces)}" class="tdc-mono" maxlength="8" autocapitalize="characters"></label>
-      ${line.toothRange || line.rangeBad || line.treatArea.toLowerCase() === 'toothrange' ? `<label class="tdc-line-range">Teeth (range)<input name="l${i}.toothRange" value="${esc(line.rangeBad || TR(line.toothRange))}" class="tdc-mono" maxlength="120" aria-describedby="range-hint-${i}"><span class="tdc-muted" id="range-hint-${i}">e.g. ${NB === 'fdi' ? '15,14,13' : '3,4,5'}</span></label>` : `<input type="hidden" name="l${i}.toothRange" value="">`}
-      ${line.kind === 'finding' ? `<input type="hidden" name="l${i}.priorityDefNum" value="0">` : `<label class="tdc-line-pri">Priority${prioritySelect(`l${i}.priorityDefNum`, line.priorityDefNum, priorities)}</label>`}
-      ${line.kind === 'finding' || !diagnoses.length ? `<input type="hidden" name="l${i}.dxDefNum" value="${esc(line.dxDefNum || 0)}">` : `<label class="tdc-line-pri">Diagnosis${dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses)}</label>`}
-      ${line.kind === 'finding' ? `<input type="hidden" name="l${i}.visit" value="0"><input type="hidden" name="l${i}.reason" value="">` : `<label class="tdc-line-pri">Visit<input name="l${i}.visit" type="number" min="0" max="20" inputmode="numeric" value="${esc(line.visit || '')}" aria-label="Suggested visit"></label>
-      <label class="tdc-line-note">Why<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" placeholder="e.g. fractured MO cusp"></label>
-      <label class="tdc-line-pri">Goes on<select name="l${i}.option" aria-label="Plan or Option B"><option value=""${line.option === 'B' ? '' : ' selected'}>Plan</option><option value="B"${line.option === 'B' ? ' selected' : ''}>Option B (saved plan)</option></select></label>`}
-      <label class="tdc-line-note">Note<input name="l${i}.note" value="${esc(line.note)}" maxlength="2000"></label>
-    </div>
-    ${bad ? `<ul class="tdc-problems">${line.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+  return f;
+}
+
+const shortName = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim().split(/,\s/)[0]; return x.length > 40 ? `${x.slice(0, 39)}…` : x; };
+
+/**
+ * One line of the draft, compact: code, name and surfaces, then priority and diagnosis as
+ * plain words. The tooth is the block's own number, so it isn't asked for again (Ryan, 2026-12-15).
+ * `inGroup` is true when the block already names the tooth or teeth.
+ */
+function planLine(line, i, priorities, diagnoses = [], inGroup = true) {
+  const nm = noteModel(line, priorities, diagnoses);
+  const finding = line.kind === 'finding';
+  if (line.written) {
+    return `<div class="tdc-ln is-done" ${noteAttrs(nm)}><input type="hidden" name="l${i}.id" value="${esc(line.id)}"><span class="tdc-ln-what"><b class="tdc-mono">${esc(line.procCode)}</b> ${esc(shortName(line.descript))}${line.surfaces ? ` ${esc(line.surfaces)}` : ''}</span> <span class="tdc-chip" data-status="ok">Written</span></div>`;
+  }
+  const left = !!(line.optional && line.off);
+  const bad = !left && line.problems.length > 0;
+  const pf = bad ? problemFields(line.problems) : new Set();
+  const area = String(line.treatArea || '').toLowerCase();
+  const seat = !!(line.bundleOf && /^N/i.test(line.procCode || ''));
+  const muted = (t) => `<span class="tdc-ed-add">${esc(t)}</span>`;
+  const parts = [];
+  // What: the code and its short name; surfaces right after.
+  parts.push(ed('code', line.procCode ? `<b class="tdc-mono">${esc(line.procCode)}</b>` : muted('+ code'),
+    `<input name="l${i}.procCode" value="${esc(line.procCode)}" class="tdc-mono" maxlength="15" autocapitalize="characters" size="8">`,
+    { check: pf.has('code'), empty: !line.procCode }));
+  if (!line.optional) parts.push(`<span class="tdc-ln-name">${line.descript ? esc(shortName(line.descript)) : line.procCode ? '<span class="tdc-muted">unknown code</span>' : ''}</span>`);
+  const showTooth = pf.has('tooth') || (!inGroup && (line.tooth || area === 'tooth' || area === 'surf'));
+  parts.push(ed('tooth', line.tooth || line.toothBad ? `#${esc(line.toothBad || T(line.tooth))}` : muted('+ tooth'),
+    `<input name="l${i}.tooth" value="${esc(line.toothBad || T(line.tooth))}" class="tdc-mono" maxlength="4" autocapitalize="characters" size="4">`,
+    { check: pf.has('tooth'), more: !showTooth }));
+  const showSurf = !!line.surfaces || area === 'surf' || pf.has('surfaces');
+  parts.push(ed('surfaces', line.surfaces ? esc(line.surfaces) : muted('+ surfaces'),
+    `<input name="l${i}.surfaces" value="${esc(line.surfaces)}" class="tdc-mono" maxlength="8" autocapitalize="characters" size="6">`,
+    { check: pf.has('surfaces'), more: !showSurf }));
+  const isRange = !!(line.toothRange || line.rangeBad || area === 'toothrange');
+  if (isRange) {
+    parts.push(ed('teeth', line.toothRange || line.rangeBad ? `#${esc(line.rangeBad || TR(line.toothRange))}` : muted('+ teeth'),
+      `<input name="l${i}.toothRange" value="${esc(line.rangeBad || TR(line.toothRange))}" class="tdc-mono" maxlength="120" size="14" placeholder="${NB === 'fdi' ? '15,14,13' : '3,4,5'}">`,
+      { check: pf.has('range'), more: inGroup && !pf.has('range') && !!line.toothRange }));
+  } else parts.push(`<input type="hidden" name="l${i}.toothRange" value="">`);
+  // Why and how urgent: priority and diagnosis as words.
+  const meta = [];
+  if (finding) {
+    parts.push(`<input type="hidden" name="l${i}.priorityDefNum" value="0"><input type="hidden" name="l${i}.dxDefNum" value="${esc(line.dxDefNum || 0)}"><input type="hidden" name="l${i}.visit" value="0"><input type="hidden" name="l${i}.reason" value="">`);
+  } else {
+    const pri = priorities.find((d) => d.defNum === line.priorityDefNum);
+    meta.push(ed('priority', pri ? `Priority ${esc(pri.name)}` : muted('+ priority'), prioritySelect(`l${i}.priorityDefNum`, line.priorityDefNum, priorities), { check: pf.has('priority'), empty: !pri }));
+    if (diagnoses.length) {
+      const dx = diagnoses.find((d) => d.defNum === line.dxDefNum);
+      meta.push(ed('diagnosis', dx ? esc(dx.name) : muted('+ diagnosis'), dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses), { check: pf.has('dx'), empty: !dx }));
+    } else meta.push(`<input type="hidden" name="l${i}.dxDefNum" value="${esc(line.dxDefNum || 0)}">`);
+    meta.push(ed('visit', line.visit ? `visit ${esc(line.visit)}` : muted('+ visit'), `<input name="l${i}.visit" type="number" min="0" max="20" inputmode="numeric" value="${esc(line.visit || '')}" class="tdc-ed-num">`, { more: !line.visit }));
+    meta.push(ed('why', line.reason ? esc(line.reason) : muted('+ why'), `<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" size="24" placeholder="e.g. fractured MO cusp">`, { more: !line.reason, cls: 'tdc-ed-text' }));
+    meta.push(ed('plan or Option B', line.option === 'B' ? '<i>Option B</i>' : muted('+ Option B'), `<select name="l${i}.option"><option value=""${line.option === 'B' ? '' : ' selected'}>Plan</option><option value="B"${line.option === 'B' ? ' selected' : ''}>Option B (saved plan)</option></select>`, { more: line.option !== 'B' }));
+  }
+  meta.push(ed('note', line.note ? esc(line.note.length > 50 ? `${line.note.slice(0, 49)}…` : line.note) : muted('+ note'), `<input name="l${i}.note" value="${esc(line.note)}" maxlength="2000" size="28">`, { check: pf.has('note'), more: !line.note && !pf.has('note'), cls: 'tdc-ed-text' }));
+  const extra = line.optional ? `<label class="tdc-ln-extra"><input type="checkbox" name="l${i}.on" value="1"${line.off ? '' : ' checked'}> Add ${esc(extraName(line))}</label>` : '';
+  return `<div class="tdc-ln${bad ? ' is-check' : ''}${left ? ' is-off' : ''}${seat ? ' is-quiet' : ''}" ${noteAttrs(nm)}>
+  <input type="hidden" name="l${i}.id" value="${esc(line.id)}">
+  <div class="tdc-ln-main">
+    <span class="tdc-ln-what">${extra}${parts.join('')}${left ? ' <span class="tdc-muted">(left out)</span>' : ''}${line.bundleOf && !line.optional ? ` <span class="tdc-muted">${seat ? 'seat, ' : ''}with ${esc(line.bundleOf)}</span>` : ''}</span>
+    ${meta.length ? `<span class="tdc-ln-meta">${meta.join('')}</span>` : ''}
+    <button type="button" class="tdc-ln-more" aria-label="More fields for this line" title="More: tooth, visit, why, Option B, note">⋯</button>
+    ${bad ? '<span class="tdc-chip tdc-ln-flag" data-status="warn">Check</span>' : ''}
+    <button class="tdc-ln-x" type="submit" name="action" value="remove:${esc(line.id)}" aria-label="Remove ${esc(line.procCode || 'this line')}" title="Remove" formnovalidate>×</button>
   </div>
-  <div class="tdc-row-act"><button class="tdc-btn tdc-compact" type="submit" name="action" value="remove:${esc(line.id)}" aria-label="Remove this line" formnovalidate>Remove</button></div>
+  ${bad ? `<p class="tdc-ln-problems">${line.problems.map((p) => esc(p)).join(' · ')}</p>` : ''}
 </div>`;
 }
 
@@ -312,8 +367,7 @@ function byTooth(items, priorities, diagnoses, existing) {
     const x = order(a), y = order(b);
     return x[0] - y[0] || x[1] - y[1] || String(x[2]).localeCompare(String(y[2]));
   });
-  // Open Dental's names are long ("core buildup, including any pins when required"): keep the part before the first comma.
-  const short = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim().split(/,\s/)[0]; return x.length > 40 ? `${x.slice(0, 39)}…` : x; };
+  const short = shortName;
   const name = (p) => {
     const surf = p.Surf ? ` ${p.Surf}` : '';
     const what = short(p.descript || p.Descript || p.procCode || p.ProcCode);
@@ -324,34 +378,18 @@ function byTooth(items, priorities, diagnoses, existing) {
     const label = g.key === 'mouth' ? 'Mouth' : g.range ? `#${TR(g.range)}` : `#${T(g.tooth)}`;
     const teethHere = g.range ? String(g.range).split(',').flatMap((x) => { const m = x.match(/^(\d+)-(\d+)$/); if (!m) return [x]; const out = []; for (let n = Number(m[1]); n <= Number(m[2]); n++) out.push(String(n)); return out; }) : g.tooth ? [String(g.tooth)] : [];
     const ex = existing === null ? null : (existing || []).filter((p) => teethHere.includes(String(p.ToothNum)));
+    const inGroup = g.key !== 'mouth';
     const findings = g.lines.filter(([l]) => l.kind === 'finding');
     const plan = g.lines.filter(([l]) => l.kind !== 'finding');
-    // Seat and delivery codes added with their procedure stay in Edit, not the summary.
-    const shown = plan.filter(([l]) => !(l.bundleOf && /^N/i.test(l.procCode || '')));
-    const pri = (l) => (priorities.find((d) => d.defNum === l.priorityDefNum) || {}).name;
-    const dx = (l) => (diagnoses.find((d) => d.defNum === l.dxDefNum) || {}).name;
-    const txt = (l) => {
-      const bits = [`<b>${esc(l.procCode)}</b> ${esc(short(l.descript))}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}`];
-      if (l.optional && l.off) bits.push('<i>left out</i>');
-      else if (l.option === 'B') bits.push('<i>Option B</i>');
-      return bits.join(' ');
-    };
-    const meta = (() => {
-      const ps = [...new Set(plan.filter(([l]) => !(l.optional && l.off)).map(([l]) => pri(l)).filter(Boolean))];
-      const ds = [...new Set(plan.map(([l]) => dx(l)).filter(Boolean))];
-      return [ps.length ? `priority ${ps.join(', ')}` : '', ds.join(', ')].filter(Boolean).join(' · ');
-    })();
     const bad = g.lines.some(([l]) => !l.written && l.problems && l.problems.length && !(l.optional && l.off));
     const done = g.lines.every(([l]) => l.written);
-    return `<div class="tdc-tooth" data-status="${bad ? 'alert' : done ? 'ok' : 'accent'}">
+    const rows = (list) => list.map(([l, i]) => planLine(l, i, priorities, diagnoses, inGroup)).join('\n');
+    return `<div class="tdc-tooth"${bad ? ' data-check' : ''}${done ? ' data-done' : ''}>
   <div class="tdc-tooth-num">${esc(label)}</div>
   <div class="tdc-tooth-body">
-    ${ex === null ? '' : `<p class="tdc-tx-existing"><span class="tdc-tx-h">Existing</span> ${ex.length ? ex.map((p) => esc(name(p))).join(' · ') : '<span class="tdc-muted">nothing charted</span>'}</p>`}
-    ${findings.length ? `<p class="tdc-tx-finding"><span class="tdc-tx-h">Findings</span> ${findings.map(([l]) => `${esc(short(l.descript || l.procCode))}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}${l.note ? ` <span class="tdc-muted">(${esc(l.note)})</span>` : ''}`).join(' · ')}</p>` : ''}
-    ${shown.length ? `<p class="tdc-tx-plan"><span class="tdc-tx-h">Treatment</span> ${shown.map(([l]) => txt(l)).join(' · ')}${meta ? ` <span class="tdc-tx-meta">— ${esc(meta)}</span>` : ''}</p>` : ''}
-    <details class="tdc-tooth-edit"${bad ? ' open' : ''}><summary>${bad ? 'Fix' : 'Edit'} ${esc(label)}${g.lines.length > 1 ? ` (${g.lines.length} lines)` : ''}</summary>
-${g.lines.map(([l, i]) => planLine(l, i, priorities, diagnoses)).join('\n')}
-    </details>
+    ${ex === null ? '' : `<div class="tdc-tx tdc-tx-existing"><span class="tdc-tx-h">Existing</span><div class="tdc-tx-list">${ex.length ? ex.map((p) => esc(name(p))).join(' · ') : '<span class="tdc-muted">nothing charted</span>'}</div></div>`}
+    ${findings.length ? `<div class="tdc-tx tdc-tx-finding"><span class="tdc-tx-h">Findings</span><div class="tdc-tx-list">${rows(findings)}</div></div>` : ''}
+    ${plan.length ? `<div class="tdc-tx tdc-tx-plan"><span class="tdc-tx-h">Treatment</span><div class="tdc-tx-list">${rows(plan)}</div></div>` : ''}
   </div>
 </div>`;
   }).join('\n');
@@ -399,7 +437,7 @@ ${d.plan.items.length ? byTooth(d.plan.items, priorities, diagnoses, existing) :
   const confirmBlock = canConfirm
     ? `<button class="tdc-btn tdc-btn-primary tdc-btn-big" type="submit" name="action" value="confirm" id="confirm-btn"${problems ? ' disabled' : ''}><span data-icon="check"></span> Confirm and write to Open Dental</button>`
     : '';
-  return layout(who, { title: 'Review draft', ...opts, patNum: d.patNum }, `${pagehead({ icon: 'edit', title: isPlan ? 'Treatment plan draft' : 'Note draft', count, help: 'Check every line against what was said. Edit anything, then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
+  return layout(who, { title: 'Review draft', ...opts, patNum: d.patNum }, `${pagehead({ icon: 'edit', title: isPlan ? 'Treatment plan draft' : 'Note draft', count, help: 'Check every line against what was said. Tap any code, surface, priority or diagnosis to change it (⋯ shows more), then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
 ${error ? callout('alert', 'Not written', `${esc(error)}`) : ''}
 ${partly ? callout('warn', 'Partly written', 'The green lines are already in Open Dental. Confirm again to write the rest; the green lines won\'t be written twice.') : ''}
 ${writeNote ? callout('info', 'Testing', `${esc(writeNote)}`) : ''}
@@ -421,7 +459,7 @@ ${body}
   ${confirmBlock}
   <button class="tdc-btn" type="submit" name="action" value="save">Save changes</button>
   <button class="tdc-btn tdc-btn-danger" type="submit" name="action" value="discard" id="discard-btn" formnovalidate>Discard draft</button>
-  <span class="tdc-muted" id="confirm-status" role="status" aria-live="polite">${problems ? `Fix ${plural(problems, 'line')} in red to Confirm.` : ''}</span>
+  <span class="tdc-muted" id="confirm-status" role="status" aria-live="polite">${problems ? `Check ${plural(problems, 'line')} marked Check to Confirm.` : ''}</span>
 </div>
 </form>
 ${isPlan ? `${examPanel(d, priorities, diagnoses)}</div>` : ''}

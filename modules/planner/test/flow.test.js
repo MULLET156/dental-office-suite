@@ -554,7 +554,7 @@ test('New dictation: the patient search comes before today\'s patients (Ryan, 20
   } finally { await t.close(); }
 });
 
-test('draft by tooth (Ryan, 2026-12-14): tooth number, then Existing (blue), Findings (black), Treatment (red); fields behind Edit', async () => {
+test('draft by tooth (Ryan, 2026-12-14): tooth number, then Existing (blue), Findings (black), Treatment (red); values are tap-to-change text', async () => {
   const claude = fakeClaude(() => ({ draft: { items: [
     { proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' },
     { proc_code: 'D0274', priority: '2', diagnosis: 'Caries' },
@@ -567,11 +567,15 @@ test('draft by tooth (Ryan, 2026-12-14): tooth number, then Existing (blue), Fin
     const iMouth = page.text.indexOf('<div class="tdc-tooth-num">Mouth</div>');
     assert.ok(i30 > 0 && iMouth > i30, 'teeth first, then Mouth');
     const block = page.text.slice(i30, iMouth);
-    const ex = block.indexOf('class="tdc-tx-existing"'), fi = block.indexOf('class="tdc-tx-finding"'), tx = block.indexOf('class="tdc-tx-plan"');
+    const ex = block.indexOf('tdc-tx-existing"'), fi = block.indexOf('tdc-tx-finding"'), tx = block.indexOf('tdc-tx-plan"');
     assert.ok(ex > 0 && fi > ex && tx > fi, 'Existing, then Findings, then Treatment');
-    assert.match(block.slice(ex, fi), /Existing<\/span> [^<]*\(\d{4}\)/, 'the work already on #30 (made-up), with its year');
-    assert.match(block.slice(tx), /<b>D2740<\/b>[^—]*— priority 2 · Cracked Tooth/);
-    assert.match(block, /<details class="tdc-tooth-edit"><summary>Edit #30/);
+    assert.match(block.slice(ex, fi), /Existing<\/span><div class="tdc-tx-list">[^<]*\(\d{4}\)/, 'the work already on #30 (made-up), with its year');
+    assert.match(block.slice(tx), /<b class="tdc-mono">D2740<\/b>/);
+    assert.match(block.slice(tx), />Priority 2<\/button>/, 'priority as words');
+    assert.match(block.slice(tx), />Cracked Tooth<\/button>/, 'diagnosis as words');
+    // Ryan, 2026-12-15: the tooth is the block's number, so its field isn't shown again (it's under ⋯).
+    assert.match(block, /<span class="tdc-ed" data-more hidden><button[^>]*aria-label="Change tooth"/);
+    assert.doesNotMatch(block, /<details/, 'no big Edit box');
     assert.match(block, /name="l\d+\.procCode" value="D2740"/, 'fields still there for editing and Confirm');
   } finally { await t.close(); }
 });
