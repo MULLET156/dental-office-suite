@@ -34,7 +34,7 @@ test('health, signature, manifest', async (t) => {
   const m = JSON.parse((await a.request('GET', '/manifest.json', { user: 'dashboard', roles: 'system' })).text);
   assert.equal(m.id, 'insurance');
   assert.equal(m.opendental, 'write');
-  assert.deepEqual(m.uses, ['ai']);
+  assert.deepEqual(m.uses, ['ai', 'flex']);
   assert.equal(m.contract, 1);
   assert.ok(m.tiles.some((x) => x.id === 'verify'));
   assert.ok(!m.roles.includes('assistant'));
@@ -474,15 +474,15 @@ test('tile names are "D. Applewood"; History uses aria-current, not aria-pressed
   assert.doesNotMatch(h.text, /aria-pressed/);
 });
 
-test('the Claude model comes from Dashboard → Settings → Connections (TDC_AI_MODEL, CONTRACT §8); Settings keeps only Flex', async (t) => {
+test('the Claude model comes from Dashboard → Settings → Connections (TDC_AI_MODEL, CONTRACT §8); Settings keeps only call and prepay plans', async (t) => {
   const claude = fakeClaude({ record_card: CARD_ANSWER });
   const a = await startApp(t, { claude, appOpts: { settings: { get: (k) => (k === 'TDC_AI_MODEL' ? 'claude-opus-5-5' : '') } } });
   await a.request('POST', '/patient/101/read', { body: { kind: 'card', mediaType: 'image/jpeg', base64: PHOTO } });
   assert.equal(claude.calls[0].model, 'claude-opus-5-5');
   const page = await a.request('GET', '/settings', { roles: 'admin' });
   assert.match(page.text, /<span class="tdc-settings-here">Insurance<\/span>/);
-  assert.match(page.text, /name="flexUrl"/);
-  assert.doesNotMatch(page.text, /name="model"|Test Claude|ANTHROPIC_API_KEY/);
+  assert.match(page.text, /name="callCarriers"/);
+  assert.doesNotMatch(page.text, /name="model"|name="flexUrl"|Test Claude|ANTHROPIC_API_KEY/);
 });
 
 test('card Confirm posted the way a browser does (form fields first, the clicked button last)', async (t) => {
@@ -577,27 +577,35 @@ test('calm home: names=0 hides names on the tile; Settings is the Dashboard door
   assert.match(s.text, /class="tdc-setrow"/);
 });
 
-test('working with Flex: call and prepay plans, Open in Flex (Ryan 2026-12-15)', async (t) => {
-  const a = await startApp(t);
+test('working with Flex: FLEX_URL from Dashboard → Connections, call and prepay plans (Ryan 2026-12-15/16)', async (t) => {
+  const env = {};
+  const a = await startApp(t, { appOpts: { settings: { get: (k) => env[k] || '' } } });
   const save = (fields) => a.request('POST', '/settings', { roles: 'owner', body: a.form({ part: 'flex', ...fields }) });
-  // A bad Flex address is refused; a real-looking one is kept.
-  assert.equal((await save({ flexUrl: 'https://evil.example.com' })).status, 400);
-  assert.equal((await save({ flexUrl: 'https://yourpractice.myflex.app:45622/', callCarriers: 'Example Dental', prepayCarriers: '' })).status, 200);
+  // No FLEX_URL: no Flex link, and Settings points to Connections.
   let p = await a.request('GET', '/patient/101');
+  assert.doesNotMatch(p.text, /Open in Flex/);
+  let s = await a.request('GET', '/settings', { roles: 'owner' });
+  assert.match(s.text, /href="\/settings\/connections#flex"/);
+  assert.doesNotMatch(s.text, /name="flexUrl"/);
+  // The Dashboard sends FLEX_URL: the link uses it. Only a myflex.app address is ever used.
+  env.FLEX_URL = 'https://evil.example.com';
+  p = await a.request('GET', '/patient/101');
+  assert.doesNotMatch(p.text, /Open in Flex/);
+  env.FLEX_URL = 'https://yourpractice.myflex.app:45622';
+  assert.equal((await save({ callCarriers: 'Example Dental', prepayCarriers: '' })).status, 200);
+  p = await a.request('GET', '/patient/101');
   assert.match(p.text, /href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101"[^>]*>Open in Flex/);
   assert.match(p.text, /Verify by phone/);
   let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
   assert.equal(tile.value, '1'); // still to do, by phone
   assert.match(tile.items[0].text, /call the insurer/);
   // A prepay plan isn't on the list at all.
-  await save({ flexUrl: '', callCarriers: '', prepayCarriers: 'example dental ppo' });
+  await save({ callCarriers: '', prepayCarriers: 'example dental ppo' });
   tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
   assert.equal(tile.value, '0');
   p = await a.request('GET', '/patient/101');
   assert.match(p.text, /Prepay plan/);
-  assert.doesNotMatch(p.text, /Open in Flex/);
-  const s = await a.request('GET', '/settings', { roles: 'owner' });
-  assert.match(s.text, /Flex address/);
+  s = await a.request('GET', '/settings', { roles: 'owner' });
   assert.match(s.text, /example dental ppo/);
 });
 
@@ -610,10 +618,11 @@ test('"No insurance on file" badge on a patient without a plan (Ryan 2026-12-15)
 });
 
 test('Flex button on every patient row once the Flex address is set (Ryan 2026-12-15)', async (t) => {
-  const a = await startApp(t);
+  const env = {};
+  const a = await startApp(t, { appOpts: { settings: { get: (k) => env[k] || '' } } });
   let home = await a.request('GET', '/?q=Applewood');
   assert.doesNotMatch(home.text, /aria-label="Open in Flex"/);
-  await a.request('POST', '/settings', { roles: 'owner', body: a.form({ part: 'flex', flexUrl: 'https://yourpractice.myflex.app:45622' }) });
+  env.FLEX_URL = 'https://yourpractice.myflex.app:45622'; // from Dashboard → Settings → Connections
   home = await a.request('GET', '/?q=Applewood');
   assert.match(home.text, /href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101" target="_blank" rel="noopener" aria-label="Open in Flex">Flex<\/a>/);
   const list = await a.request('GET', '/');

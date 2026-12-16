@@ -36,7 +36,7 @@ const MANIFEST = {
   opendental: 'write', // CONTRACT §4
   // One Settings door (CONTRACT §4, Ryan 2026-12-12): Dashboard → Settings → Apps opens it.
   settings: { path: '/settings', description: 'Flex, insurers to call and prepay plans', roles: ['owner', 'admin'] },
-  uses: ['ai'], // CONTRACT §4 (#273): the Dashboard sends the AI keys (BAA-ticked only)
+  uses: ['ai', 'flex'], // CONTRACT §4 (#273, #335): the Dashboard sends the AI keys (BAA-ticked only) and FLEX_URL
   roles: VIEW_ROLES,
   nav: [
     { label: 'Patients', path: '/' },
@@ -186,7 +186,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     if (hit(carrierList(s.callCarriers))) return 'call';
     return 'verify';
   }
-  const flexLink = (patNum) => { const u = store.getSettings().flexUrl; return u ? `${u.replace(/\/+$/, '')}/#/pats/details/${Number(patNum)}` : ''; };
+  // Flex address (CONTRACT §8 FLEX_URL, #359; Ryan 2026-12-16 "I want it in connections"): set in Dashboard →
+  // Settings → Connections. The address saved here before that is used until the Dashboard sends one.
+  const flexBase = () => {
+    const u = String((settings && typeof settings.get === 'function' && settings.get('FLEX_URL')) || store.getSettings().flexUrl || '').trim().replace(/\/+$/, '');
+    return /^https:\/\/[a-z0-9-]{1,63}\.myflex\.app(:\d{2,5})?$/i.test(u) ? u : '';
+  };
+  const flexLink = (patNum) => { const u = flexBase(); return u ? `${u}/#/pats/details/${Number(patNum)}` : ''; };
   const canConfirm = (who) => hasRole(who, CONFIRM_ROLES);
   function writeNote(patNum) {
     const a = writeAllowed(policy(), patNum);
@@ -418,15 +424,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         const notSaved = (text) => send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Not saved', text }));
         const part = String(form.get('part') || 'flex');
         if (part === 'flex') {
-          const flexUrl = String(form.get('flexUrl') || '').trim().replace(/\/+$/, '');
-          if (flexUrl && !/^https:\/\/[a-z0-9-]{1,63}\.myflex\.app(:\d{2,5})?$/i.test(flexUrl)) return notSaved('That doesn\'t look like your Flex address. It looks like https://yourpractice.myflex.app:45622');
           const clean = (k) => String(form.get(k) || '').split(/\r?\n/).map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 100).join('\n');
-          store.saveSettings({ flexUrl, callCarriers: clean('callCarriers'), prepayCarriers: clean('prepayCarriers') });
+          store.saveSettings({ callCarriers: clean('callCarriers'), prepayCarriers: clean('prepayCarriers') }); // flexUrl kept as the fallback
           tileCache.clear();
         }
         saved = true;
       } else if (M !== 'GET') return send(res, 405, 'Method not allowed', 'text/plain');
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), writePatNums, saved, canWrite: od.canWrite() }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), flexSet: !!flexBase(), writePatNums, saved, canWrite: od.canWrite() }));
     }
 
     if (p === '/history' && M === 'GET') {
@@ -567,7 +571,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     const who = key ? verifyTdcRequest(key, req) : null;
     if (!who) { req.resume(); return send(res, 401, 'Unauthorized', 'text/plain'); }
     user = who.user;
-    who.flex = (store.getSettings().flexUrl || '').replace(/\/+$/, ''); // Flex link on every patient row (Ryan, 2026-12-15)
+    who.flex = flexBase(); // Flex link on every patient row (Ryan, 2026-12-15)
     const office = officeFromHeaders(req);
     if (office.tz && office.tz !== pages.getTimeZone() && pages.setTimeZone(office.tz)) process.env.TZ = office.tz;
     handle(req, res, who).catch((err) => {
