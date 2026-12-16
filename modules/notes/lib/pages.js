@@ -167,7 +167,7 @@ function learnCard(who, learn) {
   return callout('info', 'Your usual picks may have changed', `<ul class="tdc-learn-list">${rows}</ul><p class="tdc-muted">Only for your own notes. Nothing changes until you tap.</p>`);
 }
 
-function homePage(who, opts, { micReady = false, patient, search, results, noteStart = 'autonote', dictation, error, notice, drafts, nameOf, canConfirm, today = null, day = '', learn = [] }) {
+function homePage(who, opts, { micReady = false, patient, search, results, noteStart = 'autonote', dictation, error, notice, drafts, nameOf, canConfirm, today = null, day = '', learn = [], examReady = '' }) {
   const b = esc(who.base);
   let step1;
   if (patient) {
@@ -189,7 +189,9 @@ ${list}`;
   }
 
   const form = patient ? `<form class="tdc-dictate" method="post" action="${b}/draft" autocomplete="off" id="dictate-form">
-  <input type="hidden" name="pat" value="${esc(patient.PatNum)}">${day ? `<input type="hidden" name="day" value="${esc(day)}">` : ''}
+  <input type="hidden" name="pat" value="${esc(patient.PatNum)}">${day ? `<input type="hidden" name="day" value="${esc(day)}">` : ''}${examReady ? `<input type="hidden" name="start" value="exam">
+  ${callout('ok', "Today's exam note from Treatment Planner goes first", 'Add what was done today below (anesthetic, procedures), or just tap Draft.')}
+  <details class="tdc-exam"><summary>Show the exam note</summary><pre class="tdc-exam-text">${esc(examReady)}</pre></details>` : ''}
   <label class="tdc-notestart" id="note-start">Start the note from
     <select name="noteStart">${NOTE_STARTS.map((k) => `<option value="${k}"${k === noteStart ? ' selected' : ''}>${esc(NOTE_START_NAMES[k])}</option>`).join('')}</select>
   </label>

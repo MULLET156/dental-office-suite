@@ -56,3 +56,26 @@ test('no exam note today: no card', async () => {
     assert.doesNotMatch(page.text, /Exam note from Treatment Planner/);
   } finally { await t.close(); }
 });
+
+test('link from Treatment Planner (/?pat=&start=exam): one tap drafts with the exam note first; again → the open draft', async () => {
+  const t = await startApp();
+  try {
+    t.gateway.plans.push({ TreatPlanNum: 8, PatNum: 8133, Heading: 'Active Treatment Plan', TPStatus: 'Active', Note: block(TODAY) });
+    let page = await t.request('GET', '/?pat=8133&start=exam', t.as.doctor);
+    assert.equal(page.status, 200);
+    assert.match(page.text, /exam note from Treatment Planner goes first/);
+    assert.match(page.text, /name="start" value="exam"/);
+    const r = await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '8133', start: 'exam', dictation: '', noteStart: 'blocks' } });
+    assert.equal(r.status, 303);
+    const id = r.location.split('/draft/')[1];
+    const d = t.store.getDraft(id);
+    assert.match(d.note.text, /^Findings:\n- #3 MOD: Caries\/decay/);
+    assert.ok(d.examUsed);
+    page = await t.request('GET', '/?pat=8133&start=exam', t.as.doctor);
+    assert.equal(page.status, 303);
+    assert.match(page.location, new RegExp(`/draft/${id}$`));
+    // Without start=exam nothing changes.
+    page = await t.request('GET', '/?pat=8133', t.as.doctor);
+    assert.doesNotMatch(page.text, /name="start" value="exam"/);
+  } finally { await t.close(); }
+});
