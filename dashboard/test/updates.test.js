@@ -97,3 +97,15 @@ test('updater results in plain words: started, GitHub busy, skipped (Ryan, 2026-
   page = await say('skipped:0.19.0 (it failed before)');
   assert.match(page, /<span class="tdc-badge-warn">Skipped v0\.19\.0 \(it failed before\)<\/span>/);
 });
+
+test('the speech service is listed right under the gateway, before the modules (Ryan, 2026-12-16)', async (t) => {
+  const ctx = await startAll({ hello: false, shared: true, stage: 'live', selfUpdate: true });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  await ctx.post('/settings/modules/add', { id: 'daysheet' }, { cookie });
+  fs.mkdirSync(path.join(ctx.modulesDir, 'speech'), { recursive: true });
+  const page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
+  const at = (id) => page.indexOf(`data-part="${id}"`);
+  assert.ok(at('gateway') > 0 && at('speech') > 0 && at('daysheet') > 0);
+  assert.ok(at('dashboard') < at('gateway') && at('gateway') < at('speech') && at('speech') < at('daysheet'), 'Dashboard, Gateway, Speech service, then modules');
+});
