@@ -16,6 +16,7 @@
  *  - Treatment-plan changes are checked against the named patient.
  */
 
+const { upcomingAppointment } = require("./appointment-plan");
 const { ODError, listAll, redact, checkDate, recordId } = require("./odclient");
 
 const READ = { readOnlyHint: true, openWorldHint: true };
@@ -26,7 +27,7 @@ const str = (description) => ({ type: "string", description });
 const int = (description) => ({ type: "integer", description });
 const bool = (description) => ({ type: "boolean", description });
 const obj = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
-const intList = (description) => ({ type: "array", items: { type: "integer" }, minItems: 1, maxItems: 50, description });
+const intList = (description, max = 50) => ({ type: "array", items: { type: "integer" }, minItems: 1, maxItems: max, description });
 
 function out(data, extra = {}) {
   const payload = { results: redact(data) };
@@ -142,7 +143,12 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
 
   async function allCodes() {
     if (!codeCache) {
-      const { rows } = await od.getAll("/procedurecodes", {}, { allRows: true });
+      const { rows, truncated } = await od.getAll("/procedurecodes", {}, { allRows: true });
+      // #129: a cut-off list made the office's own codes past row 1,000 look "not in the code
+      // list". Never check codes against part of the list.
+      if (truncated) {
+        throw new ODError(`Only the first ${rows.length} of the office's procedure codes could be read, so codes can't be checked. Nothing was changed. (The gateway needs version 0.43.3 or newer.)`, { code: "too_many" });
+      }
       codeCache = rows;
     }
     return codeCache;
@@ -202,11 +208,21 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
     const bad = [];
     for (const [k, want] of Object.entries(expected)) {
       const got = procField(p, k);
-      const ok = typeof want === "number" ? Number(got) === want : norm(got) === norm(want);
+      // Open Dental keeps surfaces in its own order ("DO" is saved as "OD", dental-office-suite#6):
+      // the same letters in any order are the same surfaces.
+      const sameSurf = k === "Surf" && [...norm(got)].sort().join("") === [...norm(want)].sort().join("");
+      const ok = sameSurf || (typeof want === "number" ? Number(got) === want : norm(got) === norm(want));
       if (!ok) bad.push(`${k} should be ${want} but Open Dental still has ${got === undefined || got === "" ? "nothing" : got}`);
     }
     if (bad.length) {
-      throw new ODError(`Open Dental accepted the request for procedure ${procNum} but did not apply it: ${bad.join("; ")}. Treat this change as NOT made.`, { code: "not_applied" });
+      // The procedure itself exists (it was just read back): say so, and give its number, so a
+      // caller fixes it instead of writing it again (dental-office-suite#6).
+      const e = new ODError(
+        `Open Dental accepted the request for procedure ${procNum} but did not apply it: ${bad.join("; ")}. Treat this change as NOT made. Procedure ${procNum} exists in Open Dental; fix it there or with its ProcNum, don't create it again.`,
+        { code: "not_applied" }
+      );
+      e.procNum = Number(procNum);
+      throw e;
     }
     return p;
   }
@@ -294,6 +310,103 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
     const plan = Array.isArray(plans) ? plans.find((t) => Number(t.TreatPlanNum) === treatPlanNum) : null;
     if (!plan) throw new ODError(`Treatment plan ${treatPlanNum} was not found for patient ${patNum}. Nothing was changed.`, { code: "not_found" });
     return plan;
+  }
+
+  /**
+   * Change the code of existing procedure records in place (shared by od_swap_planned_codes and od_recode_procedures).
+   * allowed: statuses that may be changed. allowFee: a new fee may be set (planned procedures only). Every write is read back.
+   */
+  async function recodeProcs(a, { allowed, allowFee }) {
+    const preview = a.preview !== false;
+    if (!preview) needChart();
+    const from = checkCode(a.from_code);
+    const to = checkCode(a.to_code);
+    let fee;
+    if (a.fee !== undefined && a.fee !== null) {
+      if (!allowFee) throw new ODError("fee can't be set here: completed and existing procedures keep their fee.", { code: "bad_input" });
+      fee = Number(a.fee);
+      if (!Number.isFinite(fee) || fee < 0 || fee > 100000) throw new ODError("fee must be a dollar amount from 0 to 100000.", { code: "bad_input" });
+      fee = Math.round(fee * 100) / 100;
+    }
+    const feeOnly = norm(from) === norm(to);
+    if (feeOnly && fee === undefined) throw new ODError("from_code and to_code are the same; pass fee to change only the fee.", { code: "bad_input" });
+    if (!Array.isArray(a.proc_nums) || !a.proc_nums.length || a.proc_nums.length > 200) {
+      throw new ODError("proc_nums must list 1-200 procedures.", { code: "bad_input" });
+    }
+    codeCache = null; // code settings (e.g. treatment area) can change in Open Dental while the connector runs
+    const codes = await allCodes();
+    const find = (c) => codes.find((x) => norm(x.ProcCode) === norm(c));
+    const fromCode = find(from);
+    const toCode = find(to);
+    if (!toCode) throw new ODError(`There is no procedure code ${to} in Open Dental. Nothing was changed.`, { code: "bad_input" });
+    if (fromCode && String(fromCode.TreatArea ?? "") !== String(toCode.TreatArea ?? "")) {
+      throw new ODError(
+        `${from} is charted by ${fromCode.TreatArea || "unknown"} but ${to} by ${toCode.TreatArea || "unknown"}; Open Dental only changes a code to one with the same treatment area (change one code's area in Lists > Procedure Codes first). Nothing was changed.`,
+        { code: "bad_input" }
+      );
+    }
+    const nums = [...new Set(a.proc_nums.map((n) => recordId("proc_nums", n)))];
+    const results = [];
+    let stopped = null;
+    const verb = feeOnly ? `fee of ${to}` : `${from} → ${to}`;
+    for (const num of nums) {
+      if (stopped) {
+        results.push({ ProcNum: num, result: "not attempted" });
+        continue;
+      }
+      const r = { ProcNum: num };
+      try {
+        const p = await getProc(num);
+        r.PatNum = p.PatNum;
+        r.ProcDate = String(p.ProcDate || "").slice(0, 10);
+        r.ToothNum = p.ToothNum || "";
+        const status = statusOf(p);
+        r.Status = status;
+        if (!allowed.has(status)) {
+          throw new Error(allowed === PLANNED ? `not treatment-planned (status ${status})` : `status ${STATUS_NAMES[status] || status} can't be changed here`);
+        }
+        const have = procField(p, "procCode");
+        if (norm(have) !== norm(from)) throw new Error(`has code ${have}, not ${from}`);
+        r.FeeBefore = p.ProcFee;
+        const keep = { ProcStatus: status, ProcDate: r.ProcDate };
+        for (const k of ["ToothNum", "Surf", "ToothRange", "AptNum", "ProvNum"]) if (p[k] !== undefined && p[k] !== null && p[k] !== "") keep[k] = p[k];
+        if (fee === undefined && p.ProcFee !== undefined) keep.ProcFee = Number(p.ProcFee);
+        if (preview) {
+          r.result = `would change ${verb}`;
+          if (fee !== undefined) r.FeeAfter = fee.toFixed(2);
+        } else {
+          const body = feeOnly ? {} : { procCode: to };
+          if (fee !== undefined) body.ProcFee = fee;
+          await od.request("PUT", `/procedurelogs/${num}`, { body });
+          const after = await verifyProc(num, { procCode: to, ...keep, ...(fee !== undefined ? { ProcFee: fee } : {}) });
+          if (Number(after.PatNum) !== Number(p.PatNum)) throw new ODError(`Procedure ${num} now shows a different patient. Check it in Open Dental.`, { code: "not_applied" });
+          r.FeeAfter = after.ProcFee;
+          r.result = `changed ${verb}`;
+        }
+      } catch (e) {
+        // Problems with Open Dental itself (keys, permissions, network, a change not applied) stop the batch;
+        // problems with one record (not found, wrong status or code, refused by Open Dental for that record) skip just that one.
+        const itemProblem = !(e instanceof ODError) || e.code === "not_found" || e.status === 404 || e.status === 400;
+        r.result = itemProblem ? "skipped" : preview ? "skipped" : "failed";
+        r.reason = e.message;
+        if (!itemProblem) stopped = e.message;
+      }
+      results.push(r);
+    }
+    const bucket = (s) => (s.startsWith("would") ? "would change" : s.startsWith("changed") ? "changed" : s);
+    const tally = results.reduce((t, r) => ((t[bucket(r.result)] = (t[bucket(r.result)] || 0) + 1), t), {});
+    const withFee = results.filter((r) => Number(r.FeeBefore) > 0).length;
+    const feeNote =
+      fee !== undefined
+        ? { fee_note: `Each changed procedure gets the fee $${fee.toFixed(2)}.` }
+        : withFee
+          ? { fee_note: `${withFee} of these have a fee; Open Dental keeps the fee when the code changes.` }
+          : {};
+    // Big batches: list only the procedures that weren't changed as asked (plus a few examples), so the answer stays short.
+    const big = results.length > 50;
+    const shown = big ? [...results.filter((r) => !/^(would change|changed)/.test(r.result)), ...results.filter((r) => /^(would change|changed)/.test(r.result)).slice(0, 3)] : results;
+    const more = big ? { listed: `Only the ${shown.length} procedures that need attention or serve as examples are listed; the summary counts all ${results.length}.` } : {};
+    return out(shown, { preview, from_code: from, to_code: to, summary: tally, ...more, ...feeNote, ...(stopped ? { stopped: `Stopped early: ${stopped}` } : {}) });
   }
 
   return [
@@ -561,6 +674,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
           prov_num: int("Provider ProvNum. Default: the patient's provider."),
           note: str("Optional procedure note (saved unsigned)."),
           treat_plan_num: int("Optional: also add it to this treatment plan."),
+          apt_num: int("Optional: put it on this patient's scheduled appointment (today or later), so it shows on that visit."),
         },
         ["pat_num", "proc_code"]
       ),
@@ -580,6 +694,12 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
         if (priNum) body.Priority = priNum;
         if (dxNum) body.Dx = dxNum;
         if (a.prov_num != null) body.ProvNum = recordId("prov_num", a.prov_num);
+        if (a.apt_num != null) {
+          // #78: the patient's own scheduled appointment, today or later (checked before saving).
+          const appt = await upcomingAppointment(od, recordId("apt_num", a.apt_num), patNum, today());
+          body.AptNum = Number(appt.AptNum || a.apt_num);
+          body.ProcDate = String(appt.AptDateTime).slice(0, 10);
+        }
         const planNum = recordId("treat_plan_num", a.treat_plan_num, { required: false });
         let plan;
         if (planNum) {
@@ -674,6 +794,39 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
       },
     },
     {
+      name: "od_swap_planned_codes",
+      annotations: WRITE,
+      description:
+        "CHART CHANGE. Cleanup: change the code of treatment-planned (TP) procedures from one code to another in place, e.g. a retired D9981 seat placeholder to N2740. Everything else stays: patient, tooth, surfaces, range, date, priority, provider, treatment plans and appointment. Both codes must have the same treatment area (Open Dental refuses otherwise). Up to 200 per call (over 50, only the procedures that need attention are listed). Each procedure is checked first and skipped (with the reason) if it isn't treatment-planned or doesn't have from_code. Every write is read back. Never deletes and never touches completed work. With preview=true (the default) nothing is written: show the user the preview, then call again with preview=false after a clear yes. Open Dental keeps each procedure's fee when its code changes; results show FeeBefore/FeeAfter. To set a new fee on every changed procedure, pass fee (only after the user chose it); to change only the fee, pass the same code as from_code and to_code with a fee. Find candidates with od_run_report 'planned_procs_with_codes'.",
+      inputSchema: obj(
+        {
+          from_code: str("The code the procedures have now, e.g. D9981."),
+          to_code: str("The code to change them to, e.g. N2740 (or the same code, to change only the fee)."),
+          proc_nums: intList("ProcNums of treatment-planned procedures that have from_code.", 200),
+          preview: bool("Default true: only check and report what would change."),
+          fee: { type: "number", description: "Optional: set this fee (dollars) on every changed procedure instead of keeping its old fee. Only when the user chose it." },
+        },
+        ["from_code", "to_code", "proc_nums"]
+      ),
+      run: (a) => recodeProcs(a, { allowed: PLANNED, allowFee: true }),
+    },
+    {
+      name: "od_recode_procedures",
+      annotations: WRITE,
+      description:
+        "CHART CHANGE. History correction: fix the code on past procedure records in place, e.g. years of completed crown seats charted with a placeholder code (D2990) that later became a real ADA code: change them to the office's seat code (N2740) so old charts read correctly. Works on treatment-planned, completed and existing (EC/EO) procedures; never on deleted, referred or condition records. Only the code changes: patient, status, date, tooth, surfaces, provider, appointment and fee all stay and are read back after every write. Procedures already sent on insurance claims are changed too (the sent claim keeps what was sent), so only include them when the user has chosen to. Both codes must have the same treatment area. Up to 200 per call (over 50, only the procedures that need attention are listed); preview=true (the default) writes nothing. Show the user the preview and get a clear yes for the whole job before preview=false. This is a bulk change to chart history: test it on the test patient first.",
+      inputSchema: obj(
+        {
+          from_code: str("The code the procedures have now, e.g. D2990."),
+          to_code: str("The code to change them to, e.g. N2740."),
+          proc_nums: intList("ProcNums of procedures that have from_code.", 200),
+          preview: bool("Default true: only check and report what would change."),
+        },
+        ["from_code", "to_code", "proc_nums"]
+      ),
+      run: (a) => recodeProcs(a, { allowed: new Set(["TP", "TPi", "C", "EC", "EO"]), allowFee: false }),
+    },
+    {
       name: "od_create_treatment_plan",
       annotations: WRITE,
       description:
@@ -684,6 +837,66 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
         const body = { PatNum: recordId("pat_num", a.pat_num), Heading: checkText("heading", a.heading, 200) };
         if (a.note) body.Note = checkText("note", a.note, 5000);
         return out(await od.request("POST", "/treatplans", { body }));
+      },
+    },
+    {
+      name: "od_save_treatment_plan",
+      annotations: WRITE,
+      description:
+        "CHART CHANGE. Save a copy of an Active or Inactive treatment plan as a Saved treatment plan: a fixed snapshot of its procedures with their codes, teeth, priorities and fees, as Open Dental's own Save TP button does. Open Dental's way to show treatment options (e.g. Option B - Bridge) without them on the chart. The copy is unsigned. Confirm the plan and heading with the user first.",
+      inputSchema: obj(
+        { pat_num: int("PatNum"), treat_plan_num: int("TreatPlanNum of the Active or Inactive plan to copy."), heading: str("Optional heading for the saved copy (default: the plan's heading).") },
+        ["pat_num", "treat_plan_num"]
+      ),
+      run: async (a) => {
+        needChart();
+        const patNum = recordId("pat_num", a.pat_num);
+        const planNum = recordId("treat_plan_num", a.treat_plan_num);
+        const plan = await getPlan(planNum, patNum);
+        if (plan.TPStatus === "Saved") throw new ODError("That plan is already a Saved plan. Nothing was changed.", { code: "bad_input" });
+        const body = { TreatPlanNum: planNum };
+        if (a.heading) body.Heading = checkText("heading", a.heading, 200);
+        const saved = await od.request("POST", "/treatplans/Saved", { body });
+        const savedNum = Number(saved && saved.TreatPlanNum);
+        if (!savedNum) throw new ODError("Open Dental did not return the saved plan's number; check the Treatment Plan module before retrying.", { code: "not_applied" });
+        // Read back: the saved plan and its procedure lines (proctps).
+        const back = await getPlan(savedNum, patNum);
+        const items = await listAll(od, "/proctps", { TreatPlanNum: savedNum });
+        if (back.TPStatus !== "Saved") throw new ODError(`Plan ${savedNum} was made but is ${back.TPStatus}, not Saved. Check it in Open Dental.`, { code: "not_applied" });
+        return out({ treatment_plan: back, items }, { verified: "Read back from Open Dental after saving." });
+      },
+    },
+    {
+      name: "od_delete_treatment_plan",
+      annotations: WRITE_DESTRUCTIVE,
+      description:
+        "CHART CHANGE. Delete a treatment plan: an unsigned Saved plan, or an Inactive plan with no treatment-planned procedures left on it (remove or move them first). Never the Active plan, never a signed plan. Procedures themselves are never deleted here. State exactly which plan and get a clear yes first.",
+      inputSchema: obj({ pat_num: int("PatNum"), treat_plan_num: int("TreatPlanNum") }, ["pat_num", "treat_plan_num"]),
+      run: async (a) => {
+        needChart();
+        const patNum = recordId("pat_num", a.pat_num);
+        const planNum = recordId("treat_plan_num", a.treat_plan_num);
+        const plan = await getPlan(planNum, patNum);
+        if (plan.TPStatus === "Active") throw new ODError("The Active treatment plan can't be deleted. Nothing was changed.", { code: "forbidden" });
+        if (String(plan.isSigned) === "true" || (plan.Signature && String(plan.Signature).trim()) || (plan.SignaturePractice && String(plan.SignaturePractice).trim())) {
+          throw new ODError(`Treatment plan ${planNum} is signed and can't be deleted. Nothing was changed.`, { code: "forbidden" });
+        }
+        if (plan.TPStatus !== "Saved") {
+          const attached = await listAll(od, "/treatplanattaches", { TreatPlanNum: planNum });
+          for (const t of Array.isArray(attached) ? attached : []) {
+            let p = null;
+            try { p = await getProc(Number(t.ProcNum), patNum); } catch { p = null; }
+            if (p && PLANNED.has(statusOf(p))) {
+              throw new ODError(`Treatment plan ${planNum} still has planned procedure ${t.ProcNum} on it; remove or move it first. Nothing was changed.`, { code: "forbidden" });
+            }
+          }
+        }
+        await od.request("DELETE", `/treatplans/${planNum}`);
+        const left = await listAll(od, "/treatplans", { PatNum: patNum });
+        if (Array.isArray(left) && left.some((t) => Number(t.TreatPlanNum) === planNum)) {
+          throw new ODError(`Open Dental still shows treatment plan ${planNum}. Check it before retrying.`, { code: "not_applied" });
+        }
+        return out({ deleted: planNum, heading: plan.Heading || "", status: plan.TPStatus }, { verified: "Read back: the plan is gone." });
       },
     },
     {

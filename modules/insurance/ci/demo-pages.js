@@ -39,6 +39,13 @@ function get(p, roles = 'front') {
     check('print sheet with the notice', pr.status === 200 && pr.body.includes('not a guarantee of payment'));
     const rd = await get(`/patient/${pats[0]}/read?kind=card`);
     check('read a card page', rd.status === 200);
+    // Cards saved in Imaging (#361): the demo's first patients have an invented card picture, with its date.
+    let imaging = false;
+    for (const n of pats.slice(0, 4)) {
+      const c = await get(`/patient/${n}/read?kind=card`);
+      if (/Or read a card saved in Open Dental Imaging/.test(c.body) && /Saved [A-Z][a-z]{2} \d{1,2}, \d{4} \(/.test(c.body)) imaging = true;
+    }
+    check('card pictures from Imaging, with their saved date', imaging);
     const hy = await get(`/patient/${pats[0]}/read?kind=card`, 'hygienist');
     check('hygienist can\'t read cards', hy.status === 403);
   }

@@ -126,6 +126,22 @@ function fakeGateway({ opendental = 'demo', level = 'full' } = {}) {
       const rows = reportRows(m[1], body.params || {});
       return rows === null ? jsonResponse(404, { error: { message: `Unknown report ${m[1]}` } }) : jsonResponse(200, { rows, truncated: false });
     }
+    // Imaging (opendental-claude#147): o.imaging = { readable, docs: { PatNum: [doc] }, files: { DocNum: base64 } } or
+    // o.imaging === 'none' (an older gateway: no such action).
+    if ((m = u.pathname.match(/^\/v1\/actions\/(documents_list|document_file)$/))) {
+      const im = o.imaging;
+      if (!im || im === 'none') return jsonResponse(404, { error: { message: `Unknown action ${m[1]}` } });
+      if (m[1] === 'documents_list') {
+        return jsonResponse(200, { PatNum: body.PatNum, folder: body.folder, filesReadable: im.readable !== false, documents: im.docs[body.PatNum] || [] });
+      }
+      if (im.readable === false) return jsonResponse(503, { error: { message: 'The images folder isn\'t set.' } });
+      const d = Object.values(im.docs).flat().find((x) => x.DocNum === Number(body.DocNum));
+      if (!d) return jsonResponse(404, { error: { message: 'No such document.' } });
+      if (!(im.docs[body.PatNum] || []).includes(d)) return jsonResponse(403, { error: { message: 'That document belongs to a different patient.' } });
+      if (!im.files[d.DocNum]) return jsonResponse(404, { error: { message: 'That file isn\'t in the images folder.' } });
+      const mime = d.type === 'pdf' ? 'application/pdf' : `image/${d.type === 'jpg' ? 'jpeg' : d.type}`;
+      return jsonResponse(200, { document: { ...d, PatNum: body.PatNum, mime, size: 100, base64: im.files[d.DocNum] } });
+    }
     const p = u.pathname.replace(/^\/v1\/od/, '');
     if (p === '/patients' && method === 'GET') {
       const l = String(q.LName || '').toLowerCase(); const f = String(q.FName || '').toLowerCase();

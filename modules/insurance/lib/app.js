@@ -192,6 +192,26 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     const u = String((settings && typeof settings.get === 'function' && settings.get('FLEX_URL')) || store.getSettings().flexUrl || '').trim().replace(/\/+$/, '');
     return /^https:\/\/[a-z0-9-]{1,63}\.myflex\.app(:\d{2,5})?$/i.test(u) ? u : '';
   };
+  // Imaging (#361): a short, plain reason when the card pictures can't be read.
+  function imagingError(e) {
+    const st = Number(e && e.status);
+    if (st === 503 || (e && e.code === 'not_configured')) return 'Imaging isn\'t connected yet; take a photo instead.';
+    if (st === 404) return 'That picture is listed in Open Dental but its file isn\'t in the images folder. Take a photo instead.';
+    if (st === 413) return 'That picture is too large to read (over 8 MB). Take a photo instead.';
+    if (st === 403 || st === 400) return 'That file can\'t be read here. Pick another, or take a photo.';
+    if (e && e.code === 'timeout') return 'Imaging is slow to answer. Try again, or take a photo.';
+    return 'Couldn\'t open Imaging right now. Take a photo instead.';
+  }
+  async function imagingCards(patNum) {
+    try {
+      const r = await withTimeout(od.cardPictures(patNum), 8000);
+      return r.filesReadable ? { pictures: r.pictures, error: '' } : { pictures: [], error: 'Imaging isn\'t connected yet; take a photo instead.' };
+    } catch (e) {
+      // An older gateway has no documents action: say nothing, the photo still works.
+      if (Number(e && e.status) === 404 && !/images folder/i.test(String(e.message || ''))) return null;
+      return { pictures: [], error: imagingError(e) };
+    }
+  }
   const flexLink = (patNum) => { const u = flexBase(); return u ? `${u}/#/pats/details/${Number(patNum)}` : ''; };
   const canConfirm = (who) => hasRole(who, CONFIRM_ROLES);
   function writeNote(patNum) {
@@ -365,7 +385,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       at: new Date(now()).toISOString(), kind: draft.kind, patNum: draft.patNum,
       planNum: Number(draft.steps?.planNum || draft.plan?.planNum || draft.planNum) || null,
       result, by: { user: who.user, name: who.name }, changed,
-      ...(Number.isFinite(draft.readSeconds) ? { readSeconds: draft.readSeconds } : {}), ...extra,
+      ...(Number.isFinite(draft.readSeconds) ? { readSeconds: draft.readSeconds } : {}),
+      ...(draft.source && draft.source.from === 'imaging' ? { from: 'imaging', cardSaved: draft.source.saved || null } : {}), ...extra,
     };
   }
 
@@ -453,7 +474,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     }
 
     let m;
-    if ((m = p.match(/^\/patient\/(\d{1,9})(\/read|\/print|\/verify)?$/))) {
+    if ((m = p.match(/^\/patient\/(\d{1,9})(\/read|\/read-imaging|\/print|\/verify)?$/))) {
       const patNum = Number(m[1]);
       const patient = await od.getPatient(patNum).catch((e) => { if (e.status === 404 || e.code === 'not_found') return null; throw e; });
       if (!patient) return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'No such patient', text: `There is no patient #${patNum}.` }));
@@ -473,7 +494,36 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       if (sub === '/read' && M === 'GET') {
         const kind = KINDS.includes(url.searchParams.get('kind')) ? url.searchParams.get('kind') : CARD;
         const bd = kind === BOOKLET ? await breakdown(patNum) : { plans: [] };
-        return send(res, 200, pages.readPage(who, pageOpts(who), { patient, kind, plans: bd.plans.filter((x) => x.planNum), error: '' }));
+        // Cards already scanned into Open Dental Imaging (#361), newest first, each with its date.
+        const imaging = kind === CARD ? await imagingCards(patNum) : null;
+        return send(res, 200, pages.readPage(who, pageOpts(who), { patient, kind, plans: bd.plans.filter((x) => x.planNum), error: '', imaging, today: today() }));
+      }
+      if (sub === '/read-imaging' && M === 'POST') {
+        // Read a card picture saved in Imaging (#361). The file stays in memory for the one Claude
+        // read, like a desk photo: never stored or logged. Its saved date goes on the draft.
+        const form = new URLSearchParams(await readBody(req, 4 * 1024));
+        const docNum = Number(form.get('docNum'));
+        const again = async (error) => send(res, 200, pages.readPage(who, pageOpts(who), { patient, kind: CARD, plans: [], error, imaging: await imagingCards(patNum), today: today() }));
+        if (!Number.isInteger(docNum) || docNum <= 0) return again('Pick one of the card pictures.');
+        let file;
+        try { file = await withTimeout(od.documentFile(patNum, docNum), 30000); } catch (e) { return again(imagingError(e)); }
+        if (!file || !/^image\//.test(String(file.mime || ''))) return again('That file isn\'t a picture of a card. Pick another, or take a photo.');
+        try {
+          const started = Date.now(); const stats = {};
+          const doc = await readDocument({ claude, kind: CARD, upload: { mediaType: String(file.mime), base64: String(file.base64 || ''), text: '' }, model: aiModel(), stats });
+          const source = { from: 'imaging', docNum, saved: String(file.DateCreated || '').slice(0, 10), changed: String(file.DateTStamp || '').slice(0, 10) };
+          file = null;
+          const readSeconds = Math.max(1, Math.round((Date.now() - started) / 1000));
+          log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'read', kind: CARD, from: 'imaging', seconds: readSeconds, calls: stats.calls }));
+          const draft = { ...(await makeDraft({ kind: CARD, patNum, who, doc, planNum: null })), readSeconds, source };
+          store.saveDraft(draft);
+          res.writeHead(303, { Location: `${who.base}/draft/${draft.id}` });
+          return res.end();
+        } catch (e) {
+          file = null;
+          log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'read-failed', user: who.user, kind: CARD, from: 'imaging', code: e.code || e.name }));
+          return again(e.message);
+        }
       }
       if (sub === '/read' && M === 'POST') {
         // JSON from public/insurance.js: { kind, mediaType, base64 } or { kind, text }. Memory only:
@@ -526,7 +576,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       if (M === 'GET') {
         const patient = await od.getPatient(draft.patNum).catch(() => null);
         const flash = flashes.get(flashKey) || ''; flashes.delete(flashKey);
-        return send(res, 200, pages.draftPage(who, pageOpts(who), { draft, patient, flash, ...(await draftView(draft)), canConfirm: true }));
+        return send(res, 200, pages.draftPage(who, pageOpts(who), { draft, patient, flash, ...(await draftView(draft)), canConfirm: true, today: today() }));
       }
       if (M !== 'POST') return send(res, 405, 'Method not allowed', 'text/plain');
       const form = new URLSearchParams(await readBody(req, 64 * 1024));

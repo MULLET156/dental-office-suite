@@ -229,7 +229,39 @@ const READ_HELP = {
   [EOB]: 'Upload the EOB (PDF or photo), or paste its text. It is sent to Claude to read and is never kept.',
 };
 
-function readPage(who, opts, { patient, kind, plans, error }) {
+// How old a card picture saved in Imaging is (#361, Ryan 2026-12-15): Open Dental keeps the date it
+// was saved, which is the date to judge it by. 12 months or more → amber, "ask for their current card".
+function cardAge(saved, today) {
+  const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(saved || ''));
+  const b = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(today || ''));
+  if (!a || !b) return { words: 'date unknown', old: true };
+  let months = (Number(b[1]) - Number(a[1])) * 12 + (Number(b[2]) - Number(a[2])) - (Number(b[3]) < Number(a[3]) ? 1 : 0);
+  months = Math.max(0, months);
+  const y = Math.floor(months / 12); const mo = months % 12;
+  const ago = months === 0 ? 'this month' : `${[y ? `${y} year${y > 1 ? 's' : ''}` : '', mo ? `${mo} month${mo > 1 ? 's' : ''}` : ''].filter(Boolean).join(' ')} ago`;
+  const full = new Date(Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]), 12)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  return { words: `${full} (${ago})`, old: months >= 12 };
+}
+
+function imagingNotice(source, today) {
+  if (!source || source.from !== 'imaging') return '';
+  const age = cardAge(source.saved, today);
+  return age.old
+    ? callout('warn', `Card picture saved ${age.words}`, '<p>From Open Dental Imaging, and it may be out of date. Ask the patient for their current card.</p>')
+    : callout('info', `Card picture saved ${age.words}`, '<p>From Open Dental Imaging. Check it\'s still the patient\'s current card.</p>');
+}
+
+function imagingPicker(who, n, imaging, today) {
+  if (!imaging) return '';
+  const b = esc(who.base);
+  if (imaging.error) return `<section class="tdc-card"><h3>Saved in Open Dental Imaging</h3><p class="tdc-muted">${esc(imaging.error)}</p></section>`;
+  if (!imaging.pictures.length) return '<section class="tdc-card"><h3>Saved in Open Dental Imaging</h3><p class="tdc-muted">No card pictures in this patient\'s Insurance folder. Take a photo instead.</p></section>';
+  return `<section class="tdc-card"><h3>Or read a card saved in Open Dental Imaging</h3>
+<div class="tdc-list">${imaging.pictures.map((d) => { const age = cardAge(d.DateCreated, today); return `<form class="tdc-row" data-status="${age.old ? 'warn' : 'accent'}" method="post" action="${b}/patient/${n}/read-imaging" data-busy-text="Reading…"><input type="hidden" name="docNum" value="${Number(d.DocNum)}"><div class="ins-grow"><strong>Saved ${esc(age.words)}</strong><div class="tdc-muted">${esc(String(d.Description || 'Card picture').slice(0, 60))}${age.old ? ' · may be out of date' : ''}</div></div><button class="tdc-btn" type="submit">Read this card</button></form>`; }).join('')}</div>
+<p class="tdc-muted">The date is when the picture was saved in Imaging. The picture is read and not kept.</p></section>`;
+}
+
+function readPage(who, opts, { patient, kind, plans, error, imaging = null, today = '' }) {
   const b = esc(who.base);
   const n = patient.PatNum;
   const accept = kind === CARD ? 'image/*' : 'image/*,application/pdf';
@@ -253,6 +285,7 @@ ${error ? callout('alert', error) : ''}
     <div class="ins-tools"><button class="tdc-btn tdc-btn-primary" type="submit">Read it</button><a class="tdc-btn" href="${b}/patient/${n}">Cancel</a></div>
     <p class="ins-status" role="status" aria-live="polite"></p>
   </form>
+  ${kind === CARD ? imagingPicker(who, n, imaging, today) : ''}
   <figure class="tdc-card ins-preview" hidden><img alt="The card you picked (kept only on this screen)"><figcaption class="tdc-muted">Only on this screen. Not sent anywhere except to Claude, and not kept.</figcaption></figure>
   <div class="ins-checkpane"></div>
 </div>`);
@@ -362,6 +395,7 @@ ${!canWrite ? callout('info', 'Saving waits for the Connector', '<p>Open Dental 
 function draftPage(who, opts, { draft, patient, flash, ...rest }) {
   return layout(who, { title: KIND_WORDS[draft.kind], ...opts }, `${pagehead({ icon: 'check', title: `${KIND_WORDS[draft.kind]}: ${patientName(patient) || `Patient #${draft.patNum}`}`, count: `#${draft.patNum}`, help: 'Check every field against the card or document, then Confirm. Nothing is written before Confirm.' })}
 ${flash ? callout('alert', flash) : ''}
+${imagingNotice(draft.source, rest.today)}
 ${draft.kind === CARD ? '<p class="tdc-muted">The photo isn\'t kept. Check against the card itself.</p>' : ''}
 ${draftForm(who, draft, rest)}`);
 }
@@ -411,7 +445,7 @@ function historyPage(who, opts, { entries, nameOf, all }) {
   const b = esc(who.base);
   const rows = entries.map((h) => `<div class="tdc-row" data-status="${h.result === 'written' ? (h.readBackOk === false ? 'warn' : 'ok') : 'new'}">
 <div class="ins-grow"><strong>${esc(KIND_WORDS[h.kind] || h.kind)} · ${esc(nameOf(h.patNum))}</strong>
-<div class="tdc-muted">${h.result === 'written' ? `Confirmed by ${esc(h.by.name || h.by.user)}` : `Discarded by ${esc(h.by.name || h.by.user)}`}${h.planNum ? ` · plan #${h.planNum}` : ''}${h.changed && h.changed.length ? ` · ${esc(h.changed.join(', '))}` : ''}${h.readSeconds ? ` · read in ${Number(h.readSeconds)} s` : ''}${h.result === 'written' && h.readBackOk === false ? ' · read-back didn\'t match' : ''}</div></div>
+<div class="tdc-muted">${h.result === 'written' ? `Confirmed by ${esc(h.by.name || h.by.user)}` : `Discarded by ${esc(h.by.name || h.by.user)}`}${h.planNum ? ` · plan #${h.planNum}` : ''}${h.changed && h.changed.length ? ` · ${esc(h.changed.join(', '))}` : ''}${h.from === 'imaging' ? ` · card from Imaging${h.cardSaved ? `, saved ${esc(cardAge(h.cardSaved, h.cardSaved).words.replace(/ \(.*$/, ''))}` : ''}` : ''}${h.readSeconds ? ` · read in ${Number(h.readSeconds)} s` : ''}${h.result === 'written' && h.readBackOk === false ? ' · read-back didn\'t match' : ''}</div></div>
 <span class="ins-mono">${esc(rowWhen(h.at))}</span></div>`).join('');
   return layout(who, { title: 'History', current: '/history', ...opts }, `${pagehead({ icon: 'history', title: 'History', count: plural(entries.length, 'entry', 'entries'), help: 'Who confirmed what, and when. Documents and photos are never kept.' })}
 ${opts.canSettings ? `<nav class="tdc-seg" aria-label="Whose"><a class="tdc-btn" href="${b}/history"${all ? '' : ' aria-current="page"'}>Mine</a><a class="tdc-btn" href="${b}/history?all=1"${all ? ' aria-current="page"' : ''}>Everyone</a></nav>` : ''}
