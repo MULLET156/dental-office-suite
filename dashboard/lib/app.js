@@ -23,6 +23,7 @@ const { effective: effectiveProviders, provPart, COLOURS: PROV_COLOURS } = requi
 const { ModuleFiles, GATEWAY_KEY_RE } = require('./modulefiles');
 const officeShared = require('./officeshared');
 const { cleanFlexUrl } = require('./config');
+const flexCheck = require('./flexcheck');
 const { Connections, SERVICES: CONN, GROUPS: CONN_GROUPS, DEFAULT_USES, testService } = require('./connections');
 
 // CONTRACT §1 ports: adding one of these by id fills in its name and its
@@ -1395,19 +1396,7 @@ function createApp(opts) {
           }
           const url = config.flexUrl();
           if (!url) { back('error', 'Save the Flex address first.'); return; }
-          const t0 = Date.now();
-          let ok = false; let text;
-          try {
-            const r = await (opts.flexFetch || fetch)(url + '/', { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(6000) });
-            ok = r.status > 0 && r.status < 500;
-            text = ok ? `answered in ${Date.now() - t0} ms` : `answered ${r.status}`;
-          } catch (e) {
-            const c = e && (e.cause?.code || e.name);
-            text = c === 'TimeoutError' ? 'no answer within 6 seconds (is the Flex server on, and on the office network?)'
-              : c === 'ENOTFOUND' ? 'the address isn\'t known (check the spelling)'
-                : c === 'ECONNREFUSED' ? 'the Flex server refused the connection (is it running, and is the port right?)'
-                  : /CERT|SSL|TLS/i.test(String(c)) ? 'its security certificate isn\'t accepted' : 'couldn\'t connect';
-          }
+          const { ok, text } = await flexCheck.check(url, opts.flexCheck || (opts.flexFetch ? { fetchFn: opts.flexFetch, lookupFn: async () => null } : {}));
           config.data.flexTest = { url, ok, text, at: Date.now() };
           config.save();
           back(ok ? 'ok' : 'error', ok ? 'Flex test: the office server reaches Flex.' : 'Flex test: the office server can\'t reach Flex.');
