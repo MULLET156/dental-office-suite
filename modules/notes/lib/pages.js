@@ -97,6 +97,14 @@ function pausedPage(who, opts, reason) {
 ${callout('alert', 'Not showing patient information right now', `${esc(reason)} It checks again every few minutes.`)}`);
 }
 
+/** Open in Flex (DESIGN §5, CONTRACT §8 FLEX_URL, #335/#375): only when the address is set; PatNum is the only patient detail. */
+function flexBtn(opts, patNum) {
+  const base = String((opts && opts.flexUrl) || '');
+  const n = Number(patNum);
+  if (!base || !Number.isInteger(n) || n <= 0) return '';
+  return `<a class="tdc-btn tdc-flex" href="${esc(`${base}/#/pats/details/${n}`)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>`;
+}
+
 // ---------------------------------------------------------------- home: dictate
 function patientRow(p, { href, action, full = false }) {
   return `<div class="tdc-row" data-status="accent">
@@ -174,7 +182,7 @@ function homePage(who, opts, { micReady = false, patient, search, results, noteS
     step1 = `<section class="tdc-list" aria-label="Patient">
 <h3 class="tdc-gh" data-nofold><span>Patient</span></h3>
 ${patientRow(patient, { href: `${who.base}/${day ? `?day=${day}` : ''}`, action: 'Change', full: true })}
-<div class="tdc-btn-row tdc-patlinks"><a class="tdc-btn" data-tdc-needs="planner" data-icon="clipboard" href="${String(who.base || '').replace(/\/[^/]+$/, '')}/planner/?pat=${esc(patient.PatNum)}">Plan treatment</a><a class="tdc-btn" data-tdc-needs="daysheet" data-icon="calendar" href="${String(who.base || '').replace(/\/[^/]+$/, '')}/daysheet/patient?patient=${esc(patient.PatNum)}">Open in Daysheet</a></div>
+<div class="tdc-btn-row tdc-patlinks"><a class="tdc-btn" data-tdc-needs="planner" data-icon="clipboard" href="${String(who.base || '').replace(/\/[^/]+$/, '')}/planner/?pat=${esc(patient.PatNum)}">Plan treatment</a><a class="tdc-btn" data-tdc-needs="daysheet" data-icon="calendar" href="${String(who.base || '').replace(/\/[^/]+$/, '')}/daysheet/patient?patient=${esc(patient.PatNum)}">Open in Daysheet</a>${flexBtn(opts, patient.PatNum)}</div>
 ${day ? callout('info', `Note for ${ymdDate(day)}`, 'Drafted from that day\'s work; the group note goes on that day\'s completed procedures.') : ''}
 </section>`;
   } else {
@@ -414,7 +422,7 @@ ${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or o
 <h3 class="tdc-gh" data-nofold><span>Patient</span></h3>
 <div class="tdc-row" data-status="accent">
   <div class="tdc-row-main">
-    <p class="tdc-row-title tdc-pt-name">${esc(patient ? patientName(patient) : `Patient #${d.patNum}`)} <span class="tdc-id">#${esc(d.patNum)}</span></p>
+    <p class="tdc-row-title tdc-pt-name">${esc(patient ? patientName(patient) : `Patient #${d.patNum}`)} <span class="tdc-id">#${esc(d.patNum)}</span>${flexBtn(opts, d.patNum) ? ` <span class="tdc-ptflex">${flexBtn(opts, d.patNum)}</span>` : ''}</p>
     ${procsBlock(todayProcs, plannedProcs, chosen, n.written, earlierDay)}
     <div class="tdc-row-sub">Dictated by <strong>${esc(d.dictatedBy.name)}</strong> · ${esc(rowDate(d.createdAt))} ${esc(rowTime(d.createdAt))}${d.editedBy ? ` · last edited by <strong>${esc(d.editedBy.name)}</strong>` : ''}</div>
     ${n.written ? '' : `<div class="tdc-row-sub tdc-stillneeded" id="note-blanks"${blanks.length ? '' : ' hidden'}><span class="tdc-chip" data-status="warn">Still to fill</span> <span id="note-blanks-list">${esc(blanks.join(' · '))}</span></div>`}
@@ -526,7 +534,7 @@ function signPage(who, opts, v) {
   return layout(who, { title: ptTitle(v.patNum), current: '/unsigned', narrow: true, ...opts }, `${pagehead({ icon: 'note', title: 'Review note', count: `${esc(name)} · ${esc(ymdDate(v.date))}`, help: 'Read the note exactly as it is in Open Dental. Sign adds a line saying you reviewed and signed it, with the time and your login, and signs it in Open Dental. Nothing else changes.' })}
 ${v.notice ? `<div data-tdc-celebrate="chime">${callout('ok', v.notice)}</div>` : ''}${v.error ? callout('alert', 'Not signed', esc(v.error)) : ''}
 <section class="tdc-card" aria-label="The note">
-  <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span></div>
+  <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span>${flexBtn(opts, v.patNum) ? `<span class="tdc-ptflex">${flexBtn(opts, v.patNum)}</span>` : ''}</div>
   ${v.text ? `<pre class="tdc-note-text">${esc(v.text)}</pre>` : '<p class="tdc-muted">No note on this procedure.</p>'}
 </section>
 ${blanks.length ? callout('warn', 'Blanks left', ` Fill these in Open Dental before signing: ${esc(blanks.join(' · '))}.`) : ''}
@@ -551,7 +559,7 @@ ${v.error ? callout('alert', 'Not saved', esc(v.error)) : ''}
 ${v.editBlocked ? callout('info', 'Not yours to edit', esc(v.editBlocked)) : ''}
 ${v.signed && !v.editBlocked ? callout('warn', 'This note is signed', 'Saving keeps the signed version in Open Dental\'s history and makes your new text unsigned: you\'ll sign it again.') : ''}
 <form class="tdc-card tdc-form" method="post" action="${b}/edit/${esc(v.procNum)}">
-  <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span></div>
+  <div class="tdc-row-chips"><span class="tdc-chip tdc-mono">${esc(what)}</span>${v.provAbbr ? `<span class="tdc-chip">${esc(v.provAbbr)}</span>` : ''}${v.signed ? '<span class="tdc-chip" data-status="ok">Signed</span>' : '<span class="tdc-chip" data-status="warn">Unsigned</span>'}<span class="tdc-id">#${esc(v.patNum)}</span>${flexBtn(opts, v.patNum) ? `<span class="tdc-ptflex">${flexBtn(opts, v.patNum)}</span>` : ''}</div>
   <input type="hidden" name="pat" value="${esc(v.patNum)}"><input type="hidden" name="h" value="${esc(v.hash)}">
   <label for="edit-text">Note text</label>
   <textarea id="edit-text" name="note" class="tdc-dictation" rows="14" maxlength="20000" spellcheck="true"${v.editBlocked ? ' readonly' : ''}>${esc(text)}</textarea>
@@ -729,4 +737,5 @@ ${callout(status, title, `${esc(text)}`)}
 }
 
 module.exports = {
+  flexBtn,
   statusOf, picksCard, layout, homePage, draftPage, donePage, historyPage, unsignedPage, signPage, signedPage, editPage, settingsPage, pausedPage, messagePage, patientName, esc, rowDate, ymdDate, setTimeZone, getTimeZone, setNumbering };

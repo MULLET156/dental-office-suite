@@ -59,7 +59,7 @@ test('manifest says the module uses AI (#19)', async () => {
   const t = await startApp();
   try {
     const m = JSON.parse((await t.request('GET', '/manifest.json', t.as.doctor)).text);
-    assert.deepEqual(m.uses, ['ai']);
+    assert.deepEqual(m.uses, ['ai', 'flex']);
     assert.equal(m.opendental, 'write');
   } finally { await t.close(); }
 });
