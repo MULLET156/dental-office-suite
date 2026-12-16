@@ -171,7 +171,7 @@ function planCard(plan, { canConfirm, base, patNum }) {
 </section>`;
 }
 
-function breakdownPage(who, opts, { patient, bd, canConfirm, canWrite, drafts, notice, error }) {
+function breakdownPage(who, opts, { patient, bd, canConfirm, canWrite, drafts, notice, error, flex = '', planKind = '' }) {
   const b = esc(who.base);
   const n = patient.PatNum;
   const plans = bd.plans.length ? bd.plans.map((p) => planCard(p, { canConfirm, base: who.base, patNum: n })).join('') : '<div class="ins-empty"><strong>No insurance on file.</strong> Read the patient\'s card to add it.</div>';
@@ -192,7 +192,11 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
   <a class="tdc-btn" href="${b}/patient/${n}/read?kind=booklet">Explain a booklet</a>
   <a class="tdc-btn" href="${b}/patient/${n}/read?kind=eob">Explain an EOB</a>` : ''}
   <a class="tdc-btn" href="${b}/patient/${n}/print">Print for patient</a>
+  ${flex ? `<a class="tdc-btn" href="${esc(flex)}" target="_blank" rel="noopener">Open in Flex</a>` : ''}
 </div>`;
+  // Why Flex can't verify this plan (carrier lists in Settings).
+  const kindNote = planKind === 'prepay' ? callout('info', 'Prepay plan', '<p>The patient pays for treatment, then is reimbursed by the plan. Flex can\'t verify it, and it isn\'t on the "to verify" list.</p>')
+    : planKind === 'call' ? callout('info', 'Verify by phone', '<p>This insurer can\'t be checked online, so Flex can\'t verify it. Call the insurer, then tap <strong>Mark benefits verified</strong>.</p>') : '';
   const verifyForm = canConfirm && bd.plans.length ? `<form class="tdc-card tdc-form ins-verify" method="post" action="${b}/patient/${n}/verify">
   <label>Checked the benefits with the insurer? <input name="note" maxlength="300" placeholder="Optional: who you spoke to, reference number"></label>
   <div class="ins-tools"><button class="tdc-btn" type="submit">Mark benefits verified</button></div>
@@ -202,6 +206,7 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
 ${notice ? callout('ok', notice) : ''}${error ? callout('alert', error) : ''}
 ${bd.notes.map((x) => callout('info', 'Partial breakdown', `<p>${esc(x)}</p>`)).join('')}
 ${waiting}
+${kindNote}
 ${tools}
 <div class="ins-plans">${plans}</div>
 ${bd.plans.length ? '<p class="tdc-muted">Estimate from Open Dental\'s claims and the plan\'s annual maximum, not a live check with the insurer.</p>' : ''}
@@ -421,6 +426,13 @@ ${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude r
 <form class="tdc-form" method="post" action="${b}/settings">${setRow('Claude model', `Leave empty for ${esc(defaultModel)}.`, `<input name="model" aria-label="Claude model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80"><button class="tdc-btn" type="submit">Save</button>`)}</form>
 <form class="tdc-form" method="post" action="${b}/settings">${setRow('Test Claude', 'Sends one invented card (no patient data) with the Anthropic key and the model above, the same way reading a card does.', '<button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>')}</form>
 </div></section>
+<h3 class="tdc-gh"><span>Flex</span></h3>
+<section class="tdc-card"><form class="tdc-form tdc-setrows" method="post" action="${b}/settings"><input type="hidden" name="part" value="flex">
+${setRow('Flex address', 'Adds <strong>Open in Flex</strong> to each patient. The address you open Flex with, e.g. https://yourpractice.myflex.app:45622', `<input name="flexUrl" aria-label="Flex address" value="${esc(settings.flexUrl || '')}" placeholder="https://yourpractice.myflex.app:45622" maxlength="120" inputmode="url">`)}
+${setRow('Insurers to call', 'Plans Flex can\'t verify online. One insurer per line (part of the name is enough). Their patients show "call the insurer" on the to-verify list.', `<textarea name="callCarriers" aria-label="Insurers to call" rows="3" maxlength="3000">${esc(settings.callCarriers || '')}</textarea>`)}
+${setRow('Prepay plans', 'Plans where the patient pays and is reimbursed, e.g. Devoted. One per line. These patients are left off the to-verify list.', `<textarea name="prepayCarriers" aria-label="Prepay plans" rows="3" maxlength="3000" placeholder="Devoted">${esc(settings.prepayCarriers || '')}</textarea>`)}
+<div class="ins-tools"><button class="tdc-btn" type="submit">Save</button></div>
+</form></section>
 <h3 class="tdc-gh"><span>Status</span></h3>
 <section class="tdc-card"><dl class="tdc-details">
 <div><dt>Open Dental</dt><dd>${openDental === 'demo' ? 'Demo database' : openDental === 'real' ? 'The practice\'s own' : 'Not connected'}${demoOnly ? ' (test setup: demo only)' : ''}</dd></div>

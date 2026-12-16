@@ -11,8 +11,9 @@ The **Insurance** module of the Dental Office Suite (TDC Office). The front desk
 - **Mark benefits verified** after calling the insurer. This adds a commlog "Benefits verified 12/1 by …".
 - **History**: who confirmed what, when, and how long Claude took to read it ("read in 4 s"). No documents or photos are kept.
 - **Benefits left** looks the same as in every other module (DESIGN.md §5): amber below $500 (change it with `INSURANCE_LOW`), green otherwise.
-- A home-screen tile, **Insurance to verify**: how many patients on the next clinic day weren't checked in the last 30 days ("4 · to verify for Monday"), never-verified first. Home shows times and "never verified", not names, unless an owner turns on **Show patient names on Home** in Dashboard → Settings → Office.
-- **Settings** (owner and admin): **Dashboard → Settings → Apps → Insurance**: Claude model, **Test Claude**, and who Confirm may write to.
+- **Works with Flex** (Flex verifies insurance and sets Open Dental's verified dates; Insurance counts those). A home-screen tile, **Insurance to verify**: insured patients on the next clinic day that nobody has verified in the last 30 days ("4 · to verify for Monday"), Flex's misses first, then plans Flex can't check online ("call the insurer"). Patients with no insurance and prepay plans (patient pays, then is reimbursed, e.g. Devoted) are left off. Home shows times and "never verified", not names, unless an owner turns on **Show patient names on Home** in Dashboard → Settings → Office.
+- **Open in Flex** on each patient, once the Flex address is set in Settings.
+- **Settings** (owner and admin): **Dashboard → Settings → Apps → Insurance**: Claude model, **Test Claude**, the **Flex address**, **Insurers to call** and **Prepay plans** (one per line; part of the name is enough).
 
 **Who can do what:** front desk, admins and the owner read cards and documents and Confirm. Doctors and hygienists can view breakdowns and print the sheet. Assistants don't see the module.
 
