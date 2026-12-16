@@ -69,6 +69,7 @@ Insurance can show a patient's scanned insurance card. The gateway reads it from
 2. In TrueNAS, **Apps → dental-office-suite → Edit**, and remove the `#` in front of the three `od-images` parts of the file: the `od-images:` volume at the top, and the gateway's `OD_IMAGES_DIR` and `od-images` lines. Change the share name if yours differs.
 3. Type that Windows user's password in place of `TYPE-IT-IN-TRUENAS`, there in TrueNAS. It stays on the NAS; never put it in a file, issue or chat.
 4. **Save.** Check: Insurance → a patient with a scanned card → **From Imaging** opens the card.
+
 ## Using it from outside the office (Tailscale)
 
 The Dashboard is never put on the internet. Staff reach it from home through **Tailscale**, which is end-to-end encrypted (Tailscale can't read the traffic). Nothing opens on the router.
