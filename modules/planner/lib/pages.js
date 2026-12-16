@@ -93,17 +93,23 @@ ${callout('alert', 'Not showing patient information right now', `${esc(reason)} 
 }
 
 // ---------------------------------------------------------------- home: dictate
-function patientRow(p, { href, action }) {
+/** Open in Flex (DESIGN §5, #335/#374): Flex's small mark, new tab; only when the Dashboard sent FLEX_URL. PatNum only. */
+function flexBtn(flex, patNum) {
+  if (!flex || !Number(patNum)) return '';
+  return `<a class="tdc-btn tdc-flex" href="${esc(flex)}/#/pats/details/${Number(patNum)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>`;
+}
+
+function patientRow(p, { href, action, flex = '' }) {
   return `<div class="tdc-row" data-status="accent">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(patientName(p))} <span class="tdc-id">#${esc(p.PatNum)}</span></p>
     <div class="tdc-row-chips">${p.Birthdate && p.Birthdate !== '0001-01-01' ? `<span class="tdc-chip tdc-mono">Born ${esc(p.Birthdate)}</span>` : ''}${p.PatStatus && p.PatStatus !== 'Patient' ? `<span class="tdc-chip" data-status="warn">${esc(p.PatStatus)}</span>` : ''}</div>
   </div>
-  <div class="tdc-row-act"><a class="tdc-btn${action === 'Choose' ? ' tdc-btn-primary' : ''}" href="${esc(href)}">${esc(action)}</a></div>
+  <div class="tdc-row-act">${flexBtn(flex, p.PatNum)}<a class="tdc-btn${action === 'Choose' ? ' tdc-btn-primary' : ''}" href="${esc(href)}">${esc(action)}</a></div>
 </div>`;
 }
 
-function waitingRows(who, drafts, nameOf, canConfirm) {
+function waitingRows(who, drafts, nameOf, canConfirm, flex = '') {
   if (!drafts.length) return '<div class="tdc-empty"><p>Nothing waiting</p>Drafts show up here until someone confirms or discards them.</div>';
   return drafts.map((d) => {
     const mine = d.dictatedBy.user === who.user;
@@ -116,20 +122,20 @@ function waitingRows(who, drafts, nameOf, canConfirm) {
     <div class="tdc-row-sub">Dictated by <strong>${esc(d.dictatedBy.name)}</strong></div>
   </div>
   <div class="tdc-row-side"><div>${esc(rowDate(d.createdAt))}</div><div>${esc(rowTime(d.createdAt))}</div></div>
-  <div class="tdc-row-act"><a class="tdc-btn${canConfirm ? ' tdc-btn-primary' : ''}" href="${esc(who.base)}/draft/${esc(d.id)}">${canConfirm ? 'Review' : 'Open'}</a></div>
+  <div class="tdc-row-act">${flexBtn(flex, d.patNum)}<a class="tdc-btn${canConfirm ? ' tdc-btn-primary' : ''}" href="${esc(who.base)}/draft/${esc(d.id)}">${canConfirm ? 'Review' : 'Open'}</a></div>
 </div>`;
   }).join('\n');
 }
 
 /** Today's patients: one tap picks the patient (no typing names). */
-function todayList(who, today, nameOf) {
+function todayList(who, today, nameOf, flex = '') {
   if (!today) return '';
   if (today.error) return callout('warn', 'Today\'s schedule', esc(today.error));
   const b = esc(who.base);
   const rows = today.rows.map((a) => `<div class="tdc-row">
   <div class="tdc-row-main"><p class="tdc-row-title">${esc(nameOf(a.patNum) || `#${a.patNum}`)}</p>
     <div class="tdc-row-chips"><span class="tdc-chip">${esc(a.time)}</span>${a.procedures ? `<span class="tdc-chip">${esc(String(a.procedures).slice(0, 80))}</span>` : ''}</div></div>
-  <div class="tdc-row-side"><a class="tdc-btn" href="${b}/?pat=${esc(a.patNum)}">Choose</a></div>
+  <div class="tdc-row-act">${flexBtn(flex, a.patNum)}<a class="tdc-btn" href="${b}/?pat=${esc(a.patNum)}">Choose</a></div>
 </div>`).join('\n');
   return `<section class="tdc-list" aria-label="Today's patients" id="today">
 <h3 class="tdc-gh" data-nofold><span>Today's patients</span><span class="tdc-gcount">${today.rows.length}</span></h3>
@@ -143,12 +149,12 @@ function homePage(who, opts, { micReady = false, patient, search, results, dicta
   if (patient) {
     step1 = `<section class="tdc-list" aria-label="Patient">
 <h3 class="tdc-gh" data-nofold><span>Patient</span></h3>
-${patientRow(patient, { href: `${who.base}/`, action: 'Change' })}
+${patientRow(patient, { href: `${who.base}/`, action: 'Change', flex: opts.flex })}
 <div class="tdc-btn-row tdc-patlinks"><a class="tdc-btn" data-tdc-needs="notes" data-icon="note" href="${String(who.base || '').replace(/\/[^/]+$/, '')}/notes/?pat=${esc(patient.PatNum)}">Start note</a><a class="tdc-btn" data-tdc-needs="daysheet" data-icon="calendar" href="${String(who.base || '').replace(/\/[^/]+$/, '')}/daysheet/patient?patient=${esc(patient.PatNum)}">Open in Daysheet</a></div>
 </section>`;
   } else {
     const list = results === null ? '' : results.length
-      ? `<section class="tdc-list" aria-label="Matching patients"><h3 class="tdc-gh" data-nofold><span>Matching patients</span><span class="tdc-gcount">${results.length}</span></h3>${results.map((p) => patientRow(p, { href: `${who.base}/?pat=${p.PatNum}`, action: 'Choose' })).join('\n')}</section>`
+      ? `<section class="tdc-list" aria-label="Matching patients"><h3 class="tdc-gh" data-nofold><span>Matching patients</span><span class="tdc-gcount">${results.length}</span></h3>${results.map((p) => patientRow(p, { href: `${who.base}/?pat=${p.PatNum}`, action: 'Choose', flex: opts.flex })).join('\n')}</section>`
       : `<div class="tdc-empty"><p>No patients match “${esc(search)}”</p>Try the last name only, “Last, First”, or the patient number. <a href="${b}/">Clear search</a></div>`;
     step1 = `<form class="tdc-find" method="get" action="${b}/" role="search" autocomplete="off">
   <input type="search" name="q" value="${esc(search || '')}" placeholder="Find the patient: last name, “Last, First” or patient #" aria-label="Find the patient" autofocus>
@@ -186,11 +192,11 @@ ${list}`;
 ${error ? callout('alert', 'Couldn\'t make a draft', `${esc(error)}`) : ''}
 ${notice ? callout('ok', notice) : ''}
 ${step1}
-${patient ? '' : todayList(who, today, nameOf)}
+${patient ? '' : todayList(who, today, nameOf, opts.flex)}
 ${form}
 <section class="tdc-list" aria-label="Waiting for Confirm" id="waiting">
 <h3 class="tdc-gh" data-status="new"><span>Waiting for Confirm</span><span class="tdc-gcount">${drafts.length}</span></h3>
-${waitingRows(who, drafts, nameOf, canConfirm)}
+${waitingRows(who, drafts, nameOf, canConfirm, opts.flex)}
 </section>`);
 }
 
