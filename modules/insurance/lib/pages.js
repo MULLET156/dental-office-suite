@@ -67,11 +67,12 @@ ${inner}
 </body></html>`;
 }
 
-function pagehead({ icon, title, count = '', help = '', status = '', celebrate = '' }) {
+function pagehead({ icon, title, count = '', help = '', status = '', celebrate = '', chips = [] }) {
   // celebrate: the Dashboard shell plays that sound once when the person's own action led here (Ryan, 2026-12-14).
   return `<header class="tdc-pagehead"${status ? ` data-status="${status}"` : ''}${celebrate ? ` data-tdc-celebrate="${celebrate}"` : ''}>
   <h2><span data-icon="${icon}"></span>${esc(title)}</h2>
   ${count ? `<span class="tdc-count">${esc(count)}</span>` : ''}
+  ${chips.map(([text, st]) => `<span class="tdc-chip"${st ? ` data-status="${st}"` : ''}>${esc(text)}</span>`).join('')}
   ${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}
 </header>`;
 }
@@ -202,7 +203,7 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
   <div class="ins-tools"><button class="tdc-btn" type="submit">Mark benefits verified</button></div>
   <p class="tdc-muted">Adds a commlog "Benefits verified" to the chart${canWrite ? '' : ' once the Connector\'s insurance tools are installed'}.</p>
 </form>` : '';
-  return layout(who, { title: `Pt #${n}`, ...opts }, `${pagehead({ icon: 'shield', title: patientName(patient), count: `#${n}`, help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
+  return layout(who, { title: `Pt #${n}`, ...opts }, `${pagehead({ icon: 'shield', title: patientName(patient), count: `#${n}`, chips: !bd.plans.length ? [['No insurance on file', 'warn']] : planKind === 'prepay' ? [['Prepay plan']] : planKind === 'call' ? [['Verify by phone']] : [], help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
 ${notice ? callout('ok', notice) : ''}${error ? callout('alert', error) : ''}
 ${bd.notes.map((x) => callout('info', 'Partial breakdown', `<p>${esc(x)}</p>`)).join('')}
 ${waiting}

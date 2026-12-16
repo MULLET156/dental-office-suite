@@ -598,3 +598,11 @@ test('working with Flex: call and prepay plans, Open in Flex (Ryan 2026-12-15)',
   assert.match(s.text, /Flex address/);
   assert.match(s.text, /example dental ppo/);
 });
+
+test('"No insurance on file" badge on a patient without a plan (Ryan 2026-12-15)', async (t) => {
+  const a = await startApp(t);
+  const none = await a.request('GET', '/patient/103');
+  assert.match(none.text, /<span class="tdc-chip" data-status="warn">No insurance on file<\/span>/);
+  const has = await a.request('GET', '/patient/101');
+  assert.doesNotMatch(has.text, /No insurance on file<\/span>/);
+});
