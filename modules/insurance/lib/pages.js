@@ -420,30 +420,23 @@ ${entries.length ? `<div class="tdc-list">${rows}</div>` : '<div class="ins-empt
 // Settings (DESIGN.md "Module settings pages", Ryan 2026-12-14): the suite's standard header and setting rows.
 const setRow = (name, help, ctl, cls = '') => `<div class="tdc-setrow${cls ? ` ${cls}` : ''}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help ? `<span class="tdc-setrow-help">${help}</span>` : ''}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
 
-function settingsPage(who, opts, { settings, defaultModel, openDental, demoOnly, writePatNums, saved, keys, canWrite, claudeTest = null }) {
+function settingsPage(who, opts, { settings, writePatNums, saved, canWrite }) {
   const b = esc(who.base);
-  // "‹ Settings" goes back to the Dashboard's Settings (site root), like the Dashboard's own pages.
-  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Insurance</span></h2><p class="tdc-help">Which Claude model reads insurance cards, booklets and EOBs, and whether everything Insurance needs is set up.</p></header>
+  // Only Insurance's own settings (Ryan, 2026-12-15): the Claude model and Test Claude are in Dashboard →
+  // Settings → Connections, keys and Open Dental in Settings → Status (CONTRACT §8).
+  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Insurance</span></h2><p class="tdc-help">Flex and which plans need a call or are left off the to-verify list. The Claude model that reads cards, booklets and EOBs is in Settings → Connections, shared with the other modules.</p></header>
 ${saved ? callout('ok', 'Saved.') : ''}
-${claudeTest ? callout(claudeTest.ok ? 'ok' : 'alert', claudeTest.ok ? 'Claude read the test card.' : 'Claude didn\'t work', `<p>${esc(claudeTest.text)}</p>`) : ''}
-<h3 class="tdc-gh"><span>Claude</span></h3>
-<section class="tdc-card"><div class="tdc-setrows">
-<form class="tdc-form" method="post" action="${b}/settings">${setRow('Claude model', `Leave empty for ${esc(defaultModel)}.`, `<input name="model" aria-label="Claude model" value="${esc(settings.model)}" placeholder="${esc(defaultModel)}" maxlength="80"><button class="tdc-btn" type="submit">Save</button>`)}</form>
-<form class="tdc-form" method="post" action="${b}/settings">${setRow('Test Claude', 'Sends one invented card (no patient data) with the Anthropic key and the model above, the same way reading a card does.', '<button class="tdc-btn" type="submit" name="action" value="test-claude">Test Claude</button>')}</form>
-</div></section>
 <h3 class="tdc-gh"><span>Flex</span></h3>
-<section class="tdc-card"><form class="tdc-form tdc-setrows" method="post" action="${b}/settings"><input type="hidden" name="part" value="flex">
+<section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings"><input type="hidden" name="part" value="flex"><div class="tdc-setrows">
 ${setRow('Flex address', 'Adds <strong>Open in Flex</strong> to each patient. The address you open Flex with, e.g. https://yourpractice.myflex.app:45622', `<input name="flexUrl" aria-label="Flex address" value="${esc(settings.flexUrl || '')}" placeholder="https://yourpractice.myflex.app:45622" maxlength="120" inputmode="url">`)}
-${setRow('Insurers to call', 'Plans Flex can\'t verify online. One insurer per line (part of the name is enough). Their patients show "call the insurer" on the to-verify list.', `<textarea name="callCarriers" aria-label="Insurers to call" rows="3" maxlength="3000">${esc(settings.callCarriers || '')}</textarea>`)}
-${setRow('Prepay plans', 'Plans where the patient pays and is reimbursed, e.g. Devoted. One per line. These patients are left off the to-verify list.', `<textarea name="prepayCarriers" aria-label="Prepay plans" rows="3" maxlength="3000" placeholder="Devoted">${esc(settings.prepayCarriers || '')}</textarea>`)}
-<div class="ins-tools"><button class="tdc-btn" type="submit">Save</button></div>
+${setRow('Insurers to call', 'Plans Flex can\'t verify online. One insurer per line (part of the name is enough). Their patients show "call the insurer" on the to-verify list.', `<textarea name="callCarriers" aria-label="Insurers to call" rows="3" maxlength="3000">${esc(settings.callCarriers || '')}</textarea>`, 'tdc-setrow-wide')}
+${setRow('Prepay plans', 'Plans where the patient pays and is reimbursed, e.g. Devoted. One per line. These patients are left off the to-verify list.', `<textarea name="prepayCarriers" aria-label="Prepay plans" rows="3" maxlength="3000" placeholder="Devoted">${esc(settings.prepayCarriers || '')}</textarea>`, 'tdc-setrow-wide')}
+</div><div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
 </form></section>
-<h3 class="tdc-gh"><span>Status</span></h3>
+<h3 class="tdc-gh"><span>Saving to Open Dental</span></h3>
 <section class="tdc-card"><dl class="tdc-details">
-<div><dt>Open Dental</dt><dd>${openDental === 'demo' ? 'Demo database' : openDental === 'real' ? 'The practice\'s own' : 'Not connected'}${demoOnly ? ' (test setup: demo only)' : ''}</dd></div>
-<div><dt>Saving to Open Dental</dt><dd>${canWrite ? 'Ready' : 'Waiting for the Connector\'s insurance tools'}</dd></div>
+<div><dt>Confirm</dt><dd>${canWrite ? 'Ready' : 'Waiting for the Connector\'s insurance tools'}</dd></div>
 <div><dt>On real data, Confirm writes to</dt><dd>${writePatNums === 'all' ? 'any patient' : `PatNum ${esc(writePatNums.join(', '))} only (testing)`}</dd></div>
-${keys.map((k) => `<div><dt>${esc(k.name)}</dt><dd>${k.set ? `<span class="tdc-badge-ok">Set ✓</span> <span class="tdc-muted">${esc(k.from)}</span>` : '<span class="tdc-badge-warn">Not set</span>'}</dd></div>`).join('')}
 </dl></section>`);
 }
 

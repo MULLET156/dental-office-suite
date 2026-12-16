@@ -474,13 +474,15 @@ test('tile names are "D. Applewood"; History uses aria-current, not aria-pressed
   assert.doesNotMatch(h.text, /aria-pressed/);
 });
 
-test('Settings → Test Claude reads an invented card and says which model', async (t) => {
-  const claude = fakeClaude({ record_card: { carrier: 'Example Dental PPO', member_id: 'TEST123', unclear: [], is_dental: true } });
-  const a = await startApp(t, { claude });
-  const r = await a.request('POST', '/settings', { roles: 'admin', body: 'action=test-claude' });
-  assert.match(r.text, /Claude read the test card/);
-  assert.match(r.text, /TEST123/);
-  assert.doesNotMatch(JSON.stringify(claude.calls[0].messages), /Applewood/);
+test('the Claude model comes from Dashboard → Settings → Connections (TDC_AI_MODEL, CONTRACT §8); Settings keeps only Flex', async (t) => {
+  const claude = fakeClaude({ record_card: CARD_ANSWER });
+  const a = await startApp(t, { claude, appOpts: { settings: { get: (k) => (k === 'TDC_AI_MODEL' ? 'claude-opus-5-5' : '') } } });
+  await a.request('POST', '/patient/101/read', { body: { kind: 'card', mediaType: 'image/jpeg', base64: PHOTO } });
+  assert.equal(claude.calls[0].model, 'claude-opus-5-5');
+  const page = await a.request('GET', '/settings', { roles: 'admin' });
+  assert.match(page.text, /<span class="tdc-settings-here">Insurance<\/span>/);
+  assert.match(page.text, /name="flexUrl"/);
+  assert.doesNotMatch(page.text, /name="model"|Test Claude|ANTHROPIC_API_KEY/);
 });
 
 test('card Confirm posted the way a browser does (form fields first, the clicked button last)', async (t) => {

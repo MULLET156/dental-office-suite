@@ -10,7 +10,6 @@ const { fromOpenDental } = require('./breakdown');
 const { compareBooklet, compareCard } = require('./compare');
 const { readDocument, CARD, BOOKLET, EOB, KINDS } = require('./drafting');
 const { confirmDraft, writeAllowed, ConfirmError, CONFIRM_ROLES, VERIFY } = require('./writer');
-const { DEFAULT_MODEL } = require('./claude');
 const { openDentalKind, shortName } = require('./od');
 const { RELATIONSHIP } = require('../vendor/opendental-core/insurance-tools');
 /** What a coverage held when the person looked, as the write tool's expect. */
@@ -36,7 +35,7 @@ const MANIFEST = {
   icon: 'shield', // CONTRACT §4 (TDC-Office-Plan #206)
   opendental: 'write', // CONTRACT §4
   // One Settings door (CONTRACT §4, Ryan 2026-12-12): Dashboard → Settings → Apps opens it.
-  settings: { path: '/settings', description: 'Claude model, Test Claude, and who Confirm may write to', roles: ['owner', 'admin'] },
+  settings: { path: '/settings', description: 'Flex, insurers to call and prepay plans', roles: ['owner', 'admin'] },
   uses: ['ai'], // CONTRACT §4 (#273): the Dashboard sends the AI keys (BAA-ticked only)
   roles: VIEW_ROLES,
   nav: [
@@ -147,6 +146,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     return !state.paused;
   }
   const policy = () => ({ openDental: state.openDental, writePatNums });
+  // The Claude model (CONTRACT §8 TDC_AI_MODEL, Ryan 2026-12-15): set once in Dashboard → Settings →
+  // Connections. Until it's there, what was saved here before (or the default).
+  const aiModel = () => String((settings && typeof settings.get === 'function' && settings.get('TDC_AI_MODEL')) || store.getSettings().model || '') || undefined;
 
   // ------------------------------------------------------------ memory-only bits
   const flashes = new Map();
@@ -410,32 +412,21 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
 
     if (p === '/settings') {
       if (!hasRole(who, SETTINGS_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Settings are for the owner and admins.' }));
-      let saved = false; let claudeTest = null;
+      let saved = false;
       if (M === 'POST') {
         const form = new URLSearchParams(await readBody(req, 16 * 1024));
-        if (form.get('action') === 'test-claude') {
-          try {
-            const r = await readDocument({ claude, kind: CARD, model: store.getSettings().model, upload: { text: 'INVENTED TEST CARD. Example Dental PPO. Member ID TEST123. Group FAKE-1.' } });
-            claudeTest = { ok: true, text: `Model ${store.getSettings().model || DEFAULT_MODEL}: read carrier "${r.carrier}", member ID "${r.memberId}".` };
-          } catch (e) { claudeTest = { ok: false, text: e.message }; }
-          return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, keys: settings ? settings.describe() : [], canWrite: od.canWrite(), claudeTest }));
-        }
         const notSaved = (text) => send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Not saved', text }));
-        const part = String(form.get('part') || 'model');
+        const part = String(form.get('part') || 'flex');
         if (part === 'flex') {
           const flexUrl = String(form.get('flexUrl') || '').trim().replace(/\/+$/, '');
           if (flexUrl && !/^https:\/\/[a-z0-9-]{1,63}\.myflex\.app(:\d{2,5})?$/i.test(flexUrl)) return notSaved('That doesn\'t look like your Flex address. It looks like https://yourpractice.myflex.app:45622');
           const clean = (k) => String(form.get(k) || '').split(/\r?\n/).map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 100).join('\n');
           store.saveSettings({ flexUrl, callCarriers: clean('callCarriers'), prepayCarriers: clean('prepayCarriers') });
           tileCache.clear();
-        } else {
-          const model = String(form.get('model') || '').trim();
-          if (model && !/^[a-z0-9][a-z0-9.\-_]{1,79}$/i.test(model)) return notSaved('That doesn\'t look like a Claude model name.');
-          store.saveSettings({ model });
         }
         saved = true;
       } else if (M !== 'GET') return send(res, 405, 'Method not allowed', 'text/plain');
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, keys: settings ? settings.describe() : [], canWrite: od.canWrite() }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), writePatNums, saved, canWrite: od.canWrite() }));
     }
 
     if (p === '/history' && M === 'GET') {
@@ -490,7 +481,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         const planNum = Number(body.planNum) || null;
         try {
           const started = Date.now(); const stats = {};
-          const doc = await readDocument({ claude, kind, upload: { mediaType: String(body.mediaType || ''), base64: body.base64 ? String(body.base64) : '', text: body.text }, model: store.getSettings().model, stats });
+          const doc = await readDocument({ claude, kind, upload: { mediaType: String(body.mediaType || ''), base64: body.base64 ? String(body.base64) : '', text: body.text }, model: aiModel(), stats });
           body = null;
           const readSeconds = Math.max(1, Math.round((Date.now() - started) / 1000));
           // Seconds and call count only: no patient, no document content (#12).
