@@ -63,16 +63,15 @@ test('an image without the speech server says how to fix it', async () => {
   assert.match(w.status().error, /Update the Treatment Planner container/);
 });
 
-test('transcribe route: text back, never logged; Settings switches the mic; button only when ready', async () => {
+test('transcribe route: text back, never logged; button only when ready (the mic is chosen in Dashboard → Settings → Dictation)', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mic-'));
   const mic = mk(dir);
   const t = await startApp({ mic });
   try {
     let home = await t.request('GET', '/?pat=8133', t.as.doctor);
     assert.ok(!home.text.includes('id="mic-btn"'), 'no button while off');
-    assert.equal((await t.request('POST', '/settings', { ...t.as.doctor, body: { mic: 'fast' } })).status, 403);
-    const s = await t.request('POST', '/settings', { ...t.as.owner, body: { model: '', words: '', numbering: 'match', noteStart: 'autonote', mic: 'fast' } });
-    assert.match(s.text, /Starting the speech server|Downloading/);
+    // Ryan, 2026-12-15: the Dashboard's Settings → Dictation tells the speech service (CONTRACT §1); here, as it would.
+    mic.apply('fast');
     // Starting the stand-in server can take a few seconds on Windows CI.
     for (let i = 0; i < 300 && !['ready', 'error'].includes(mic.status().status); i++) await new Promise((r) => setTimeout(r, 100));
     assert.equal(mic.status().status, 'ready', mic.status().error);
@@ -90,7 +89,6 @@ test('transcribe route: text back, never logged; Settings switches the mic; butt
     assert.equal(lv.status, 200, lv.text);
     assert.ok(!t.logs.slice(n).some((l) => /"event":"transcribe"/.test(l)));
     assert.doesNotMatch(home.text, /id="mic-live"/, "live words go into the box itself (2026-12-14)");
-    assert.match((await t.request('GET', '/settings', t.as.owner)).text, /Ready \(fast\.bin/);
   } finally { mic.stop(); await t.close(); }
 });
 
@@ -122,13 +120,12 @@ test('mic trial (#28): source and edits recorded without text; Settings compares
   try {
     assert.ok(MAX_AUDIO_BYTES < 6 * 1024 * 1024, 'about 3 minutes at most');
     assert.deepEqual(THREAD_CHOICES, [2, 4, 8, 12]);
-    await t.request('POST', '/settings', { ...t.as.owner, body: { model: '', words: '', numbering: 'match', noteStart: 'autonote', mic: 'fast', micThreads: '4' } });
+    mic.apply('fast', { threads: 4 }); // as Dashboard → Settings → Dictation does through the speech service
     for (let i = 0; i < 300 && !['ready', 'error'].includes(mic.status().status); i++) await new Promise((r) => setTimeout(r, 100));
     assert.equal(mic.status().status, 'ready', mic.status().error);
     assert.equal(mic.status().threads, 4);
-    const test1 = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'test-mic' } });
-    assert.match(test1.text, /Office mic works/);
-    assert.match(test1.text, /Turned 2 s of speech into text in/);
+    const test1 = await mic.test(); // the test button is in Dashboard → Settings → Dictation now
+    assert.equal(test1.audioSeconds, 2);
 
     const home = await t.request('GET', '/?pat=8133', t.as.doctor);
     assert.match(home.text, /name="source" id="text-source" value="typed"/);

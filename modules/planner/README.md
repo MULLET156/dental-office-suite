@@ -29,8 +29,8 @@ Nothing is ever signed. Sign plans in Open Dental as usual.
 2. On the dictation page, tap **Office mic**, speak, tap **Stop**. The text appears in the box; check it, then tap **Draft**.
    - **Words as you speak (0.13.0; in the box since 0.16.3):** while you talk, the words appear in the dictation box where the cursor was, a second or two behind, with "…" after the part that is still a guess. The box can't be typed in while listening; at **Stop** the guess becomes the final text. The recording goes to the office server in pieces of about 10 seconds, cut at a pause, so after **Stop** only the last few seconds are left and the text lands quickly. Live pieces run only when the mic isn't busy with someone's finished recording; if it is, the preview just waits. On the office server (Fast, 8 threads) 11 s of speech takes about 1.8 s.
 3. The browser asks once to use the microphone: allow it.
-While it listens it shows a timer and a level meter; each recording can be up to 3 minutes, and two can be turned into text at once. Office words from Settings and the dental word list help it spell dental terms.
-4. **Settings → Office mic:** choose the processor threads (default 8 of the server's 32), and **Test the office mic** turns a built-in 11-second public sample into text and shows how long it took.
+While it listens it shows a timer and a level meter; each recording can be up to 3 minutes, and two can be turned into text at once. Office words from Dashboard → Settings → Dictation and the dental word list help it spell dental terms.
+4. **Dashboard → Settings → Dictation** (shared with Smart Notes): the office mic (Off, Fast or Accurate), the processor threads (default 8 of the server's 32), and **Test the office mic**, which turns a built-in 11-second public sample into text and shows how long it took.
 5. **The trial:** Settings → *Office mic or typing/Wispr* compares the last 30 days: drafts made with each, how many were written, how often the mic's text was changed before Draft, and how long speech to text took. No audio or text is kept.
 
 **Real Claude check:** every change is also tested with one made-up dictation against the real Claude API (GitHub secret `ANTHROPIC_API_KEY`), so a change on Anthropic's side can't break Draft without anyone noticing.
@@ -56,13 +56,13 @@ Wispr Flow types into whatever box has focus, so there's nothing to connect: the
 - Before real patients: sign Wispr Flow's **HIPAA BAA** (it locks Privacy Mode on). Android tablets need a team account with the admin-signed BAA. (Anthropic's BAA for the Claude drafting is in place.)
 - **Add these words to Wispr Flow's Dictionary** so they come out right:
 
-  The full list (about 330 dental words in groups: charting shorthand, anesthetics and drugs, the office's own products from the supply list, dental terms, oral pathology and anatomy) is on Treatment Planner's **Settings** page; it lives in `lib/words.js`. The office mic can only take about 90 words with each recording: your **Office words** from Settings first, then the hardest ones. Claude also fixes misheard dental words when it drafts.
+  The full list (about 330 dental words in groups: charting shorthand, anesthetics and drugs, the office's own products from the supply list, dental terms, oral pathology and anatomy) lives in `lib/words.js`. The office mic can only take about 90 words with each recording: your **Office words** (Dashboard → Settings → Dictation) first, then the hardest ones. Claude also fixes misheard dental words when it drafts.
 
   Add any other implant brands you use. The same list is on the module's **Settings** page.
 
-**Tooth numbers:** Treatment Planner shows, accepts and understands teeth the way your Open Dental shows them, Universal or FDI (Settings → Tooth numbers; you can also pick one by hand). Open Dental always receives them in its own form, so the chart is right either way. Until the Open Dental gateway can report that setting, "Match Open Dental" uses Universal.
+**Tooth numbers:** Treatment Planner shows, accepts and understands teeth the way your Open Dental shows them, Universal or FDI (Dashboard → Settings → Office → Tooth numbers, shared with Smart Notes; you can also pick one by hand). Open Dental always receives them in its own form, so the chart is right either way. Until the Open Dental gateway can report that setting, "Match Open Dental" uses Universal.
 
-Claude already understands dictation as people say it: "crown on thirty", "MOD composite on three", "bitewings", "phase two", tooth numbers as words, surfaces as letters. Anything it keeps getting wrong goes in **Settings → Office words**.
+Claude already understands dictation as people say it: "crown on thirty", "MOD composite on three", "bitewings", "phase two", tooth numbers as words, surfaces as letters. Anything it keeps getting wrong goes in **Dashboard → Settings → Dictation → Office words**. The Claude model is chosen once for the suite in Dashboard → Settings → Connections.
 
 ## How to try it with the demo database (easiest)
 

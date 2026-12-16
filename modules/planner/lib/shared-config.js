@@ -13,6 +13,8 @@ const crypto = require('node:crypto');
 // Only these may come from module.env. Safety settings (TDC_DEMO_ONLY, WRITE_PATNUMS)
 // never do, so a written file can't turn a test setup into a real one.
 const SHARED_KEYS = ['MODULE_SECRET', 'GATEWAY_KEY', 'GATEWAY_URL', 'ANTHROPIC_API_KEY'];
+// Shared office settings from the Dashboard (CONTRACT §8, Ryan 2026-12-15): set once in Dashboard → Settings.
+const OFFICE_KEYS = ['TDC_PRACTICE', 'TDC_TEETH', 'TDC_AI_MODEL', 'TDC_MIC', 'TDC_OFFICE_WORDS'];
 
 function parseEnvText(text) {
   const out = {};
@@ -33,10 +35,10 @@ function createSettings({ file, env = process.env, intervalMs = 30000, onChange 
   let fromFile = {};
   let lastHash = null;
   let problem = '';
-  const current = () => Object.fromEntries(SHARED_KEYS.map((k) => [k, get(k)]));
+  const current = () => Object.fromEntries([...SHARED_KEYS, ...OFFICE_KEYS].map((k) => [k, get(k)]));
 
   function get(name) {
-    if (SHARED_KEYS.includes(name) && fromFile[name]) return fromFile[name];
+    if ((SHARED_KEYS.includes(name) || OFFICE_KEYS.includes(name)) && fromFile[name]) return fromFile[name];
     return env[name] || '';
   }
 
@@ -60,7 +62,7 @@ function createSettings({ file, env = process.env, intervalMs = 30000, onChange 
     lastHash = hash;
     const before = current();
     const parsed = text === null ? {} : parseEnvText(text);
-    fromFile = Object.fromEntries(SHARED_KEYS.filter((k) => parsed[k]).map((k) => [k, parsed[k]]));
+    fromFile = Object.fromEntries([...SHARED_KEYS, ...OFFICE_KEYS].filter((k) => parsed[k]).map((k) => [k, parsed[k]]));
     const after = current();
     const changed = SHARED_KEYS.filter((k) => before[k] !== after[k]);
     if (changed.length) {
@@ -82,4 +84,4 @@ function createSettings({ file, env = process.env, intervalMs = 30000, onChange 
   };
 }
 
-module.exports = { createSettings, parseEnvText, SHARED_KEYS };
+module.exports = { createSettings, parseEnvText, SHARED_KEYS, OFFICE_KEYS };

@@ -81,16 +81,21 @@ test('FDI: a typed "19" is flagged, not saved as Universal tooth 19', async () =
   } finally { await t.close(); }
 });
 
-test('Settings: Universal or FDI chosen by hand wins; "Match Open Dental" falls back to Universal when it cannot be read', async () => {
-  const t = await startApp(); // the plain fake gateway has no tooth_numbering report
+test('Tooth numbers, the Claude model and office words come from Dashboard → Settings (TDC_* in module.env, CONTRACT §8)', async () => {
+  const lines = { TDC_TEETH: 'fdi', TDC_AI_MODEL: 'claude-opus-5-5', TDC_OFFICE_WORDS: 'Blue Sky Bio = implant brand\\nKATANA = zirconia block' };
+  const claude = fakeClaude(() => PLAN_ANSWER);
+  const t = await startApp({ claude, settings: { get: (k) => lines[k] || '' } });
   try {
-    let s = await t.request('GET', '/settings', t.as.owner);
-    assert.match(s.text, /<option value="match" selected>Match Open Dental \(now: Universal\)/);
-    assert.match(s.text, /can&#39;t be read yet, so Universal is used/);
-    await t.request('POST', '/settings', { ...t.as.owner, body: { model: '', words: '', numbering: 'fdi' } });
-    s = await t.request('GET', '/settings', t.as.owner);
-    assert.match(s.text, /<option value="fdi" selected>FDI/);
     const home = await t.request('GET', '/?pat=8133', t.as.doctor);
-    assert.match(home.text, /Crown on three six/);
+    assert.match(home.text, /Crown on three six/, 'FDI from the Dashboard');
+    await t.request('POST', '/draft', { ...t.as.doctor, body: { pat: '8133', kind: 'plan', dictation: 'Crown on thirty.' } });
+    const req = claude.requests[0].body;
+    assert.equal(req.model, 'claude-opus-5-5');
+    assert.match(JSON.stringify(req), /Blue Sky Bio = implant brand\\nKATANA = zirconia block/);
   } finally { await t.close(); }
+  // Without the lines: Match Open Dental, which falls back to Universal when it can't be read.
+  const t2 = await startApp();
+  try {
+    assert.match((await t2.request('GET', '/?pat=8133', t2.as.doctor)).text, /Crown on thirty/);
+  } finally { await t2.close(); }
 });

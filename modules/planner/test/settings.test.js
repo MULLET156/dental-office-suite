@@ -90,7 +90,8 @@ test('a new module secret and gateway key work without a restart', async (t) => 
   assert.match(settingsPage.text, /<span class="tdc-settings-here">Treatment Planner<\/span>/);
   assert.match(settingsPage.text, /<label class="tdc-toggle"><input type="checkbox" role="switch" name="useButtons" value="1"/);
   assert.match(settingsPage.text, /<label class="tdc-toggle"><input type="checkbox" role="switch" name="requireDx" value="1"/);
-  assert.match(settingsPage.text, /Anthropic key<\/dt><dd><span class="tdc-badge-ok">Set ✓<\/span> <span class="tdc-muted">from Dashboard/);
+  // Keys and Open Dental status are in Dashboard → Settings now (CONTRACT §8, Ryan 2026-12-15).
+  assert.doesNotMatch(settingsPage.text, /Anthropic key|name="model"|name="numbering"|name="words"|name="mic"/);
   assert.ok(!settingsPage.text.includes('sk-test-not-real') && !settingsPage.text.includes(GW_KEY) && !settingsPage.text.includes(SECRET_A));
   fs.writeFileSync(file, `MODULE_SECRET=${SECRET_B}\nGATEWAY_KEY=${GW_KEY}\nANTHROPIC_API_KEY=sk-test-not-real\n`);
   settings.reload();
