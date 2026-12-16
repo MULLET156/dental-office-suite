@@ -90,5 +90,31 @@ test('the runner finds its newest release from its tags, whatever the suite has 
   const res = await f('https://api.github.com/repos/MULLET156/dental-office-suite/releases/latest', {});
   assert.equal(res.status, 200);
   assert.equal((await res.json()).tag_name, 'v0.10.0', '0.10 beats 0.9; the 0.11 pre-release is skipped');
-  assert.equal(asked.length, 3);
+  assert.equal(asked.filter((u) => u.startsWith('https://api.github.com')).length, 3);
+});
+
+test('the runner finds updates on github.com without the API, so the office never runs out of API calls (2026-12-16)', async () => {
+  const { partReleases } = require('../lib/runner');
+  const asked = [];
+  const refs = ['0.1.0', '0.9.0', '0.10.0', '0.11.0'].map((v) => `0000 refs/tags/speech-v${v}\n0000 refs/tags/speech-v${v}^{}\n`).join('') + '0000 refs/tags/notes-v9.9.9\n';
+  const page = (tag, built) => (built ? `<a href="/MULLET156/dental-office-suite/releases/download/${tag}/speech-${tag.slice(8)}.tar.gz">x</a><a href="/MULLET156/dental-office-suite/releases/download/${tag}/SHA256SUMS">y</a>` : '<p>No assets</p>');
+  const fake = async (url) => {
+    asked.push(url);
+    if (url.startsWith('https://api.github.com')) return { ok: false, status: 403, json: async () => ({ message: 'API rate limit exceeded' }) };
+    if (url.endsWith('.git/info/refs?service=git-upload-pack')) return { ok: true, status: 200, text: async () => refs };
+    if (url.endsWith('/releases/expanded_assets/speech-v0.11.0')) return { ok: true, status: 200, text: async () => page('speech-v0.11.0', false) };
+    if (url.endsWith('/releases/expanded_assets/speech-v0.10.0')) return { ok: true, status: 200, text: async () => page('speech-v0.10.0', true) };
+    if (url.endsWith('/releases/expanded_assets/speech-v0.9.0')) return { ok: true, status: 200, text: async () => page('speech-v0.9.0', true) };
+    return { ok: false, status: 404, text: async () => '' };
+  };
+  const f = partReleases(fake, 'https://api.github.com', 'MULLET156/dental-office-suite', 'speech-v');
+  const res = await f('https://api.github.com/repos/MULLET156/dental-office-suite/releases/latest', {});
+  assert.equal(res.status, 200);
+  const rel = await res.json();
+  assert.equal(rel.tag_name, 'v0.10.0', '0.11 is still being built (no downloads), so 0.10');
+  assert.deepEqual(rel.assets.map((a) => a.name).sort(), ['SHA256SUMS', 'speech-0.10.0.tar.gz']);
+  assert.equal(rel.assets.find((a) => a.name === 'SHA256SUMS').browser_download_url, 'https://github.com/MULLET156/dental-office-suite/releases/download/speech-v0.10.0/SHA256SUMS');
+  assert.ok(!asked.some((u) => u.startsWith('https://api.github.com')), 'no API call at all');
+  const pinned = await f('https://api.github.com/repos/MULLET156/dental-office-suite/releases/tags/v0.9.0', {});
+  assert.equal((await pinned.json()).tag_name, 'v0.9.0', 'a pinned version or roll-back also works without the API');
 });

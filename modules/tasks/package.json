@@ -1,6 +1,6 @@
 {
   "name": "office-tasks",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "TDC Office module: the office checklist (daily to yearly tasks, downtime chores, completion log).",
   "private": true,
   "main": "server.js",
