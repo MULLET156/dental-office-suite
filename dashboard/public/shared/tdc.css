@@ -1122,3 +1122,9 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
   .tdc-hrow { padding: 12px 14px; gap: 12px; }
   .tdc-startline { font-size: 16px; }
 }
+
+/* Open in Flex (DESIGN.md §5, Ryan 2026-12-15, #335): Flex's small mark on a plain button; a white backing in dark. */
+.tdc-btn.tdc-flex { padding: 0 10px; border-color: var(--tdc-line); }
+.tdc-flex img { display: block; width: 22px; height: 22px; border-radius: 5px; }
+:root[data-theme="dark"] .tdc-flex img { background: #FFFFFF; padding: 2px; box-sizing: content-box; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tdc-flex img { background: #FFFFFF; padding: 2px; box-sizing: content-box; } }

@@ -38,3 +38,7 @@ The logo gives the base: slate navy `#23333D` and forest olive `#51573D`. All co
 | `7-desktop-dashboard.png` | Dental Dashboard home: one quiet list (DESIGN §5 Home), 1400px |
 
 The pictures use sample numbers and made-up names. The editable originals are on Ryan's design canvas ("TDC apps – design options").
+
+## Partners
+
+`partners/flex-mark.png`: Flex Dental Solutions' small mark (from flex.dental), 96×96 with a clear background. It belongs to Flex and is used only for the **Open in Flex** button (DESIGN §5, Ryan 2026-12-15). The Dashboard serves it as `/shared/flex-mark.png`.

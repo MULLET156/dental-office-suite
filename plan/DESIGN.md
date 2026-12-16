@@ -367,10 +367,12 @@ One format in every module, on every screen:
 
 ### Open in Flex (Ryan, 2026-12-15, #335)
 
-Where one patient is open, a module that has the Flex address (`FLEX_URL`, CONTRACT §8) shows one **Open in Flex** button, the same in every module:
-- **Where:** in the patient panel's title row, at the right end, after the module's own patient buttons. On phones it is the last button in that row (it may wrap). Never in the page header or on lists of many patients.
-- **What:** a plain `a.tdc-btn` with the `external` icon after the words: **"Open in Flex"**. Its accessible name is "Open in Flex (opens in a new tab)". `target="_blank" rel="noopener noreferrer"`.
-- **The word, not Flex's logo.** This repo is public, and Flex's mark isn't ours to copy into it. A third company's colours would also break the one look. If Flex ever gives us a mark to use, it would replace only the icon.
+Where one patient is open, a module that has the Flex address (`FLEX_URL`, CONTRACT §8) shows one **Open in Flex** button, the same in every module. It is **Flex's small mark, not words** (Ryan, 2026-12-15).
+- **Where:** in the patient panel's title row, at the right end, after the module's own patient buttons. On phones it is the last button in that row. Never in the page header or on lists of many patients.
+- **Markup, exactly:**
+  `<a class="tdc-btn tdc-flex" href="…" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>`
+  The Dashboard's `tdc.css` sizes it (44px square-ish target, quiet grey border) and puts a small white backing behind the mark in dark mode, where the navy X would vanish. Don't restyle it.
+- **The mark** is Flex Dental Solutions' own, taken from flex.dental, kept in `brand/partners/flex-mark.png` and served as `/shared/flex-mark.png`. Use it only for this link to Flex, at this size, never recoloured or stretched.
 - **Only when set:** no Flex address means no button. Never a greyed-out button and never a "set up Flex" hint on a patient page; that belongs in Settings → Connections.
 - **Address:** `FLEX_URL` + `/#/pats/details/<PatNum>`. The patient number is the only patient detail in it (§5 Names).
 
@@ -403,7 +405,7 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 | `settings` | Settings, Setup |
 | `shield` | Insurance: the Insurance module, insurance tiles, headings and groups (Ryan, 2026-12-01) |
 | `shield-check` | Insurance that has been **verified** (for example benefits checked in the last 30 days). Only then, never as decoration. It is in the CONTRACT §4 list, but a module's **app icon** stays `shield`: the app icon names the module, not a result. |
-| `external` | A link that opens **outside the suite** in a new tab (Open in Flex). After the words, never on its own. |
+| `external` | A link that opens **outside the suite** in a new tab. After the words, never on its own. (Open in Flex uses Flex's mark instead.) |
 
 - **A new icon** goes to Shared Design (`Design:` issue). The app icon list in CONTRACT §4 is a contract change on top of that.
 
@@ -631,7 +633,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
-- 2026-12-15: **Open in Flex** (Ryan, #335): one standard button on an open patient, the word "Flex" with the new `external` icon, not Flex's logo; only when `FLEX_URL` is set.
+- 2026-12-15: **Open in Flex** (Ryan, #335): one standard button on an open patient with **Flex's small mark** (Ryan chose the mark over the word), `/shared/flex-mark.png` + `.tdc-flex`; only when `FLEX_URL` is set.
 - 2026-12-15: **Home is one quiet list** (Ryan, option A): one row per tile (icon, title, one detail, number), red/amber dots only where something needs someone, one All clear line, no Needs-you banner, reminders as a small line, same list on phones. Replaces the calm-home cards.
 - 2026-12-14: reference pictures 2 and 5 redone from the Lab Tracker **module** (the Hostinger app is retired), made-up data.
 - 2026-12-14: Settings home, the Modules tile joins Office and People in Practice; no Modules group of its own (Ryan).
