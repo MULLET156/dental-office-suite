@@ -172,6 +172,19 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
   const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
   function redirect(res, location) { res.writeHead(303, { Location: location, 'Cache-Control': 'no-store' }); res.end(); }
   const pageOpts = (who) => ({ canSettings: hasRole(who, SETTINGS_ROLES) });
+
+  // Working with Flex (Ryan, 2026-12-15): Flex verifies insurance and sets Open Dental's verified
+  // dates; Insurance shows who is still left and why. Carriers Flex can't check online ("call") and
+  // prepay plans (patient pays, then is reimbursed, e.g. Devoted) come from Settings, one per line.
+  const carrierList = (text) => String(text || '').split(/\r?\n/).map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 100);
+  function planKind(carriers) {
+    const s = store.getSettings();
+    const hit = (list) => carriers.length && carriers.every((c) => list.some((x) => c.toLowerCase().includes(x)));
+    if (hit(carrierList(s.prepayCarriers))) return 'prepay';
+    if (hit(carrierList(s.callCarriers))) return 'call';
+    return 'verify';
+  }
+  const flexLink = (patNum) => { const u = store.getSettings().flexUrl; return u ? `${u.replace(/\/+$/, '')}/#/pats/details/${Number(patNum)}` : ''; };
   const canConfirm = (who) => hasRole(who, CONFIRM_ROLES);
   function writeNote(patNum) {
     const a = writeAllowed(policy(), patNum);
@@ -194,6 +207,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       od.lastVerified({ date }).catch(() => null),
       od.report('insurance_remaining', { patients: ids }).then((r) => r.rows).catch(() => null),
     ]) : [null, null];
+    // Who has insurance, and with which carriers (insurance_remaining has a row per plan).
+    const carriersOf = fromInsVerify ? new Map() : null;
+    for (const r of fromInsVerify || []) {
+      const n = Number(r.PatNum);
+      if (!carriersOf.has(n)) carriersOf.set(n, []);
+      if (r.Carrier) carriersOf.get(n).push(String(r.Carrier));
+    }
     const odLast = new Map();
     for (const r of [...(fromCommlog || []), ...(fromInsVerify || [])]) {
       const n = Number(r.PatNum); const d = String(r.LastVerified || '').slice(0, 10);
@@ -205,11 +225,14 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     const rows = [];
     for (const r of pats) {
       const n = Number(r.PatNum);
+      if (carriersOf && !carriersOf.has(n)) continue; // no insurance: nothing to verify
+      const kind = carriersOf ? planKind(carriersOf.get(n)) : 'verify';
+      if (kind === 'prepay') continue; // patient prepays and is reimbursed: nothing to verify
       const last = [odLast.get(n) || '', String(ours[n] || '').slice(0, 10)].sort().pop() || '';
       if (last && last >= cut) continue;
       const name = shortName({ LName: r.LName, FName: r.FName, Preferred: r.Preferred });
       od.remember && od.remember({ PatNum: n, LName: r.LName, FName: r.FName, Preferred: r.Preferred });
-      rows.push({ PatNum: n, name, time: r.Time || '', last });
+      rows.push({ PatNum: n, name, time: r.Time || '', last, kind });
     }
     const value = { date, rows };
     tileCache.set(`verify:${date}`, { at: now(), value });
@@ -225,7 +248,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       const v = await withTimeout(toVerify(office), 2500);
       if (!v.date) return { ...base, value: '0', label: 'no clinic day ahead', status: 'ok', items: [] };
       const day = new Date(`${v.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
-      const rows = [...v.rows].sort((x, y) => (x.last || '').localeCompare(y.last || '') || String(x.time).localeCompare(String(y.time)));
+      // Flex's misses first (it should have checked these), then plans to phone; never verified, then oldest.
+      const rows = [...v.rows].sort((x, y) => (x.kind === 'call') - (y.kind === 'call') || (x.last || '').localeCompare(y.last || '') || String(x.time).localeCompare(String(y.time)));
       const month = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
       return {
         ...base,
@@ -233,7 +257,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         label: `to verify for ${day}`,
         status: rows.length ? 'warn' : 'ok', // worth a look, never red (DESIGN.md tile colours)
         items: rows.slice(0, 8).map((r) => ({
-          text: [r.time, showNames ? r.name : '', r.last ? `last ${month(r.last)}` : 'never verified'].filter(Boolean).join(' · '),
+          text: [r.time, showNames ? r.name : '', r.kind === 'call' ? 'call the insurer' : '', r.last ? `last ${month(r.last)}` : 'never verified'].filter(Boolean).join(' · '),
           href: `/patient/${r.PatNum}`,
         })),
       };
@@ -396,9 +420,19 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
           } catch (e) { claudeTest = { ok: false, text: e.message }; }
           return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, keys: settings ? settings.describe() : [], canWrite: od.canWrite(), claudeTest }));
         }
-        const model = String(form.get('model') || '').trim();
-        if (model && !/^[a-z0-9][a-z0-9.\-_]{1,79}$/i.test(model)) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Not saved', text: 'That doesn\'t look like a Claude model name.' }));
-        store.saveSettings({ model });
+        const notSaved = (text) => send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Not saved', text }));
+        const part = String(form.get('part') || 'model');
+        if (part === 'flex') {
+          const flexUrl = String(form.get('flexUrl') || '').trim().replace(/\/+$/, '');
+          if (flexUrl && !/^https:\/\/[a-z0-9-]{1,63}\.myflex\.app(:\d{2,5})?$/i.test(flexUrl)) return notSaved('That doesn\'t look like your Flex address. It looks like https://yourpractice.myflex.app:45622');
+          const clean = (k) => String(form.get(k) || '').split(/\r?\n/).map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 100).join('\n');
+          store.saveSettings({ flexUrl, callCarriers: clean('callCarriers'), prepayCarriers: clean('prepayCarriers') });
+          tileCache.clear();
+        } else {
+          const model = String(form.get('model') || '').trim();
+          if (model && !/^[a-z0-9][a-z0-9.\-_]{1,79}$/i.test(model)) return notSaved('That doesn\'t look like a Claude model name.');
+          store.saveSettings({ model });
+        }
         saved = true;
       } else if (M !== 'GET') return send(res, 405, 'Method not allowed', 'text/plain');
       return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, keys: settings ? settings.describe() : [], canWrite: od.canWrite() }));
@@ -434,7 +468,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         const bd = await breakdown(patNum);
         const drafts = canConfirm(who) ? store.listDrafts().filter((d) => d.patNum === patNum) : [];
         const notice = url.searchParams.get('discarded') ? 'Discarded. Nothing was written.' : '';
-        return send(res, 200, pages.breakdownPage(who, pageOpts(who), { patient, bd, canConfirm: canConfirm(who), canWrite: od.canWrite(), drafts, notice, error: '' }));
+        return send(res, 200, pages.breakdownPage(who, pageOpts(who), { patient, bd, canConfirm: canConfirm(who), canWrite: od.canWrite(), drafts, notice, error: '', flex: flexLink(patNum), planKind: bd.plans.length ? planKind(bd.plans.map((p) => p.carrier).filter(Boolean)) : '' }));
       }
       if (sub === '/print' && M === 'GET') {
         return send(res, 200, pages.printPage(who, pageOpts(who), { patient, bd: await breakdown(patNum), today: today() }));
@@ -479,7 +513,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
           : !od.canWrite() ? 'Saving to Open Dental isn\'t available yet. Nothing was written.' : '';
         if (why) {
           const bd0 = await breakdown(patNum);
-          return send(res, 200, pages.breakdownPage(who, pageOpts(who), { patient, bd: bd0, canConfirm: true, canWrite: od.canWrite(), drafts: store.listDrafts().filter((d) => d.patNum === patNum), notice: '', error: why }));
+          return send(res, 200, pages.breakdownPage(who, pageOpts(who), { patient, bd: bd0, canConfirm: true, canWrite: od.canWrite(), drafts: store.listDrafts().filter((d) => d.patNum === patNum), notice: '', error: why, flex: flexLink(patNum) }));
         }
         const bd = await breakdown(patNum);
         const draft = newDraft(VERIFY, patNum, who, { note: String(form.get('note') || '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 300), patPlanNums: bd.plans.map((p) => p.patPlanNum).filter(Boolean) });

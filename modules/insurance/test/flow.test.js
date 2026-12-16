@@ -241,14 +241,14 @@ test('Mark benefits verified: commlog, and the tile stops listing the patient', 
   let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
   assert.equal(tile.title, 'Insurance to verify');
   assert.equal(tile.status, 'warn');
-  assert.equal(tile.value, '2'); // Tue Nov 17: 101 and 103
+  assert.equal(tile.value, '1'); // Tue Nov 17: 101 (103 has no insurance, so nothing to verify)
   assert.equal(tile.label, 'to verify for Tuesday');
   const c = await a.request('POST', '/patient/101/verify', { body: a.form({ note: 'Spoke to the plan' }) });
   assert.match(c.location, /\/done\//);
   assert.match(g.o.commlogs[0].Note, /^Benefits verified 11\/16\/2026 by Jo Front \(TDC Insurance\): Spoke to the plan/);
   tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
-  assert.equal(tile.value, '1');
-  assert.ok(tile.items.every((i) => !/phone|\d{3}-\d{4}/.test(i.text)));
+  assert.equal(tile.value, '0');
+  assert.equal(tile.status, 'ok');
 });
 
 test('a stale form (someone else saved) is refused', async (t) => {
@@ -573,4 +573,28 @@ test('calm home: names=0 hides names on the tile; Settings is the Dashboard door
   assert.match(s.text, /class="tdc-back" href="\/settings">‹ Settings/);
   assert.match(s.text, /<span class="tdc-settings-here">Insurance<\/span>/);
   assert.match(s.text, /class="tdc-setrow"/);
+});
+
+test('working with Flex: call and prepay plans, Open in Flex (Ryan 2026-12-15)', async (t) => {
+  const a = await startApp(t);
+  const save = (fields) => a.request('POST', '/settings', { roles: 'owner', body: a.form({ part: 'flex', ...fields }) });
+  // A bad Flex address is refused; a real-looking one is kept.
+  assert.equal((await save({ flexUrl: 'https://evil.example.com' })).status, 400);
+  assert.equal((await save({ flexUrl: 'https://yourpractice.myflex.app:45622/', callCarriers: 'Example Dental', prepayCarriers: '' })).status, 200);
+  let p = await a.request('GET', '/patient/101');
+  assert.match(p.text, /href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101"[^>]*>Open in Flex/);
+  assert.match(p.text, /Verify by phone/);
+  let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
+  assert.equal(tile.value, '1'); // still to do, by phone
+  assert.match(tile.items[0].text, /call the insurer/);
+  // A prepay plan isn't on the list at all.
+  await save({ flexUrl: '', callCarriers: '', prepayCarriers: 'example dental ppo' });
+  tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
+  assert.equal(tile.value, '0');
+  p = await a.request('GET', '/patient/101');
+  assert.match(p.text, /Prepay plan/);
+  assert.doesNotMatch(p.text, /Open in Flex/);
+  const s = await a.request('GET', '/settings', { roles: 'owner' });
+  assert.match(s.text, /Flex address/);
+  assert.match(s.text, /example dental ppo/);
 });
