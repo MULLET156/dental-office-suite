@@ -79,3 +79,17 @@ test('a manifest may list "flex" in uses (CONTRACT §4)', () => {
   const m = cleanManifest('insurance', { contract: 1, id: 'insurance', name: 'Insurance', version: '1.0.0', uses: ['ai', 'flex', 'nope'] });
   assert.deepEqual(m.uses, ['ai', 'flex']);
 });
+
+test('Flex test: when this server\'s DNS doesn\'t know the name, public DNS with an office address is used', async () => {
+  const { check, isPrivate } = require('../lib/flexcheck');
+  const notFound = async () => { const e = new Error('x'); e.cause = { code: 'ENOTFOUND' }; throw e; };
+  let via = null;
+  const r = await check('https://fakepractice.myflex.app:45622', { fetchFn: notFound, lookupFn: async () => '192.168.1.201', viaFn: async (u, ip) => { via = ip; return 200; } });
+  assert.equal(r.ok, true); assert.equal(via, '192.168.1.201'); assert.match(r.text, /public DNS/);
+  assert.doesNotMatch(r.text, /myflex|192\.168/, 'never the address');
+  const out = await check('https://fakepractice.myflex.app', { fetchFn: notFound, lookupFn: async () => '203.0.113.9', viaFn: async () => 200 });
+  assert.equal(out.ok, false); assert.match(out.text, /outside the office/);
+  const none = await check('https://fakepractice.myflex.app', { fetchFn: notFound, lookupFn: async () => null });
+  assert.equal(none.ok, false); assert.match(none.text, /isn't known/);
+  assert.ok(isPrivate('10.0.0.5') && isPrivate('172.20.1.1') && isPrivate('100.100.1.1') && !isPrivate('8.8.8.8'));
+});
