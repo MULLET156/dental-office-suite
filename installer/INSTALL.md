@@ -61,6 +61,15 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
 4. Start it: `sudo docker compose -f tdc-office.yaml up -d`
 5. Open `https://<this machine's address>:3443` and follow step 4 above, then trust the office certificate on each device (next section).
 
+## Optional: scanned insurance cards from Open Dental Imaging
+
+Insurance can show a patient's scanned insurance card. The gateway reads it from Open Dental's images folder (Setup → Data Paths; at TDC `\\OPENDENTAL\OpenDentImages`), **read-only**, and only for the patient asked about. Without this, everything else works; Insurance just says the images folder isn't set.
+
+1. On the Open Dental server, make a Windows user only for this (for example `odimages-read`) with **Read** on that share and nothing more. Steps: [opendental-claude docs/truenas.md, "Optional: scanned insurance cards"](https://github.com/MULLET156/opendental-claude/blob/main/docs/truenas.md#optional-scanned-insurance-cards-from-open-dental-imaging).
+2. In TrueNAS, **Apps → dental-office-suite → Edit**, and remove the `#` in front of the three `od-images` parts of the file: the `od-images:` volume at the top, and the gateway's `OD_IMAGES_DIR` and `od-images` lines. Change the share name if yours differs.
+3. Type that Windows user's password in place of `TYPE-IT-IN-TRUENAS`, there in TrueNAS. It stays on the NAS; never put it in a file, issue or chat.
+4. **Save.** Check: Insurance → a patient with a scanned card → **From Imaging** opens the card.
+
 ## Trust the office certificate on each device
 
 Do this once per PC, tablet and phone. Until you do, the browser shows a "Your connection is not private" warning. (Skip this if you set up **Settings → Office address**: the Dashboard then has its own web address, such as `https://office.yourpractice.com:3443`, with a Let's Encrypt certificate every device trusts on its own. TDC uses this since 2026-12-07.)
