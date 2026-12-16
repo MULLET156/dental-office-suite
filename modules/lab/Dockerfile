@@ -10,7 +10,9 @@
 #   docker run -d --name lab --network host --restart unless-stopped -v /srv/lab:/config ghcr.io/mullet156/lab-tracker
 #
 # See docs/truenas.md.
-FROM node:22-alpine
+# The official image, pulled from AWS's public mirror of Docker's official images: GitHub's shared
+# runners hit Docker Hub's sign-in limits (429, 2026-12-16), which stopped every release (#394).
+FROM public.ecr.aws/docker/library/node:22-alpine
 LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="TDC Office module: Lab Tracker (built-ins only, self-updating)"
 WORKDIR /app

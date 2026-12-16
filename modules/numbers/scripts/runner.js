@@ -70,20 +70,57 @@ const versionOf = (dir) => {
 function partReleases(fetchImpl, api, repo, prefix) {
   if (prefix === 'v') return fetchImpl;
   const base = `${api}/repos/${repo}/releases`;
+  const web = 'https://github.com';
   const cmp = (a, b) => { const x = a.split('.').map(Number); const y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  const re = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const asV = (rel) => ({ ...rel, tag_name: `v${String(rel.tag_name).slice(prefix.length)}` });
   const answer = (status, body) => ({ ok: status === 200, status, json: async () => body });
+  // GitHub's API lets one address ask only 60 times an hour without signing in, and every part of
+  // the office shares one address (it ran out on 2026-12-16: "GitHub answered 403"). So the runner
+  // asks github.com's own pages first, which have no such limit: the repository's tag list (what
+  // git itself reads), then the release's download list. The API is the fallback.
+  async function webVersions(opts) {
+    try {
+      const res = await fetchImpl(`${web}/${repo}.git/info/refs?service=git-upload-pack`, { ...opts, headers: { 'User-Agent': 'git/2.0 tdc-runner' } });
+      if (!res || !res.ok || typeof res.text !== 'function') return null;
+      const text = await res.text();
+      const found = new Set();
+      for (const m of text.matchAll(new RegExp(`refs/tags/${re(prefix)}(\\d+\\.\\d+\\.\\d+)(?![\\w.^-])`, 'g'))) found.add(m[1]);
+      return [...found].sort((a, b) => cmp(b, a));
+    } catch { return null; }
+  }
+  // One release from its download list. A release still being built has no downloads yet.
+  async function webRelease(v, opts) {
+    try {
+      const tag = `${prefix}${v}`;
+      const res = await fetchImpl(`${web}/${repo}/releases/expanded_assets/${tag}`, { ...opts, headers: { 'User-Agent': 'tdc-runner', Accept: 'text/html' } });
+      if (!res || !res.ok || typeof res.text !== 'function') return null;
+      const html = await res.text();
+      const assets = [];
+      for (const m of html.matchAll(new RegExp(`href="(/${re(repo)}/releases/download/${re(tag)}/([^"/?#]+))"`, 'g'))) {
+        const name = decodeURIComponent(m[2]);
+        if (!assets.some((a) => a.name === name)) assets.push({ name, browser_download_url: web + m[1] });
+      }
+      // The suite never makes pre-releases (every release comes from main), so a tag with downloads is a regular release.
+      return assets.length ? { tag_name: `v${v}`, draft: false, prerelease: false, assets } : null;
+    } catch { return null; }
+  }
   return async (url, opts) => {
     if (url === `${base}/latest`) {
+      const versions = await webVersions(opts);
+      for (const v of (versions || []).slice(0, 3)) {
+        const rel = await webRelease(v, opts);
+        if (rel) return answer(200, rel);
+      }
       // The newest release of this part, read from its tags (one call, every tag, no pages), then
       // that release. GitHub's release list is 100 a page and not in date order, so a part could
       // fall off page 1 (the speech service did, 2026-12-15). A tag whose release is a pre-release,
       // or still being built, is skipped for the next one down.
       const refs = await fetchImpl(`${api}/repos/${repo}/git/matching-refs/tags/${prefix}`, opts);
       if (!refs.ok) return refs;
-      const versions = (await refs.json()).map((r) => String(r.ref || '').replace(`refs/tags/${prefix}`, '')).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
-      versions.sort((a, b) => cmp(b, a));
-      for (const v of versions.slice(0, 3)) {
+      const tagged = (await refs.json()).map((r) => String(r.ref || '').replace(`refs/tags/${prefix}`, '')).filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+      tagged.sort((a, b) => cmp(b, a));
+      for (const v of tagged.slice(0, 3)) {
         const res = await fetchImpl(`${base}/tags/${prefix}${v}`, opts);
         if (res.status === 404) continue;
         if (!res.ok) return res;
@@ -93,7 +130,12 @@ function partReleases(fetchImpl, api, repo, prefix) {
       return answer(404, { message: 'Not Found' });
     }
     if (url.startsWith(`${base}/tags/v`)) {
-      const res = await fetchImpl(`${base}/tags/${prefix}${url.slice(`${base}/tags/v`.length)}`, opts);
+      const v = url.slice(`${base}/tags/v`.length);
+      if (/^\d+\.\d+\.\d+$/.test(v)) {
+        const rel = await webRelease(v, opts);
+        if (rel) return answer(200, rel);
+      }
+      const res = await fetchImpl(`${base}/tags/${prefix}${v}`, opts);
       if (!res.ok) return res;
       return answer(200, asV(await res.json()));
     }

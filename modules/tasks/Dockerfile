@@ -6,7 +6,9 @@
 # regular releases from GitHub (checked, with automatic rollback). It also follows the Dashboard's
 # update.json and writes version.json (/config/shared). Set AUTO_UPDATE=off to stay on the version
 # in the image. The checklist and log live in /config/data.
-FROM node:22-alpine
+# The official image, pulled from AWS's public mirror of Docker's official images: GitHub's shared
+# runners hit Docker Hub's sign-in limits (429, 2026-12-16), which stopped every release (#394).
+FROM public.ecr.aws/docker/library/node:22-alpine
 LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="TDC Office module: Office Tasks (built-ins only, self-updating)"
 WORKDIR /app
