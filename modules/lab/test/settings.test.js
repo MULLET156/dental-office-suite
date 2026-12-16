@@ -167,3 +167,15 @@ test('each case type has its own materials and default material (as in the Hosti
   assert.strictEqual(c.defMaterial, 'IPS e.max CAD HT');
   assert.deepStrictEqual(c.matCats, ['ceramic']);
 });
+
+test('lab slip: the practice name from Dashboard → Settings → Office wins (TDC_PRACTICE, CONTRACT §8)', async () => {
+  const { startModule, startFakeGateway, call: c, close } = require('./helpers');
+  const gw = await startFakeGateway();
+  const m = await startModule({ gateway: gw, practice: 'Toledo Test Dental' });
+  try {
+    await c(m.port, 'POST', '/case/703/details', { form: { type: 'crown', teeth: '3' } });
+    const r = await c(m.port, 'GET', '/case/703/slip');
+    assert.match(r.text, /\(Toledo Test Dental - Lab slip\)/);
+    assert.doesNotMatch((await c(m.port, 'GET', '/settings', { roles: 'owner' })).text, /name="officeName"/, 'no slip name setting of its own');
+  } finally { await close(m.app); await close(gw); }
+});
