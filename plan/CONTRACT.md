@@ -30,7 +30,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Office Tasks (`tasks`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
-| Speech service (`speech`: whisper.cpp, its own part, `services/speech/`; API: `GET /health`, `POST /model`, `POST /transcribe`, `POST /test`) | `127.0.0.1:3110` | Treatment Planner and Smart Notes only |
+| Speech service (`speech`: whisper.cpp, its own part, `services/speech/`; API: `GET /health`, `POST /model`, `POST /transcribe`, `POST /test`) | `127.0.0.1:3110` | Treatment Planner and Smart Notes (`/health`, `/transcribe`); the Dashboard's **Settings → Dictation** alone sends `/model` and `/test` (Ryan, 2026-12-15) |
 | Next modules | `3111` | Assigned in this file |
 
 Modules **must** listen on `127.0.0.1` only (inside their container network on TrueNAS). The port comes from `PORT`, defaulting to the value above.
@@ -113,6 +113,8 @@ Each module serves `GET /manifest.json`:
 A tile entry may have `"headline": true` (§5): at most one tile in the suite, the Daysheet's next clinic day.
 
 `settings` (optional, Ryan 2026-12-12, one Settings door): `{ "path": "/settings", "description": "Claude model and office words", "roles": ["owner", "admin"] }`. It says the module has its own settings page. The Dashboard shows it as a tile in the **Apps** group of Dashboard → Settings (DESIGN.md §5), named after the module, to the roles listed (default owner and admin), and only while the module is switched on. `description` is one short line (at most 80 characters). The page itself stays in the module, at `/m/<id><path>`. A module with a `settings` entry **has no Settings button of its own** in its header or nav: Dashboard → Settings is the only door. Missing = no settings page.
+
+`settingsIn` (optional, Ryan 2026-12-15, settings live in the shared Settings): `[{ "group": "people", "title": "Job titles and pay", "path": "/settings/staff", "roles": ["owner"] }]`. A module page that belongs to one of the Dashboard's own Settings pages rather than to the module. The Dashboard shows it as a **tab on that page** (`group`: `office`, `people`, `connections`), to the roles listed (default owner and admin), only while the module is switched on, and opens `/m/<id><path>`. The page uses the standard Settings header (DESIGN.md "Module settings pages") with its back link to that Settings page (`/settings/<group>`). Practice Numbers' staff job titles and costs are the first (owner only).
 
 `icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`, `clipboard`, `note`, `checklist`). Treatment Planner uses `clipboard`, Smart Notes `note`, Office Tasks `checklist` (Ryan, 2026-12-12, #65).
 
@@ -205,6 +207,17 @@ The Dashboard serves the shared pieces, and every module page includes them:
   - A module reads `/config/shared/module.env` at startup and re-reads it when it changes (check every 30 seconds), so a new or changed key takes effect without a restart. When the file exists, its values win over `.env`; `.env` remains for laptops and tests.
   - Neither value is ever logged, printed, shown in a page or sent over the network.
 - **Provider list** (issue #87): the gateway writes `${TDC_DATA}/module-settings/gateway/providers.json` at startup and once an hour: `{ "updatedAt": "...", "providers": [ { "provNum": 1, "abbr": "DOC1", "name": "Dr. Example", "odColor": "#0000FF", "hidden": false, "hygienist": false } ] }`. Staff only, never patients. The Dashboard reads it for **Settings → Providers**, which pre-fills each provider with the closest of the six DESIGN.md colours to `odColor` (never shown) and lets an owner or admin change it; the choices reach modules in `X-TDC-Office` `prov` (§3). Without the file (laptops, tests), providers can be added there by hand.
+- **Shared office settings** (Ryan, 2026-12-15: "keep settings that aren't app specific in the shared settings; keep app specific settings to a minimum"). Settings used by more than one module are set **once** in the Dashboard and written into **every switched-on module's** `module.env` (re-read within 30 s, no restart; a missing line means the module's own default, so laptops, tests and an older Dashboard keep working). A module **uses these and shows no setting of its own** for them:
+
+  | Line | Set in | Values |
+  |---|---|---|
+  | `TDC_PRACTICE` | Settings → Office (practice name) | text, at most 80 characters (lab slips, letters) |
+  | `TDC_TEETH` | Settings → Office → **Tooth numbers** | `match` (Open Dental's own, default), `universal`, `fdi` |
+  | `TDC_AI_MODEL` | Settings → Connections → AI → **Claude model** | a model name; missing = the module's default (`claude-sonnet-5-5`) |
+  | `TDC_MIC` | Settings → **Dictation** → Office mic | `off` (default) or the speech choice (`fast`, `accurate`); `off` hides the mic button |
+  | `TDC_OFFICE_WORDS` | Settings → **Dictation** → Office words | the office's word list, one entry per line, lines joined by the two characters `\n`; at most 3000 characters |
+
+  The Dashboard alone tells the speech service which model to load (`POST /model {choice, threads}`) and runs its test (`POST /test`); modules only call `/health` and `/transcribe` (§1). **Test Claude** is in Settings → Connections. Each module's own **Status** list (Open Dental, keys) is gone from its page: Settings → Modules and updates → Details and Settings → Status show it. A module's Settings page keeps only what is truly its own (DESIGN.md "Module settings pages").
 - **Every key is entered in the Dashboard** (Ryan, 2026-11-29, issue #70). In the one-file install nobody edits a `.env` or text file. **Dashboard → Settings → Connections** holds every key the suite uses:
 
   | Key | Used by | Where the Dashboard puts it |
@@ -267,6 +280,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-15: **Shared settings live in the Dashboard** (Ryan, 2026-12-15): practice name, tooth numbers, Claude model, office mic and office words are set once in Dashboard → Settings and reach modules as `TDC_PRACTICE`, `TDC_TEETH`, `TDC_AI_MODEL`, `TDC_MIC`, `TDC_OFFICE_WORDS` in `module.env` (§8); the Dashboard alone sets the speech model (§1); manifest `settingsIn` puts a module page as a tab on a shared Settings page (§4), first Practice Numbers' job titles and pay in Settings → People (owner only). Modules drop their own copies and Status lists. Additive; still contract version 1.
 - 2026-12-15: **Home shows one row per tile** (Ryan approved, #312): the first item is the row's detail line; no "+N more". Tile JSON unchanged, so no module needs to change.
 - 2026-12-14: **Users, module access and the provider header** (Ryan approved, #210): Dashboard → Settings → **Users** is the one place for login, roles, per-user module access, the Open Dental provider and optional employee links; new signed `X-TDC-Prov` with `X-TDC-Sig2` (§3). Additive: `X-TDC-Sig` is unchanged. **Smart Notes writes** (Ryan approved, #236): No buildup needed takes a planned D2950 off today's appointment, and same-day unbilled completed procedures can be corrected or removed through the gateway's `plan_change` (§4). Still contract version 1.
 
