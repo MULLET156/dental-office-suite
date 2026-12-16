@@ -114,6 +114,20 @@ function createOd({ url, key, fetch, now = () => Date.now(), buildInsuranceTools
 
   async function report(name, params, opts) { return client.runReport(name, params, opts); }
 
+  // Scanned cards in Open Dental Imaging (opendental-claude#147, gateway 0.48.1+): read-only.
+  // documentsList: newest first, with DateCreated (saved in Imaging) and DateTStamp (last changed).
+  // documentFile: one file as base64; it stays in memory for the one Claude read, never stored.
+  const IMAGE_TYPES = /^(png|jpe?g|gif|bmp|tiff?)$/i;
+  async function cardPictures(patNum) {
+    const r = await client.action('documents_list', { PatNum: Number(patNum), folder: 'Insurance' });
+    const docs = (r && r.documents) || [];
+    return { filesReadable: r ? r.filesReadable !== false : false, pictures: docs.filter((d) => IMAGE_TYPES.test(String(d.type || ''))).slice(0, 12) };
+  }
+  async function documentFile(patNum, docNum) {
+    const r = await client.action('document_file', { PatNum: Number(patNum), DocNum: Number(docNum) });
+    return r && r.document;
+  }
+
   /**
    * A commlog for this patient with exactly this text, if one exists (every page, not just
    * Open Dental's first 100). Used before retrying a commlog so a retry never adds a second one.
@@ -174,7 +188,7 @@ function createOd({ url, key, fetch, now = () => Date.now(), buildInsuranceTools
   }
 
   function reset() { names.clear(); cats = null; }
-  return { client, read, write, canWrite, has, findCommlog, getPatient, searchPatients, report, insuranceRows, lastVerified, findPlans, covcats, cachedName, remember, reset, health: () => client.health() };
+  return { client, read, write, canWrite, has, findCommlog, getPatient, searchPatients, report, cardPictures, documentFile, insuranceRows, lastVerified, findPlans, covcats, cachedName, remember, reset, health: () => client.health() };
 }
 
 /**
@@ -219,6 +233,7 @@ function createSwitchableOd({ getUrl, getKey, fetch, now, buildInsuranceTools })
   return {
     read: call('read'), write: call('write'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
     report: call('report'), findCommlog: call('findCommlog'), insuranceRows: call('insuranceRows'), lastVerified: call('lastVerified'), findPlans: call('findPlans'), covcats: call('covcats'), health: call('health'),
+    cardPictures: call('cardPictures'), documentFile: call('documentFile'),
     canWrite: () => { try { return current().canWrite(); } catch { return false; } },
     has: (n) => { try { return current().has(n); } catch { return false; } },
     cachedName: (n) => (inner ? inner.cachedName(n) : null),

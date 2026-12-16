@@ -51,7 +51,8 @@ function commlogText(draft, who, today) {
   const by = `${usDate(today)} by ${who.name || who.user}`;
   if (draft.kind === CARD) {
     const f = draft.fields;
-    return clip(`Insurance card read ${by} (TDC Insurance): ${f.carrier}${f.groupNumber ? `, group ${f.groupNumber}` : ''}. Coverage ${draft.coverage.action === 'update' ? 'updated' : 'added'} as ${draft.coverage.ordinal === 2 ? 'secondary' : 'primary'}.`);
+    const src = draft.source && draft.source.from === 'imaging' ? ` from a card picture in Imaging${draft.source.saved ? ` saved ${usDate(draft.source.saved)}` : ''}` : '';
+    return clip(`Insurance card read ${by}${src} (TDC Insurance): ${f.carrier}${f.groupNumber ? `, group ${f.groupNumber}` : ''}. Coverage ${draft.coverage.action === 'update' ? 'updated' : 'added'} as ${draft.coverage.ordinal === 2 ? 'secondary' : 'primary'}.`);
   }
   if (draft.kind === BOOKLET) {
     const d = draft.doc;

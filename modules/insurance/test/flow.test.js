@@ -628,3 +628,74 @@ test('Flex button on every patient row once the Flex address is set (Ryan 2026-1
   const list = await a.request('GET', '/');
   assert.match(list.text, /TO VERIFY[\s\S]*aria-label="Open in Flex/);
 });
+
+// ---- Card from Open Dental Imaging (#361, opendental-claude#147)
+const PNG = Buffer.from('invented card picture').toString('base64');
+function imagingGateway(extra = {}) {
+  const g = fakeGateway();
+  g.o.imaging = {
+    readable: true,
+    docs: { 101: [
+      { DocNum: 9001, folder: 'Insurance', Description: 'Insurance-card-front.png', type: 'png', DateCreated: '2026-10-02 09:15:00', DateTStamp: '2026-10-02 09:15:00', size: 100 },
+      { DocNum: 9002, folder: 'Insurance', Description: 'Eligibility 2026-11-01-primary', type: 'pdf', DateCreated: '2026-11-01 08:00:00', size: 100 },
+      { DocNum: 9003, folder: 'Insurance', Description: 'Old card', type: 'jpg', DateCreated: '2024-03-04 10:00:00', DateTStamp: '2024-03-04 10:00:00', size: 100 },
+    ] },
+    files: { 9001: PNG, 9003: PNG },
+    ...extra,
+  };
+  return g;
+}
+
+test('card from Imaging: lists card pictures with their dates, reads one, shows the saved date (Ryan 2026-12-15)', async (t) => {
+  const claude = fakeClaude({ record_card: CARD_ANSWER });
+  const a = await startApp(t, { gateway: imagingGateway(), claude });
+  const page = await a.request('GET', '/patient/101/read?kind=card');
+  assert.match(page.text, /Or read a card saved in Open Dental Imaging/);
+  assert.match(page.text, /Saved Oct 2, 2026 \(1 month ago\)/);
+  assert.match(page.text, /Saved Mar 4, 2024 \(2 years 8 months ago\)/);
+  assert.match(page.text, /may be out of date/);
+  assert.doesNotMatch(page.text, /Eligibility 2026/); // PDFs (Flex's eligibility reports) aren't card pictures
+  // Read the old one: the picture goes to Claude, the draft carries the saved date and says it may be out of date.
+  const r = await a.request('POST', '/patient/101/read-imaging', { roles: 'front', body: 'docNum=9003' });
+  assert.equal(r.status, 303);
+  const blocks = JSON.stringify(claude.calls[0].messages);
+  assert.match(blocks, /"type":"image"/);
+  assert.ok(blocks.includes(PNG));
+  const id = r.location.split('/').pop();
+  const d = a.store.getDraft(id);
+  assert.deepEqual(d.source, { from: 'imaging', docNum: 9003, saved: '2024-03-04', changed: '2024-03-04' });
+  assert.ok(!JSON.stringify(d).includes(PNG), 'the picture is never kept');
+  const draft = await a.request('GET', `/draft/${id}`, { roles: 'front' });
+  assert.match(draft.text, /data-status="warn"[\s\S]*Card picture saved Mar 4, 2024 \(2 years 8 months ago\)[\s\S]*Ask the patient for their current card/);
+  const { commlogText } = require('../lib/writer');
+  assert.match(commlogText({ ...d, coverage: { action: 'add', ordinal: 1 } }, { name: 'Front Desk' }, '2026-11-16'), /from a card picture in Imaging saved 3\/4\/2024/);
+  await a.request('POST', `/draft/${id}`, { roles: 'front', body: `version=${d.version}&action=discard` });
+  const h = await a.request('GET', '/history');
+  assert.match(h.text, /card from Imaging, saved Mar 4, 2024/);
+  assert.ok(!a.logs.some((l) => l.includes(PNG)), 'the picture is never logged');
+});
+
+test('card from Imaging: a recent card is a calm notice; another patient\'s or a missing file is refused plainly', async (t) => {
+  const claude = fakeClaude({ record_card: CARD_ANSWER });
+  const a = await startApp(t, { gateway: imagingGateway(), claude });
+  const r = await a.request('POST', '/patient/101/read-imaging', { roles: 'front', body: 'docNum=9001' });
+  const id = r.location.split('/').pop();
+  const draft = await a.request('GET', `/draft/${id}`, { roles: 'front' });
+  assert.match(draft.text, /data-status="info"[\s\S]*Card picture saved Oct 2[^<]*\(1 month ago\)/);
+  const other = await a.request('POST', '/patient/102/read-imaging', { roles: 'front', body: 'docNum=9001' });
+  assert.equal(other.status, 200);
+  assert.match(other.text, /can(&#39;|')t be read here/);
+  assert.equal(claude.calls.length, 1);
+});
+
+test('card from Imaging: not connected yet, or an older gateway', async (t) => {
+  const a = await startApp(t, { gateway: imagingGateway({ readable: false }) });
+  const page = await a.request('GET', '/patient/101/read?kind=card');
+  assert.match(page.text, /Imaging isn(&#39;|')t connected yet; take a photo instead/);
+  const old = fakeGateway(); old.o.imaging = 'none';
+  const b = await startApp(t, { gateway: old });
+  const p2 = await b.request('GET', '/patient/101/read?kind=card');
+  assert.equal(p2.status, 200);
+  assert.doesNotMatch(p2.text, /Imaging/);
+  assert.match(p2.text, /Take a photo or choose a file/);
+});
