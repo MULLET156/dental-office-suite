@@ -76,7 +76,7 @@ const MANIFEST = {
   description: 'Every visit\'s clinical note: drafted from today\'s work, details added by voice or typing, checked, then Confirm writes the group note',
   icon: 'note', // shared icon set (CONTRACT §4; approved #65)
   opendental: 'write', // CONTRACT §4
-  uses: ['ai'], // CONTRACT §4/§8 (#273): gets the AI keys ticked OK for patient information
+  uses: ['ai', 'flex'], // CONTRACT §4/§8 (#273, #335): the AI keys ticked OK for patient information, and FLEX_URL
   roles: VIEW_ROLES,
   nav: [
     { label: 'Today', path: '/' },
@@ -245,7 +245,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
   const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
   function redirect(res, location) { res.writeHead(303, { Location: location, 'Cache-Control': 'no-store' }); res.end(); }
-  const pageOpts = (who) => ({ canSettings: hasRole(who, ['owner']) });
+  // Flex address (CONTRACT §8 FLEX_URL, #375): set in Dashboard → Settings → Connections → Flex; checked against
+  // https://<practice>.myflex.app[:port]. Nothing set (or anything else) = no Flex button anywhere.
+  const flexBase = () => {
+    const u = shared('FLEX_URL').trim().replace(/\/+$/, '');
+    return /^https:\/\/[a-z0-9-]+\.myflex\.app(:\d{1,5})?$/i.test(u) ? u : '';
+  };
+  const pageOpts = (who) => ({ canSettings: hasRole(who, ['owner']), flexUrl: flexBase() });
   const canConfirm = (who) => hasRole(who, CONFIRM_ROLES);
   const visibleDrafts = (who) => store.listDrafts().filter((d) => canConfirm(who) || d.dictatedBy.user === who.user);
   function writeNote(patNum) {
