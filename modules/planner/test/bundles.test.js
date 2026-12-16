@@ -30,7 +30,7 @@ test('bundles: Settings checks the codes; a crown brings its seat code on the sa
     const id = await makeDraft(t, { who: t.as.doctor });
     const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /All Cer Crn Seat/);
-    assert.match(page.text, /code bundle/);
+    assert.match(page.text, /seat, with D2740/);
     const done = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
     assert.match(done.location, /done/);
     const seat = t.gateway.procs.find((p) => p.PatNum === 8133 && p.CodeNum === 10);
@@ -48,7 +48,7 @@ test('findings are charted as conditions, never planned, and read back', async (
     t.gateway.surfOrder = 'MOIDBFLV5';
     const id = await makeDraft(t, { who: t.as.doctor, dictation: 'Decay on four DO, plan a DO composite.' });
     const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Finding · charted as a condition/);
+    assert.match(page.text, /<div class="tdc-tx tdc-tx-finding"><span class="tdc-tx-h">Findings<\/span>/);
     const done = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
     assert.match(done.location, /done/);
     const read = await t.request('GET', new URL(done.location, 'http://x').pathname.replace(/^\/m\/planner/, ''), t.as.doctor);
@@ -123,7 +123,7 @@ test("procedure buttons: a crown gets the office's seat code with no Settings, a
     assert.match(system, /\+ Delayed implant: D6010/);
     const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /Crown Seat - Porcelain\/Ceramic/);
-    assert.match(page.text, /code bundle/);
+    assert.match(page.text, /seat, with D2740/);
     const settings = await t.request('GET', '/settings', t.as.owner);
     assert.match(settings.text, /4 buttons read from Open Dental/);
     // Settings off: no buttons for Claude, no seat code.
@@ -186,7 +186,7 @@ test('combo buttons: "crown only" from the dictation starts unticked; a buildup 
     answer = { items: [{ proc_code: 'D2740', tooth: '30', diagnosis: 'Cracked Tooth' }, { proc_code: 'D2950', tooth: '30', diagnosis: 'Cracked Tooth' }], warnings: [] };
     id = await makeDraft(t, { who: t.as.doctor });
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.equal((page.text.match(/<p class="tdc-row-title">core buildup/g) || []).length, 1, 'one buildup line');
+    assert.equal((page.text.match(/> Add buildup<\/label>/g) || []).length, 1, 'one buildup line');
     assert.match(page.text, /value="1" checked> Add buildup/);
   } finally { await t.close(); }
 });

@@ -333,3 +333,79 @@
     }
   });
 })();
+
+// ---- Draft lines (Ryan, 2026-12-15): values are plain text; tap one to change it, ⋯ shows the rest.
+(function () {
+  var form = document.getElementById('draft-form');
+  if (!form) return;
+  function shown(ed) {
+    var c = ed.querySelector('input:not([type="hidden"]):not([type="checkbox"]), select');
+    if (!c) return '';
+    if (c.tagName === 'SELECT') return c.value && c.value !== '0' ? c.options[c.selectedIndex].text : '';
+    return c.value.trim();
+  }
+  function label(ed) {
+    var name = (ed.querySelector('.tdc-ed-name') || {}).textContent || '';
+    var v = shown(ed);
+    if (!v) return { add: '+ ' + (name === 'plan or Option B' ? 'Option B' : name) };
+    if (name === 'priority') return { text: 'Priority ' + v };
+    if (name === 'tooth') return { text: '#' + v.toUpperCase() };
+    if (name === 'teeth') return { text: '#' + v };
+    if (name === 'visit') return { text: 'visit ' + v };
+    if (name === 'plan or Option B') return v === 'Plan' ? { add: '+ Option B' } : { text: 'Option B' };
+    if (name === 'code') return { code: v.toUpperCase() };
+    if (name === 'surfaces') return { text: v.toUpperCase() };
+    return { text: v.length > 50 ? v.slice(0, 49) + '…' : v };
+  }
+  function close(ed) {
+    var btn = ed.querySelector('.tdc-ed-val');
+    var ctl = ed.querySelector('.tdc-ed-ctl');
+    if (!btn || !ctl) return;
+    var l = label(ed);
+    btn.textContent = '';
+    if (l.add) { var s = document.createElement('span'); s.className = 'tdc-ed-add'; s.textContent = l.add; btn.appendChild(s); }
+    else if (l.code) { var b = document.createElement('b'); b.className = 'tdc-mono'; b.textContent = l.code; btn.appendChild(b); }
+    else btn.textContent = l.text;
+    ctl.hidden = true; btn.hidden = false;
+  }
+  form.addEventListener('click', function (e) {
+    var val = e.target.closest('.tdc-ed-val');
+    if (val) {
+      var ed = val.closest('.tdc-ed');
+      val.hidden = true;
+      var ctl = ed.querySelector('.tdc-ed-ctl'); ctl.hidden = false;
+      var c = ctl.querySelector('input, select'); if (c) { c.focus(); if (c.select && c.tagName === 'INPUT') c.select(); }
+      return;
+    }
+    var more = e.target.closest('.tdc-ln-more');
+    if (more) {
+      var ln = more.closest('.tdc-ln');
+      ln.querySelectorAll('.tdc-ed[data-more]').forEach(function (x) { x.hidden = false; x.removeAttribute('data-more'); });
+      more.hidden = true;
+      var first = ln.querySelector('.tdc-ed:not(.is-check) .tdc-ed-val');
+      if (first) first.focus();
+    }
+  });
+  // Leaving a field shows it as text again (unless it still needs checking and is empty).
+  form.addEventListener('focusout', function (e) {
+    var ed = e.target.closest && e.target.closest('.tdc-ed');
+    if (!ed || !e.target.matches('input, select')) return;
+    setTimeout(function () {
+      if (ed.contains(document.activeElement)) return;
+      if (ed.classList.contains('is-check') && !shown(ed)) return;
+      ed.classList.remove('is-check');
+      close(ed);
+    }, 0);
+  });
+  form.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.closest && e.target.closest('.tdc-ed') && e.target.tagName === 'INPUT') {
+      e.preventDefault(); e.target.blur();
+    }
+    if (e.key === 'Escape' && e.target.closest && e.target.closest('.tdc-ed')) e.target.blur();
+  });
+  // A ⋯ button with nothing more to show is hidden.
+  form.querySelectorAll('.tdc-ln').forEach(function (ln) {
+    var more = ln.querySelector('.tdc-ln-more');
+    if (more && !ln.querySelector('.tdc-ed[data-more]')) more.hidden = true;
+  });
+})();

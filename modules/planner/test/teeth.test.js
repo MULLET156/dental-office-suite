@@ -51,7 +51,7 @@ test('office on FDI (from Open Dental): Claude and the page use FDI, Open Dental
     const id = await makeDraft(t, { who: t.as.doctor, dictation: 'crown on four six, MOD composite on one six' });
     assert.match(t.claude.requests[0].body.system, /FDI \(ISO\) two-digit numbering/);
     const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Tooth \(FDI\)<input name="l0\.tooth" value="46"/);
+    assert.match(page.text, /<input name="l0\.tooth" value="46"/);
     assert.match(page.text, /name="l1\.tooth" value="16"/);
     // Confirm: Open Dental gets Universal 30 and 3.
     const f = new URLSearchParams({ version: formState(page.text).version, target: 'none', action: 'confirm' });
