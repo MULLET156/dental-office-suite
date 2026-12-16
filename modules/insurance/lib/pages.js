@@ -67,12 +67,13 @@ ${inner}
 </body></html>`;
 }
 
-function pagehead({ icon, title, count = '', help = '', status = '', celebrate = '', chips = [] }) {
+function pagehead({ icon, title, count = '', help = '', status = '', celebrate = '', chips = [], end = '' }) {
   // celebrate: the Dashboard shell plays that sound once when the person's own action led here (Ryan, 2026-12-14).
   return `<header class="tdc-pagehead"${status ? ` data-status="${status}"` : ''}${celebrate ? ` data-tdc-celebrate="${celebrate}"` : ''}>
   <h2><span data-icon="${icon}"></span>${esc(title)}</h2>
   ${count ? `<span class="tdc-count">${esc(count)}</span>` : ''}
   ${chips.map(([text, st]) => `<span class="tdc-chip"${st ? ` data-status="${st}"` : ''}>${esc(text)}</span>`).join('')}
+  ${end}
   ${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}
 </header>`;
 }
@@ -93,8 +94,9 @@ ${callout('alert', 'Not showing patient information right now', `<p>${esc(reason
 }
 
 // ---------------------------------------------------------------- home
-// "Flex" opens this patient in Flex (Ryan, 2026-12-15: on every patient list), when the Flex address is set.
-const flexBtn = (who, patNum) => (who.flex ? `<a class="tdc-btn" href="${esc(who.flex)}/#/pats/details/${Number(patNum)}" target="_blank" rel="noopener" aria-label="Open in Flex">Flex</a>` : '');
+// Open in Flex: Flex's small mark, exactly as DESIGN §5 "Open in Flex" (#335, #377); only when the Flex address is set.
+const flexMark = (href) => (href ? `<a class="tdc-btn tdc-flex" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>` : '');
+const flexBtn = (who, patNum) => flexMark(who.flex ? `${who.flex}/#/pats/details/${Number(patNum)}` : '');
 
 function patientRow(who, p, extra = '') {
   const href = `${esc(who.base)}/patient/${p.PatNum}`;
@@ -197,7 +199,6 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
   <a class="tdc-btn" href="${b}/patient/${n}/read?kind=booklet">Explain a booklet</a>
   <a class="tdc-btn" href="${b}/patient/${n}/read?kind=eob">Explain an EOB</a>` : ''}
   <a class="tdc-btn" href="${b}/patient/${n}/print">Print for patient</a>
-  ${flex ? `<a class="tdc-btn" href="${esc(flex)}" target="_blank" rel="noopener">Open in Flex</a>` : ''}
 </div>`;
   // Why Flex can't verify this plan (carrier lists in Settings).
   const kindNote = planKind === 'prepay' ? callout('info', 'Prepay plan', '<p>The patient pays for treatment, then is reimbursed by the plan. Flex can\'t verify it, and it isn\'t on the "to verify" list.</p>')
@@ -207,7 +208,7 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
   <div class="ins-tools"><button class="tdc-btn" type="submit">Mark benefits verified</button></div>
   <p class="tdc-muted">Adds a commlog "Benefits verified" to the chart${canWrite ? '' : ' once the Connector\'s insurance tools are installed'}.</p>
 </form>` : '';
-  return layout(who, { title: `Pt #${n}`, ...opts }, `${pagehead({ icon: 'shield', title: patientName(patient), count: `#${n}`, chips: !bd.plans.length ? [['No insurance on file', 'warn']] : planKind === 'prepay' ? [['Prepay plan']] : planKind === 'call' ? [['Verify by phone']] : [], help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
+  return layout(who, { title: `Pt #${n}`, ...opts }, `${pagehead({ icon: 'shield', title: patientName(patient), count: `#${n}`, chips: !bd.plans.length ? [['No insurance on file', 'warn']] : planKind === 'prepay' ? [['Prepay plan']] : planKind === 'call' ? [['Verify by phone']] : [], end: flex ? `<span class="ins-end">${flexMark(flex)}</span>` : '', help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
 ${notice ? callout('ok', notice) : ''}${error ? callout('alert', error) : ''}
 ${bd.notes.map((x) => callout('info', 'Partial breakdown', `<p>${esc(x)}</p>`)).join('')}
 ${waiting}
