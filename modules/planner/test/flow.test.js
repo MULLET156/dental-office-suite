@@ -173,9 +173,8 @@ test('Open Dental not connected yet ("not-set"): pages say where to connect it',
     g.health.opendental = 'demo';
     await t.app.checkStage();
     assert.equal((await t.request('GET', '/', t.as.doctor)).status, 200);
-    const s = await t.request('GET', '/settings', t.as.owner);
-    assert.match(s.text, /Demo database/);
-    assert.match(s.text, /Any patient \(demo data\)/);
+    // The Open Dental status list moved to Dashboard → Settings → Status (CONTRACT §8, Ryan 2026-12-15).
+    assert.equal((await t.request('GET', '/settings', t.as.owner)).status, 200);
   } finally { await t.close(); }
 });
 

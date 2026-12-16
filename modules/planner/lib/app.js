@@ -9,9 +9,8 @@ const pages = require('./pages');
 const { makeDraft, normalizeLines, PLAN, NOTE, FINDING } = require('./drafting');
 const { parseBundles, unknownCodes, bundlesFromButtons, MAX_TEXT: BUNDLES_MAX } = require('./bundles');
 const { confirmDraft, writeAllowed, ConfirmError, CONFIRM_ROLES, undoPlan, UNDO_MINUTES } = require('./writer');
-const { DEFAULT_MODEL } = require('./claude');
 const WORDS = require('./words');
-const { MIC_CHOICES, THREAD_CHOICES, MAX_AUDIO_BYTES } = require('./whisper');
+const { MAX_AUDIO_BYTES } = require('./whisper');
 const { shortName } = require('./od');
 const UNSIGNED_DAYS = 30;
 const { changedShare, startToConfirmSeconds, speedStats, planWords } = require('./speed');
@@ -42,7 +41,7 @@ const MANIFEST = {
     { label: 'History', path: '/history' },
   ],
   // One Settings door (CONTRACT §4): shown in Dashboard → Settings → Apps.
-  settings: { path: '/settings', description: 'Code bundles, finding codes, the diagnosis rule, office words, Claude model and the office mic' },
+  settings: { path: '/settings', description: 'Code bundles, finding codes, procedure buttons and the diagnosis rule' },
   // Calm home (CONTRACT §5). Unsigned notes moved to Smart Notes (one fact, one tile).
   tiles: [
     { id: 'drafts', title: 'Plans waiting', path: '/tiles/drafts', roles: VIEW_ROLES, refreshSeconds: 60 },
@@ -154,13 +153,28 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     for (const [k, v] of tileCache) if (now() - v.at > 10 * 60 * 1000) tileCache.delete(k);
   }
 
+  // Shared office settings (CONTRACT §8, Ryan 2026-12-15): tooth numbers, the Claude model and the office
+  // words are set once in Dashboard → Settings and arrive in module.env. A line that isn't there yet means
+  // what was saved here before (or the default), so nothing changes until the Dashboard's page is saved.
+  const shared = (k) => (settings && typeof settings.get === 'function' ? String(settings.get(k) || '') : '');
+  function officeSettings() {
+    const s = store.getSettings();
+    const words = shared('TDC_OFFICE_WORDS');
+    return {
+      ...s,
+      model: shared('TDC_AI_MODEL') || s.model,
+      words: words ? words.split('\\n').join('\n').slice(0, 3000) : s.words,
+      numbering: ['match', 'universal', 'fdi'].includes(shared('TDC_TEETH')) ? shared('TDC_TEETH') : s.numbering,
+    };
+  }
+
   // ------------------------------------------------------------ tooth numbering
   // Settings → Tooth numbers: "match" Open Dental (default), "universal" or "fdi".
   // Open Dental's own setting comes from the gateway report "tooth_numbering"
   // (requested from the Connector agent); until it exists, Universal is used.
   let odNumbering = { at: 0, value: null };
   async function numbering() {
-    const pref = store.getSettings().numbering || 'match';
+    const pref = officeSettings().numbering || 'match';
     if (pref === 'universal' || pref === 'fdi') return { system: pref, source: 'setting' };
     if (!odNumbering.at || now() - odNumbering.at > 10 * 60 * 1000) {
       let value = null;
@@ -281,7 +295,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       // Written lines are never dropped, even if the form lost them.
       for (const l of draft.plan.items) if (l.written && !raw.some((r) => r.id === l.id)) raw.push(l);
       // Typed teeth are in the office's numbering; lines already written stay as stored.
-      draft.plan.items = await normalizeLines(od, raw, await od.priorities(), store.newId, { from: system, system, requireDx: store.getSettings().requireDx !== false });
+      draft.plan.items = await normalizeLines(od, raw, await od.priorities(), store.newId, { from: system, system, requireDx: officeSettings().requireDx !== false });
       const target = String(form.get('target') || 'none');
       if (!draft.plan.writtenPlanNum) {
         if (target === 'new') draft.plan.target = { type: 'new', heading: String(form.get('heading') || '').trim().slice(0, 200) };
@@ -390,24 +404,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     }
   }
 
-  /** One harmless request (no patient data) the way drafts are made: a tool the model must call. */
-  async function testClaude() {
-    const model = store.getSettings().model || undefined;
-    try {
-      const r = await claude.message({
-        model, maxTokens: 2000,
-        system: 'This is a connection test. Answer ONLY by calling the reply tool with ok set to true.',
-        messages: [{ role: 'user', content: 'Connection test from Treatment Planner.' }],
-        tools: [{ name: 'reply', description: 'Answer the connection test.', input_schema: { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'] } }],
-      });
-      const used = r.content.some((c) => c.type === 'tool_use' && c.name === 'reply');
-      return used ? { ok: true, text: `Claude answered and used a tool, as drafts need (model ${String(r.model || model || 'default').slice(0, 60)}).` }
-        : { ok: false, text: 'Claude answered but didn\'t use the tool. Drafts will ask it once more; if Draft keeps failing, try another model in Settings.' };
-    } catch (e) {
-      return { ok: false, text: String(e.message || 'Claude could not be reached.').slice(0, 300) };
-    }
-  }
-
   /** Office mic trial: mic vs typed/Wispr dictations in the last 30 days (no text). */
   function sourceStats() {
     const since = new Date(now() - 30 * 86400000).toISOString();
@@ -444,24 +440,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     if (p === '/settings') {
       if (!hasRole(who, SETTINGS_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Only the owner or an admin can change Treatment Planner settings.' }));
       let saved = false;
-      let claudeTest = null;
       const form = M === 'POST' ? new URLSearchParams(await readBody(req, 16 * 1024)) : null;
-      let micTest = null;
-      if (form && form.get('action') === 'test-claude') claudeTest = await testClaude();
-      else if (form && form.get('action') === 'test-mic') {
-        try {
-          const r = await mic.test();
-          micTest = { ok: true, text: `Turned ${r.audioSeconds} s of speech into text in ${r.seconds} s (${mic.status().model}, ${mic.status().threads} threads): "${r.text.slice(0, 120)}"` };
-          log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'mic-test', seconds: r.seconds, threads: mic.status().threads, model: mic.status().model }));
-        } catch (e) { micTest = { ok: false, text: String(e.message || 'The test failed.').slice(0, 300) }; }
-      }
-      else if (form && form.get('action') !== 'test-mic') {
-        const model = String(form.get('model') || '').trim();
-        if (model && !/^[a-z0-9][a-z0-9.\-_]{1,79}$/i.test(model)) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Not saved', text: 'That doesn\'t look like a Claude model name (letters, numbers, dots and dashes).' }));
-        const numberingPref = ['match', 'universal', 'fdi'].includes(form.get('numbering')) ? form.get('numbering') : 'match';
-        const micChoice = MIC_CHOICES.includes(form.get('mic')) ? form.get('mic') : (store.getSettings().mic || 'off');
-        const micThreads = THREAD_CHOICES.includes(Number(form.get('micThreads'))) ? Number(form.get('micThreads')) : (store.getSettings().micThreads || null);
-        const micChanged = micChoice !== (store.getSettings().mic || 'off') || micThreads !== (store.getSettings().micThreads || null);
+      // Test Claude, the office mic, the model, words, tooth numbers and the mic itself are in
+      // Dashboard → Settings now (CONTRACT §8); this page keeps only Treatment Planner's own settings.
+      if (form) {
         const bundlesText = String(form.get('bundles') || '').slice(0, BUNDLES_MAX);
         const parsed = parseBundles(bundlesText);
         let missing = [];
@@ -474,8 +456,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Code bundles not saved', text: `${text} Nothing was saved; go back and fix the bundle.` }));
         }
         store.saveSettings({ bundles: bundlesText, findings: String(form.get('findings') || '').slice(0, 2000), requireDx: form.get('requireDx') === '1', useButtons: form.get('useButtons') === '1' });
-        store.saveSettings({ model, words: String(form.get('words') || '').slice(0, 3000), numbering: numberingPref, mic: micChoice, micThreads });
-        if (mic && (micChanged || mic.status().status === 'error')) mic.apply(micChoice, { threads: micThreads }); // runs in the background (download, start)
         odNumbering = { at: 0, value: null };
         saved = true;
       }
@@ -486,7 +466,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const list = await withTimeout(od.procedureButtons(), 5000).catch(() => []);
         buttons = { count: list.length, bundles: bundlesFromButtons(list) };
       }
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { buttons, settings: store.getSettings(), defaultModel: DEFAULT_MODEL, openDental: state.openDental, demoOnly, writePatNums, saved, words: WORDS, keys: settings ? settings.describe() : [], numbering: nb, speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), claudeTest, micTest, mic: mic ? mic.status() : null, threadChoices: THREAD_CHOICES }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { buttons, settings: officeSettings(), saved, speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats() }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Treatment Planner is for doctors, hygienists, assistants and the owner.' }));
@@ -498,7 +478,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (!mic) return json(res, 503, { error: 'The office mic is off.' });
       try {
         const wav = await readBytes(req, MAX_AUDIO_BYTES);
-        const s = store.getSettings();
+        const s = officeSettings();
         const prompt = WORDS.micPrompt(s.words);
         const live = url.searchParams.get('live') === '1';
         const out = await mic.transcribe(wav, { prompt, live });
@@ -546,7 +526,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const patient = Number.isInteger(patNum) && patNum > 0 ? await od.getPatient(patNum).catch(() => null) : null;
       try {
         if (!patient) throw new Error('Pick the patient first.');
-        const draft = await makeDraft({ claude, od, store, kind, patNum, dictation, who, today: today(), settings: store.getSettings(), numbering: nb.system });
+        const draft = await makeDraft({ claude, od, store, kind, patNum, dictation, who, today: today(), settings: officeSettings(), numbering: nb.system });
         // Office mic trial (#28): where the text came from, and whether the mic's text was changed
         // before Draft. No audio, no text.
         draft.textSource = form.get('source') === 'mic' ? 'mic' : 'typed';
@@ -593,7 +573,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
 
       await applyEdits(draft, form, who, nb.system);
       if ((action === 'add' || action === 'add-finding') && draft.kind === PLAN) {
-        if (draft.plan.items.length < 40) draft.plan.items.push(...(await normalizeLines(od, [action === 'add-finding' ? { kind: FINDING } : {}], await od.priorities(), store.newId, { requireDx: store.getSettings().requireDx !== false })));
+        if (draft.plan.items.length < 40) draft.plan.items.push(...(await normalizeLines(od, [action === 'add-finding' ? { kind: FINDING } : {}], await od.priorities(), store.newId, { requireDx: officeSettings().requireDx !== false })));
       } else if (action.startsWith('remove:') && draft.kind === PLAN) {
         const id = action.slice(7);
         draft.plan.items = draft.plan.items.filter((l) => l.id !== id || l.written);
@@ -608,7 +588,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       writing.add(draft.id);
       try {
         const save = async (d) => { store.saveDraft(d); };
-        const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: today(), numbering: nb.system, requireDx: store.getSettings().requireDx !== false });
+        const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: today(), numbering: nb.system, requireDx: officeSettings().requireDx !== false });
         store.deleteDraft(draft.id);
         store.addHistory(historyEntry(draft, 'written', { confirmedBy: { user: who.user, name: who.name }, readBackOk: result.allOk }));
         const rid = crypto.randomBytes(9).toString('base64url');
