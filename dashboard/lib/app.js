@@ -1073,7 +1073,7 @@ function createApp(opts) {
         const withFiles = mods.map((m) => ({ ...m, files: shared && !m.builtIn ? shared.state(m.id) : null }));
         advanceUpdateAll();
         const upd = await updateState();
-        H.send(res, 200, P.modulesPage({ updates: upd, meOwner, self: version, tz: config.data.office?.tz || '', progress: updateAllProgress(), modules: withFiles, flash, newSecret: newSecretShown, shared: !!shared, known: KNOWN_MODULES, ready: await readyMap(), order: orderIds().map((id) => ({ id, name: orderName(id), icon: directory.cache.get(id)?.manifest?.icon || LINK_ICONS[id] || ({ daysheet: 'calendar', finder: 'search', planner: 'clipboard', notes: 'note', numbers: 'chart', insurance: 'shield' })[id] || 'grid', state: config.data.modules.find((m) => m.id === id) ? (config.data.modules.find((m) => m.id === id).enabled === false ? 'Off' : '') : config.link(id)?.url ? 'Separate app' : 'Not added' })) })); return;
+        H.send(res, 200, P.modulesPage({ updates: upd, meOwner, self: version, tz: config.data.office?.tz || '', progress: updateAllProgress(), checkedAt: releases.checkedAt, modules: withFiles, flash, newSecret: newSecretShown, shared: !!shared, known: KNOWN_MODULES, ready: await readyMap(), order: orderIds().map((id) => ({ id, name: orderName(id), icon: directory.cache.get(id)?.manifest?.icon || LINK_ICONS[id] || ({ daysheet: 'calendar', finder: 'search', planner: 'clipboard', notes: 'note', numbers: 'chart', insurance: 'shield' })[id] || 'grid', state: config.data.modules.find((m) => m.id === id) ? (config.data.modules.find((m) => m.id === id).enabled === false ? 'Off' : '') : config.link(id)?.url ? 'Separate app' : 'Not added' })) })); return;
       }
       if (tab === 'links') {
         const newToken = session.newToken; session.newToken = null;
@@ -1597,6 +1597,15 @@ function createApp(opts) {
           mark('finished');
           H.redirect(res, `/settings/wizard/${nextStep}`);
         }
+        return;
+      }
+      // "Check for updates" (Ryan, 2026-12-16): ask GitHub again now instead of waiting up to 30 minutes.
+      if (tab === 'updates' && parts.length === 3 && parts[2] === 'check') {
+        if (!meOwner && !me.roles.includes('admin')) { go('/settings/modules', 'error', 'Only an owner or admin can check for updates.'); return; }
+        releases.clear();
+        const st = await updateState();
+        const n = st.filter((u) => u.eligible).length;
+        go('/settings/modules#update-all', 'ok', n ? `Checked: ${n === 1 ? '1 update' : `${n} updates`} available.` : 'Checked: everything is up to date.');
         return;
       }
       // #55: Update all. Every part with a newer release that isn't pinned, held or off; the

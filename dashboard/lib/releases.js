@@ -6,12 +6,12 @@
 // The suite's own parts live in one repo (dental-office-suite, Ryan 2026-12-12), tagged
 // "<part>-v<version>"; the others have a repo each, tagged "v<version>".
 const SUITE = 'MULLET156/dental-office-suite';
-const SUITE_PARTS = ['dashboard', 'daysheet', 'finder', 'planner', 'notes', 'speech', 'numbers', 'insurance', 'lab'];
+// Office Tasks moved into the suite (modules/tasks, tags "tasks-v…"; it still said TDC-Office-Tasks until 2026-12-16).
+const SUITE_PARTS = ['dashboard', 'daysheet', 'finder', 'planner', 'notes', 'speech', 'numbers', 'insurance', 'lab', 'tasks'];
 const REPOS = {
   ...Object.fromEntries(SUITE_PARTS.map((id) => [id, SUITE])),
   gateway: 'MULLET156/opendental-claude',
   supply: 'MULLET156/TDC-Supply-Room',
-  tasks: 'MULLET156/TDC-Office-Tasks',
 };
 const CACHE_MS = 30 * 60 * 1000;
 
@@ -29,6 +29,25 @@ class Releases {
   constructor({ fetchImpl = globalThis.fetch, now = () => Date.now(), api = 'https://api.github.com', timeoutMs = 6000 } = {}) {
     Object.assign(this, { fetchImpl, now, api, timeoutMs });
     this.cache = new Map();
+    this.checkedAt = 0; // when GitHub last answered (Settings → Modules and updates shows it)
+  }
+
+  // "Check for updates" (Ryan, 2026-12-16): forget what was found, so the next look asks GitHub again.
+  clear() { this.cache.clear(); this.list = null; }
+
+  // When GitHub's API turns the office away (its limit on how often one address may ask without
+  // signing in), the same answer from the repository's tag list, which has no such limit. A release
+  // tag "<part>-v1.2.3" or "v1.2.3" is made by the release itself.
+  async fromTags(repo, prefix, opts) {
+    try {
+      const res = await this.fetchImpl(`https://github.com/${repo}.git/info/refs?service=git-upload-pack`, { ...opts, headers: { 'User-Agent': 'git/2.0 tdc-dashboard' } });
+      if (!res.ok) return null;
+      const text = await res.text();
+      let best = null;
+      const re = new RegExp(`refs/tags/${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+\\.\\d+\\.\\d+)(?![\\w.^-])`, 'g');
+      for (const m of text.matchAll(re)) if (!best || compareVersions(m[1], best) > 0) best = m[1];
+      return best;
+    } catch { return null; }
   }
 
   // The newest regular release's version ("1.2.3"), or null if it can't be told.
@@ -57,6 +76,8 @@ class Releases {
         }
       }
     } catch { version = null; }
+    if (!version) version = await this.fromTags(repo, repo === SUITE ? `${id}-v` : 'v', opts);
+    if (version) this.checkedAt = this.now();
     // A failed check is remembered for 5 minutes only.
     this.cache.set(id, { at: version ? this.now() : this.now() - CACHE_MS + 5 * 60 * 1000, version });
     return version;
