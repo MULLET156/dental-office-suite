@@ -696,10 +696,9 @@ ${save()}</form></section>
 <section class="tdc-card"><p class="tdc-help">The case types staff pick from. A type that's off isn't offered for new cases; cases that have it keep it. Tap a type to change its steps (the checklist for in-house cases) and the details it asks for: changes apply to new cases from now on.</p>
 <div class="tdc-setrows">${typeRows}</div>
 <details class="lab-type lab-addtype"><summary><span class="tdc-setrow-name">+ Add a case type</span></summary>${typeForm(b, null, true, cur.matcats)}</details></section>
-<h3 class="tdc-gh"><span>New cases and lab slips</span></h3>
+<h3 class="tdc-gh"><span>New cases</span></h3>
 <section class="tdc-card"><div class="tdc-setrows">
 <form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="doctor">${setRow('Default doctor', 'Picked first on New case.', `<select name="doctor" aria-label="Default doctor"><option value="">None</option>${doctors.map((d) => `<option value="${d.provNum}"${d.provNum === cur.defaultDoctor ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select><button class="tdc-btn" type="submit">Save</button>`)}</form>
-<form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="office">${setRow('Office name on lab slips', 'Printed at the top of every lab slip.', `<input name="officeName" aria-label="Office name on lab slips" value="${esc(st.officeName || '')}" maxlength="80" autocomplete="organization" placeholder="e.g. Toledo Dental Care"><button class="tdc-btn" type="submit">Save</button>`)}</form>
 </div></section>
 <h3 class="tdc-gh"><span>Outside-lab steps</span></h3>
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings/save"><input type="hidden" name="what" value="outsteps">
@@ -763,7 +762,7 @@ function readForm(req, max = 4096) {
   });
 }
 
-function createApp({ secret, data, store, photos, log = (l) => console.log(l), now = () => new Date() }) {
+function createApp({ secret, data, store, photos, log = (l) => console.log(l), now = () => new Date(), practice = () => '' }) {
   if (!store) throw new Error('createApp needs a store (lib/store.js).');
   if (!photos) throw new Error('createApp needs photos (lib/photos.js).');
   // Marked delivered in the tracker (a checked case with no seat appointment to complete): off the board.
@@ -1120,7 +1119,9 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
             ['Rush', e.rush ? 'YES' : ''], ['Remake', e.remake ? 'Yes' + (e.remakeReason ? ` (${e.remakeReason})` : '') : ''], ['Instructions', c.instructions], ['Notes', e.notes],
           ];
           const steps = e.steps.map((x) => ({ l: x.l, done: x.done, by: x.by, when: x.at ? fmtStamp(x.at, tz) : '' }));
-          const pdf = slipPDF({ title: `${settings.officeName ? settings.officeName + ' - ' : ''}Lab slip`, printed: fmtStamp(now().getTime(), tz), rows, steps });
+          // The practice name from Dashboard → Settings → Office (TDC_PRACTICE); the old Lab setting until then.
+          const office = practice() || settings.officeName || '';
+          const pdf = slipPDF({ title: `${office ? office + ' - ' : ''}Lab slip`, printed: fmtStamp(now().getTime(), tz), rows, steps });
           log(JSON.stringify({ time: new Date().toISOString(), event: 'slip', case: num }));
           res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length, 'Content-Disposition': `inline; filename="Lab slip ${num} ${today}.pdf"`, 'Cache-Control': 'no-store' });
           return res.end(pdf);

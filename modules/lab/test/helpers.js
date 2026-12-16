@@ -134,14 +134,14 @@ function startFakeGateway({ opendental = 'demo' } = {}) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-async function startModule({ gateway, gatewayUrl, demoOnly = true, gatewayKey = KEY } = {}) {
+async function startModule({ gateway, gatewayUrl, demoOnly = true, gatewayKey = KEY, practice = '' } = {}) {
   const logs = [];
   const url = gatewayUrl || `http://127.0.0.1:${gateway.address().port}`;
   const data = createData({ gatewayUrl: url, gatewayKey, demoOnly });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-test-'));
   const store = createStore({ dir, now: () => NOW.getTime() });
   const photos = createPhotos({ dir });
-  const app = createApp({ secret: SECRET, data, store, photos, log: (o) => logs.push(o), now: () => NOW });
+  const app = createApp({ secret: SECRET, data, store, photos, log: (o) => logs.push(o), now: () => NOW, practice: () => practice });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   return { app, data, store, photos, dir, logs, port: app.address().port };
 }

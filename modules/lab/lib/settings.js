@@ -25,12 +25,14 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
 
   function compute(text) {
     if (text === null) {
-      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), fromFile: false };
+      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), practice: String(env.TDC_PRACTICE || '').trim(), fromFile: false };
     }
     const f = parseEnv(text);
     return {
       secret: String(f.MODULE_SECRET || env.MODULE_SECRET || '').trim(),
       gatewayKey: String(f.GATEWAY_KEY || '').trim(),
+      // The practice name, set once in Dashboard → Settings → Office (CONTRACT §8 TDC_PRACTICE).
+      practice: String(f.TDC_PRACTICE || env.TDC_PRACTICE || '').trim(),
       fromFile: true,
     };
   }
