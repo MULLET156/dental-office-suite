@@ -8,6 +8,7 @@ const path = require('node:path');
 const { startAll, setupOwner, addUser, login } = require('./helpers');
 const { parse } = require('../lib/modulefiles');
 const { cleanFlexUrl } = require('../lib/config');
+const { cleanManifest } = require('../lib/modules');
 
 const URL1 = 'https://fakepractice.myflex.app:45622';
 
@@ -72,4 +73,9 @@ test('Settings back button: shell.js turns ‹ Settings into ‹ Back that goes 
   assert.match(js, /ref\.origin !== location\.origin/, 'never goes back to another site');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'tdc.css'), 'utf8');
   assert.match(css, /\.tdc-pagehead \.tdc-back \{ display: inline-flex/);
+});
+
+test('a manifest may list "flex" in uses (CONTRACT §4)', () => {
+  const m = cleanManifest('insurance', { contract: 1, id: 'insurance', name: 'Insurance', version: '1.0.0', uses: ['ai', 'flex', 'nope'] });
+  assert.deepEqual(m.uses, ['ai', 'flex']);
 });
