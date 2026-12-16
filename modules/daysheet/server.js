@@ -54,7 +54,7 @@ try {
   // Managed by the Dashboard: the secret may arrive (or change) later, so don't refuse to start.
   // To do ticks survive a restart in the suite (TDC_CONFIG = the module's own /config folder).
   const tickFile = env.TDC_CONFIG ? path.join(env.TDC_CONFIG, 'data', 'todo-ticks.json') : null;
-  app = createApp({ secret: managed ? settings.secret : settings.secret(), data, log, tickFile });
+  app = createApp({ secret: managed ? settings.secret : settings.secret(), data, log, tickFile, flexUrl: () => settings.flexUrl() });
 } catch (err) {
   console.error(`Cannot start: ${err.message}\nCheck .env: MODULE_SECRET comes from Dashboard → Settings → Modules; GATEWAY_URL and GATEWAY_KEY from the gateway.`);
   process.exit(1);

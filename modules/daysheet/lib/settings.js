@@ -17,6 +17,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('./env');
 
+/** FLEX_URL must look like https://<practice>.myflex.app[:port] (CONTRACT §8); anything else = no Flex links. */
+function flexUrlFrom(v) {
+  const t = String(v || '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9][a-z0-9-]{0,62}\.myflex\.app(:\d{1,5})?$/i.test(t) ? t : '';
+}
+
 function createModuleSettings({ env = process.env, file = null, everyMs = 30000, onChange = () => {}, onRecheck = null } = {}) {
   const recheckFile = file ? path.join(path.dirname(file), 'recheck') : null;
   let rechecking = null;
@@ -25,12 +31,14 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
 
   function compute(text) {
     if (text === null) {
-      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), fromFile: false };
+      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), flexUrl: flexUrlFrom(env.FLEX_URL), fromFile: false };
     }
     const f = parseEnv(text);
     return {
       secret: String(f.MODULE_SECRET || env.MODULE_SECRET || '').trim(),
       gatewayKey: String(f.GATEWAY_KEY || '').trim(),
+      // Flex address (CONTRACT §8, #335): only for the Open in Flex link; not a secret.
+      flexUrl: flexUrlFrom(f.FLEX_URL !== undefined ? f.FLEX_URL : env.FLEX_URL),
       fromFile: true,
     };
   }
@@ -61,7 +69,7 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
     if (text === lastText) return false;
     lastText = text;
     const next = compute(text);
-    const changed = next.secret !== current.secret || next.gatewayKey !== current.gatewayKey || next.fromFile !== current.fromFile;
+    const changed = next.secret !== current.secret || next.gatewayKey !== current.gatewayKey || next.flexUrl !== current.flexUrl || next.fromFile !== current.fromFile;
     current = next;
     if (changed) onChange(current);
     return changed;
@@ -73,6 +81,7 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
     get: () => current,
     secret: () => current.secret,
     gatewayKey: () => current.gatewayKey,
+    flexUrl: () => current.flexUrl,
     refresh,
     checkRecheck,
     start() { if (file && !timer) { timer = setInterval(refresh, everyMs); timer.unref(); } return this; },
@@ -80,4 +89,4 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
   };
 }
 
-module.exports = { createModuleSettings };
+module.exports = { flexUrlFrom, createModuleSettings };
