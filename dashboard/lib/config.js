@@ -1,4 +1,10 @@
 'use strict';
+
+// https://<name>.myflex.app[:<port>] only (CONTRACT §8 Flex); anything else is null.
+function cleanFlexUrl(u) {
+  const v = String(u || '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9-]{1,63}\.myflex\.app(:\d{2,5})?$/i.test(v) ? v.toLowerCase() : null;
+}
 // Dashboard settings (data/config.json, never committed): modules, links
 // to other apps, hidden tiles, session timing. Module secrets live here.
 const { JsonFile } = require('./store');
@@ -334,6 +340,11 @@ class Config {
     this.data.officeWords = String(w || '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, 3000);
     this.save();
   }
+  // Flex (CONTRACT §8, #335/#358, Ryan 2026-12-16 "I want it in connections"): the practice's Flex address,
+  // https://<practice>.myflex.app with an optional port. Not a secret. '' = not set (no Flex links anywhere).
+  flexUrl() { return typeof this.data.flexUrl === 'string' ? this.data.flexUrl : ''; }
+  setFlexUrl(u) { this.data.flexUrl = cleanFlexUrl(u) || ''; this.save(); }
+
   // The speech choice last sent to the speech service ('' until Settings → Dictation saved it).
   mic() { return ['off', 'fast', 'accurate'].includes(this.data.mic) ? this.data.mic : ''; }
   setMic(m) { this.data.mic = ['off', 'fast', 'accurate'].includes(m) ? m : ''; this.save(); }
@@ -369,4 +380,4 @@ class Config {
   }
 }
 
-module.exports = { Config, ConfigError, MODULE_ID_RE, checkUrl, APP_TILES, validTimeZone, dateIn };
+module.exports = { cleanFlexUrl, Config, ConfigError, MODULE_ID_RE, checkUrl, APP_TILES, validTimeZone, dateIn };

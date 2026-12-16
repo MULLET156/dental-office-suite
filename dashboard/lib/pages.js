@@ -711,7 +711,7 @@ function sameSiteReload(url) {
 <body><main class="tdc-main"><p class="tdc-muted">One moment… <a href="${esc(url)}">Continue</a></p></main></body></html>`;
 }
 
-function connectionsPage({ shared, meOwner, gateway, odWaiting, testWaiting, services = [], groups = {}, odAddress = '', onDemo = false, resetWaiting = false, recheck = null, links = { set: 0, total: 0 }, tz, flash, qboRedirects = [], aiModel = '', meAdmin = false }) {
+function connectionsPage({ shared, meOwner, gateway, odWaiting, testWaiting, services = [], groups = {}, odAddress = '', onDemo = false, resetWaiting = false, recheck = null, links = { set: 0, total: 0 }, tz, flash, qboRedirects = [], aiModel = '', meAdmin = false, flex = { url: '', test: null, modules: [] } }) {
   const when = (t) => {
     if (!t) return '';
     try { return new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', ...(tz ? { timeZone: tz } : {}) }); } catch { return ''; }
@@ -814,6 +814,21 @@ ${list.map(svcCard).join('\n')}
   const modelCard = `<form class="tdc-card tdc-form tdc-conn-model" method="post" action="/settings/connections/ai-model"><div class="tdc-setrows">
 <div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">Claude model</span><span class="tdc-setrow-help">Every module that drafts or reads with Claude (Treatment Planner, Smart Notes, Insurance) uses this one. Leave empty for ${esc(DEFAULT_AI_MODEL)}.</span></div><div class="tdc-setrow-ctl"><input name="model" class="tdc-mono" aria-label="Claude model" value="${esc(aiModel)}" placeholder="${esc(DEFAULT_AI_MODEL)}" maxlength="80" autocomplete="off" spellcheck="false"${meOwner || meAdmin ? '' : ' disabled'}>${meOwner || meAdmin ? '<button class="tdc-btn" type="submit">Save</button>' : ''}</div></div>
 </div></form>`;
+  // Flex (CONTRACT §8, #335/#358; Ryan 2026-12-16 "I want it in connections"): the Flex address, and a
+  // test that the office server can reach it. Not a secret.
+  const canFlex = meOwner || meAdmin;
+  const ft = flex.test;
+  const flexBadge = !flex.url ? ['Not set', 'new'] : ft ? (ft.ok ? ['Reachable', 'ok'] : ['Not reachable', 'warn']) : ['Set', 'info'];
+  const [fib, fip] = info('flex-help', '<p>Flex verifies insurance and texts patients. With its address here, modules show <strong>Open in Flex</strong> on a patient, and Go to has a Flex link. Only the address is used: no key, and nothing is sent to Flex.</p>');
+  const flexCard = `<section class="tdc-conn-group" id="flex" aria-labelledby="flex-h">
+<h2 class="tdc-conn-h" id="flex-h"><span>Flex</span>${fib}</h2>
+${fip}
+<p class="tdc-muted tdc-conn-line">${flex.modules.length ? `Used by ${esc(flex.modules.join(', '))}` : 'No module uses it yet'}</p>
+<div class="tdc-card tdc-conn-model"><div class="tdc-setrows">
+<form class="tdc-form" method="post" action="/settings/connections/flex"><div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">Flex address ${sbadge(flexBadge)}</span><span class="tdc-setrow-help">The address you open Flex with, like https://yourpractice.myflex.app:45622. Leave empty to turn the Flex links off.</span></div><div class="tdc-setrow-ctl"><input name="flexUrl" class="tdc-mono" aria-label="Flex address" value="${esc(flex.url)}" placeholder="https://yourpractice.myflex.app:45622" maxlength="120" inputmode="url" autocomplete="off" spellcheck="false"${canFlex ? '' : ' disabled'}>${canFlex ? '<button class="tdc-btn" type="submit">Save</button>' : ''}</div></div></form>
+${flex.url && canFlex ? `<form class="tdc-form" method="post" action="/settings/connections/flex-test"><div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">Connection</span><span class="tdc-setrow-help">${ft ? `${ft.ok ? 'Flex answered' : 'Flex didn\'t answer'}: ${esc(ft.text)} (${esc(ft.when)})` : 'Checks that the office server can reach Flex at this address.'}</span></div><div class="tdc-setrow-ctl"><button class="tdc-btn" type="submit">Test</button></div></div></form>` : ''}
+</div></div>
+</section>`;
   const ai = groupSection('ai', 'AI', 'Keys for Claude, OpenAI or Google Gemini. Modules with patient data get only the keys marked OK for patient information.').replace(/<\/section>$/, `${modelCard}\n</section>`)
     + groupSection('scrapers', 'Web page services', 'Read supplier product pages that turn servers away (Amazon, Net32 and others). Product details only, never patient information, so no BAA is needed.')
     + groupSection('quickbooks', 'QuickBooks Online', 'Read-only access to the books, for overhead and profit in Practice Numbers (owner only). No patient information, so no BAA is needed.',
@@ -832,7 +847,7 @@ ${row('Cloudflare', 'Your own address and a certificate every device trusts, at 
 ${row('Module keys', 'Made automatically when a module is switched on. <a href="/settings/modules">Modules</a>')}
 </dl>`);
   return settingsLayout('connections', `<p class="tdc-muted">Tap a connection to open it. Keys are entered once and never shown again.</p>
-${ownerOnly}<div class="tdc-fold-grid">${which}${od}</div>${ai}<div class="tdc-fold-grid">${others}</div>`, flash);
+${ownerOnly}<div class="tdc-fold-grid">${which}${od}</div>${ai}${flexCard}<div class="tdc-fold-grid">${others}</div>`, flash);
 }
 
 function statusPage({ dashboard, gateway, modules, apps, shared, now, tz, flash, backup = null, officeCa = null }) {
