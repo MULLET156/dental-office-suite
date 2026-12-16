@@ -19,6 +19,7 @@
 .fi-table tbody tr { cursor: pointer; }
 .fi-table tbody tr:hover { background: var(--tdc-sunk); }
 .fi-phone-cell { text-align: right; white-space: nowrap; }
+.fi-phone-cell .tdc-flex { margin-left: 8px; }
 .fi-phones { display: inline-flex; flex-direction: column; gap: 2px; text-align: right; font-size: 14px; }
 .fi-phones a { font-family: var(--tdc-font-mono, monospace); color: var(--tdc-ink); font-weight: 700; }
 .fi-phones span { color: var(--tdc-muted); font-size: 12px; margin-right: 6px; font-family: inherit; font-weight: 400; }

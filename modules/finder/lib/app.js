@@ -50,6 +50,7 @@ const MANIFEST = {
     { id: 'unscheduled', title: 'Unscheduled treatment', path: '/tiles/unscheduled', roles: PAGE_ROLES, refreshSeconds: 300 },
   ],
   opendental: 'write', // CONTRACT §4: reads, and adds call notes as commlogs (#248); never edits or deletes
+  uses: ['flex'], // CONTRACT §4/§8 (#335): the Dashboard sends FLEX_URL for the Open in Flex links
 };
 
 const STATIC = {
@@ -80,7 +81,7 @@ function readBody(req) {
   });
 }
 
-function createApp({ secret, data, lists, searches, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
+function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
   // secret: a string (laptops, tests), or a function when the Dashboard manages it
   // (/config/shared/module.env, CONTRACT §8).
   const goodSecret = (s) => typeof s === 'string' && s.length >= 64;
@@ -277,7 +278,7 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
         const all = searches.all();
         const mine = F.toQuery(f, { sort: false });
         const saved = mine ? all.find((x) => F.toQuery(F.parseFilters(new URLSearchParams(x.query)), { sort: false }) === mine) || null : null;
-        return send(res, 200, R.findPage({ base: who.base, f, result, counts, providers, carriers, today, canExport, flash: flashFrom(q), saved, searches: all, low: data.settings.insuranceLow }));
+        return send(res, 200, R.findPage({ base: who.base, f, result, counts, providers, carriers, today, canExport, flash: flashFrom(q), saved, searches: all, low: data.settings.insuranceLow, flex: flexUrl() }));
       });
     }
 
@@ -372,7 +373,7 @@ function createApp({ secret, data, lists, searches, log = (o) => console.log(JSO
         }
         const show = ['tocall', 'called', 'scheduled', 'declined'].includes(q.get('show')) ? q.get('show') : 'all';
         const canDelete = hasRole(who, LIST_ADMIN_ROLES) || (list.createdBy && list.createdBy === who.user);
-        return send(res, 200, R.listPage({ base: who.base, list, rows: d.rows, show, today, canExport, canDelete, partial: d.partial, low: data.settings.insuranceLow, flash: flashFrom(q), booked }));
+        return send(res, 200, R.listPage({ base: who.base, list, rows: d.rows, show, today, canExport, canDelete, partial: d.partial, low: data.settings.insuranceLow, flash: flashFrom(q), booked, flex: flexUrl() }));
       });
     }
 

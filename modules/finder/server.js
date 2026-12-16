@@ -59,7 +59,7 @@ try {
   // Managed by the Dashboard: the secret may arrive (or change) later, so don't refuse to start.
   // Saved searches (filters only) and call lists (PatNums and call statuses only): /config/data on the office server, ./data on a laptop.
   const dataDir = env.TDC_DATA_DIR || (env.TDC_CONFIG ? path.join(env.TDC_CONFIG, 'data') : path.join(__dirname, 'data'));
-  app = createApp({ secret: managed ? settings.secret : settings.secret(), data, lists: createLists(dataDir), searches: createSearches(dataDir), log });
+  app = createApp({ secret: managed ? settings.secret : settings.secret(), data, lists: createLists(dataDir), searches: createSearches(dataDir), flexUrl: settings.flexUrl, log });
 } catch (err) {
   console.error(`Cannot start: ${err.message}\nCheck .env: MODULE_SECRET comes from Dashboard → Settings → Modules; GATEWAY_URL and GATEWAY_KEY from the gateway.`);
   process.exit(1);
