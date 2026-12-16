@@ -59,7 +59,7 @@ try {
   const dataDir = env.DATA_DIR || path.join(env.TDC_CONFIG || __dirname, 'data');
   const store = createStore({ dir: dataDir });
   const photos = createPhotos({ dir: dataDir });
-  app = createApp({ secret: managed ? settings.secret : settings.secret(), data, store, photos, log, practice: () => (managed ? settings.get().practice : String(env.TDC_PRACTICE || '')) });
+  app = createApp({ secret: managed ? settings.secret : settings.secret(), data, store, photos, log, practice: () => (managed ? settings.get().practice : String(env.TDC_PRACTICE || '')), flex: () => (managed ? settings.get().flexUrl : require('./lib/settings').flexUrl(env.FLEX_URL)) });
 } catch (err) {
   console.error(`Cannot start: ${err.message}\nCheck .env: MODULE_SECRET comes from Dashboard → Settings → Modules; GATEWAY_URL and GATEWAY_KEY from the gateway.`);
   process.exit(1);

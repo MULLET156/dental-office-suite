@@ -31,7 +31,8 @@ const MANIFEST = {
   roles: ALL_ROLES,
   nav: [{ label: 'Cases', path: '/' }, { label: 'Labs', path: '/labs' }],
   // One Settings door (CONTRACT §4, Ryan 2026-12-12): a tile in Dashboard → Settings → Apps.
-  settings: { path: '/settings', description: 'Case types and steps, labs made here, clean up, import', roles: ADMIN_ROLES },
+  settings: { path: '/settings', description: 'Case types and steps, labs made here, Open Dental instructions, clean up', roles: ADMIN_ROLES },
+  uses: ['flex'], // CONTRACT §4/§8 (#335): the Dashboard sends FLEX_URL for the Open in Flex button
   tiles: [
     { id: 'due-week', title: 'Due back this week', path: '/tiles/due-week', roles: STAFF_ROLES, refreshSeconds: 300 },
     { id: 'late', title: 'Late', path: '/tiles/late', roles: STAFF_ROLES, refreshSeconds: 300 },
@@ -441,6 +442,12 @@ function seatBar(c, st, today) {
   return `<p class="lab-seatbar">Delivery appointment: <strong>${esc(when(c.seat, today))}</strong>${c.seatStatus && c.seatStatus !== 'Scheduled' ? ` · ${esc(c.seatStatus)}` : ''}${due}</p>${flag}`;
 }
 
+/** Open in Flex (DESIGN §5, #335): Flex's small mark, only when the Flex address is set; the patient number is the only detail in it. */
+function flexBtn(base, patNum) {
+  if (!base || !(Number(patNum) > 0)) return '';
+  return `<a class="tdc-btn tdc-flex" href="${esc(base)}/#/pats/details/${Number(patNum)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>`;
+}
+
 function casePage(who, c, today, flash, extra = {}) {
   const b = esc(who.base);
   const settings = extra.settings || {};
@@ -478,7 +485,7 @@ ${!st.inHouse && c.sent ? `<div><dt>Sent</dt><dd>${esc(when(c.sent, today))}${e.
 ${c.instructions ? `<h4>Instructions (Open Dental)</h4><p class="lab-instructions">${esc(c.instructions)}</p>` : ''}
 <p class="tdc-help"><a href="${b}/labs">Labs</a>: phone, email, address and turnarounds.</p></section>`;
   return page(who, Number(c.patNum) > 0 ? `Pt #${Number(c.patNum)}` : 'Lab case', `${flash ? `<div class="tdc-callout" data-status="${flash.status}" role="status" data-tdc-celebrate="${flash.status === 'ok' ? 'chime' : flash.status === 'alert' ? 'bonk' : 'tick'}"><span data-icon="${flash.status === 'ok' ? 'check' : 'alert'}"></span><div>${flash.html}</div></div>` : ''}
-<header class="tdc-pagehead"><h2><span data-icon="flask"></span>${esc(c.patient)}</h2><span class="tdc-count">Pt #${esc(c.patNum)}</span>
+<header class="tdc-pagehead"><h2><span data-icon="flask"></span>${esc(c.patient)}</h2><span class="tdc-count">Pt #${esc(c.patNum)}</span>${flexBtn(extra.flex, c.patNum)}
 <div class="tdc-row-chips lab-headchips">${chips}</div>
 <p class="tdc-help">Lab case ${n}${c.created ? ` · made ${esc(dayLabel(c.created, today))}` : ''}${c.doctor ? ' · ' + esc(c.doctor) : ''}</p></header>
 ${e.fromOd && e.fromOd.length && !cancelled ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="note"></span><div><strong>Sorted from the Open Dental instructions:</strong>${esc(e.fromOd.join(', '))}. Check them under <a href="#lab-details">Case details</a>; a change there replaces them.</div></div>` : ''}
@@ -762,7 +769,7 @@ function readForm(req, max = 4096) {
   });
 }
 
-function createApp({ secret, data, store, photos, log = (l) => console.log(l), now = () => new Date(), practice = () => '' }) {
+function createApp({ secret, data, store, photos, log = (l) => console.log(l), now = () => new Date(), practice = () => '', flex = () => '' }) {
   if (!store) throw new Error('createApp needs a store (lib/store.js).');
   if (!photos) throw new Error('createApp needs photos (lib/photos.js).');
   // Marked delivered in the tracker (a checked case with no seat appointment to complete): off the board.
@@ -1076,7 +1083,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
           });
         } catch (e) { if (e && (e.code === 'off' || e.code === 'paused')) throw e; return []; }
       };
-      const show = async (status, c, flash) => send(res, status, casePage(who, c, today, flash, { ...extraFor(c), others: await othersOf(c) }));
+      const show = async (status, c, flash) => send(res, status, casePage(who, c, today, flash, { ...extraFor(c), others: await othersOf(c), flex: flex() }));
       const PUSH = new Set(['check', 'details', 'addstep', 'hold', 'unhold', 'delivered', 'undelivered', 'odsync']);
       const back = async (what) => {
         const od = PUSH.has(what) ? await pushSummary(num, today) : null;
