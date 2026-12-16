@@ -18,6 +18,15 @@ volumes:
       #    It must already exist. On TrueNAS: the encrypted dataset you made for it
 #    (INSTALL.md step 1), e.g. /mnt/POOL/dental-office-suite with your pool's name.
       device: /mnt/POOL/dental-office-suite
+  # OPTIONAL (INSTALL.md "Scanned insurance cards"): Open Dental's images share, read-only, for
+  # the gateway. Uncomment with the two gateway lines. Type the read-only Windows user's password
+  # in TrueNAS yourself; never put it in this repo, an issue or a chat.
+  # od-images:
+  #   driver: local
+  #   driver_opts:
+  #     type: cifs
+  #     device: "//OPENDENTAL/OpenDentImages"
+  #     o: "ro,username=odimages-read,password=TYPE-IT-IN-TRUENAS,vers=3.0,uid=568,gid=568,file_mode=0440,dir_mode=0550"
 
 x-tdc-settings:
   # 2. THE DASHBOARD'S PORT. Staff open https://<this machine's address>:3443
@@ -109,9 +118,13 @@ services:
       TZ: *tz
       TDC_MODULE_SETTINGS_DIR: "/module-settings"
       UPDATE_HOUR: "3"
+      # OPTIONAL, scanned insurance cards for Insurance (INSTALL.md "Scanned insurance cards"):
+      # OD_IMAGES_DIR: "/od-images"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: gateway } }
       - { type: volume, source: tdc-data, target: /module-settings, volume: { nocopy: true, subpath: module-settings } }
+      # OPTIONAL, with OD_IMAGES_DIR above: Open Dental's images folder, READ-ONLY.
+      # - { type: volume, source: od-images, target: /od-images, read_only: true }
 
   # Demo Open Dental (MULLET156/opendental-claude): one invented practice, no real patients.
   # Used only when the setup wizard or Settings -> Connections chooses "Try it with the demo
