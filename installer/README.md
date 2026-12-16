@@ -26,7 +26,6 @@ The one-file install for **Dental Office Suite** (called TDC Office at Toledo De
 | Practice Numbers | Production, collections, A/R (owner and admin) | `ghcr.io/mullet156/dental-office-suite/numbers` | `127.0.0.1:3104` |
 | Insurance | Read cards, booklets and EOBs, compare with Open Dental, save after Confirm | `ghcr.io/mullet156/dental-office-suite/insurance` | `127.0.0.1:3108` |
 | Demo Open Dental | An invented practice, used only if you choose it | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
-| Cloudflare Tunnel (off) | Outside use, later | `cloudflare/cloudflared` | Dashboard only |
 
 The Lab Tracker starts switched off: turn it on in Dashboard → Settings → Modules and updates. Office Tasks is in the file too and starts off, while staff still use its Hostinger app. Supply Room stays a standalone app for now and joins later.
 

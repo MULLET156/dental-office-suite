@@ -16,7 +16,6 @@ function compose(...args) {
   return JSON.parse(r.stdout);
 }
 const cfg = compose();
-const withTunnel = cfg && compose('--profile', 'outside');
 const skip = cfg ? false : 'Docker Compose not available';
 
 const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'], 'lab': ['lab', '3105'], 'notes': ['notes', '3109'], 'tasks': ['tasks', '3107'] };
@@ -31,7 +30,7 @@ test('the three settings are at the top, before any service', () => {
 });
 
 test('parts are named plainly, without "tdc-" (Ryan, 2026-12-05): dashboard, gateway, daysheet, lab...', { skip }, () => {
-  for (const n of Object.keys(withTunnel.services)) assert.ok(!n.startsWith('tdc-'), `${n} still starts with tdc-`);
+  for (const n of Object.keys(cfg.services)) assert.ok(!n.startsWith('tdc-'), `${n} still starts with tdc-`);
 });
 
 test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
@@ -98,12 +97,9 @@ test('data folder layout matches CONTRACT §10', { skip }, () => {
   }
 });
 
-test('tunnel is off by default and reaches nothing but its token folder', { skip }, () => {
-  assert.ok(!cfg.services['tunnel'], 'tunnel must not start without the "outside" profile');
-  const t = withTunnel.services['tunnel'];
-  assert.equal(t.volumes.length, 1);
-  assert.equal(t.volumes[0].volume.subpath, 'module-settings/tunnel');
-  assert.equal(t.volumes[0].read_only, true);
+test('no Cloudflare Tunnel: outside use is Tailscale, its own app (CONTRACT §1, Ryan 2026-12-08)', { skip }, () => {
+  assert.ok(!/cloudflared/.test(text), 'the cloudflared image must not be in the file');
+  assert.ok(!cfg.services['tunnel']);
 });
 
 test('AUTO_UPDATE is not set, so the Dashboard\'s Updates page decides (CONTRACT §10)', { skip }, () => {
