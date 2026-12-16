@@ -157,10 +157,10 @@ function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs
 
 const tmpDir = (p = 'finder-test-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
 
-async function startModule({ gateway, demoOnly = true, today = TODAY, listsDir = tmpDir(), timeoutMs } = {}) {
+async function startModule({ gateway, demoOnly = true, today = TODAY, listsDir = tmpDir(), timeoutMs, flexUrl = '' } = {}) {
   const logs = [];
   const data = createData({ gatewayUrl: `http://127.0.0.1:${gateway.address().port}`, gatewayKey: KEY, demoOnly, ...(timeoutMs ? { timeoutMs } : {}) });
-  const app = createApp({ secret: SECRET, data, lists: createLists(listsDir), searches: createSearches(listsDir), log: (o) => logs.push(JSON.stringify(o)), today: () => today });
+  const app = createApp({ secret: SECRET, data, lists: createLists(listsDir), searches: createSearches(listsDir), flexUrl: () => flexUrl, log: (o) => logs.push(JSON.stringify(o)), today: () => today });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   return { app, data, logs, listsDir, port: app.address().port };
 }

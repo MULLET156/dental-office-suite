@@ -293,3 +293,33 @@ test('quick-pick tiles have spaces between their parts, so the spoken name match
   assert.match(page.text, /<span class="tdc-stat-count">[^<]*<\/span> <span data-icon="[a-z-]+"><\/span> <span class="tdc-stat-label"/);
   assert.doesNotMatch(page.text, /<span class="tdc-stat-count">[^<]*<\/span><span/);
 }));
+
+test('Open in Flex (#335): the standard button on result rows and call lists, only when the Flex address is set', async () => {
+  const FLEX = 'https://example-practice.myflex.app';
+  await withModule(async ({ port }) => {
+    const m = await call(port, 'GET', '/manifest.json', { user: 'dashboard', roles: 'system' });
+    assert.deepEqual(m.json.uses, ['flex']);
+    const page = await call(port, 'GET', '/?planned=1');
+    const links = page.text.match(/<a class="tdc-btn tdc-flex"[^>]*>/g) || [];
+    assert.ok(links.length > 0, 'one per result row');
+    for (const a of links) {
+      assert.match(a, new RegExp(`href="${FLEX.replace(/\./g, '\\.')}/#/pats/details/\\d+"`), 'the PatNum is the only patient detail');
+      assert.match(a, /target="_blank" rel="noopener noreferrer" aria-label="Open in Flex \(opens in a new tab\)"/);
+    }
+    assert.match(page.text, /<img src="\/shared\/flex-mark\.png" alt="" width="22" height="22">/);
+    const save = await call(port, 'POST', '/lists', { form: { q: 'planned=1', name: 'Flex test' } });
+    const list = await call(port, 'GET', new URL(save.headers.location, 'http://x').pathname.replace('/m/finder', ''));
+    assert.match(list.text, /class="tdc-btn tdc-flex" href="https:\/\/example-practice\.myflex\.app\/#\/pats\/details\/\d+"/);
+  }, { module: { flexUrl: FLEX } });
+  await withModule(async ({ port }) => {
+    const page = await call(port, 'GET', '/?planned=1');
+    assert.doesNotMatch(page.text, /tdc-flex|myflex|Flex/, 'no address: no button, no greyed one, no hint');
+  });
+});
+
+test('Flex address: only https://<practice>.myflex.app[:port] is used', () => {
+  const { flexAddress } = require('../lib/settings');
+  assert.equal(flexAddress('https://example-practice.myflex.app/'), 'https://example-practice.myflex.app');
+  assert.equal(flexAddress('https://example-practice.myflex.app:8443'), 'https://example-practice.myflex.app:8443');
+  for (const bad of ['', 'http://example-practice.myflex.app', 'https://evil.example.com', 'https://a.myflex.app.evil.com', 'javascript:alert(1)', 'https://x.myflex.app/"><script>']) assert.equal(flexAddress(bad), '', bad);
+});

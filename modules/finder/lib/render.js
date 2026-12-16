@@ -186,7 +186,10 @@ function rowChips(r, today) {
 
 const phoneButton = (r) => `<button class="tdc-btn fi-phone" type="button" data-phone="${esc(r.patNum)}" aria-label="Show phone for ${esc(shortName(r.name))}">Phone</button>`;
 
-function resultsTable(b, f, rows, today, low) {
+/** Open in Flex (DESIGN §5, #335): the standard markup exactly, only when the Flex address is set; the PatNum is the only patient detail. */
+const flexButton = (flex, patNum) => (flex && /^\d+$/.test(String(patNum)) ? `<a class="tdc-btn tdc-flex" href="${esc(flex)}/#/pats/details/${esc(patNum)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>` : '');
+
+function resultsTable(b, f, rows, today, low, flex = '') {
   return `<div class="tdc-table-wrap tdc-card" style="padding:0">
 <table class="tdc-table fi-table">
 <thead><tr>
@@ -204,14 +207,14 @@ ${rows.map((r) => `<tr data-row="${esc(r.patNum)}">
 <td class="tdc-benefits-cell" style="text-align:right">${benefits(r, low)}</td>
 <td class="tdc-mono">${r.lastVisit ? esc(shortDate(r.lastVisit, today)) : '<span class="tdc-muted">—</span>'}</td>
 <td>${r.nextVisit && r.nextVisit !== 'none' && r.nextVisit !== 'booked' ? mono(shortDate(r.nextVisit, today)) : r.nextVisit === 'none' ? chip('None', 'warn') : esc(nextText(r.nextVisit, today))}</td>
-<td class="fi-phone-cell">${phoneButton(r)}</td>
+<td class="fi-phone-cell">${phoneButton(r)}${flexButton(flex, r.patNum)}</td>
 </tr>`).join('\n')}
 </tbody>
 </table>
 </div>`;
 }
 
-function findPage({ base, f, result, counts, providers, carriers, today, canExport, flash, saved = null, searches = [], low = 500 }) {
+function findPage({ base, f, result, counts, providers, carriers, today, canExport, flash, saved = null, searches = [], low = 500, flex = '' }) {
   const b = esc(base);
   const preset = F.presetOf(f);
   const presetInfo = F.PRESETS.find((p) => p.id === preset);
@@ -253,7 +256,7 @@ ${F.PRESETS.map((p) => statLink({ href: `${b}/?${p.query}`, status: 'info', icon
   <button class="tdc-btn tdc-btn-primary" type="submit" title="Keep today’s patients to mark who you called"><span data-icon="plus"></span> Save as call list</button>
   ${exportHref ? `<a class="tdc-btn" href="${b}${esc(exportHref)}" download><span data-icon="down"></span> Export CSV</a>` : ''}
 </form>
-${resultsTable(b, f, shown, today, low)}
+${resultsTable(b, f, shown, today, low, flex)}
 ${pager}`;
   }
   return page({
@@ -300,7 +303,7 @@ ${lists.length ? `<section class="tdc-list" aria-label="Call lists">\n${rows}\n<
   });
 }
 
-function listPage({ base, list, rows, show, today, canExport, canDelete, partial, low = 500, flash, booked = null }) {
+function listPage({ base, list, rows, show, today, canExport, canDelete, partial, low = 500, flash, booked = null, flex = '' }) {
   const b = esc(base);
   const id = esc(list.id);
   const byNum = new Map(rows.map((r) => [r.patNum, r]));
@@ -331,7 +334,7 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
     ${p.r.insured ? `<div class="fi-row-benefits">${benefits(p.r, low)}</div>` : ''}
     ${noteBox(p)}
   </div>
-  <div class="tdc-row-side fi-row-side">${phoneButton(p.r)}${statusForm(p)}</div>
+  <div class="tdc-row-side fi-row-side">${phoneButton(p.r)}${flexButton(flex, p.patNum)}${statusForm(p)}</div>
 </div>`;
   const done = list.counts.called + list.counts.scheduled + list.counts.declined;
   return page({

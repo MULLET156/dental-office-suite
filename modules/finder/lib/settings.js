@@ -21,18 +21,25 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('./env');
 
+/** The Flex address (CONTRACT §8 FLEX_URL, #335): https://<practice>.myflex.app[:port], else ''. Not a secret. */
+function flexAddress(v) {
+  const u = String(v || '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9][a-z0-9-]{0,62}\.myflex\.app(:\d{1,5})?$/i.test(u) ? u : '';
+}
+
 function createModuleSettings({ env = process.env, file = null, everyMs = 30000, onChange = () => {}, onRecheck = async () => {}, log = () => {} } = {}) {
   let lastText = null; // null = no file seen
   let current = compute(null);
 
   function compute(text) {
     if (text === null) {
-      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), fromFile: false };
+      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), flexUrl: flexAddress(env.FLEX_URL), fromFile: false };
     }
     const f = parseEnv(text);
     return {
       secret: String(f.MODULE_SECRET || env.MODULE_SECRET || '').trim(),
       gatewayKey: String(f.GATEWAY_KEY || '').trim(),
+      flexUrl: flexAddress(f.FLEX_URL), // the Dashboard's Flex card; no line = no Flex links
       fromFile: true,
     };
   }
@@ -79,6 +86,7 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
     get: () => current,
     secret: () => current.secret,
     gatewayKey: () => current.gatewayKey,
+    flexUrl: () => current.flexUrl,
     refresh,
     checkRecheck,
     start() { if (file && !timer) { timer = setInterval(refresh, everyMs); timer.unref(); } return this; },
@@ -86,4 +94,4 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
   };
 }
 
-module.exports = { createModuleSettings };
+module.exports = { createModuleSettings, flexAddress };
