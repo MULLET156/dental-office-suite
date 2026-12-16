@@ -10,7 +10,9 @@
 #   docker run -d --name finder --network host --restart unless-stopped -v /srv/finder:/config ghcr.io/mullet156/dental-office-suite/finder
 #
 # See docs/truenas.md.
-FROM node:22-alpine
+# The same official Node image, pulled from AWS's public mirror of Docker's official images: GitHub's
+# shared runners hit Docker Hub's pull limits (429, 2026-12-16), which stopped every release.
+FROM public.ecr.aws/docker/library/node:22-alpine
 LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="TDC Office module: Treatment Finder (read only, built-ins only, self-updating)"
 WORKDIR /app
