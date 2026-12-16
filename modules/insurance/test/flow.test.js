@@ -606,3 +606,14 @@ test('"No insurance on file" badge on a patient without a plan (Ryan 2026-12-15)
   const has = await a.request('GET', '/patient/101');
   assert.doesNotMatch(has.text, /No insurance on file<\/span>/);
 });
+
+test('Flex button on every patient row once the Flex address is set (Ryan 2026-12-15)', async (t) => {
+  const a = await startApp(t);
+  let home = await a.request('GET', '/?q=Applewood');
+  assert.doesNotMatch(home.text, /aria-label="Open in Flex"/);
+  await a.request('POST', '/settings', { roles: 'owner', body: a.form({ part: 'flex', flexUrl: 'https://yourpractice.myflex.app:45622' }) });
+  home = await a.request('GET', '/?q=Applewood');
+  assert.match(home.text, /href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101" target="_blank" rel="noopener" aria-label="Open in Flex">Flex<\/a>/);
+  const list = await a.request('GET', '/');
+  assert.match(list.text, /TO VERIFY[\s\S]*aria-label="Open in Flex"/);
+});

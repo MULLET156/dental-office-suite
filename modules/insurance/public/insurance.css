@@ -2,6 +2,7 @@
    from the Dashboard's /shared/tdc.css (DESIGN.md); only --tdc-* variables here. */
 
 .ins-grow { flex: 1; min-width: 0; }
+.ins-rowlink { color: inherit; text-decoration: none; }
 .ins-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
 .ins-big { display: block; font-size: 28px; font-weight: 700; }
 .ins-list { margin: 6px 0 12px; padding-left: 20px; }

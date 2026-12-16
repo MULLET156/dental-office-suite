@@ -576,6 +576,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     const who = key ? verifyTdcRequest(key, req) : null;
     if (!who) { req.resume(); return send(res, 401, 'Unauthorized', 'text/plain'); }
     user = who.user;
+    who.flex = (store.getSettings().flexUrl || '').replace(/\/+$/, ''); // Flex link on every patient row (Ryan, 2026-12-15)
     const office = officeFromHeaders(req);
     if (office.tz && office.tz !== pages.getTimeZone() && pages.setTimeZone(office.tz)) process.env.TZ = office.tz;
     handle(req, res, who).catch((err) => {
