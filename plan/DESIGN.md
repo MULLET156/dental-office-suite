@@ -468,6 +468,7 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 
 Every module's own Settings page (Settings → Apps → a module) looks and works the same, like the Dashboard's own Settings pages. Build it from these parts only (all in `/shared/tdc.css`):
 
+0. **Only what is the module's own** (Ryan, 2026-12-15). Anything more than one module uses (practice name, tooth numbers, Claude model, office mic, office words, keys and Open Dental status, who is which provider, staff job titles and pay) is set once in the Dashboard's shared Settings (CONTRACT §8 "Shared office settings", §4 `settingsIn`). A module with nothing of its own left has no Settings page.
 1. **Width:** `<main class="tdc-main">`, the full page width like the rest (never `tdc-narrow`).
 2. **Header**, exactly this, with the module's name in `tdc-settings-here` and the opening explanation in the `<p>` (the shell turns it into the (i)):
    `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Lab Tracker</span></h2><p class="tdc-help">…</p></header>`
