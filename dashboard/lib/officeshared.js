@@ -3,7 +3,7 @@
 // module uses is set once in the Dashboard and written into every switched-on module's module.env.
 // A line that isn't set is removed, so the module falls back to its own default.
 
-const MANAGED = ['TDC_PRACTICE', 'TDC_TEETH', 'TDC_AI_MODEL', 'TDC_MIC', 'TDC_OFFICE_WORDS'];
+const MANAGED = ['TDC_PRACTICE', 'TDC_TEETH', 'TDC_AI_MODEL', 'TDC_MIC', 'TDC_OFFICE_WORDS', 'FLEX_URL'];
 
 // config: lib/config.js. Returns { LINE: value } for what is set.
 function values(config) {
@@ -18,12 +18,15 @@ function values(config) {
   return out;
 }
 
-// files: ModuleFiles; modules: config.data.modules. Built-in demos and switched-off modules get nothing.
-function sync(files, modules, config) {
-  const want = values(config);
+// files: ModuleFiles; modules: config.data.modules; infoOf(id) → { uses }. Built-in demos and switched-off
+// modules get nothing. FLEX_URL goes only to modules that use "flex" (CONTRACT §4, §8).
+function sync(files, modules, config, infoOf = () => ({ uses: [] })) {
+  const all = values(config);
   for (const mod of modules) {
     if (mod.builtIn) continue;
     const on = mod.enabled !== false;
+    const want = { ...all };
+    if (config.flexUrl() && (infoOf(mod.id).uses || []).includes('flex')) want.FLEX_URL = config.flexUrl();
     const have = files.read(mod.id);
     const changes = {};
     for (const k of MANAGED) {

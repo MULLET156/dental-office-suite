@@ -1020,6 +1020,24 @@
     });
     list.addEventListener('focusout', function (e) { if (kb && !kb.moving && e.target.closest && e.target.closest('.tdc-grip')) kbDone(); });
   }
+  // Settings back button (Ryan, 2026-12-16): "‹ Back" goes back to the Settings page you came from
+  // (a tab, Settings home, an app's Settings), or to its own link (Settings home) when you came from
+  // somewhere else. Pages keep their <a class="tdc-back" href="/settings">, so it works without script.
+  function backButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tdc-pagehead .tdc-back'), function (a) {
+      a.textContent = '‹ Back';
+      a.setAttribute('aria-label', 'Back');
+      a.addEventListener('click', function (e) {
+        var ref = '';
+        try { ref = document.referrer ? new URL(document.referrer) : ''; } catch (x) { ref = ''; }
+        if (!ref || ref.origin !== location.origin || ref.pathname === location.pathname) return;
+        if (!/^\/settings(\/|$)|^\/m\/[a-z0-9-]+\/settings(\/|$)/.test(ref.pathname)) return;
+        if (window.history.length < 2) return;
+        e.preventDefault();
+        window.history.back();
+      });
+    });
+  }
   function sortables() { Array.prototype.forEach.call(document.querySelectorAll('[data-tdc-sortable]'), sortable); }
 
   var resolveReady, rejectReady;
@@ -1154,6 +1172,7 @@
     hintButtons();
     groupHeadings();
     sortables();
+    backButtons();
     loadSharedScript();
     explicitPage = document.body.hasAttribute('data-page-status') || document.body.hasAttribute('data-page-kind');
     watchPageColour();
