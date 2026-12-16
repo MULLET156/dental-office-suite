@@ -130,6 +130,44 @@ test('releases: version compare, pre-releases ignored, cached', async () => {
   const r2 = new Releases({ fetchImpl: async () => { calls++; return { ok: true, json: async () => ({ tag_name: 'v1.2.3' }) }; } });
   assert.equal(await r2.latest('gateway'), '1.2.3');
   assert.equal(await r2.latest('gateway'), '1.2.3');
-  assert.equal(calls, 2, 'the second ask is cached');
+  assert.equal(calls, 3, 'the pre-release also tried the tag list once; the second ask is cached');
   assert.equal(await r2.latest('unknown-part'), null);
+});
+
+test('releases (Ryan, 2026-12-16): Office Tasks is in the suite, the tag list when GitHub\'s API says no, Check for updates clears', async () => {
+  const urls = [];
+  let apiUp = false;
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    if (url.includes('/info/refs')) return { ok: true, text: async () => '003f1111 refs/tags/tasks-v0.2.4\n003f2222 refs/tags/tasks-v0.10.0\n003f3333 refs/tags/tasks-v0.10.0^{}\n003f4444 refs/tags/lab-v9.9.9\n003f5555 refs/tags/tasks-v1.0.0-beta\n' };
+    if (!apiUp) return { ok: false, status: 403, json: async () => ({}) };
+    return { ok: true, json: async () => [{ tag_name: 'tasks-v0.11.0' }] };
+  };
+  let t = 1000;
+  const r = new Releases({ fetchImpl, now: () => t });
+  assert.equal(await r.latest('tasks'), '0.10.0', 'from the tags, not the old TDC-Office-Tasks repo; a beta and the peeled ^{} ignored');
+  assert.ok(urls.some((u) => u.includes('dental-office-suite/releases')));
+  assert.ok(!urls.some((u) => u.includes('TDC-Office-Tasks')));
+  assert.equal(r.checkedAt, 1000);
+  apiUp = true;
+  t = 2000;
+  assert.equal(await r.latest('tasks'), '0.10.0', 'remembered until cleared');
+  r.clear();
+  assert.equal(await r.latest('tasks'), '0.11.0', 'Check for updates asks again');
+  assert.equal(r.checkedAt, 2000);
+});
+
+test('Check for updates (Ryan, 2026-12-16): a button next to Update all, asks again, says when it last checked', async (t) => {
+  const ctx = await startAll({ hello: false, shared: true, stage: 'live', selfUpdate: true, appOptions: { releaseFetch: fakeGitHub } });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  let page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
+  assert.match(page, /<form method="post" action="\/settings\/updates\/check"><button class="tdc-btn" type="submit">Check for updates<\/button><\/form>/);
+  assert.match(page, /Last checked /);
+  const r = await ctx.post('/settings/updates/check', {}, { cookie });
+  assert.equal(r.status, 303);
+  assert.match((await ctx.req('GET', '/settings/modules', { cookie })).text, /Checked: (\d+ updates?|1 update) available\.|Checked: everything is up to date\./);
+  // Every row's status starts at the same place: fixed column widths.
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'tdc.css'), 'utf8');
+  assert.match(css, /\.tdc-prow-main \{ display: grid; grid-template-columns: minmax\(160px, 300px\) minmax\(0, 1fr\) 200px;/);
 });

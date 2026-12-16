@@ -410,7 +410,7 @@ ${rolesChecks([], { allowOwner: meIsOwner })}
 `)}`, flash);
 }
 
-function modulesPage({ modules, flash, newSecret, shared = false, known = {}, ready = {}, order = [], updates = null, meOwner = false, self = '', tz = '', progress = null }) {
+function modulesPage({ modules, flash, newSecret, shared = false, known = {}, ready = {}, order = [], updates = null, meOwner = false, self = '', tz = '', progress = null, checkedAt = 0 }) {
   // DESIGN.md §5 (Ryan, 2026-12-02): the office's module order and fixed Alt shortcuts.
   const chip = (id, icon) => `<span class="tdc-modchip tdc-modchip-sm" data-module="${esc(id)}" aria-hidden="true"><span data-icon="${esc(icon)}"></span></span>`;
   const orderCard = order.length ? foldCard('order', 'Order and shortcuts', ['Alt + 1–9', 'info'], `
@@ -455,7 +455,7 @@ ${m.opendental === 'none' ? '<p class="tdc-muted">This module doesn\'t use Open 
 ${m.files.gatewayKey ? `<form method="post" action="/settings/modules/${esc(m.id)}/gateway-key-clear" style="margin-top:8px"><button class="tdc-btn tdc-btn-danger" type="submit">Remove gateway key</button></form>` : ''}`}` : ''}`);
   // Ryan, 2026-12-14: Modules and Updates are one page of slim rows, one per part: name and
   // version, its status, Update now and the on/off switch; the rest behind the expand button.
-  const U = updates && updates.length ? updateRows({ parts: updates, meOwner, self, tz, progress }) : null;
+  const U = updates && updates.length ? updateRows({ parts: updates, meOwner, self, tz, progress, checkedAt }) : null;
   const byId = new Map(modules.map((m) => [m.id, m]));
   // Ryan, 2026-12-14: same order as the module bar (the Dashboard and the gateway first).
   const navIdx = (id) => (id === 'dashboard' ? -2 : id === 'gateway' ? -1 : (order.findIndex((o) => o.id === id) + 1 || 999));
@@ -477,7 +477,7 @@ ${m.files.gatewayKey ? `<form method="post" action="/settings/modules/${esc(m.id
 <div class="tdc-prow-main">
 <span class="tdc-prow-name"><strong>${esc(name)}</strong>${u && u.running ? ` <span class="tdc-mono tdc-muted">v${esc(u.running)}</span>` : ''}</span>
 <span class="tdc-prow-status">${u ? u.status : ''} ${modBadges}</span>
-<span class="tdc-prow-acts">${u ? u.updateNow : ''}${m ? switchBtn(m) : ''}</span>
+<span class="tdc-prow-acts"><span class="tdc-prow-upd">${u ? u.updateNow : ''}</span><span class="tdc-prow-sw">${m ? switchBtn(m) : ''}</span></span>
 </div>
 ${more ? `<details class="tdc-prow-more"><summary aria-label="More about ${esc(name)}">Details</summary>
 <div class="tdc-prow-body">${more}</div></details>` : ''}
@@ -925,7 +925,7 @@ ${add}`, flash);
 
 // Updates for the combined Modules page (Ryan, 2026-12-14): per part its version, status,
 // Update now, and the rest (automatic updates, roll back, last check) for the row's Details.
-function updateRows({ parts, meOwner, self, tz, progress = null }) {
+function updateRows({ parts, meOwner, self, tz, progress = null, checkedAt = 0 }) {
   const when = (t) => {
     if (!t) return '';
     try { return new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', ...(tz ? { timeZone: tz } : {}) }); } catch { return ''; }
@@ -991,7 +991,8 @@ ${running ? '' : ready.length ? `<p>${ready.map((u) => `${esc(u.name)} v${esc(u.
 ${!running && unknown.length && unknown.length < parts.length ? `<p class="tdc-muted">Couldn't check: ${unknown.map((u) => esc(u.name)).join(', ')}.</p>` : ''}
 ${!running && left.length ? `<p class="tdc-muted">Not included: ${left.map((u) => `${esc(u.name)} (${u.control.pin ? 'pinned' : u.byYaml ? 'set in the install file' : u.control.request ? 'already updating' : 'not reporting'})`).join(', ')}.</p>` : ''}
 ${prog}
-${meOwner ? `<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="button" popovertarget="dlg-update-all"${ready.length && !running ? '' : ' disabled'}>Update all</button></div>
+${checkedAt ? `<p class="tdc-muted tdc-upd-checked">Last checked ${esc(when(new Date(checkedAt).toISOString()))}.</p>` : ''}
+${meOwner ? `<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="button" popovertarget="dlg-update-all"${ready.length && !running ? '' : ' disabled'}>Update all</button><form method="post" action="/settings/updates/check"><button class="tdc-btn" type="submit"${running ? ' disabled' : ''}>Check for updates</button></form></div>
 ${ready.length && !running ? `<div class="tdc-dialog tdc-askpw" id="dlg-update-all" popover role="dialog" aria-labelledby="dlg-update-all-t">
 <form class="tdc-form" method="post" action="/settings/updates/all">
 <h3 class="tdc-dtitle" id="dlg-update-all-t">Update ${ready.length === 1 ? '1 part' : `${ready.length} parts`} now?</h3>
