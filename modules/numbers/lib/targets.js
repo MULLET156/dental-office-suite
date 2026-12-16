@@ -54,17 +54,19 @@ function createTargets(file) {
     } catch { /* no file yet, or unreadable: defaults */ }
     return cur;
   }
-  /** Apply a submitted form ({ name: value }). Returns { ok, errors }. */
-  function save(form) {
+  /** Apply a submitted form ({ name: value }). Returns { ok, errors }.
+   *  part (Ryan, 2026-12-15): 'staff' = job titles and pay only (Dashboard → Settings → People), 'targets' = the
+   *  goals and QuickBooks accounts only; missing = everything (the form before the split). */
+  function save(form, { part = '' } = {}) {
     const next = JSON.parse(JSON.stringify(cur));
     const errors = [];
     const num = (raw) => (String(raw || '').trim() === '' ? null : Number(String(raw).replace(/[$,%\s]/g, '')));
-    for (const t of TITLES) {
+    for (const t of part === 'targets' ? [] : TITLES) {
       const v = num(form[`rate_${t.id}`]);
       if (v !== null && !(Number.isFinite(v) && v >= 0 && v <= 500)) errors.push(`${t.name}: an hourly cost between $0 and $500, or blank.`);
       else next.rates[t.id] = v;
     }
-    for (const [k, f] of Object.entries(FIELDS)) {
+    for (const [k, f] of Object.entries(part === 'staff' ? {} : FIELDS)) {
       const v = num(form[`target_${k}`]);
       if (v === null) { next.targets[k] = DEFAULT_TARGETS[k]; continue; }
       if (f.pct && !(Number.isFinite(v) && v >= 0 && v <= 100)) errors.push(`${f.label}: a percent from 0 to 100.`);

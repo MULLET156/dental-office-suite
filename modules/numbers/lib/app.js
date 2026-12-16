@@ -34,7 +34,9 @@ const MANIFEST = {
   nav: pages.PAGES.map((p) => ({ label: p.label, path: p.path })),
   uses: ['quickbooks'], // CONTRACT §4, §8: the Dashboard sends QBO_CLIENT_ID and QBO_CLIENT_SECRET
   // One Settings door (CONTRACT §4): Dashboard → Settings → Apps opens /m/numbers/settings.
-  settings: { path: '/settings', description: 'Targets, staff costs and QuickBooks', roles: ['owner'] },
+  settings: { path: '/settings', description: 'QuickBooks, its accounts and the goals', roles: ['owner'] },
+  // CONTRACT §4 settingsIn (Ryan, 2026-12-15): job titles and pay are a tab in Dashboard → Settings → People.
+  settingsIn: [{ group: 'people', title: 'Job titles and pay', path: '/settings/staff', roles: ['owner'] }],
   tiles: [
     { id: 'production-mtd', title: 'Production MTD', path: '/tiles/production-mtd', roles: ROLES, refreshSeconds: 300 },
   ],
@@ -309,7 +311,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     who.prov = office.prov; // provider colours from Dashboard → Settings → Providers
     who.targets = targets.get().targets;
     if (office.tz) lastOffice = { tz: office.tz, days: office.days, closed: office.closed, prov: office.prov }; // for warming
-    const isPost = req.method === 'POST' && ['/settings', '/qbo/connect', '/qbo/disconnect', '/qbo/refresh'].includes(p);
+    const isPost = req.method === 'POST' && ['/settings', '/settings/staff', '/qbo/connect', '/qbo/disconnect', '/qbo/refresh'].includes(p);
     if (req.method !== 'GET' && req.method !== 'HEAD' && !isPost) return send(res, 405, 'Method not allowed', 'text/plain; charset=utf-8', { Allow: 'GET, HEAD' });
 
     // CONTRACT §4: the manifest (requested as user "dashboard", role "system").
@@ -329,8 +331,9 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
 
     // Owner settings: hourly cost per job title and the typical targets (owner role only;
     // the Dashboard checks the form came from its own site, CONTRACT §3).
-    if (p === '/settings') {
+    if (p === '/settings' || p === '/settings/staff') {
       if (!hasRole(who, ['owner'])) return send(res, 403, pages.notAllowedPage({ who }));
+      const part = p === '/settings/staff' ? 'staff' : 'targets';
       const range0 = P.resolveRange({}, data.today(), officeDays);
       if (isPost) {
         const raw = await readBody(req, 65536).catch(() => null);
@@ -351,15 +354,15 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
           const oh0 = await O.load(qbo, data, targets.get());
           if (oh0.ok) for (const a of oh0.accounts) if (a.guessed && !form[`acct_${a.key}`]) form[`acct_${a.key}`] = a.group;
         }
-        const r = targets.save(form);
+        const r = targets.save(form, { part });
         log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'settings_saved', user: who.user, ok: r.ok })); // never the values
-        if (!r.ok) return send(res, 400, pages.settingsPage({ who, range: range0, settings: targets.get(), errors: r.errors, employees: await staffList(), qbo: qbo.status(), oh: await O.load(qbo, data, targets.get()) }));
-        res.writeHead(303, { Location: `${who.base}/settings?saved=1`, 'Cache-Control': 'no-store' });
+        if (!r.ok) return send(res, 400, pages.settingsPage({ who, range: range0, settings: targets.get(), errors: r.errors, employees: await staffList(), qbo: qbo.status(), oh: await O.load(qbo, data, targets.get()), part }));
+        res.writeHead(303, { Location: `${who.base}${p}?saved=1`, 'Cache-Control': 'no-store' });
         return res.end();
       }
       const [employees, oh] = await Promise.all([staffList(), O.load(qbo, data, targets.get())]);
       const suggested = await rateSuggestions(oh, targets.get());
-      return send(res, 200, pages.settingsPage({ who, range: range0, settings: targets.get(), saved: url.searchParams.get('saved') === '1', employees, qbo: qbo.status(), oh, qboMsg: url.searchParams.get('qbo'), suggested }));
+      return send(res, 200, pages.settingsPage({ who, range: range0, settings: targets.get(), saved: url.searchParams.get('saved') === '1', employees, qbo: qbo.status(), oh, qboMsg: url.searchParams.get('qbo'), suggested, part }));
     }
 
     // QuickBooks Online sign-in (owner only). Works even while Open Dental is paused.
