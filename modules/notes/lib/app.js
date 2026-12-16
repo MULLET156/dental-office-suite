@@ -757,8 +757,21 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
       let patient = null; let results = null; let todayData = null;
       const day = pickDay(url.searchParams.get('day'));
-      if (pat && /^\d{1,9}$/.test(pat)) patient = await od.getPatient(Number(pat)).catch(() => null);
-      else if (q) results = await od.searchPatients(q);
+      let examReady = '';
+      if (pat && /^\d{1,9}$/.test(pat)) {
+        patient = await od.getPatient(Number(pat)).catch(() => null);
+        // From Treatment Planner's done page (#346): /?pat=<n>&start=exam.
+        if (patient && url.searchParams.get('start') === 'exam' && day === today()) {
+          const open = store.listDrafts().find((d) => d.patNum === Number(pat) && d.dictatedBy.user === who.user && !d.note.written && visitDay(d) === day);
+          if (open) {
+            // A note for this visit is already open: refresh its exam note (the card offers it) and go there.
+            open.examNote = await readExamNote(od, open.patNum, day);
+            store.saveDraft(open);
+            return redirect(res, `${who.base}/draft/${open.id}${open.examNote && !String(open.note.text || '').includes(open.examNote.trim()) ? '#exam' : ''}`);
+          }
+          examReady = await readExamNote(od, Number(pat), day);
+        }
+      } else if (q) results = await od.searchPatients(q);
       else {
         todayData = await todaysPatients(data.drafts, day);
         const t = today();
@@ -767,7 +780,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const notice = url.searchParams.get('discarded') ? 'Draft discarded. Lines already written (if any) stay in Open Dental.' : '';
       const learn = suggestions(store.getLearning(who.user), usualDefaults());
       const notice2 = notice || ({ yes: 'Saved as your usual. New visit-block notes start with it.', keep: 'Kept your usual.' })[url.searchParams.get('learned')] || '';
-      return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice: notice2, today: todayData, day: day === today() ? '' : day, learn }));
+      return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice: notice2, today: todayData, day: day === today() ? '' : day, learn, examReady }));
     }
 
     if (p === '/draft' && M === 'POST') {
@@ -786,6 +799,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         if (visitDate !== today()) draft.earlierDay = true;
         // Treatment Planner's exam note for this day (#91), offered on the draft page.
         draft.examNote = await readExamNote(od, patNum, visitDate);
+        if (form.get('start') === 'exam' && draft.examNote) {
+          draft.note.text = startFromExam(draft.note.text, draft.examNote).slice(0, 20000);
+          draft.examUsed = true;
+        }
         draft.textSource = form.get('source') === 'mic' ? 'mic' : 'typed';
         if (draft.textSource === 'mic') {
           draft.micEdited = form.get('micEdited') === '1';
