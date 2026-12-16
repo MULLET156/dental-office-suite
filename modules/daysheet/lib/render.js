@@ -233,9 +233,11 @@ ${p.xrays.map((x) => `<div class="tdc-row" data-status="${x.status}">
 
   // Patient-first links (Ryan, 2026-12-13): straight to this patient in Smart Notes and the
   // Treatment Planner. The Dashboard's shell hides a link when that module is off or not allowed.
+  // Open in Flex (DESIGN §5, #335) last in the row, only when the office set its Flex address.
   const go = `<div class="tdc-btn-row tdc-patlinks" style="margin:10px 0 0">
 <a class="tdc-btn" data-tdc-needs="notes" data-icon="note" href="/m/notes/?pat=${esc(p.patNum)}">Start note</a>
-<a class="tdc-btn" data-tdc-needs="planner" data-icon="clipboard" href="/m/planner/?pat=${esc(p.patNum)}">Plan treatment</a>
+<a class="tdc-btn" data-tdc-needs="planner" data-icon="clipboard" href="/m/planner/?pat=${esc(p.patNum)}">Plan treatment</a>${settings.flexUrl ? `
+<a class="tdc-btn tdc-flex" href="${esc(settings.flexUrl)}/#/pats/details/${encodeURIComponent(p.patNum)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>` : ''}
 </div>`;
   return `${head}
 ${go}

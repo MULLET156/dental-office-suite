@@ -38,6 +38,8 @@ const MANIFEST = {
     { label: 'Morning huddle', path: '/huddle' },
     { label: 'To do', path: '/todo' },
   ],
+  // Lists and opens patients: gets the practice's Flex address for Open in Flex (CONTRACT §4/§8, #335).
+  uses: ['flex'],
   tiles: [
     // headline (CONTRACT §4/§5): the home's one-line start, "Monday: 4 patients · $3,110".
     { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120, headline: true },
@@ -62,7 +64,7 @@ const canOpenFinder = (roles) => (roles || []).some((r) => r && r !== 'assistant
 const finderBase = (base) => (base && /\/[^/]+$/.test(base) ? base.replace(/\/[^/]+$/, '/finder') : '/m/finder');
 const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
 
-function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz), tileMs = TILE_MS, hour: hourIn = null, tickFile = null }) {
+function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz), tileMs = TILE_MS, hour: hourIn = null, tickFile = null, flexUrl = () => '' }) {
   const ticks = createTicks({ file: tickFile, log }); // To do ticks (lib/todo.js): saved to tickFile in the suite, else memory
   const today = todayIn;
   // secret: a string (laptops, tests), or a function when the Dashboard manages it
@@ -313,7 +315,8 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     if (p === '/tiles/huddle') return tile(res, 'huddle', () => tileHuddle(office));
     if (p === '/tiles/month') return tile(res, 'month', () => tileMonth(office));
 
-    const settings = data.settings;
+    // flexUrl (CONTRACT §8, #335): read on each request, so a new Flex address shows within 30 s.
+    const settings = { ...data.settings, flexUrl: flexUrl() };
     // The summary cards never take the page down: if a report fails, the cards are left out.
     const summaryOf = (d, t) => data.summary(d, { today: t, office }).catch(() => null);
     // Plan BWX/FMX: shown when the gateway client has actions and this patient may be written to.

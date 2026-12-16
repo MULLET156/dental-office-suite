@@ -22,6 +22,7 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
 
   Coloured tiles filter the list: *Patients*, *X-rays to add*, *Unsched Tx* (the red corner badge counts those with insurance left), *Lab not back*, *Done*. On a day the office is closed, Today shows the next clinic day.
 - **Tap a patient** for the panel:
+  - **Start note** (Smart Notes) and **Plan treatment** (Treatment Planner) for this patient, then **Open in Flex**: Flex's small mark, opening the patient in Flex in a new tab. It shows only when Dashboard → Settings → Connections → Flex has the practice's Flex address (`FLEX_URL`); the patient number is the only detail in the link. Each button hides when that app is off or the person can't open it;
   - planned treatment that isn't scheduled (hygiene left out; a crown and its buildup, or an implant crown and its abutment, show as one item), sorted by priority then fee;
   - insurance left this year ("$932 of $2,000 left");
   - x-rays due with the last FMX and BWX dates, plus the plan's frequency limits and next covered dates;

@@ -140,12 +140,12 @@ function startFakeGateway({ opendental = 'demo', stage = 'design', fake = true, 
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
 }
 
-async function startModule({ gateway, gatewayUrl, demoOnly = true, today = TODAY, wrapClient = null, tileMs, env = null } = {}) {
+async function startModule({ gateway, gatewayUrl, demoOnly = true, today = TODAY, wrapClient = null, tileMs, env = null, flexUrl = null } = {}) {
   const logs = [];
   const url = gatewayUrl || `http://127.0.0.1:${gateway.address().port}`;
   const client = wrapClient ? wrapClient(createClient({ gatewayUrl: url, gatewayKey: KEY, timeoutMs: 20000 })) : undefined;
   const data = createData({ gatewayUrl: url, gatewayKey: KEY, demoOnly, client, ...(env ? { settings: settingsFrom(env) } : {}) });
-  const app = createApp({ secret: SECRET, data, log: (o) => logs.push(JSON.stringify(o)), today: () => today, hour: () => 8, ...(tileMs ? { tileMs } : {}) });
+  const app = createApp({ secret: SECRET, data, log: (o) => logs.push(JSON.stringify(o)), today: () => today, hour: () => 8, ...(tileMs ? { tileMs } : {}), ...(flexUrl !== null ? { flexUrl: () => flexUrl } : {}) });
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   return { app, data, logs, port: app.address().port };
 }
