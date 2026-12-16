@@ -44,7 +44,8 @@ x-tdc-settings:
 # How it fits together (CONTRACT §10 in dental-office-suite plan/):
 # - Every part uses the host network. Only the Dashboard listens on the office network
 #   (the port above). The gateway (127.0.0.1:8787) and the modules (127.0.0.1:31xx) are
-#   reachable only from this machine. Never point a tunnel or port forward at them.
+#   reachable only from this machine. Never point a port forward or a VPN rule at them.
+# - Outside the office: Tailscale, as its own TrueNAS app, to the Dashboard only (INSTALL.md).
 # - Demo or real Open Dental is detected by the gateway, never set here. Pages show a
 #   "Demo data" badge whenever it's the demo. (TDC_DEMO_ONLY is for test copies only.)
 # - Data folder layout: gateway/ (gateway only), dashboard/ (Dashboard only),
@@ -79,7 +80,7 @@ services:
         cd /data
         for d in gateway dashboard module-settings \
                  module-settings/gateway module-settings/gateway/inbox module-settings/gateway/outbox \
-                 module-settings/tunnel opendental-demo; do
+                 opendental-demo; do
           [ -d "$$d" ] || mkdir -p "$$d"
           chown 568:568 "$$d"
           chmod 700 "$$d"
@@ -289,14 +290,3 @@ services:
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: insurance } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/insurance } }
-
-  # Outside use (later): Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access.
-  # Off by default. The tunnel's address (https://127.0.0.1:3443) is set in Cloudflare,
-  # and its token in Dashboard -> Settings -> Connections (saved as module-settings/tunnel/token). See INSTALL.md "Outside use".
-  tunnel:
-    <<: *app
-    image: cloudflare/cloudflared:latest
-    profiles: ["outside"]
-    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/tunnel/token"]
-    volumes:
-      - { type: volume, source: tdc-data, target: /tunnel, read_only: true, volume: { nocopy: true, subpath: module-settings/tunnel } }

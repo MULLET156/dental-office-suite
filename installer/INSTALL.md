@@ -70,6 +70,16 @@ Insurance can show a patient's scanned insurance card. The gateway reads it from
 3. Type that Windows user's password in place of `TYPE-IT-IN-TRUENAS`, there in TrueNAS. It stays on the NAS; never put it in a file, issue or chat.
 4. **Save.** Check: Insurance → a patient with a scanned card → **From Imaging** opens the card.
 
+## Using it from outside the office (Tailscale)
+
+The Dashboard is never put on the internet. Staff reach it from home through **Tailscale**, which is end-to-end encrypted (Tailscale can't read the traffic). Nothing opens on the router.
+
+1. In TrueNAS, **Apps → Discover Apps → Tailscale → Install**. Use **host network**, sign it in to the practice's Tailscale account (an auth key from the Tailscale admin page), and **don't advertise any routes** (home networks often use the same `192.168.1.x` as the office).
+2. In the Tailscale admin page, **Machines**: note this server's address (starts with `100.`).
+3. In the Tailscale **access rules**, allow only that address and **port 3443** (the Dashboard). Never the gateway (8787), a module port (31xx), Open Dental or any other office machine.
+4. In the Dashboard, **Settings → Office address → away address**: enter that `100.` address. The Dashboard gives it a second name (at TDC `remote.toledodentalcare.app`) on the same trusted certificate.
+5. On a phone or laptop: install Tailscale, sign in to the practice's account, then open the away address with `:3443`, and log in to the Dashboard as usual.
+
 ## Trust the office certificate on each device
 
 Do this once per PC, tablet and phone. Until you do, the browser shows a "Your connection is not private" warning. (Skip this if you set up **Settings → Office address**: the Dashboard then has its own web address, such as `https://office.yourpractice.com:3443`, with a Let's Encrypt certificate every device trusts on its own. TDC uses this since 2026-12-07.)
@@ -90,4 +100,4 @@ Close and reopen the browser, then open `https://<server address>:3443`. No warn
 - **Saving to patients:** Treatment Planner, Smart Notes, Insurance and the Daysheet's Plan BWX/FMX save to any patient after Confirm. To try one on a test patient first, add `WRITE_PATNUMS: "<test patient's number>"` under that part's `environment:` in the file, and put it back to `"all"` (or remove it, for Smart Notes) when you're happy.
 - **Updates are automatic** at 3 am. UPDATE.md covers pausing, pinning and rolling back.
 - **Changing the data folder later:** remove the app, then install it again with the new folder. (Docker remembers the folder from the first install.)
-- **Outside use (later):** a Cloudflare Tunnel to the Dashboard only, behind Cloudflare Access. It's in the file, switched off.
+- **Outside the office:** Tailscale, to the Dashboard only ("Using it from outside the office" below). Never open a port on the router.
