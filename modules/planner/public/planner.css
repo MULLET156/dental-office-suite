@@ -166,3 +166,13 @@
 .tdc-ed-dx .tdc-ed-ctl, .tdc-ed-bubbles .tdc-ed-ctl { flex-wrap: wrap; }
 .tdc-looks-right { display: block; margin-top: 6px; min-height: 32px; padding: 2px 10px; font-size: 13px; }
 @media (pointer: coarse) { .tdc-bubble { min-width: 44px; min-height: 44px; font-size: 16px; } }
+/* Order of treatment (Ryan, 2026-12-15): visits and the teeth in them, dragged by the grip. */
+.tdc-order { margin-top: 16px; }
+.tdc-order-help { margin: 6px 0; font-size: 13px; }
+.tdc-order-list { list-style: none; margin: 0; padding: 0; }
+.tdc-order-list li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 4px; background: var(--tdc-surface); }
+.tdc-ord-visit { font-family: var(--tdc-font-head); font-weight: 700; border-top: 1px solid var(--tdc-line); background: var(--tdc-sunk) !important; }
+.tdc-ord-visit:first-child { border-top: 0; }
+.tdc-ord-item { border-top: 1px solid var(--tdc-line); padding-left: 24px !important; font-size: 15px; }
+.tdc-ord-tooth { font-weight: 700; min-width: 3.5rem; }
+.tdc-ord-what { color: var(--tdc-alert); }

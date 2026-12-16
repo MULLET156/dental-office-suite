@@ -16,6 +16,7 @@ const getTimeZone = () => TZ;
 // The office's tooth numbering: Open Dental's own (TDC_TEETH from the Dashboard, #436).
 // Teeth are kept in Universal, as Open Dental stores them; T() shows them the office's way.
 const teeth = require('./teeth');
+const order = require('./order');
 const examNote = require('../public/examnote');
 const predict = require('../public/predict');
 // The version in the stylesheet and script addresses, so a browser never keeps last version's copy.
@@ -390,6 +391,7 @@ function examPanel(d, priorities, diagnoses, existing = null) {
     <button class="tdc-btn" type="button" id="exam-copy">Copy</button>
     <a class="tdc-btn" href="/m/notes/?pat=${esc(d.patNum)}" target="_blank" rel="noopener">Open Smart Notes</a>
   </div>
+  <p class="tdc-muted">Confirm adds this note to the plan in Open Dental and, if ticked, pushes it to Smart Notes to start today's visit note.</p>
   <span class="tdc-muted" id="exam-copy-status" role="status" aria-live="polite"></span>
 </aside>`;
 }
@@ -449,6 +451,48 @@ function byTooth(items, priorities, diagnoses, existing) {
   }).join('\n');
 }
 
+/**
+ * Order of treatment (Ryan, 2026-12-15): visits in order, each tooth's lines as one thing to
+ * drag. Dragging saves at once; a visit sets each line's office priority (visit 1 → first
+ * priority). Suggest order regroups by chief complaint, depth, area and neighbouring teeth.
+ */
+function orderSection(items, priorities) {
+  const gs = order.groups(items);
+  if (!gs.length) return '';
+  const label = (g) => {
+    const where = g.key === 'mouth' ? 'Mouth' : g.key.startsWith('r:') ? `#${TR(g.key.slice(2))}` : `#${T(g.key.slice(2))}`;
+    const what = g.lines.filter((l) => !(l.bundleOf && /^N/i.test(l.procCode || '')) && !(l.optional && l.off))
+      .map((l) => `<b class="tdc-mono">${esc(l.procCode || '?')}</b> ${esc(shortName(l.descript))}${l.surfaces ? ` ${esc(l.surfaces)}` : ''}`).join(' + ');
+    return `<span class="tdc-ord-tooth">${esc(where)}</span> <span class="tdc-ord-what">${what || '<span class="tdc-muted">left out</span>'}</span>`;
+  };
+  const visits = [...new Set(gs.map((g) => g.visit || 0))];
+  const rows = [];
+  let n = 0;
+  for (const v of visits) {
+    n += 1;
+    const pri = order.priorityFor(n, priorities);
+    rows.push(`<li class="tdc-ord-visit" data-tdc-sort="visit-${n}"><button type="button" class="tdc-grip" aria-label="Drag to reorder Visit ${n}"></button><span>Visit ${n}</span>${pri ? `<span class="tdc-muted">Priority ${esc(pri.name)}</span>` : ''}</li>`);
+    for (const g of gs.filter((x) => (x.visit || 0) === v)) {
+      rows.push(`<li class="tdc-ord-item" data-tdc-sort="${esc(g.ids.join('+'))}"><button type="button" class="tdc-grip" aria-label="Drag to reorder ${esc(g.key === 'mouth' ? 'mouth' : 'tooth')} ${esc(g.key.replace(/^[tr]:/, ''))}"></button>${label(g)}</li>`);
+    }
+  }
+  return `<div class="tdc-order" id="order">
+<section class="tdc-list" aria-label="Order of treatment">
+<h3 class="tdc-gh" data-nofold><span>Order of treatment</span><span class="tdc-gcount">${n} visit${n === 1 ? '' : 's'}</span></h3>
+<ol class="tdc-order-list" id="order-list" data-tdc-sortable>
+${rows.join('\n')}
+</ol>
+</section>
+<input type="hidden" name="order" id="order-field" value="">
+<p class="tdc-muted tdc-order-help">Drag a tooth or a visit by its grip (⠿); it saves at once. Each visit sets its teeth's priority in Open Dental (visit 1 = priority ${esc((order.priorityFor(1, priorities) || { name: '1' }).name)}, visit 2 = the next, …).</p>
+<div class="tdc-btn-row">
+  <button class="tdc-btn" type="submit" name="action" value="suggest-order" formnovalidate title="Chief complaint and urgent work first, then gum treatment, then one area per visit (anterior teeth together, else by quadrant, deepest lesions first, neighbouring teeth together), then prosthetic and implant work, then elective."><span data-icon="spark"></span> Suggest order</button>
+  <button class="tdc-btn" type="button" id="order-add-visit"><span data-icon="plus"></span> Add a visit</button>
+  <button type="submit" name="action" value="order" id="order-submit" hidden formnovalidate>Save order</button>
+</div>
+</div>`;
+}
+
 function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plans, todayProcs, recentProcs, existing = [], canConfirm, error, writeNote }) {
   const b = esc(who.base);
   const d = draft;
@@ -466,6 +510,7 @@ function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plan
 ${d.plan.items.length ? byTooth(d.plan.items, priorities, diagnoses, existing) : '<div class="tdc-empty"><p>No lines yet</p>Tap “Add a line” to type one in.</div>'}
 </section>
 <div class="tdc-btn-row"><button class="tdc-btn" type="submit" name="action" value="add" formnovalidate><span data-icon="plus"></span> Add a line</button><button class="tdc-btn" type="submit" name="action" value="add-finding" formnovalidate><span data-icon="plus"></span> Add a finding</button></div>
+${orderSection(d.plan.items, priorities)}
 <div class="tdc-card tdc-form">
   <label>Put these on
     <select name="target" id="target-select">
@@ -489,7 +534,7 @@ ${d.plan.items.length ? byTooth(d.plan.items, priorities, diagnoses, existing) :
 
   const count = isPlan ? plural(d.plan.items.length, 'line') : `${(d.note.text || '').length} characters`;
   const confirmBlock = canConfirm
-    ? `<button class="tdc-btn tdc-btn-primary tdc-btn-big" type="submit" name="action" value="confirm" id="confirm-btn"${problems ? ' disabled' : ''}><span data-icon="check"></span> Confirm and write to Open Dental</button>`
+    ? `${isPlan ? `<label class="tdc-check tdc-push-notes"><input type="checkbox" name="pushNotes" value="1" checked> Then start today's visit note in Smart Notes from the exam note</label>` : ''}<button class="tdc-btn tdc-btn-primary tdc-btn-big" type="submit" name="action" value="confirm" id="confirm-btn"${problems ? ' disabled' : ''}><span data-icon="check"></span> Confirm and write to Open Dental</button>`
     : '';
   return layout(who, { title: 'Review draft', ...opts, patNum: d.patNum }, `${pagehead({ icon: 'edit', title: isPlan ? 'Treatment plan draft' : 'Note draft', count, help: 'Check every line against what was said. Tap any code, surface, priority or diagnosis to change it (⋯ shows more), then Confirm to write it to Open Dental. Nothing is signed: sign in Open Dental as usual. Discard throws the draft away.' })}
 ${error ? callout('alert', 'Not written', `${esc(error)}`) : ''}
@@ -544,7 +589,7 @@ ${u.note ? `<section class="tdc-list" aria-label="Exam note"><div class="tdc-row
 <p><a class="tdc-btn" href="${esc(who.base)}/history">History</a></p>`);
 }
 
-function donePage(who, opts, { result, patient, patNum, undo = null }) {
+function donePage(who, opts, { result, patient, patNum, undo = null, pushNotes = false }) {
   const b = esc(who.base);
   const r = result;
   let rows;
@@ -574,6 +619,7 @@ ${r.lines.map((l) => `<div class="tdc-row" data-status="${l.ok ? 'ok' : 'alert'}
   return layout(who, { title: 'Written', ...opts, patNum }, `${pagehead({ icon: r.allOk ? 'check' : 'alert', title: head, status: r.allOk ? 'ok' : 'warn', celebrate: r.allOk ? 'chime' : 'bonk', count: patient ? patientName(patient) : `#${patNum}`, help: 'What Open Dental has now, read back right after writing. Nothing was signed: sign the plan in Open Dental as usual.' })}
 ${r.readBackError ? callout('warn', 'Read-back failed', `${esc(r.readBackError)}`) : ''}
 ${callout('info', 'Not signed', 'Sign it in Open Dental as usual.')}
+${pushNotes && r.exam && r.exam.ok ? `<div class="tdc-card tdc-push"><p><b>Exam note ready for Smart Notes.</b> Start today's visit note from it: findings, diagnosis and treatment are already in.</p><a class="tdc-btn tdc-btn-primary" id="push-notes" href="/m/notes/?pat=${esc(patNum)}&amp;start=exam"><span data-icon="note"></span> Start the visit note in Smart Notes</a></div>` : ''}
 ${rows}
 ${r.exam ? `<section class="tdc-list" aria-label="Exam note"><div class="tdc-row" data-status="${r.exam.ok ? 'ok' : 'warn'}"><div class="tdc-row-main"><p class="tdc-row-title">Exam note</p><div class="tdc-row-sub">${r.exam.ok ? `Added to the end of the ${r.exam.active ? 'Active plan' : `plan “${esc(r.exam.heading || `#${r.exam.planNum}`)}”`}'s note in Open Dental. What it already said was kept. Smart Notes can start the visit's note from it.` : esc(r.exam.why)}</div></div></div></section>` : ''}
 ${r.optionB ? `<section class="tdc-list" aria-label="Option B">

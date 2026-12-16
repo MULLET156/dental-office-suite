@@ -296,7 +296,8 @@ This is a TREATMENT PLAN. Make one line per procedure.
 - Only fill plan_heading if they asked for a new named plan (for example "new plan, option B implant"). Otherwise leave it empty.
 - A short per-line note only if one was dictated for that procedure.
 - DIAGNOSIS: give every planned line the office diagnosis it treats, using the exact names from the office's diagnosis list (in the Open Dental data, with the priorities), for example Caries for a filling on decay, Cracked Tooth for a crown on a cracked tooth, Irrevers. Pulp. or Abscess for an extraction or endo referral. Take it from what was said (the findings); if nothing said fits, leave it empty and add a warning, never guess.
-- ORDER AND VISITS: suggest an order of treatment and group it into visits. Urgent first (pain, infection, fractures, extractions), then disease control (caries, SRP), then restorative grouped by quadrant (several fillings in one quadrant in one visit; a buildup with its crown on the same tooth), then prosthetic and implant work, then elective. Give each line a visit number (1 = first) and its office priority to match. Keep visits a sensible length; follow the dictation when it states the order.
+- ORDER AND VISITS: when the dictation states an order or visits ("first the crown on thirty", "then", "next visit", "after that", "same visit as"), follow it exactly, and give the lines in that order. Otherwise suggest one: the patient's chief complaint and urgent work first (pain, infection, fractures, extractions), then disease control (caries, SRP), then restorative grouped by area (one quadrant per visit, anterior teeth together, deeper lesions first, neighbouring teeth together; a buildup with its crown on the same tooth), then prosthetic and implant work, then elective. Give each line a visit number (1 = first) and its office priority to match (visit 1 = the office's first priority, visit 2 = the second, and so on, unless a priority was said).
+- CHIEF COMPLAINT: if the patient's main complaint or the reason for the visit was said ("came in for pain on the lower right", "broke a tooth on fourteen"), put the teeth it is about in chief_complaint_teeth (tooth numbers as dictated). Empty if not said.
 - REASON per line in a few words, from what was said (the finding or diagnosis). Empty if nothing was said.
 - SUMMARY: a short plan summary for the plan note: the main findings and diagnoses, the suggested order and why, options discussed (for example implant versus bridge) and the patient's decision only if it was said.
 - FINDINGS: what the dentist saw, such as decay, a fracture, a missing filling or a cracked tooth ("decay on four DO", "fractured cusp on nineteen"), go in findings, one per tooth, with the office's condition code (see the finding codes below, or lookup_procedure_code; never invent one) and the surfaces said. A finding code charted by surface needs them: take them from the words ("distal cusp" → D, "mesial-occlusal" → MO, "buccal" → B); if none were said, leave them empty and the reviewer adds them. A finding is charted as a condition, not planned. If they also say what to do about it ("decay on four, plan a DO composite"), make both a finding and an item. Don't turn a planned procedure into a finding unless a finding was said.
@@ -355,6 +356,7 @@ function claudeTools(kind) {
             note: { type: 'string' },
           }, ['proc_code']),
         },
+        chief_complaint_teeth: { type: 'array', items: { type: 'string' }, description: 'Teeth the chief complaint is about, as dictated. Empty if not said.' },
         option_b_heading: { type: 'string', description: 'Name for Option B when there is one, e.g. "Option B - Bridge". Empty otherwise.' },
         summary: { type: 'string', description: 'Plan summary for the plan note: findings and diagnoses in short, the suggested order and why, the options discussed and the patient\'s choice if said. Plain sentences, no more than 1200 characters. Never invent what the patient said.' },
         warnings,
@@ -580,6 +582,8 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
       summary: String(answer.summary || '').trim().slice(0, 1500),
       target: heading ? { type: 'new', heading } : { type: 'none' },
       optionB: { heading: String(answer.option_b_heading || '').trim().slice(0, 200) },
+      // Chief complaint teeth (Universal), for Suggest order (Ryan, 2026-12-15). No text kept.
+      chiefTeeth: (Array.isArray(answer.chief_complaint_teeth) ? answer.chief_complaint_teeth : []).slice(0, 8).map((t) => teeth.toUniversal(String(t), numbering)).filter((v) => v && /^\d+$/.test(v)),
       items: [...findingLines, ...await applyBundles(od, items, bundles, priorities, store.newId, draft.warnings)].slice(0, 40),
     };
     // Once more with the findings beside the plan lines, so fillings take the surfaces and the
