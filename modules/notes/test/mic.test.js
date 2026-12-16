@@ -63,16 +63,14 @@ test('an image without the speech server says how to fix it', async () => {
   assert.match(w.status().error, /Update the Smart Notes container/);
 });
 
-test('transcribe route: text back, never logged; Settings switches the mic; button only when ready', async () => {
+test('transcribe route: text back, never logged; button only when ready (the mic is chosen in Dashboard → Settings → Dictation)', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mic-'));
   const mic = mk(dir);
   const t = await startApp({ mic });
   try {
     let home = await t.request('GET', '/?pat=8133', t.as.doctor);
     assert.ok(!home.text.includes('id="mic-btn"'), 'no button while off');
-    assert.equal((await t.request('POST', '/settings', { ...t.as.doctor, body: { mic: 'fast' } })).status, 403);
-    const s = await t.request('POST', '/settings', { ...t.as.owner, body: { model: '', words: '', numbering: 'match', noteStart: 'autonote', mic: 'fast' } });
-    assert.match(s.text, /Starting the speech server|Downloading/);
+    mic.apply('fast'); // as Dashboard → Settings → Dictation does through the speech service (CONTRACT §1)
     // Starting the stand-in server can take a few seconds on Windows CI.
     for (let i = 0; i < 300 && !['ready', 'error'].includes(mic.status().status); i++) await new Promise((r) => setTimeout(r, 100));
     assert.equal(mic.status().status, 'ready', mic.status().error);
@@ -93,7 +91,6 @@ test('transcribe route: text back, never logged; Settings switches the mic; butt
     assert.equal(lv.status, 200, lv.text);
     assert.equal(t.logs.filter((l) => /"event":"transcribe"/.test(l)).length, before);
     assert.equal((await t.request('POST', '/transcribe', { ...t.as.doctor, raw: Buffer.from('x'), type: 'audio/wav' })).status, 400);
-    assert.match((await t.request('GET', '/settings', t.as.owner)).text, /Ready \(fast\.bin/);
   } finally { mic.stop(); await t.close(); }
 });
 
