@@ -93,11 +93,15 @@ ${callout('alert', 'Not showing patient information right now', `<p>${esc(reason
 }
 
 // ---------------------------------------------------------------- home
+// "Flex" opens this patient in Flex (Ryan, 2026-12-15: on every patient list), when the Flex address is set.
+const flexBtn = (who, patNum) => (who.flex ? `<a class="tdc-btn" href="${esc(who.flex)}/#/pats/details/${Number(patNum)}" target="_blank" rel="noopener" aria-label="Open in Flex">Flex</a>` : '');
+
 function patientRow(who, p, extra = '') {
-  return `<a class="tdc-row" data-status="accent" href="${esc(who.base)}/patient/${p.PatNum}">
-  <div class="ins-grow"><strong>${esc(patientName(p))}</strong><div class="tdc-muted"><span class="tdc-chip">#${p.PatNum}</span>${extra}</div></div>
-  <span class="tdc-btn">Open</span>
-</a>`;
+  const href = `${esc(who.base)}/patient/${p.PatNum}`;
+  return `<div class="tdc-row" data-status="accent">
+  <a class="ins-grow ins-rowlink" href="${href}"><strong>${esc(patientName(p))}</strong><div class="tdc-muted"><span class="tdc-chip">#${p.PatNum}</span>${extra}</div></a>
+  ${flexBtn(who, p.PatNum)}<a class="tdc-btn" href="${href}">Open</a>
+</div>`;
 }
 
 function homePage(who, opts, { search, results, error, verify, drafts }) {
@@ -108,7 +112,7 @@ function homePage(who, opts, { search, results, error, verify, drafts }) {
   const verifyList = verify
     ? verify.rows.length
       ? `<div class="tdc-gh" data-nofold style="--gc:var(--tdc-warn)"><span>TO VERIFY · ${esc(ymdDate(verify.date).toUpperCase())}</span><span class="tdc-gcount">${verify.rows.length}</span></div>
-<div class="tdc-list">${verify.rows.map((r) => `<a class="tdc-row" data-status="warn" href="${b}/patient/${r.PatNum}"><div class="ins-grow"><strong>${esc(r.name)}</strong><div class="tdc-muted">${esc(r.time)} · ${r.last ? `last verified ${esc(ymdDate(r.last))}` : 'not verified in 30 days'}</div></div><span class="tdc-btn">Check</span></a>`).join('')}</div>`
+<div class="tdc-list">${verify.rows.map((r) => `<div class="tdc-row" data-status="warn"><a class="ins-grow ins-rowlink" href="${b}/patient/${r.PatNum}"><strong>${esc(r.name)}</strong><div class="tdc-muted">${esc(r.time)} · ${r.kind === 'call' ? 'call the insurer · ' : ''}${r.last ? `last verified ${esc(ymdDate(r.last))}` : 'not verified in 30 days'}</div></a>${flexBtn(who, r.PatNum)}<a class="tdc-btn" href="${b}/patient/${r.PatNum}">Check</a></div>`).join('')}</div>`
       : `<div class="ins-empty"><strong>All caught up.</strong> Everyone on ${esc(ymdDate(verify.date))} was verified in the last 30 days.</div>`
     : '';
   const draftList = drafts.length
