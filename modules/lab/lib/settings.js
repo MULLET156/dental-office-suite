@@ -17,6 +17,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('./env');
 
+/** FLEX_URL, checked against Flex's shape (https://<practice>.myflex.app[:port]); '' when missing or not that. */
+function flexUrl(v) {
+  const u = String(v || '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9-]{1,63}\.myflex\.app(:\d{2,5})?$/i.test(u) ? u : '';
+}
+
 function createModuleSettings({ env = process.env, file = null, everyMs = 30000, onChange = () => {}, onRecheck = null } = {}) {
   const recheckFile = file ? path.join(path.dirname(file), 'recheck') : null;
   let rechecking = null;
@@ -25,7 +31,7 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
 
   function compute(text) {
     if (text === null) {
-      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), practice: String(env.TDC_PRACTICE || '').trim(), fromFile: false };
+      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), practice: String(env.TDC_PRACTICE || '').trim(), flexUrl: flexUrl(env.FLEX_URL), fromFile: false };
     }
     const f = parseEnv(text);
     return {
@@ -33,6 +39,8 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
       gatewayKey: String(f.GATEWAY_KEY || '').trim(),
       // The practice name, set once in Dashboard → Settings → Office (CONTRACT §8 TDC_PRACTICE).
       practice: String(f.TDC_PRACTICE || env.TDC_PRACTICE || '').trim(),
+      // The practice's Flex address, set once in Dashboard → Settings → Connections (CONTRACT §8 FLEX_URL, #335).
+      flexUrl: flexUrl(f.FLEX_URL || env.FLEX_URL),
       fromFile: true,
     };
   }
@@ -82,4 +90,4 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
   };
 }
 
-module.exports = { createModuleSettings };
+module.exports = { createModuleSettings, flexUrl };

@@ -336,3 +336,22 @@ test('#142: the case page title has the patient number, never the name; no "No c
   const photo = r.text.match(/<div class="tdc-field lab-file"><label for="lab-photo">/);
   assert.ok(photo);
 });
+
+test('Open in Flex (DESIGN §5, #335): Flex\'s mark on the case page only when FLEX_URL is set; the manifest asks for it', async () => {
+  const { flexUrl } = require('../lib/settings');
+  assert.strictEqual(flexUrl('https://toledo.myflex.app/'), 'https://toledo.myflex.app');
+  assert.strictEqual(flexUrl('https://evil.example.com'), '');
+  const gw = await startFakeGateway();
+  let mod = await startModule({ gateway: gw });
+  try {
+    const m = await call(mod.port, 'GET', '/manifest.json');
+    assert.deepStrictEqual(JSON.parse(m.text).uses, ['flex']);
+    assert.doesNotMatch((await call(mod.port, 'GET', '/case/701')).text, /tdc-flex/);
+  } finally { await close(mod.app); }
+  mod = await startModule({ gateway: gw, flex: 'https://toledo.myflex.app' });
+  try {
+    const r = await call(mod.port, 'GET', '/case/701');
+    assert.match(r.text, /<a class="tdc-btn tdc-flex" href="https:\/\/toledo\.myflex\.app\/#\/pats\/details\/\d+" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex \(opens in a new tab\)"[^>]*><img src="\/shared\/flex-mark\.png" alt="" width="22" height="22"><\/a>/);
+    assert.doesNotMatch((await call(mod.port, 'GET', '/')).text, /tdc-flex/); // never on the list of many patients
+  } finally { await close(mod.app); await close(gw); }
+});

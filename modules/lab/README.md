@@ -10,7 +10,9 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.31.4)
+## What it does (0.33.0)
+
+0.33.0 (sync 2026-12-16): **Open in Flex** on a case page (DESIGN §5, #335): Flex's small mark next to the patient number opens the patient in Flex in a new tab, only when the Flex address is set in Dashboard → Settings → Connections (`FLEX_URL`). The manifest asks for it (`uses: ["flex"]`). Tooth numbers stay Universal, which matches Dashboard → Settings → Office → Tooth numbers "match Open Dental" at TDC. 0.32.0: lab slips use the practice name from Dashboard → Settings → Office (`TDC_PRACTICE`).
 
 0.31.4 (Ryan, 2026-12-15): **the import from the Hostinger app is gone** (Settings → Import from the Hostinger app and Photos from the Hostinger app, their pages and code). The Hostinger app and its database are deleted, so there is nothing left to import, and the module no longer takes a file that could hold patient names. What came over at the switch stays. 0.31.0–0.31.3: Settings in the suite's standard layout with on/off switches, patient names out of tab titles, tile spoken names (other sessions).
 
@@ -108,17 +110,7 @@ Nothing from Open Dental is written to disk: lab cases are asked for when a page
 
 The PHP Lab Tracker on Hostinger ([MULLET156/lab-tracker](https://github.com/MULLET156/lab-tracker)) is retired (Ryan, 2026-12-12): staff use this module. At the switch (2026-12-12) its **case types, their on/off switches, detail labels and shades** were brought into the module and checked one by one; its cases (checklist ticks, notes, lab messages, photos) were **not** imported, by Ryan's choice. The Dashboard no longer shows the old app or its tiles. The Settings import from the Hostinger app was removed in 0.31.4 (Ryan, 2026-12-15): with the app and its database deleted, there is nothing left to import.
 
-### Delete the patient information from Hostinger (once, about a week after the switch)
-
-In this order:
-1. **Any backup files** saved from the Hostinger app on a PC (Desktop, Downloads): delete them and empty the Recycle Bin. They hold patient names and the labs' website passwords.
-2. **The database** (this is where every case, photo and lab login is): Hostinger hPanel → **Websites → Manage → Databases → Management**. Find the Lab Tracker's database (its name is in `config.php`, `DB_NAME`), open **⋮ → Delete**, and confirm. Deleting the database removes all its tables at once.
-3. **The website files:** hPanel → **Websites → Manage → Advanced → GIT**: delete the repository link (so it can't redeploy). Then **Files → File Manager**: delete everything in the site's folder (`public_html` of that site), including `config.php` (it holds the database password and the sync code).
-4. **The website itself:** hPanel → **Websites** → the Lab Tracker site (mediumspringgreen-wallaby-123036.hostingersite.com) → **⋮ → Delete website**.
-5. **Hostinger's own backups:** Hostinger keeps automatic backups of the site and database for a while. hPanel → **Websites → Manage → Files → Backups** shows them. Ask Hostinger support (live chat) to delete every backup of that site and its database, and keep their answer.
-6. **Browsers:** nothing to clear. The Hostinger app keeps no patient information in the browser (only the Group by choice).
-
-The module keeps only its own fields (no names) in the office server's `lab` folder; patient names come from Open Dental when a page is open.
+The old app's website and database were deleted from Hostinger on 2026-12-13. Hostinger keeps its own daily backups for about 49 days and can't remove single ones early (its support, 2026-12-13), so the last copies expire by about the end of January 2027. Nothing else to do.
 
 ## License
 
