@@ -13,7 +13,7 @@ The **Insurance** module of the Dental Office Suite (TDC Office). The front desk
 - **Benefits left** looks the same as in every other module (DESIGN.md §5): amber below $500 (change it with `INSURANCE_LOW`), green otherwise.
 - **Works with Flex** (Flex verifies insurance and sets Open Dental's verified dates; Insurance counts those). A home-screen tile, **Insurance to verify**: insured patients on the next clinic day that nobody has verified in the last 30 days ("4 · to verify for Monday"), Flex's misses first, then plans Flex can't check online ("call the insurer"). Patients with no insurance and prepay plans (patient pays, then is reimbursed, e.g. Devoted) are left off. Home shows times and "never verified", not names, unless an owner turns on **Show patient names on Home** in Dashboard → Settings → Office.
 - **Open in Flex** on each patient, once the Flex address is set in Settings.
-- **Settings** (owner and admin): **Dashboard → Settings → Apps → Insurance**: Claude model, **Test Claude**, the **Flex address**, **Insurers to call** and **Prepay plans** (one per line; part of the name is enough).
+- **Settings** (owner and admin): **Dashboard → Settings → Apps → Insurance**: the **Flex address**, **Insurers to call** and **Prepay plans** (one per line; part of the name is enough). The Claude model that reads cards is chosen once for the suite in **Dashboard → Settings → Connections**, where **Test Claude** is too (CONTRACT §8).
 
 **Who can do what:** front desk, admins and the owner read cards and documents and Confirm. Doctors and hygienists can view breakdowns and print the sheet. Assistants don't see the module.
 
@@ -44,7 +44,7 @@ Nobody edits settings by hand:
 - the **Anthropic key** is entered in **Dashboard → Settings → Connections** (Claude card, ticked "OK for patient information");
 - the module secret and gateway key arrive automatically in `module-settings/insurance/module.env` when Insurance is switched on in **Dashboard → Settings → Modules**.
 
-**Updates:** Insurance updates itself at night when a new version is released. To update now: **Dashboard → Settings → Updates → Update now**. Afterwards, **Dashboard → Settings → Apps → Insurance → Test Claude** checks the key and model with an invented card.
+**Updates:** Insurance updates itself at night when a new version is released. To update now: **Dashboard → Settings → Modules and updates → Update now**. Afterwards, **Dashboard → Settings → Connections → Claude → Test** checks the key and model.
 
 To run it alone, use [`truenas/compose.yaml`](truenas/compose.yaml).
 
