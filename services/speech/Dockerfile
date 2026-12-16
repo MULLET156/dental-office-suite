@@ -11,7 +11,9 @@
 #
 # whisper.cpp's whisper-server, built for older processors (AVX only, no AVX2/FMA/F16C) so it
 # runs on the office TrueNAS's 2012 Xeon. No GPU needed. Audio and text are never stored or logged.
-FROM alpine:3.21 AS whisper
+# The official image, pulled from AWS's public mirror of Docker's official images: GitHub's shared
+# runners hit Docker Hub's sign-in limits (429, 2026-12-16), which stopped every release (#394).
+FROM public.ecr.aws/docker/library/alpine:3.21 AS whisper
 ARG WHISPER_VERSION=v1.9.6
 RUN apk add --no-cache build-base cmake git \
  && git clone --depth 1 --branch "$WHISPER_VERSION" https://github.com/ggml-org/whisper.cpp /src \
@@ -21,7 +23,7 @@ RUN apk add --no-cache build-base cmake git \
  && cmake --build /build -j"$(nproc)" --target whisper-server \
  && cp /build/bin/whisper-server /whisper-server
 
-FROM node:22-alpine
+FROM public.ecr.aws/docker/library/node:22-alpine
 LABEL org.opencontainers.image.source="https://github.com/MULLET156/dental-office-suite" \
       org.opencontainers.image.description="Dental Office Suite speech service (whisper.cpp, built-ins only, self-updating)"
 RUN apk add --no-cache libstdc++
