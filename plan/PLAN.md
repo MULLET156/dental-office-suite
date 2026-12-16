@@ -172,6 +172,15 @@ Module id `insurance`, port **3108**, repo `modules/insurance/` (Ryan creates it
 - Active coverage, remaining maximum and deductible, history, frequencies, waiting periods and CDT-level detail straight from the insurer, through **one eligibility service** (a clearinghouse or a dental eligibility API). Results show in the same breakdown and save with the same Confirm.
 - Its key is entered in Dashboard → Settings → Connections (CONTRACT §8) and placed in `module-settings/insurance/module.env`. The service must sign a BAA.
 
+## Flex is an add-on app (Ryan, 2026-12-15)
+
+TDC uses **Flex** (Flex Dental Solutions) next to Open Dental for patient texting, forms and paperwork, and insurance verification (FlexVerification). The suite **builds on Flex, it doesn't copy it**:
+- **No module rebuilds what Flex already does** (sending forms and paperwork, reminders and texting, online insurance verification). When staff need that, the suite gets them to the patient in Flex in one tap: the **Open in Flex** control on every open patient and patient row (CONTRACT §8 `FLEX_URL`, DESIGN §5; #335).
+- **Modules fill the gaps around Flex.** Insurance works on what Flex leaves unverified: plans that can't be checked online (call the insurer), no insurance on file, and prepay or reimbursement plans such as Devoted; plus reading cards, booklets and EOBs and keeping Open Dental's plan and benefit tables right (Insurance v0.7.x).
+- **Use what Flex leaves in Open Dental.** Where Flex writes results back to Open Dental (for example the insurance verification date or a commlog), modules read them through the gateway like any other Open Dental data and may show them ("verified 12/14"). The Insurance agent finds out what Flex writes back; anything new to read is a `Report request:` to the Connector.
+- **No Flex API** as far as we know. If Flex offers one later, reading from it is a contract change (a key in Settings → Connections, BAA if it carries patient data).
+- **Flex in the suite's menus:** when `FLEX_URL` is set, the Dashboard adds **Flex** to *Go to* (Ctrl/⌘ + K) and the phone *Switch to…* sheet as an outside link (new tab, `external` icon). No home tile: Home stays a quiet list of things that need someone, and Flex has nothing of the suite's to report (Ryan can ask for one).
+
 ## How it fits together
 
 ```
