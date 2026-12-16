@@ -420,15 +420,15 @@ ${entries.length ? `<div class="tdc-list">${rows}</div>` : '<div class="ins-empt
 // Settings (DESIGN.md "Module settings pages", Ryan 2026-12-14): the suite's standard header and setting rows.
 const setRow = (name, help, ctl, cls = '') => `<div class="tdc-setrow${cls ? ` ${cls}` : ''}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help ? `<span class="tdc-setrow-help">${help}</span>` : ''}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
 
-function settingsPage(who, opts, { settings, writePatNums, saved, canWrite }) {
+function settingsPage(who, opts, { settings, flexSet = false, writePatNums, saved, canWrite }) {
   const b = esc(who.base);
   // Only Insurance's own settings (Ryan, 2026-12-15): the Claude model and Test Claude are in Dashboard →
   // Settings → Connections, keys and Open Dental in Settings → Status (CONTRACT §8).
-  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Insurance</span></h2><p class="tdc-help">Flex and which plans need a call or are left off the to-verify list. The Claude model that reads cards, booklets and EOBs is in Settings → Connections, shared with the other modules.</p></header>
+  return layout(who, { title: 'Settings', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Insurance</span></h2><p class="tdc-help">Which plans need a call or are left off the to-verify list. The Flex address and the Claude model that reads cards, booklets and EOBs are in Settings → Connections, shared with the other modules.</p></header>
 ${saved ? callout('ok', 'Saved.') : ''}
-<h3 class="tdc-gh"><span>Flex</span></h3>
+<h3 class="tdc-gh"><span>Verifying</span></h3>
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings"><input type="hidden" name="part" value="flex"><div class="tdc-setrows">
-${setRow('Flex address', 'Adds <strong>Open in Flex</strong> to each patient. The address you open Flex with, e.g. https://yourpractice.myflex.app:45622', `<input name="flexUrl" aria-label="Flex address" value="${esc(settings.flexUrl || '')}" placeholder="https://yourpractice.myflex.app:45622" maxlength="120" inputmode="url">`)}
+${setRow('Flex', `${flexSet ? '<strong>Open in Flex</strong> shows on each patient.' : 'Not set: no Open in Flex links.'} The Flex address is in Settings → Connections.`, `<a class="tdc-btn" href="/settings/connections#flex">Open</a>`)}
 ${setRow('Insurers to call', 'Plans Flex can\'t verify online. One insurer per line (part of the name is enough). Their patients show "call the insurer" on the to-verify list.', `<textarea name="callCarriers" aria-label="Insurers to call" rows="3" maxlength="3000">${esc(settings.callCarriers || '')}</textarea>`, 'tdc-setrow-wide')}
 ${setRow('Prepay plans', 'Plans where the patient pays and is reimbursed, e.g. Devoted. One per line. These patients are left off the to-verify list.', `<textarea name="prepayCarriers" aria-label="Prepay plans" rows="3" maxlength="3000" placeholder="Devoted">${esc(settings.prepayCarriers || '')}</textarea>`, 'tdc-setrow-wide')}
 </div><div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
