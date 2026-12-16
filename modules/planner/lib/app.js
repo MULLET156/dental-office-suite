@@ -34,7 +34,7 @@ const MANIFEST = {
   description: 'Large treatment plans by voice: findings, a diagnosis on every line, the office\'s code bundles, then Confirm to write the plan to Open Dental',
   icon: 'clipboard',
   opendental: 'write', // CONTRACT §4
-  uses: ['ai'], // CONTRACT §4/§8 (#273): gets the AI keys ticked OK for patient information
+  uses: ['ai', 'flex'], // CONTRACT §4/§8 (#273, #335): the AI keys ticked OK for patient information, and FLEX_URL
   roles: VIEW_ROLES,
   nav: [
     { label: 'New dictation', path: '/' },
@@ -203,7 +203,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
   const json = (res, status, obj) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
   function redirect(res, location) { res.writeHead(303, { Location: location, 'Cache-Control': 'no-store' }); res.end(); }
-  const pageOpts = (who) => ({ canSettings: hasRole(who, ['owner']) });
+  // Flex address (CONTRACT §8 FLEX_URL, #374): from Dashboard → Settings → Connections; no value = no Flex links.
+  const flexBase = () => {
+    const u = shared('FLEX_URL').trim().replace(/\/+$/, '');
+    return /^https:\/\/[a-z0-9-]{1,63}\.myflex\.app(:\d{2,5})?$/i.test(u) ? u : '';
+  };
+  const pageOpts = (who) => ({ canSettings: hasRole(who, ['owner']), flex: flexBase() });
   const canConfirm = (who) => hasRole(who, CONFIRM_ROLES);
   const visibleDrafts = (who) => store.listDrafts().filter((d) => canConfirm(who) || d.dictatedBy.user === who.user);
   function writeNote(patNum) {

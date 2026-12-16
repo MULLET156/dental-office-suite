@@ -14,7 +14,7 @@ const crypto = require('node:crypto');
 // never do, so a written file can't turn a test setup into a real one.
 const SHARED_KEYS = ['MODULE_SECRET', 'GATEWAY_KEY', 'GATEWAY_URL', 'ANTHROPIC_API_KEY'];
 // Shared office settings from the Dashboard (CONTRACT §8, Ryan 2026-12-15): set once in Dashboard → Settings.
-const OFFICE_KEYS = ['TDC_PRACTICE', 'TDC_TEETH', 'TDC_AI_MODEL', 'TDC_MIC', 'TDC_OFFICE_WORDS'];
+const OFFICE_KEYS = ['TDC_PRACTICE', 'TDC_TEETH', 'TDC_AI_MODEL', 'TDC_MIC', 'TDC_OFFICE_WORDS', 'FLEX_URL'];
 
 function parseEnvText(text) {
   const out = {};

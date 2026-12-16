@@ -109,6 +109,8 @@ Treatment Planner is part of the one-file install, `tdc-office.yaml`, from **`in
 - **Module secret** and **gateway key**: added automatically when Treatment Planner is switched on in Dashboard → Settings → Modules (the Dashboard makes the secret, the gateway the key).
 - **Anthropic key**: Dashboard → Settings → Connections.
 
+**Open in Flex:** when Dashboard → Settings → Connections has the practice's Flex address, Treatment Planner shows Flex's small mark next to each patient (today's patients, search results, the chosen patient and drafts waiting). It opens that patient in Flex in a new tab; only the patient number goes in the link. No address, no button.
+
 They land in `module.env` in the module's settings folder (`module-settings/planner` in the office data folder). Treatment Planner checks that file every 30 seconds, so a new or changed key works without a restart. Its **Settings** page shows which keys are set (never the keys themselves).
 
 **Updates:** every night at 3 am it installs a newer release from GitHub. The release is checked before use, and if it doesn't start, Treatment Planner goes back to the version that was working. You can also **Update now**, **Roll back**, turn automatic updates off, or stay on one version from the Dashboard. `AUTO_UPDATE` or `UPDATE_PIN` in the YAML win over the Dashboard.
