@@ -202,11 +202,13 @@ ${msg(flash)}
   });
 }
 
+const DEFAULT_AI_MODEL = 'claude-sonnet-5-5'; // the modules' default when TDC_AI_MODEL isn't set
+
 // ---------- Settings ----------
 
 // DESIGN.md §5 "Settings and other pages with many tabs" (#105): four groups.
 const SETTINGS_GROUPS = [
-  ['Practice', [['office', 'Office', 'calendar'], ['providers', 'Providers', 'user'], ['staff', 'Staff', 'user'], ['sessions', 'Login times', 'clock']]],
+  ['Practice', [['office', 'Office', 'calendar'], ['providers', 'Providers', 'user'], ['staff', 'Staff', 'user'], ['sessions', 'Login times', 'clock'], ['dictation', 'Dictation', 'mic']]],
   ['Connections', [['connections', 'Connections', 'link']]],
   ['Modules', [['modules', 'Modules and updates', 'grid'], ['links', 'Other apps', 'link'], ['tiles', 'Home tiles', 'list']]],
   ['System', [['status', 'Status', 'pulse'], ['address', 'Office address', 'link'], ['backup', 'Backup', 'lock'], ['history', 'History', 'history']]],
@@ -221,11 +223,18 @@ const SETTINGS_SETS = {
   modules: ['Modules and updates', [['modules', 'Modules and updates'], ['tiles', 'Home tiles']]],
 };
 const setOf = (tab) => Object.values(SETTINGS_SETS).find(([, tabs]) => tabs.some(([id]) => id === tab));
+// Module tabs on a shared Settings page (CONTRACT §4 settingsIn): { people: [{ href, title }], ... },
+// set by app.js for the person asking, just before a Settings page is drawn.
+let extraTabs = {};
+function setExtraTabs(map) { extraTabs = map || {}; }
+const groupOf = (tab) => (['staff', 'providers', 'sessions'].includes(tab) ? 'people' : ['office', 'connections'].includes(tab) ? tab : '');
 
 function settingsLayout(tab, inner, flash) {
   const label = TABS.find(([id]) => id === tab)?.[1] || 'Settings';
   const set = setOf(tab);
-  const tabs = set ? `<nav class="tdc-tabs" aria-label="${esc(set[0])}">${set[1].map(([id, l]) => `<a href="/settings/${id}"${id === tab ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>` : '';
+  const more = extraTabs[groupOf(tab)] || [];
+  const own = set ? set[1] : more.length ? [[tab, label]] : [];
+  const tabs = own.length ? `<nav class="tdc-tabs" aria-label="${esc(set ? set[0] : label)}">${own.map(([id, l]) => `<a href="/settings/${id}"${id === tab ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}${more.map((x) => `<a href="${esc(x.href)}">${esc(x.title)}</a>`).join('')}</nav>` : '';
   // Compact Settings (Ryan, 2026-12-13): the page's opening explanation sits behind the (i)
   // button in the header (shell.js turns a header <p> into that), not on the page.
   const lead = /^\s*<p class="tdc-muted">([\s\S]*?)<\/p>\n?/.exec(inner);
@@ -249,6 +258,7 @@ const SETTINGS_TILES = [
     ['office', '/settings/office', 'Office', 'home', 'Name, logo, clinic days, closed dates, time zone.'],
     ['people', '/settings/staff', 'People', 'user', 'Staff logins and roles, providers and their colours, login times.'],
     // Ryan, 2026-12-14: Modules sat alone in its own group; it belongs with the practice.
+    ['dictation', '/settings/dictation', 'Dictation', 'mic', 'The office mic and the office words, for Treatment Planner and Smart Notes.'],
     ['modules', '/settings/modules', 'Modules and updates', 'grid', 'Turn each part on or off, keep it up to date, its order and the tiles on Home.'],
   ]],
   ['Connections', [
@@ -295,6 +305,46 @@ ${tiles.filter(([id]) => badges[id] !== null).map(([id, href, label, icon, what]
 ${badges.wizard === null ? '<p class="tdc-muted tdc-set-foot"><a href="/settings/wizard">Run the setup wizard again</a></p>' : ''}
 </main>`,
   });
+}
+
+// Settings → Dictation (CONTRACT §8 shared office settings, §1 speech service; Ryan 2026-12-15): the office
+// mic and the office words, set once for Treatment Planner and Smart Notes.
+const MIC_LABELS = { off: 'Off (Wispr Flow or typing only)', fast: 'Fast (60 MB download)', accurate: 'Accurate (190 MB download)' };
+const THREAD_CHOICES = [2, 4, 8, 12];
+function micState(h) {
+  if (!h) return ['The office mic service isn\'t answering. Check Settings → Status.', 'warn'];
+  if (h.status === 'off' || h.choice === 'off') return ['Off. Choose Fast or Accurate to turn the mic button on: speech turns into text on the office server, no audio leaves the building and nothing is kept.', ''];
+  if (h.status === 'downloading') return [`Downloading the speech model… ${Number(h.progress) || 0}%`, 'info'];
+  if (h.status === 'starting') return ['Starting the speech server…', 'info'];
+  if (h.status === 'ready') return [`Ready (${h.model || h.choice}, ${h.threads || '?'} processor threads). The mic button shows on the dictation pages.`, 'ok'];
+  return [`Not working: ${h.error || 'unknown error'}`, 'alert'];
+}
+function dictationPage({ health = null, words = '', canEdit = false, flash }) {
+  const choice = health && MIC_LABELS[health.choice] ? health.choice : 'off';
+  const threads = health && THREAD_CHOICES.includes(Number(health.threads)) ? Number(health.threads) : 8;
+  const [state, kind] = micState(health);
+  const busy = health && (health.status === 'downloading' || health.status === 'starting');
+  const row = (name, help, ctl, cls = '') => `<div class="tdc-setrow${cls ? ` ${cls}` : ''}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${name}</span>${help ? `<span class="tdc-setrow-help">${help}</span>` : ''}</div><div class="tdc-setrow-ctl">${ctl}</div></div>`;
+  const dis = canEdit ? '' : ' disabled';
+  return settingsLayout('dictation', `<p class="tdc-muted">Set once here for every module that takes dictation (Treatment Planner, Smart Notes): the office mic and the words Claude should know.</p>
+<h3 class="tdc-gh" id="mic"><span>Office mic</span></h3>
+<form class="tdc-card tdc-form" method="post" action="/settings/dictation"><input type="hidden" name="what" value="mic">
+<div class="tdc-setrows">
+${row('Office mic', `<span${busy ? ' data-tdc-pending' : ''}>${esc(state)}</span>`, `<select name="mic" aria-label="Office mic"${dis}>${Object.entries(MIC_LABELS).map(([k, l]) => `<option value="${k}"${k === choice ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`)}
+${row('Processor threads', 'More is faster, up to the office server\'s cores.', `<select name="threads" aria-label="Processor threads"${dis}>${THREAD_CHOICES.map((n) => `<option value="${n}"${n === threads ? ' selected' : ''}>${n}${n === 8 ? ' (default on the office server)' : ''}</option>`).join('')}</select>`)}
+</div>
+${canEdit ? '<div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>' : ''}
+</form>
+${health && health.status === 'ready' && canEdit ? `<form class="tdc-card tdc-form" method="post" action="/settings/dictation"><input type="hidden" name="what" value="test"><div class="tdc-setrows">
+${row('Test the office mic', 'Turns a built-in 11-second recording (a public sample, no patient audio) into text and shows how long it took.', '<button class="tdc-btn" type="submit">Test the office mic</button>')}
+</div></form>` : ''}
+<h3 class="tdc-gh" id="words"><span>Office words</span></h3>
+<form class="tdc-card tdc-form" method="post" action="/settings/dictation"><input type="hidden" name="what" value="words">
+<div class="tdc-setrows">
+${row('Office words', 'One per line. Claude and the office mic read these with every dictation: brand names, shorthand and anything they keep getting wrong.', `<textarea name="words" aria-label="Office words" rows="8" maxlength="3000" spellcheck="false" placeholder="One per line, e.g.&#10;Blue Sky Bio = implant brand&#10;KATANA = zirconia block"${dis}>${esc(words)}</textarea>`, 'tdc-setrow-wide')}
+</div>
+${canEdit ? '<div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>' : ''}
+</form>`, flash);
 }
 
 // Folded card (Ryan, 2026-12-13): a small window with its name and status; tap to open.
@@ -583,7 +633,7 @@ ${rows}
 ${removeForms}`);
 }
 
-function officePage({ office, header, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash, pageWidth = 'standard' }) {
+function officePage({ office, header, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash, pageWidth = 'standard', teeth = '' }) {
   const o = office || { tz: 'America/Los_Angeles', days: [1, 2, 3, 4, 5], closed: [] };
   return settingsLayout('office', `<p class="tdc-muted">Set once here, used by every module: the Daysheet, Treatment Finder and the others take the office's time zone, clinic days and closed dates from this page.${office ? '' : ' <strong>Not saved yet:</strong> until you save, each module uses its own defaults.'}</p>
 <form class="tdc-form tdc-office-form" method="post" action="/settings/office">
@@ -595,6 +645,12 @@ ${foldCard('days', 'Clinic days', [dayRange(o.days), 'info'], `<fieldset><legend
 `)}
 ${foldCard('closed', 'Closed dates', [`${o.closed.length} date${o.closed.length === 1 ? '' : 's'}`, 'info'], `<label>Closed dates <span class="tdc-hint">Holidays and other days the office is closed, one per line, like 2026-12-25. Past dates are ignored.</span>
 <textarea name="closed" rows="6" spellcheck="false">${esc(o.closed.join('\n'))}</textarea></label>`)}
+${foldCard('teeth', 'Tooth numbers', [({ match: 'Match Open Dental', universal: 'Universal', fdi: 'FDI' })[teeth || 'match'], 'info'], `<fieldset class="tdc-choices"><legend class="tdc-sr">Tooth numbers</legend>
+<label class="tdc-choice" data-choice="match"><input type="radio" name="teeth" value="match"${!teeth || teeth === 'match' ? ' checked' : ''}><span class="tdc-choice-text"><b>Match Open Dental</b><span>Use the numbering set in Open Dental (Universal unless Open Dental says otherwise).</span></span></label>
+<label class="tdc-choice" data-choice="universal"><input type="radio" name="teeth" value="universal"${teeth === 'universal' ? ' checked' : ''}><span class="tdc-choice-text"><b>Universal</b><span>1–32 for adult teeth, A–T for baby teeth.</span></span></label>
+<label class="tdc-choice" data-choice="fdi"><input type="radio" name="teeth" value="fdi"${teeth === 'fdi' ? ' checked' : ''}><span class="tdc-choice-text"><b>FDI</b><span>11–48 for adult teeth, 51–85 for baby teeth.</span></span></label>
+</fieldset>
+<p class="tdc-muted">How teeth are shown, typed and dictated in every module (Treatment Planner, Smart Notes, …). Open Dental always gets them in its own form.</p>`)}
 ${foldCard('width', 'Page width', [pageWidth === 'full' ? 'Full width' : 'Standard', 'info'], `<fieldset class="tdc-choices"><legend class="tdc-sr">Page width</legend>
 <label class="tdc-choice" data-choice="standard"><input type="radio" name="pageWidth" value="standard"${pageWidth === 'full' ? '' : ' checked'}><span class="tdc-choice-text"><b>Standard</b><span>Pages up to 1600px wide, centred. Right for most monitors.</span></span></label>
 <label class="tdc-choice" data-choice="full"><input type="radio" name="pageWidth" value="full"${pageWidth === 'full' ? ' checked' : ''}><span class="tdc-choice-text"><b>Full width</b><span>Pages fill the whole window, for very wide monitors.</span></span></label>
@@ -655,7 +711,7 @@ function sameSiteReload(url) {
 <body><main class="tdc-main"><p class="tdc-muted">One moment… <a href="${esc(url)}">Continue</a></p></main></body></html>`;
 }
 
-function connectionsPage({ shared, meOwner, gateway, odWaiting, testWaiting, services = [], groups = {}, odAddress = '', onDemo = false, resetWaiting = false, recheck = null, links = { set: 0, total: 0 }, tz, flash, qboRedirects = [] }) {
+function connectionsPage({ shared, meOwner, gateway, odWaiting, testWaiting, services = [], groups = {}, odAddress = '', onDemo = false, resetWaiting = false, recheck = null, links = { set: 0, total: 0 }, tz, flash, qboRedirects = [], aiModel = '', meAdmin = false }) {
   const when = (t) => {
     if (!t) return '';
     try { return new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', ...(tz ? { timeZone: tz } : {}) }); } catch { return ''; }
@@ -754,7 +810,11 @@ ${list.map(svcCard).join('\n')}
 </div>
 </section>`;
   };
-  const ai = groupSection('ai', 'AI', 'Keys for Claude, OpenAI or Google Gemini. Modules with patient data get only the keys marked OK for patient information.')
+  // Claude model (CONTRACT §8 TDC_AI_MODEL, Ryan 2026-12-15): one for every module, set here.
+  const modelCard = `<form class="tdc-card tdc-form tdc-conn-model" method="post" action="/settings/connections/ai-model"><div class="tdc-setrows">
+<div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">Claude model</span><span class="tdc-setrow-help">Every module that drafts or reads with Claude (Treatment Planner, Smart Notes, Insurance) uses this one. Leave empty for ${esc(DEFAULT_AI_MODEL)}.</span></div><div class="tdc-setrow-ctl"><input name="model" class="tdc-mono" aria-label="Claude model" value="${esc(aiModel)}" placeholder="${esc(DEFAULT_AI_MODEL)}" maxlength="80" autocomplete="off" spellcheck="false"${meOwner || meAdmin ? '' : ' disabled'}>${meOwner || meAdmin ? '<button class="tdc-btn" type="submit">Save</button>' : ''}</div></div>
+</div></form>`;
+  const ai = groupSection('ai', 'AI', 'Keys for Claude, OpenAI or Google Gemini. Modules with patient data get only the keys marked OK for patient information.').replace(/<\/section>$/, `${modelCard}\n</section>`)
     + groupSection('scrapers', 'Web page services', 'Read supplier product pages that turn servers away (Amazon, Net32 and others). Product details only, never patient information, so no BAA is needed.')
     + groupSection('quickbooks', 'QuickBooks Online', 'Read-only access to the books, for overhead and profit in Practice Numbers (owner only). No patient information, so no BAA is needed.',
       `<p><strong>Set it up once:</strong></p>
@@ -1146,6 +1206,7 @@ function errorPage({ status, title, text, loggedIn }) {
 }
 
 module.exports = {
+  dictationPage, setExtraTabs,
   sameSiteReload, addressPage, settingsIndexPage, restoredPage, backupPage, setBrand, wizardPage, updateRows, providersPage, statusPage, connectionsPage, officePage, historyPage,
   layout, setupPage, loginPage, lockPage, homePage, accountPage,
   staffPage, modulesPage, linksPage, tilesPage, sessionsPage, errorPage, moduleOffPage, ROLE_LABELS,

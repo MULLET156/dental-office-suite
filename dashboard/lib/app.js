@@ -21,6 +21,7 @@ const DEMO_OD_URL = 'http://127.0.0.1:30223/api/v1';
 const { Branding, BrandingError, SLOTS: LOGO_SLOTS, SERVES: LOGO_FILES, MAX_BYTES: LOGO_MAX } = require('./branding');
 const { effective: effectiveProviders, provPart, COLOURS: PROV_COLOURS } = require('./providers');
 const { ModuleFiles, GATEWAY_KEY_RE } = require('./modulefiles');
+const officeShared = require('./officeshared');
 const { Connections, SERVICES: CONN, GROUPS: CONN_GROUPS, DEFAULT_USES, testService } = require('./connections');
 
 // CONTRACT §1 ports: adding one of these by id fills in its name and its
@@ -304,10 +305,22 @@ function createApp(opts) {
     }
     return { services, groups };
   };
+  // The office mic's speech service (CONTRACT §1, 127.0.0.1:3110, no keys, no patient data). null when it
+  // doesn't answer. Only Settings → Dictation uses it (/health, /model, /test); audio never goes here.
+  const speechUrl = String(opts.speechUrl || process.env.SPEECH_URL || 'http://127.0.0.1:3110').replace(/\/+$/, '');
+  async function speechCall(method, p, body, timeoutMs = 4000) {
+    try {
+      const r = await fetch(speechUrl + p, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(timeoutMs) });
+      const j = await r.json().catch(() => null);
+      if (!j) return null;
+      return r.ok || r.status === 202 ? j : { error: j.error || `answered ${r.status}` };
+    } catch { return null; }
+  }
   const syncShared = () => {
     if (!shared) return;
     shared.sync(config.data.modules);
     connGiven = conns.sync(shared, config.data.modules, infoOf);
+    officeShared.sync(shared, config.data.modules, config); // CONTRACT §8 shared office settings
   };
   directory.onChange = () => { try { syncShared(); } catch { /* logged at start */ } };
   if (conns) {
@@ -1034,8 +1047,20 @@ function createApp(opts) {
         H.send(res, 200, P.settingsIndexPage({ flash: flashOf(session), badges, needs, apps }));
         return;
       }
+      if (tab === 'people' && parts.length === 2) { H.redirect(res, '/settings/staff'); return; }
       if (parts.length !== 2 && !(tab === 'wizard' && parts.length === 3)) { errorOut(req, res, a, 404, 'Not found', 'There is no such page.'); return; }
       const flash = flashOf(session);
+      // Module tabs on shared Settings pages (CONTRACT §4 settingsIn), for this person's roles.
+      {
+        const extra = {};
+        if (['staff', 'providers', 'sessions', 'office', 'connections'].includes(tab)) {
+          for (const e of await directory.all()) {
+            if (!e.manifest || !canSee(me.roles, e.manifest.roles)) continue;
+            for (const x of e.manifest.settingsIn || []) if (canSee(me.roles, x.roles)) (extra[x.group] ||= []).push({ href: x.href, title: x.title });
+          }
+        }
+        P.setExtraTabs(extra);
+      }
       if (tab === 'staff') {
         H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash })); return;
       }
@@ -1079,6 +1104,7 @@ function createApp(opts) {
           odAddress: config.data.odAddress || '',
           onDemo: onDemo(), resetWaiting: shared ? shared.waiting('demo-reset') : false,
           recheck: recheckState(),
+          aiModel: config.aiModel(), meAdmin: me.roles.includes('admin'),
           links: { set: config.data.links.filter((l) => l.url && l.token).length, total: config.data.links.filter((l) => l.url).length },
           tz: config.data.office?.tz || '', flash,
           qboRedirects: (() => {
@@ -1147,7 +1173,10 @@ function createApp(opts) {
         H.send(res, 200, P.providersPage({ providers: providerList(), fromGateway: !!(shared && shared.providers()), colours: PROV_COLOURS, flash }));
         return;
       }
-      if (tab === 'office') { H.send(res, 200, P.officePage({ office: config.data.office, homeNames: config.data.homeNames, isOwner: me.roles.includes('owner'), header: officeHeaderNow(), practiceName: config.data.practiceName || '', logos: branding.state(), slots: LOGO_SLOTS, flash, pageWidth: config.pageWidth() })); return; }
+      if (tab === 'dictation') {
+        H.send(res, 200, P.dictationPage({ health: await speechCall('GET', '/health'), words: config.officeWords(), canEdit: meOwner || me.roles.includes('admin'), flash })); return;
+      }
+      if (tab === 'office') { H.send(res, 200, P.officePage({ office: config.data.office, homeNames: config.data.homeNames, isOwner: me.roles.includes('owner'), header: officeHeaderNow(), practiceName: config.data.practiceName || '', logos: branding.state(), slots: LOGO_SLOTS, flash, pageWidth: config.pageWidth(), teeth: config.teeth() })); return; }
       if (tab === 'history') { H.send(res, 200, P.historyPage({ entries: history.recent(200), names: Object.fromEntries(users.list().map((u) => [u.username, u.name])), tz: config.data.office?.tz || '', flash })); return; }
       errorOut(req, res, a, 404, 'Not found', 'There is no such page.');
       return;
@@ -1350,13 +1379,21 @@ function createApp(opts) {
         const back = (kind, text) => go('/settings/connections', kind, text);
         if (!shared) { back('error', 'Connections are set here only in the one-file install (the shared folder isn\'t set up).'); return; }
         const action = parts[2];
+        // Claude model (CONTRACT §8 TDC_AI_MODEL, Ryan 2026-12-15): owner or admin, no password (not a key).
+        if (action === 'ai-model') {
+          if (!meOwner && !me.roles.includes('admin')) { back('error', 'Only an owner or admin can change this.'); return; }
+          config.setAiModel(f.model);
+          syncShared();
+          back('ok', config.aiModel() ? 'Claude model saved.' : 'Claude model: back to the default.');
+          return;
+        }
         // #52, #273: Test, owner or admin. One tiny request; the result is kept, never the key.
         const testId = /^test-([a-z]+)$/.exec(action)?.[1];
         if (testId && CONN[testId]) {
           const sv = CONN[testId];
           if (sv.noTest) { back('error', `${sv.short} is checked when you connect it in the module that uses it.`); return; }
           if (!conns.has(testId)) { back('error', `Add the ${sv.short} key first.`); return; }
-          const r = await testService(testId, { key: conns.key(testId), zone: conns.zone(testId) }, claudeFetch ? { fetchImpl: claudeFetch } : {});
+          const r = await testService(testId, { key: conns.key(testId), zone: conns.zone(testId), model: config.aiModel() }, claudeFetch ? { fetchImpl: claudeFetch } : {});
           config.setConnTest(testId, { at: new Date(now ? now() : Date.now()).toISOString(), ok: r.ok, status: r.status || null, reason: r.ok ? '' : r.reason, note: r.ok ? r.note || '' : '', by: me.username });
           back(r.ok ? 'ok' : 'error', r.ok ? `${sv.short} works: the test request was answered.` : `${sv.short} test failed. See the reason on this page.`);
           return;
@@ -1620,6 +1657,35 @@ function createApp(opts) {
         go('/settings/office', 'ok', `Logo removed: ${LOGO_SLOTS[f.slot].toLowerCase()}.`);
         return;
       }
+      // Settings → Dictation (CONTRACT §8, §1; Ryan 2026-12-15): the Dashboard alone sets the speech model.
+      if (tab === 'dictation' && parts.length === 2) {
+        const back = (kind, text) => go('/settings/dictation', kind, text);
+        if (!meOwner && !me.roles.includes('admin')) { back('error', 'Only an owner or admin can change this.'); return; }
+        if (f.what === 'words') {
+          config.setOfficeWords(f.words);
+          if (shared) syncShared();
+          back('ok', 'Office words saved.');
+          return;
+        }
+        if (f.what === 'mic') {
+          const choice = ['off', 'fast', 'accurate'].includes(f.mic) ? f.mic : 'off';
+          const threads = [2, 4, 8, 12].includes(Number(f.threads)) ? Number(f.threads) : null;
+          const r = await speechCall('POST', '/model', { choice, threads });
+          if (!r) { back('error', 'The office mic service isn\'t answering, so nothing changed. Check Settings → Status.'); return; }
+          config.setMic(choice);
+          if (shared) syncShared();
+          back('ok', choice === 'off' ? 'Office mic turned off.' : 'Office mic saved. The first time, the speech model downloads; this page shows when it\'s ready.');
+          return;
+        }
+        if (f.what === 'test') {
+          const r = await speechCall('POST', '/test', {}, 60000);
+          if (!r || r.error) { back('error', `The office mic test didn't work${r && r.error ? `: ${String(r.error).slice(0, 120)}` : '.'}`); return; }
+          back('ok', `The office mic works: the 11-second sample took ${Math.round((Number(r.seconds) || 0) * 10) / 10} s.`);
+          return;
+        }
+        back('error', 'Unknown action.');
+        return;
+      }
       if (tab === 'office' && parts.length === 2) {
         if (f.practiceName !== undefined) {
           if (!String(f.practiceName).trim()) throw new UserError('Please enter the practice name.');
@@ -1629,6 +1695,8 @@ function createApp(opts) {
         if (meOwner && f.namesSeen === '1') config.setHomeNames(f.homeNames === '1');
         const widthBefore = config.pageWidth();
         if (f.pageWidth === 'full' || f.pageWidth === 'standard') config.setPageWidth(f.pageWidth);
+        if (['match', 'universal', 'fdi'].includes(f.teeth)) config.setTeeth(f.teeth); // CONTRACT §8 TDC_TEETH
+        if (shared) syncShared(); // practice name and tooth numbers reach every module (TDC_PRACTICE, TDC_TEETH)
         go('/settings/office', 'ok', config.pageWidth() !== widthBefore ? `Office settings saved. Page width: ${config.pageWidth() === 'full' ? 'Full width' : 'Standard'}.` : 'Office settings saved.');
         return;
       }

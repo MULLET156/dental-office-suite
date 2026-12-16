@@ -16,7 +16,7 @@ test('Settings → Apps lists the hello module\'s settings page, between Modules
   assert.ok(page.indexOf('sg-connections') < page.indexOf('sg-apps') && page.indexOf('sg-apps') < page.indexOf('sg-system'), 'Apps sits between Connections and System');
   const opened = await ctx.req('GET', '/m/hello/settings', { cookie });
   assert.equal(opened.status, 200);
-  assert.match(opened.text, /href="\/settings">← Settings/);
+  assert.match(opened.text, /<a class="tdc-back" href="\/settings">‹ Settings<\/a>/);
 });
 
 test('cleanManifest: settings path must be a plain module path; roles default to owner and admin', () => {
@@ -64,4 +64,17 @@ test('tiles: label and headline kept, short; manifest headline flag', () => {
   assert.equal(cleanTile('x', { label: 'x'.repeat(99) }).label.length, 40);
   const m = cleanManifest('x', { contract: 1, id: 'x', tiles: [{ id: 'today', path: '/tiles/today', headline: true }, { id: 'b', path: '/tiles/b', headline: 'yes' }] });
   assert.deepEqual(m.tiles.map((x) => x.headline), [true, false]);
+});
+
+test('settingsIn (CONTRACT §4): only the shared pages, only safe paths, at most 4', () => {
+  const { cleanManifest } = require('../lib/modules');
+  const base = { contract: 1, id: 'x', name: 'X' };
+  const m = cleanManifest('x', { ...base, settingsIn: [
+    { group: 'people', title: 'Job titles and pay', path: '/settings/staff', roles: ['owner'] },
+    { group: 'nope', title: 'Bad group', path: '/a' },
+    { group: 'office', title: 'Evil', path: 'https://evil.example/' },
+    { group: 'office', title: '', path: '/b' },
+  ] });
+  assert.deepEqual(m.settingsIn, [{ group: 'people', title: 'Job titles and pay', href: '/m/x/settings/staff', roles: ['owner'] }]);
+  assert.deepEqual(cleanManifest('x', base).settingsIn, []);
 });
