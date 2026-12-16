@@ -131,7 +131,7 @@ function cleanManifest(id, m) {
     // CONTRACT §4: what the module does with Open Dental ("none" = no gateway key).
     opendental: ['read', 'write', 'none'].includes(m.opendental) ? m.opendental : 'read',
     // CONTRACT §4 (#273): which shared Connections groups it needs keys for.
-    uses: (Array.isArray(m.uses) ? m.uses : []).filter((u) => u === 'ai' || u === 'scrapers' || u === 'quickbooks'),
+    uses: (Array.isArray(m.uses) ? m.uses : []).filter((u) => ['ai', 'scrapers', 'quickbooks', 'flex'].includes(u)), // CONTRACT §4 ("flex": #335)
     // CONTRACT §4 (Ryan, 2026-12-12): the module's own settings page, shown as a tile in
     // the Apps group of Dashboard → Settings (the one Settings door).
     // CONTRACT §4 settingsIn (Ryan, 2026-12-15): module pages shown as tabs on a shared Settings page.

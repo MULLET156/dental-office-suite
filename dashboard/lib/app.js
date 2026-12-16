@@ -22,6 +22,7 @@ const { Branding, BrandingError, SLOTS: LOGO_SLOTS, SERVES: LOGO_FILES, MAX_BYTE
 const { effective: effectiveProviders, provPart, COLOURS: PROV_COLOURS } = require('./providers');
 const { ModuleFiles, GATEWAY_KEY_RE } = require('./modulefiles');
 const officeShared = require('./officeshared');
+const { cleanFlexUrl } = require('./config');
 const { Connections, SERVICES: CONN, GROUPS: CONN_GROUPS, DEFAULT_USES, testService } = require('./connections');
 
 // CONTRACT §1 ports: adding one of these by id fills in its name and its
@@ -320,7 +321,7 @@ function createApp(opts) {
     if (!shared) return;
     shared.sync(config.data.modules);
     connGiven = conns.sync(shared, config.data.modules, infoOf);
-    officeShared.sync(shared, config.data.modules, config); // CONTRACT §8 shared office settings
+    officeShared.sync(shared, config.data.modules, config, infoOf); // CONTRACT §8 shared office settings, FLEX_URL
   };
   directory.onChange = () => { try { syncShared(); } catch { /* logged at start */ } };
   if (conns) {
@@ -494,7 +495,8 @@ function createApp(opts) {
       })),
       // Standalone apps (DESIGN.md: Supply Room, Office Tasks).
       // id doubles as the accent name, so cards and menus get each app's colour.
-      links: config.activeLinks().filter((l) => l.url).map((l) => ({ id: l.id, name: l.name, url: l.url, icon: LINK_ICONS[l.id] || l.icon })),
+      // Flex (CONTRACT §8, #358): an outside link in Go to and Switch to…, in a new tab, when its address is set.
+      links: [...config.activeLinks().filter((l) => l.url).map((l) => ({ id: l.id, name: l.name, url: l.url, icon: LINK_ICONS[l.id] || l.icon })), ...(config.flexUrl() ? [{ id: 'flex', name: 'Flex', url: config.flexUrl(), icon: 'external' }] : [])],
       settings: isSettingsUser(user),
       // DESIGN.md §5: the office's module order; a module's Alt number is its place here (Home 1).
       order: ['dashboard', ...orderIds()],
@@ -1105,6 +1107,7 @@ function createApp(opts) {
           onDemo: onDemo(), resetWaiting: shared ? shared.waiting('demo-reset') : false,
           recheck: recheckState(),
           aiModel: config.aiModel(), meAdmin: me.roles.includes('admin'),
+          flex: { url: config.flexUrl(), test: config.data.flexTest && config.data.flexTest.url === config.flexUrl() ? { ...config.data.flexTest, when: new Date(config.data.flexTest.at).toLocaleString('en-US', { timeZone: config.data.office?.tz || 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) } : null, modules: config.data.modules.filter((m) => !m.builtIn && m.enabled !== false && infoOf(m.id).uses.includes('flex')).map((m) => orderName(m.id)) },
           links: { set: config.data.links.filter((l) => l.url && l.token).length, total: config.data.links.filter((l) => l.url).length },
           tz: config.data.office?.tz || '', flash,
           qboRedirects: (() => {
@@ -1379,6 +1382,37 @@ function createApp(opts) {
         const back = (kind, text) => go('/settings/connections', kind, text);
         if (!shared) { back('error', 'Connections are set here only in the one-file install (the shared folder isn\'t set up).'); return; }
         const action = parts[2];
+        // Flex (CONTRACT §8, #358; Ryan 2026-12-16): the address, and a test that this server reaches it.
+        if (action === 'flex' || action === 'flex-test') {
+          if (!meOwner && !me.roles.includes('admin')) { back('error', 'Only an owner or admin can change this.'); return; }
+          if (action === 'flex') {
+            const raw = String(f.flexUrl || '').trim();
+            if (raw && !cleanFlexUrl(raw)) { back('error', 'That doesn\'t look like a Flex address. It looks like https://yourpractice.myflex.app:45622'); return; }
+            config.setFlexUrl(raw);
+            syncShared();
+            back('ok', raw ? 'Flex address saved. Modules show Open in Flex within a minute.' : 'Flex address removed: no Flex links.');
+            return;
+          }
+          const url = config.flexUrl();
+          if (!url) { back('error', 'Save the Flex address first.'); return; }
+          const t0 = Date.now();
+          let ok = false; let text;
+          try {
+            const r = await (opts.flexFetch || fetch)(url + '/', { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(6000) });
+            ok = r.status > 0 && r.status < 500;
+            text = ok ? `answered in ${Date.now() - t0} ms` : `answered ${r.status}`;
+          } catch (e) {
+            const c = e && (e.cause?.code || e.name);
+            text = c === 'TimeoutError' ? 'no answer within 6 seconds (is the Flex server on, and on the office network?)'
+              : c === 'ENOTFOUND' ? 'the address isn\'t known (check the spelling)'
+                : c === 'ECONNREFUSED' ? 'the Flex server refused the connection (is it running, and is the port right?)'
+                  : /CERT|SSL|TLS/i.test(String(c)) ? 'its security certificate isn\'t accepted' : 'couldn\'t connect';
+          }
+          config.data.flexTest = { url, ok, text, at: Date.now() };
+          config.save();
+          back(ok ? 'ok' : 'error', ok ? 'Flex test: the office server reaches Flex.' : 'Flex test: the office server can\'t reach Flex.');
+          return;
+        }
         // Claude model (CONTRACT §8 TDC_AI_MODEL, Ryan 2026-12-15): owner or admin, no password (not a key).
         if (action === 'ai-model') {
           if (!meOwner && !me.roles.includes('admin')) { back('error', 'Only an owner or admin can change this.'); return; }

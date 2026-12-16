@@ -59,7 +59,8 @@ const MANAGED = [...Object.values(SERVICES).flatMap((s) => [s.env, s.zoneEnv].fi
 
 // What each known module uses, until its manifest says so itself (CONTRACT §4). The two are
 // combined, so a module that hasn't added `uses` yet keeps getting its keys.
-const DEFAULT_USES = { planner: ['ai'], notes: ['ai'], insurance: ['ai'], supply: ['ai', 'scrapers'], numbers: ['quickbooks'] };
+// Every module that lists or opens patients uses "flex" (CONTRACT §4, #335).
+const DEFAULT_USES = { planner: ['ai', 'flex'], notes: ['ai', 'flex'], insurance: ['ai', 'flex'], supply: ['ai', 'scrapers'], numbers: ['quickbooks'], daysheet: ['flex'], finder: ['flex'], lab: ['flex'] };
 
 // Where #273 first kept the file; moved to the data folder on start (#58).
 const legacyPath = (sharedDir) => path.join(sharedDir, '.dashboard', 'connections.env');
