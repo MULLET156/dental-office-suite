@@ -15,7 +15,7 @@ const clean = (s, key) => String(s || '')
   .trim()
   .slice(0, 300);
 
-async function testClaude(key, { fetchImpl = globalThis.fetch, timeoutMs = 20000 } = {}) {
+async function testClaude(key, { fetchImpl = globalThis.fetch, timeoutMs = 20000, model: want = '' } = {}) {
   if (!key) return { ok: false, reason: 'No Anthropic key is set.' };
   const headers = { 'x-api-key': key, 'anthropic-version': VERSION, 'content-type': 'application/json' };
   const call = async (url, init) => {
@@ -31,7 +31,9 @@ async function testClaude(key, { fetchImpl = globalThis.fetch, timeoutMs = 20000
     if (list.status !== 200) return { ok: false, status: list.status, reason: why(list) };
     const ids = (list.body?.data || []).map((m) => String(m.id || '')).filter(Boolean);
     if (!ids.length) return { ok: false, status: 200, reason: 'This key can\'t use any Claude model.' };
-    const model = ids.find((id) => /haiku/i.test(id)) || ids[0];
+    // The office's Claude model (Settings → Connections, CONTRACT §8 TDC_AI_MODEL) is the one tried when set.
+    if (want && !ids.includes(want)) return { ok: false, status: 200, reason: `This key can't use the model "${want}". Check Claude model below, or leave it empty.` };
+    const model = want || ids.find((id) => /haiku/i.test(id)) || ids[0];
     // 2. Billing and limits: the smallest real request.
     const msg = await call(`${API}/messages`, {
       method: 'POST',

@@ -163,3 +163,53 @@ test('Module settings pages (DESIGN.md, Ryan 2026-12-14): rows, switches and tog
     assert.ok(css.includes(c), c);
   }
 });
+
+test('Shared settings (CONTRACT §8, Ryan 2026-12-15): set once, written into every module, module tabs in People', async (t) => {
+  const { startAll, setupOwner } = require('./helpers');
+  const http = require('node:http');
+  // A pretend speech service (CONTRACT §1): /health, /model, /test.
+  let choice = 'off';
+  const speech = http.createServer((req, res) => {
+    let body = ''; req.on('data', (c) => { body += c; }); req.on('end', () => {
+      res.setHeader('content-type', 'application/json');
+      if (req.url === '/model') { choice = JSON.parse(body).choice; res.statusCode = 202; return res.end(JSON.stringify({ ok: true, choice, status: 'starting' })); }
+      if (req.url === '/test') return res.end(JSON.stringify({ text: 'hello', seconds: 3.21 }));
+      res.end(JSON.stringify({ ok: true, choice, status: choice === 'off' ? 'off' : 'ready', model: 'ggml-base.en-q5_1.bin', threads: 8 }));
+    });
+  });
+  await new Promise((r) => speech.listen(0, '127.0.0.1', r));
+  t.after(() => speech.close());
+  const ctx = await startAll({ hello: true, shared: true, appOptions: { speechUrl: `http://127.0.0.1:${speech.address().port}` } });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  await ctx.post('/settings/modules/add', { id: 'planner' }, { cookie });
+  const env = () => fs.readFileSync(path.join(ctx.modulesDir, 'planner', 'module.env'), 'utf8');
+
+  await ctx.post('/settings/office', { practiceName: 'Test Dental', tz: 'America/Los_Angeles', days: ['1', '2'], closed: '', teeth: 'fdi' }, { cookie });
+  assert.match(env(), /^TDC_PRACTICE=Test Dental$/m);
+  assert.match(env(), /^TDC_TEETH=fdi$/m);
+  assert.match((await ctx.req('GET', '/settings/office', { cookie })).text, /name="teeth" value="fdi" checked/);
+
+  await ctx.post('/settings/connections/ai-model', { model: 'claude-opus-5-5' }, { cookie });
+  assert.match(env(), /^TDC_AI_MODEL=claude-opus-5-5$/m);
+  assert.match((await ctx.req('GET', '/settings/connections', { cookie })).text, /aria-label="Claude model" value="claude-opus-5-5"/);
+  await ctx.post('/settings/connections/ai-model', { model: '' }, { cookie });
+  assert.doesNotMatch(env(), /TDC_AI_MODEL/, 'empty = the module default, line removed');
+
+  await ctx.post('/settings/dictation', { what: 'words', words: 'Blue Sky Bio = implant brand\r\n\r\nKATANA = zirconia block' }, { cookie });
+  assert.match(env(), /^TDC_OFFICE_WORDS=Blue Sky Bio = implant brand\\nKATANA = zirconia block$/m);
+  await ctx.post('/settings/dictation', { what: 'mic', mic: 'fast', threads: '8' }, { cookie });
+  assert.equal(choice, 'fast', 'the Dashboard told the speech service');
+  assert.match(env(), /^TDC_MIC=fast$/m);
+  let page = (await ctx.req('GET', '/settings/dictation', { cookie })).text;
+  assert.match(page, /Ready \(ggml-base\.en-q5_1\.bin, 8 processor threads\)/);
+  assert.match(page, /value="test"/);
+  await ctx.post('/settings/dictation', { what: 'test' }, { cookie });
+  assert.match((await ctx.req('GET', '/settings/dictation', { cookie })).text, /the 11-second sample took 3\.2 s/);
+  assert.match((await ctx.req('GET', '/settings', { cookie })).text, /href="\/settings\/dictation"/);
+
+  // settingsIn: the sample module's page is a tab in People, for owners.
+  page = (await ctx.req('GET', '/settings/staff', { cookie })).text;
+  assert.match(page, /<nav class="tdc-tabs" aria-label="People">.*<a href="\/m\/hello\/settings\/people">Hello in People<\/a><\/nav>/s);
+  assert.equal((await ctx.req('GET', '/settings/people', { cookie })).status, 303);
+});

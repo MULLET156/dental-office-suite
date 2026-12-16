@@ -323,6 +323,21 @@ class Config {
   setHomeNames(on) { this.data.homeNames = !!on; this.save(); }
 
   // DESIGN.md §5 Page width (Ryan, 2026-12-14): 'standard' (up to 1600px) or 'full'.
+  // Shared office settings (CONTRACT §8, Ryan 2026-12-15): set once here, written into every module's
+  // module.env as TDC_TEETH, TDC_AI_MODEL and TDC_OFFICE_WORDS. '' = not set (the module's default).
+  teeth() { return ['match', 'universal', 'fdi'].includes(this.data.teeth) ? this.data.teeth : ''; }
+  setTeeth(t) { this.data.teeth = ['match', 'universal', 'fdi'].includes(t) ? t : ''; this.save(); }
+  aiModel() { return typeof this.data.aiModel === 'string' ? this.data.aiModel : ''; }
+  setAiModel(m) { this.data.aiModel = String(m || '').trim().replace(/[^A-Za-z0-9._:@/-]/g, '').slice(0, 80); this.save(); }
+  officeWords() { return typeof this.data.officeWords === 'string' ? this.data.officeWords : ''; }
+  setOfficeWords(w) {
+    this.data.officeWords = String(w || '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, 3000);
+    this.save();
+  }
+  // The speech choice last sent to the speech service ('' until Settings → Dictation saved it).
+  mic() { return ['off', 'fast', 'accurate'].includes(this.data.mic) ? this.data.mic : ''; }
+  setMic(m) { this.data.mic = ['off', 'fast', 'accurate'].includes(m) ? m : ''; this.save(); }
+
   pageWidth() { return this.data.pageWidth === 'full' ? 'full' : 'standard'; }
   setPageWidth(w) { this.data.pageWidth = w === 'full' ? 'full' : 'standard'; this.save(); }
 

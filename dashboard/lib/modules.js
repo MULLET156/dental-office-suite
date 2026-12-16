@@ -134,6 +134,15 @@ function cleanManifest(id, m) {
     uses: (Array.isArray(m.uses) ? m.uses : []).filter((u) => u === 'ai' || u === 'scrapers' || u === 'quickbooks'),
     // CONTRACT §4 (Ryan, 2026-12-12): the module's own settings page, shown as a tile in
     // the Apps group of Dashboard → Settings (the one Settings door).
+    // CONTRACT §4 settingsIn (Ryan, 2026-12-15): module pages shown as tabs on a shared Settings page.
+    settingsIn: (Array.isArray(m.settingsIn) ? m.settingsIn : []).slice(0, 4).map((x) => {
+      if (!x || typeof x !== 'object' || !['office', 'people', 'connections'].includes(x.group)) return null;
+      const href = modHref(id, x.path);
+      const title = str(x.title, 40);
+      if (!href || !title) return null;
+      const roles = roleList(x.roles);
+      return { group: x.group, title, href, roles: roles.length ? roles : ['owner', 'admin'] };
+    }).filter(Boolean),
     settings: (() => {
       const href = m.settings && typeof m.settings === 'object' ? modHref(id, m.settings.path) : null;
       if (!href) return null;

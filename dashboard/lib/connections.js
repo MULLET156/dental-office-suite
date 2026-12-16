@@ -191,11 +191,11 @@ function clean(text, secrets) {
   return t;
 }
 
-async function testService(id, { key, zone }, { fetchImpl = globalThis.fetch, timeoutMs = 15000 } = {}) {
+async function testService(id, { key, zone, model = '' }, { fetchImpl = globalThis.fetch, timeoutMs = 15000 } = {}) {
   const s = SERVICES[id];
   if (!key) return { ok: false, reason: `No ${s.short} key is set.` };
   if (s.noTest) return { ok: false, reason: `${s.short} has no test here; it is checked when you connect it in the module.` };
-  if (id === 'claude') return testClaude(key, { fetchImpl, timeoutMs });
+  if (id === 'claude') return testClaude(key, { fetchImpl, timeoutMs, model });
   const secrets = [key, zone];
   const call = async (url, headers = {}) => {
     const ctl = new AbortController();

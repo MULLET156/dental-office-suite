@@ -37,6 +37,8 @@ const MANIFEST = {
   // CONTRACT §4 (one Settings door, 2026-12-12): the module's own settings page shows as a
   // tile in Dashboard → Settings → Apps. The module has no Settings button of its own.
   settings: { path: '/settings', description: 'A sample settings page.', roles: ['owner', 'admin'] },
+  // CONTRACT §4 settingsIn (Ryan, 2026-12-15): a page shown as a tab on a shared Settings page.
+  settingsIn: [{ group: 'people', title: 'Hello in People', path: '/settings/people', roles: ['owner'] }],
 };
 
 function esc(s) {
@@ -193,9 +195,14 @@ ${said ? `<div class="tdc-msg tdc-msg-ok">You said: ${esc(said)}</div>` : ''}
     if (p === '/settings' && req.method === 'GET') {
       if (!hasRole(who, MANIFEST.settings.roles)) return send(res, 403, page(who, 'Not allowed', '<div class="tdc-card"><h1>Not allowed</h1><p>Only owners and admins can change these settings.</p></div>'));
       return send(res, 200, page(who, 'Settings › Hello', `
-<p><a href="/settings">← Settings</a></p>
-<header class="tdc-pagehead"><h2><span data-icon="settings"></span>Settings › Hello (sample)</h2></header>
-<div class="tdc-card"><p>Settings for this app only. Suite settings are on the other tiles of the same Settings page.</p></div>`));
+<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Hello (sample)</span></h2><p class="tdc-help">Settings for this app only. Shared settings (practice name, tooth numbers, Claude model, dictation) are in the Dashboard's own Settings and reach the module as TDC_* lines in module.env (CONTRACT §8).</p></header>
+<section class="tdc-card"><div class="tdc-setrows"><div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">A setting of its own</span><span class="tdc-setrow-help">One row per setting; on/off is a switch.</span></div><div class="tdc-setrow-ctl"><label class="tdc-toggle"><input type="checkbox" role="switch" aria-label="A setting of its own"><span></span></label></div></div></div></section>`));
+    }
+    // CONTRACT §4 settingsIn: shown as a tab on Dashboard → Settings → People.
+    if (p === '/settings/people' && req.method === 'GET') {
+      if (!hasRole(who, ['owner'])) return send(res, 403, page(who, 'Not allowed', '<div class="tdc-card"><h1>Not allowed</h1></div>'));
+      return send(res, 200, page(who, 'Hello in People', `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings/staff">‹ People</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Hello in People</span></h2></header>
+<section class="tdc-card"><p>A module page that lives in the shared People settings.</p></section>`));
     }
 
     if (p === '/api/time' && req.method === 'GET') return json(res, 200, { time: new Date().toISOString(), user: who.user });
