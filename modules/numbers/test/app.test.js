@@ -329,19 +329,30 @@ test('owner settings: job-title rates and targets, owner only, saved to the modu
     // One Settings door (CONTRACT §4): no Settings button in the module, for anyone; the
     // manifest lists the page for Dashboard → Settings → Apps, owner only.
     assert.doesNotMatch((await s.req('/')).text, /href="\/m\/numbers\/settings"[^>]*><span data-icon="settings"/);
-    assert.deepEqual((await s.req('/manifest.json', { roles: 'system' })).json.settings, { path: '/settings', description: 'Targets, staff costs and QuickBooks', roles: ['owner'] });
+    const man = (await s.req('/manifest.json', { roles: 'system' })).json;
+    assert.deepEqual(man.settings, { path: '/settings', description: 'QuickBooks, its accounts and the goals', roles: ['owner'] });
+    // Ryan, 2026-12-15 (CONTRACT §4 settingsIn): job titles and pay are a tab in Dashboard → Settings → People.
+    assert.deepEqual(man.settingsIn, [{ group: 'people', title: 'Job titles and pay', path: '/settings/staff', roles: ['owner'] }]);
     const page = await s.req('/settings');
     assert.equal(page.status, 200);
     assert.match(page.text, /<a class="tdc-back" href="\/settings">‹ Settings<\/a>/);
     assert.match(page.text, /<title>Settings › Practice Numbers/);
-    assert.match(page.text, /Hourly staff cost by job title/);
-    assert.match(page.text, /Front desk/);
-    const bad = await s.req('/settings', { method: 'POST', body: 'rate_front=9999' });
+    assert.doesNotMatch(page.text, /Hourly staff cost by job title/);
+    const staffPage = await s.req('/settings/staff');
+    assert.equal(staffPage.status, 200);
+    assert.match(staffPage.text, /<nav class="tdc-tabs" aria-label="People"><a href="\/settings\/staff">Staff<\/a>/);
+    assert.match(staffPage.text, /aria-current="page">Job titles and pay<\/a>/);
+    assert.match(staffPage.text, /Hourly staff cost by job title/);
+    assert.match(staffPage.text, /Front desk/);
+    assert.equal((await s.req('/settings/staff', { roles: 'admin' })).status, 403);
+    const bad = await s.req('/settings/staff', { method: 'POST', body: 'part=staff&rate_front=9999' });
     assert.equal(bad.status, 400);
     assert.match(bad.text, /Not saved/);
     assert.equal(fs.existsSync(file), false);
-    const ok = await s.req('/settings', { method: 'POST', body: 'rate_front=24.50&rate_hygienist=%2458&target_collectionRate=97&target_hygShareLow=' });
+    const ok = await s.req('/settings/staff', { method: 'POST', body: 'part=staff&rate_front=24.50&rate_hygienist=%2458' });
     assert.equal(ok.status, 303);
+    assert.equal((await s.req('/settings', { method: 'POST', body: 'part=targets&target_collectionRate=97&target_hygShareLow=' })).status, 303);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).rates.front, 24.5, 'saving the goals keeps the rates');
     const j = JSON.parse(fs.readFileSync(file, 'utf8'));
     assert.equal(j.rates.front, 24.5);
     assert.equal(j.rates.hygienist, 58);
@@ -416,9 +427,9 @@ test('staff cost: owner only, by job title, as a share of collections; hygienist
   const s = await start({ client, targetsFile: file });
   try {
     assert.match((await s.req('/')).text, /Put staff in job titles first/);
-    const set = await s.req('/settings');
+    const set = await s.req('/settings/staff');
     assert.match(set.text, /name="emp_11"/); // staff list from the time clock
-    assert.equal((await s.req('/settings', { method: 'POST', body: 'rate_front=20&rate_hygienist=50&emp_11=front&emp_12=hygienist' })).status, 303);
+    assert.equal((await s.req('/settings/staff', { method: 'POST', body: 'part=staff&rate_front=20&rate_hygienist=50&emp_11=front&emp_12=hygienist' })).status, 303);
     const t = (await s.req('/')).text;
     assert.match(t, /Staff cost <span class="tdc-muted">· owner only/);
     assert.match(t, /Staff cost ÷ collections/);

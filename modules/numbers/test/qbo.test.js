@@ -213,19 +213,19 @@ test('QuickBooks: keys first, then connect (owner only), tokens kept in /config,
     assert.equal(kept['60'], 'staff');
     assert.doesNotMatch((await s.req('/settings')).text, /name="keep_guesses"/);
     // Each person's hourly pay, loaded with the QuickBooks staff costs, and the button that uses them.
-    let st = (await s.req('/settings')).text;
+    let st = (await s.req('/settings/staff')).text;
     assert.match(st, /name="pay_11"/);
     assert.doesNotMatch(st, /Use these hourly costs/); // nobody has pay yet
-    const use = await s.req('/settings', { method: 'POST', body: 'emp_11=hygienist&pay_11=30&emp_12=assistant&rate_front=40&use_qbo_rates=1' });
+    const use = await s.req('/settings/staff', { method: 'POST', body: 'part=staff&emp_11=hygienist&pay_11=30&emp_12=assistant&rate_front=40&use_qbo_rates=1' });
     assert.equal(use.status, 303);
-    st = (await s.req('/settings')).text;
+    st = (await s.req('/settings/staff')).text;
     assert.match(st, /name="pay_11" value="30"/);
     assert.match(st, /Use these hourly costs/);
     assert.match(st, /Cost per hour worked = hourly pay ×/);
     assert.match(st, /No hourly pay yet<\/strong>[^<]*Quixley/); // in a job title with hours, but no pay
     assert.match(st, /name="rate_hygienist" value="\d+(\.\d+)?"/); // filled from her pay
     assert.match(st, /name="rate_front" value="40"/); // nobody with pay in it: the typed value stays
-    assert.equal((await s.req('/settings', { method: 'POST', body: 'pay_11=9999' })).status, 400);
+    assert.equal((await s.req('/settings/staff', { method: 'POST', body: 'part=staff&pay_11=9999' })).status, 400);
     // Refresh from QuickBooks: the next page reads the books again instead of the hourly cache.
     const plBefore = intuit.calls.filter((x) => /ProfitAndLoss/.test(x.path)).length;
     assert.match((await s.req('/settings')).text, /Refresh from QuickBooks/);

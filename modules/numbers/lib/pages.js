@@ -834,7 +834,7 @@ function hygCostCard(hy, sc, who, range) {
   const T = tg(who);
   const x = c.hygCost > 0 ? hy.cur.gross / c.hygCost : null;
   const b = esc(who.base || '');
-  if (x === null) return `<h2 class="tdc-section-title">Hygienist cost <span class="tdc-muted">· owner only</span></h2>${emptyCardHtml('No hygienist hours with a cost yet', `Put the hygienists in the Hygienist job title and give it an hourly cost in <a class="tdc-link" href="${b}/settings">Practice Numbers settings</a>.`)}`;
+  if (x === null) return `<h2 class="tdc-section-title">Hygienist cost <span class="tdc-muted">· owner only</span></h2>${emptyCardHtml('No hygienist hours with a cost yet', `Put the hygienists in the Hygienist job title and give it an hourly cost in <a class="tdc-link" href="${b}/settings/staff">Settings → People → Job titles and pay</a>.`)}`;
   const p2 = sc.prev && sc.prev.ok && sc.prev.hygCost > 0 && hy.prev ? hy.prev.gross / sc.prev.hygCost : null;
   return `<h2 class="tdc-section-title">Hygienist cost <span class="tdc-muted">· owner only</span></h2><section class="pn-kpis">${kpi({ label: 'Hygiene production ÷ hygienist cost', icon: 'spark', fmt: (v) => `${v.toFixed(1)}×`, diffFmt: (v) => `${v.toFixed(1)}×`, points: true, value: x, prev: p2,
     meterStatus: x >= T.hygWageMult ? 'ok' : 'warn',
@@ -880,7 +880,7 @@ function staffCostSection(sc, cmp, range, who, oh = null, ohHours = null) {
   const b = esc(who.base || '');
   const c = sc.cur;
   if (!c || !c.ok) return `${head}<section class="pn-kpis">${kpi({ label: 'Staff cost', value: null, why: (c && c.why) || 'down' }, null)}</section>`;
-  const set = `<a class="tdc-link" href="${b}/settings">Practice Numbers settings</a>`;
+  const set = `<a class="tdc-link" href="${b}/settings/staff">Settings → People → Job titles and pay</a>`;
   if (!Object.keys(c.titles).length) return `${head}${emptyCardHtml('Put staff in job titles first', `Give each person a job title and each title an hourly cost in ${set}. Hours come from Open Dental's time clock.`)}`;
   const coll = (x) => (x && x.ok ? x : null);
   const share = (x, k) => (x && x.ok && cmp[k] && cmp[k].collections > 0 ? x.cost / cmp[k].collections : null);
@@ -1170,7 +1170,7 @@ function npByProv(bp, who) {
 }
 
 // ------------------------------------------------------------------ Owner settings
-function settingsPage({ who, range, settings, saved, errors = [], employees = null, qbo = null, oh = null, qboMsg = null, suggested = null }) {
+function settingsPage({ who, range, settings, saved, errors = [], employees = null, qbo = null, oh = null, qboMsg = null, suggested = null, part = 'targets' }) {
   const T = require('./targets');
   const v = (x) => (x === null || x === undefined ? '' : String(x));
   // Worked out from each person's pay, loaded with the QuickBooks staff costs (lib/rates.js; Ryan, 2026-12-13).
@@ -1204,14 +1204,25 @@ function settingsPage({ who, range, settings, saved, errors = [], employees = nu
   const msg = errors.length
     ? `<div class="tdc-callout" data-status="alert" role="alert"><span data-icon="alert"></span><div><strong>Not saved</strong>${errors.map((e) => esc(e)).join('<br>')}</div></div>`
     : saved ? '<div class="tdc-callout" data-status="ok" role="status"><span data-icon="check"></span><div><strong>Saved</strong>The pages use these from now on.</div></div>' : '';
-  const body = `${settingsHead('Targets, staff costs and QuickBooks: used for labour cost, overhead and the faint “typical” marks. Owners only. Kept only on this office\'s server, never in Open Dental.')}
+  // Job titles and pay live in the shared People settings (Ryan, 2026-12-15; CONTRACT §4 settingsIn): this
+  // page shows as a tab there. Practice Numbers' own Settings keeps QuickBooks, its accounts and the goals.
+  if (part === 'staff') {
+    const b = esc(who.base);
+    const body = `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">People</span></h2><p class="tdc-help">What an hour of each job title costs, for labour cost in Practice Numbers. Owners only. Kept only on this office's server, never in Open Dental, never logged.</p></header>
+<nav class="tdc-tabs" aria-label="People"><a href="/settings/staff">Staff</a><a href="/settings/providers">Providers</a><a href="/settings/sessions">Login times</a><a href="${b}/settings/staff" aria-current="page">Job titles and pay</a></nav>
 ${msg}
-${qbo ? qboCard(qbo, qboMsg, who) : ''}
-<form class="tdc-form pn-settings" method="post" action="${esc(who.base)}/settings">
+<form class="tdc-form pn-settings" method="post" action="${b}/settings/staff"><input type="hidden" name="part" value="staff">
 <h3 class="tdc-gh"><span>Hourly staff cost by job title</span></h3>
 <section class="tdc-card"><p class="tdc-help">An average for each job title, including payroll taxes and benefits if you want them counted. Leave blank to skip. With QuickBooks connected, staff cost comes from your payroll accounts instead; these are then used only for the hygienist cost on the Hygiene page.</p><div class="tdc-setrows">${rates}</div>${sgNote}${SAVE}</section>
 <h3 class="tdc-gh"><span>Who is in which job title</span></h3>
 <section class="tdc-card">${staff}${employees && employees.length ? SAVE : ''}</section>
+</form>`;
+    return layout({ who, title: 'Job titles and pay · People', current: '/settings', range, body, scripts: false });
+  }
+  const body = `${settingsHead('QuickBooks and the goals: used for overhead and the faint “typical” marks. Owners only. Job titles and pay are in Settings → People.')}
+${msg}
+${qbo ? qboCard(qbo, qboMsg, who) : ''}
+<form class="tdc-form pn-settings" method="post" action="${esc(who.base)}/settings"><input type="hidden" name="part" value="targets">
 ${qboAccounts(oh)}
 <h3 class="tdc-gh"><span>Goals and typical targets</span></h3>
 <section class="tdc-card"><p class="tdc-help">Shown next to the numbers. The collection rate and A/R over 90 days goals match the 2027 plan; the others are common rules of thumb. Change them to your own, or clear a box to go back to the usual value.</p><div class="tdc-setrows">${tgts}</div>${SAVE}</section>
