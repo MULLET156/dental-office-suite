@@ -458,7 +458,8 @@ ${m.files.gatewayKey ? `<form method="post" action="/settings/modules/${esc(m.id
   const U = updates && updates.length ? updateRows({ parts: updates, meOwner, self, tz, progress, checkedAt }) : null;
   const byId = new Map(modules.map((m) => [m.id, m]));
   // Ryan, 2026-12-14: same order as the module bar (the Dashboard and the gateway first).
-  const navIdx = (id) => (id === 'dashboard' ? -2 : id === 'gateway' ? -1 : (order.findIndex((o) => o.id === id) + 1 || 999));
+  // Ryan, 2026-12-16: the speech service is a shared part like the gateway, so it sits right under it.
+  const navIdx = (id) => (id === 'dashboard' ? -3 : id === 'gateway' ? -2 : id === 'speech' ? -1 : (order.findIndex((o) => o.id === id) + 1 || 999));
   const ids = [...(updates || []).map((u) => u.id), ...modules.map((m) => m.id).filter((id) => !(updates || []).some((u) => u.id === id))]
     .map((id, i) => [id, i]).sort((a, b) => navIdx(a[0]) - navIdx(b[0]) || a[1] - b[1]).map(([id]) => id);
   const row = (id) => {
