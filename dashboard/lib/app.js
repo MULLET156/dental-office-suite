@@ -1217,11 +1217,15 @@ function createApp(opts) {
           if (!Number.isInteger(n) || n < 1) return false;
           return providerList().some((p) => p.provNum === n) || n === cur ? n : false;
         };
+        // One login per provider (CONTRACT §3 "one per user, unique").
+        const provTaken = (n, self) => (n ? users.list().find((u) => u.username !== self && u.prov === n) : null);
         if (parts[2] === 'add' && parts.length === 3) {
           let roles = list(f.roles);
           if (!meOwner) roles = roles.filter((r) => r !== 'owner');
           const pv = provOf(null);
           if (pv === false) { back('error', 'Pick which provider they are, or untick This is a provider.'); return; }
+          const takenA = provTaken(pv, null);
+          if (takenA) { back('error', `That provider is already linked to ${takenA.name}. Untick it there first.`); return; }
           const u = await users.create({ username: f.username, name: f.name, roles, password: f.password, pin: f.pin || null });
           if (pv) users.update(u.username, { prov: pv });
           back('ok', `Added ${u.name}.`);
@@ -1242,6 +1246,8 @@ function createApp(opts) {
           if (ownersAfter(roles, disabled) === 0) { back('error', 'There must always be at least one owner who can log in.'); return; }
           const pv = provOf(Number.isInteger(target.prov) ? target.prov : null);
           if (pv === false) { back('error', 'Pick which provider they are, or untick This is a provider.'); return; }
+          const takenE = provTaken(pv, target.username);
+          if (takenE) { back('error', `That provider is already linked to ${takenE.name}. Untick it there first.`); return; }
           users.update(target.username, { name: f.name, roles, disabled, prov: pv });
           if (disabled) sessions.destroyUser(target.username);
           back('ok', `Saved ${target.name}.`);
