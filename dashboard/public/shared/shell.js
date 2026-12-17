@@ -465,6 +465,36 @@
     return ss('last:' + m.id) || m.home;
   }
   function samePath(a, b) { return String(a || '').replace(/[?#].*$/, '').replace(/\/+$/, '') === String(b || '').replace(/[?#].*$/, '').replace(/\/+$/, ''); }
+  // Back inside a module (Ryan, 2026-12-16): a page below the module's main pages (a patient, a case,
+  // a note) gets "‹ Back" at the start of its page header. Main pages: the module's home, its manifest
+  // pages, and the page its header marks as current. Back returns to the page you came from in this
+  // module, else to the main page you last used in it (this tab), else to the module's home.
+  // Pages may bring their own <a class="tdc-back" href="…"> (it's kept), or opt out with data-tdc-noback.
+  function drillBack(mods) {
+    var cur = parts.moduleId, mod = mods.filter(function (m) { return m.id === cur; })[0];
+    if (!mod || cur === 'dashboard' || mod.external) return;
+    var path = location.pathname, base = String(mod.home || '').replace(/[?#].*$/, '');
+    if (path.indexOf('/m/' + cur + '/settings') === 0) return; // Settings pages have their own Back
+    var main = samePath(base, path) || mod.nav.some(function (x) { return samePath(x.href, path); }) ||
+      !!document.querySelector('.tdc-actions [aria-current="page"]');
+    if (main) { ss('main:' + cur, path); return; } // paths only, never a query string
+    var head = document.querySelector('.tdc-pagehead');
+    if (!head || head.hasAttribute('data-tdc-noback') || head.querySelector('.tdc-back')) return;
+    var h = head.querySelector('h1, h2') || head;
+    var fallback = ss('main:' + cur) || base || '/';
+    var a = el('a', { 'class': 'tdc-back', href: fallback, text: '‹ Back' });
+    a.setAttribute('aria-label', 'Back');
+    a.addEventListener('click', function (e) {
+      var ref = '';
+      try { ref = document.referrer ? new URL(document.referrer) : ''; } catch (x) { ref = ''; }
+      if (!ref || ref.origin !== location.origin || ref.pathname === path) return;
+      if (ref.pathname.indexOf('/m/' + cur + '/') !== 0 && !samePath(ref.pathname, base)) return;
+      if (window.history.length < 2) return;
+      e.preventDefault();
+      window.history.back();
+    });
+    h.insertBefore(a, h.firstChild);
+  }
   function rememberPage(mods) {
     var cur = parts.moduleId, path = location.pathname;
     if (cur !== 'dashboard') ss('last:' + cur, path);
@@ -506,6 +536,7 @@
     var cur = mods.filter(function (m) { return m.id === parts.moduleId; })[0];
     if (cur && cur.id !== 'dashboard') parts.chip.innerHTML = icon(cur.icon);
     rememberPage(mods);
+    try { drillBack(mods); } catch (e) { /* never in the way */ }
 
     // 1. Module bar right under the header, small, on one line (Ryan, 2026-12-13; was above the
     // header since 2026-12-03; wider than 640px).
