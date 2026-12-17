@@ -10,7 +10,9 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.34.2)
+## What it does (0.34.3)
+
+0.34.3 (sync 2026-12-16): **Open in Flex on each board row** too (CONTRACT §8 "on patient rows", #376, #383), at the end of the row; the rest of the row still opens the case. The case label page drops its own "Back to the case" link: the Dashboard's ‹ Back in the page title does that now (DESIGN "Back inside a module", #409).
 
 0.34.2 (Ryan, 2026-12-16): **cases made here have no Lab case # or Tracking #** (on the case's details or on the lab slip); those are for outside labs. The case number Open Dental makes by itself ("Lab case 1234") still shows. A number typed before stays saved.
 

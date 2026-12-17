@@ -1,5 +1,9 @@
 /* Lab Tracker module: layout only. Colours, fonts and components come from /shared/tdc.css (DESIGN.md). */
 .tdc-list a.tdc-row { color: inherit; text-decoration: none; }
+/* A board row: the whole row opens the case; Open in Flex sits on top at the end (#376). */
+.lab-rowlink { display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
+.lab-rowlink::after { content: ""; position: absolute; inset: 0; }
+.lab-row > .tdc-flex { position: relative; z-index: 1; flex: none; }
 .lab-step { margin-top: 16px; }
 .lab-instructions { white-space: pre-wrap; }
 .lab-confirm { max-width: 520px; margin: 24px auto; }
@@ -21,7 +25,7 @@
 }
 .lab-groupby .tdc-seg button { white-space: nowrap; }
 @media (max-width: 640px) {
-  .lab-results .tdc-row { flex-wrap: nowrap; align-items: flex-start; }
+  .lab-results .tdc-row, .lab-results .lab-rowlink { flex-wrap: nowrap; align-items: flex-start; }
   .lab-results .tdc-row-main { flex: 1 1 auto; }
   .lab-groupby .tdc-seg button { padding: 0 10px; }
 }
