@@ -102,6 +102,12 @@ class Users {
       user.roles = r;
     }
     if ('disabled' in changes) user.disabled = !!changes.disabled;
+    // The Open Dental provider this login is (Ryan, 2026-12-16; CONTRACT §3 X-TDC-Prov, #210). null = not a provider.
+    if ('prov' in changes) {
+      const v = changes.prov == null || changes.prov === '' ? null : Number(changes.prov);
+      if (v !== null && !(Number.isInteger(v) && v >= 1 && v <= 1e9)) throw new UserError('Pick the provider.');
+      user.prov = v;
+    }
     // Calm home (2026-12-12): this person's tile order and hidden tiles ("<module>/<tile>").
     if ('home' in changes) {
       const keys = (v) => (Array.isArray(v) ? [...new Set(v.filter((k) => typeof k === 'string' && /^[a-z0-9-]+\/[A-Za-z0-9_-]+$/.test(k)))].slice(0, 60) : []);

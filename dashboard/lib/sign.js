@@ -12,8 +12,14 @@ function signature(secret, { time, method, pathAndQuery, user, roles, base }) {
   return crypto.createHmac('sha256', String(secret)).update(msg, 'utf8').digest('hex');
 }
 
-// Builds the X-TDC-* headers for one request to a module.
-function signedHeaders(secret, { method, pathAndQuery, user, name, roles, base, now = Date.now() }) {
+// CONTRACT §3 X-TDC-Sig2 (#210): the same six lines plus prov, same key.
+function signature2(secret, { time, method, pathAndQuery, user, roles, base, prov }) {
+  const msg = [String(time), String(method).toUpperCase(), pathAndQuery, user, roles, base, prov].join('\n');
+  return crypto.createHmac('sha256', String(secret)).update(msg, 'utf8').digest('hex');
+}
+
+// Builds the X-TDC-* headers for one request to a module. prov: the login's ProvNum, '' when none.
+function signedHeaders(secret, { method, pathAndQuery, user, name, roles, base, prov = '', now = Date.now() }) {
   const rolesStr = Array.isArray(roles) ? roles.join(',') : String(roles);
   const time = String(now);
   return {
@@ -23,6 +29,8 @@ function signedHeaders(secret, { method, pathAndQuery, user, name, roles, base, 
     'x-tdc-base': base,
     'x-tdc-time': time,
     'x-tdc-sig': signature(secret, { time, method, pathAndQuery, user, roles: rolesStr, base }),
+    'x-tdc-prov': String(prov == null ? '' : prov),
+    'x-tdc-sig2': signature2(secret, { time, method, pathAndQuery, user, roles: rolesStr, base, prov: String(prov == null ? '' : prov) }),
   };
 }
 
@@ -32,8 +40,9 @@ function encodeHeader(s) {
   return /^[\x20-\x7e]*$/.test(s) ? s : encodeURIComponent(s);
 }
 
-// The check a module runs (the same code is in examples/hello-module).
-function verify(secret, req, now = Date.now()) {
+// The check a module runs (the same code is in examples/hello-module). With { withProv: true } it
+// returns { prov } ('' = no provider, also when X-TDC-Sig2 is missing or wrong), else true/false.
+function verify(secret, req, now = Date.now(), { withProv = false } = {}) {
   const h = req.headers;
   const time = h['x-tdc-time'];
   const sig = h['x-tdc-sig'];
@@ -43,10 +52,17 @@ function verify(secret, req, now = Date.now()) {
     time, method: req.method, pathAndQuery: req.url,
     user: h['x-tdc-user'] || '', roles: h['x-tdc-roles'] || '', base: h['x-tdc-base'] || '',
   });
-  return crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex'));
+  const ok = crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex'));
+  if (!withProv) return ok;
+  if (!ok) return false;
+  const prov = h['x-tdc-prov'] || '';
+  const sig2 = h['x-tdc-sig2'];
+  if (!/^\d{0,10}$/.test(prov) || typeof sig2 !== 'string' || !/^[0-9a-f]{64}$/.test(sig2)) return { prov: '' };
+  const exp2 = signature2(secret, { time, method: req.method, pathAndQuery: req.url, user: h['x-tdc-user'] || '', roles: h['x-tdc-roles'] || '', base: h['x-tdc-base'] || '', prov });
+  return { prov: crypto.timingSafeEqual(Buffer.from(sig2, 'hex'), Buffer.from(exp2, 'hex')) ? prov : '' };
 }
 
 function newSecret() { return crypto.randomBytes(32).toString('hex'); }
 const SECRET_RE = /^[0-9a-f]{64,}$/;
 
-module.exports = { signature, signedHeaders, verify, newSecret, SECRET_RE, MAX_SKEW_MS };
+module.exports = { signature, signature2, signedHeaders, verify, newSecret, SECRET_RE, MAX_SKEW_MS };

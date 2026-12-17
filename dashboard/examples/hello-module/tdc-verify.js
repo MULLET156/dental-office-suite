@@ -21,7 +21,15 @@ function tdcSignature(secret, time, method, pathAndQuery, user, roles, base) {
   return crypto.createHmac('sha256', String(secret)).update(msg, 'utf8').digest('hex');
 }
 
-function verifyTdcRequest(secret, req, now = Date.now()) {
+// X-TDC-Sig2 (CONTRACT §3, #210): the same lines plus prov (the login's Open Dental ProvNum, '' when none).
+function tdcSignature2(secret, time, method, pathAndQuery, user, roles, base, prov) {
+  const msg = [time, method.toUpperCase(), pathAndQuery, user, roles, base, prov].join('\n');
+  return crypto.createHmac('sha256', String(secret)).update(msg, 'utf8').digest('hex');
+}
+
+// verifyTdcRequest(secret, req, now, { withProv: true }) also returns prov: the signed ProvNum, or ''
+// when this login isn't a provider or X-TDC-Sig2 is missing or wrong. Never trust X-TDC-Prov alone.
+function verifyTdcRequest(secret, req, now = Date.now(), { withProv = false } = {}) {
   if (!secret) return null;
   const h = req.headers;
   const time = h['x-tdc-time'];
@@ -37,7 +45,17 @@ function verifyTdcRequest(secret, req, now = Date.now()) {
   if (!crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex'))) return null;
   let name = h['x-tdc-name'] || user;
   if (name.includes('%')) { try { name = decodeURIComponent(name); } catch { /* keep as is */ } }
-  return { user, name, roles: roles ? roles.split(',') : [], base };
+  const who = { user, name, roles: roles ? roles.split(',') : [], base };
+  if (withProv) {
+    const prov = h['x-tdc-prov'] || '';
+    const sig2 = h['x-tdc-sig2'];
+    who.prov = '';
+    if (/^\d{0,10}$/.test(prov) && typeof sig2 === 'string' && /^[0-9a-f]{64}$/.test(sig2)) {
+      const exp2 = tdcSignature2(secret, time, req.method, req.url, user, roles, base, prov);
+      if (crypto.timingSafeEqual(Buffer.from(sig2, 'hex'), Buffer.from(exp2, 'hex'))) who.prov = prov;
+    }
+  }
+  return who;
 }
 
 // True if the user has at least one of the allowed roles.
