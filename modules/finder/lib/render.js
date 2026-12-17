@@ -338,7 +338,8 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
 </div>`;
   const done = list.counts.called + list.counts.scheduled + list.counts.declined;
   return page({
-    base, title: list.name, current: 'lists', exportHref: canExport ? `/lists/${list.id}/export.csv` : '',
+    base, title: list.name, current: '', // a drill-down page: no current header button, so the shell adds ‹ Back (DESIGN 'Back inside a module')
+    exportHref: canExport ? `/lists/${list.id}/export.csv` : '',
     body: `<div class="tdc-stats" role="tablist" aria-label="Show">
 ${tabs.map(([k, s, icon, label, n]) => statLink({ href: `${b}/lists/${id}${k === 'all' ? '' : '?show=' + k}`, status: s, icon, label, count: n, current: show === k })).join('\n')}
 </div>
@@ -381,7 +382,7 @@ function listResults(list, booked) {
 function noteConfirmPage({ base, list, patNum, name, text, show }) {
   const b = esc(base);
   return page({
-    base, title: 'Confirm call note', current: 'lists', narrow: true, // DESIGN: one patient to read, 1140px
+    base, title: 'Confirm call note', current: '', narrow: true, // DESIGN: one patient to read, 1140px
     body: `${banner('list', 'Add this note to Open Dental?', '', '')}
 <div class="tdc-card" style="padding:16px">
   <p style="margin:0 0 8px"><strong>${esc(fullName(name))}</strong> <span class="tdc-mono tdc-muted">#${esc(patNum)}</span>, communication log, as a phone call:</p>
