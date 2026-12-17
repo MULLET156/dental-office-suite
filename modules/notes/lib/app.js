@@ -54,6 +54,7 @@ const cleanNote = (t) => String(t ?? '').replace(/\r\n/g, '\n').replace(/\s+$/g,
 const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const { cleanNoteStart, noteBlanks, NOTE_STARTS } = require('./templates');
 const { readExamNote, startFromExam } = require('./examnote');
+const { groupNotesOn } = require('./existing');
 const { textHash } = require('./drafting');
 const { changedShare, startToConfirmSeconds, speedStats } = require('./speed');
 const teeth = require('./teeth');
@@ -483,7 +484,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const r = await od.read('od_get_procedures', { pat_num: draft.patNum, status: 'C', max_rows: 200 });
     const recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
     const checks = draft.note.written ? [] : await draftChecks(draft, todayProcs);
-    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, todayProcs, plannedProcs: todayProcs.length ? [] : ((await todaysVisit(od, draft.patNum, visitDay(draft)).catch(() => ({}))).planned_on_todays_appointment || []), recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: !!mic && mic.status().status === 'ready' }));
+    const existing = draft.note.written ? [] : await groupNotesOn(od, draft.patNum, visitDay(draft));
+    send(res, status, pages.draftPage(who, pageOpts(who), { existing, draft, patient, todayProcs, plannedProcs: todayProcs.length ? [] : ((await todaysVisit(od, draft.patNum, visitDay(draft)).catch(() => ({}))).planned_on_todays_appointment || []), recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: !!mic && mic.status().status === 'ready' }));
   }
 
   async function homeData(who, url) {
@@ -764,6 +766,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       let patient = null; let results = null; let todayData = null;
       const day = pickDay(url.searchParams.get('day'));
       let examReady = '';
+      let existingNotes = [];
       if (pat && /^\d{1,9}$/.test(pat)) {
         patient = await od.getPatient(Number(pat)).catch(() => null);
         // From Treatment Planner's done page (#346): /?pat=<n>&start=exam.
@@ -777,6 +780,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           }
           examReady = await readExamNote(od, Number(pat), day);
         }
+        if (patient) existingNotes = await groupNotesOn(od, Number(pat), day);
       } else if (q) results = await od.searchPatients(q);
       else {
         todayData = await todaysPatients(data.drafts, day);
@@ -786,7 +790,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       const notice = url.searchParams.get('discarded') ? 'Draft discarded. Lines already written (if any) stay in Open Dental.' : '';
       const learn = suggestions(store.getLearning(who.user), usualDefaults());
       const notice2 = notice || ({ yes: 'Saved as your usual. New visit-block notes start with it.', keep: 'Kept your usual.' })[url.searchParams.get('learned')] || '';
-      return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice: notice2, today: todayData, day: day === today() ? '' : day, learn, examReady }));
+      return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice: notice2, today: todayData, day: day === today() ? '' : day, learn, examReady, existingNotes }));
     }
 
     if (p === '/draft' && M === 'POST') {
@@ -1002,6 +1006,17 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (stop.length) { flashes.set(flashKey, `Fix this first: ${stop.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
       const held = all.filter((c) => c.group === 'insurance');
       if (held.length) { flashes.set(flashKey, `Add the reason insurance asks for first: ${held.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      // A group note already in Open Dental for this visit (Ryan, 2026-12-16): ask once; Confirm again adds another.
+      if (!draft.note.written) {
+        const existing = await groupNotesOn(od, draft.patNum, visitDay(draft));
+        const key = (existing || []).map((e) => e.procNum).join(',');
+        if (key && draft.dupAck !== key) {
+          draft.dupAck = key;
+          store.saveDraft(draft);
+          flashes.set(flashKey, `Open Dental already has ${existing.length === 1 ? 'a group note' : `${existing.length} group notes`} for this visit (see below). Edit that note instead, or tap Confirm again to add another.`);
+          return redirect(res, `${who.base}/draft/${draft.id}#existing`);
+        }
+      }
       // A last wording check (Ryan, 2026-12-14): once per version of the text; Confirm again keeps it as is.
       const textHash = hashOf(draft.note.text);
       if (officeSettings().proofread !== false && draft.proofedHash !== textHash) {
