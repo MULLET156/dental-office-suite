@@ -1285,7 +1285,7 @@ function createApp(opts) {
         if (action === 'edit' && parts.length === 3) {
           let roles = list(f.roles);
           if (!meOwner) roles = roles.filter((r) => r !== 'owner');
-          const disabled = f.disabled === '1';
+          const disabled = !!target.disabled; // the switch beside the name changes this (Ryan, 2026-12-17)
           if (target.username === me.username && disabled) { back('error', 'You cannot turn off your own account.'); return; }
           if (ownersAfter(roles, disabled) === 0) { back('error', 'There must always be at least one owner who can log in.'); return; }
           const pv = provOf(Number.isInteger(target.prov) ? target.prov : null);
@@ -1295,6 +1295,13 @@ function createApp(opts) {
           users.update(target.username, { name: f.name, roles, disabled, prov: pv, ...(f.appsShown === '1' ? { modules: list(f.apps) } : {}) });
           if (disabled) sessions.destroyUser(target.username);
           back('ok', `Saved ${target.name}.`);
+        } else if (action === 'switch') {
+          const off = f.on !== '1';
+          if (target.username === me.username && off) { back('error', 'You cannot turn off your own account.'); return; }
+          if (off && ownersAfter(target.roles, true) === 0) { back('error', 'There must always be at least one owner who can log in.'); return; }
+          users.update(target.username, { disabled: off });
+          if (off) sessions.destroyUser(target.username);
+          back('ok', off ? `${target.name} is off: they can't log in.` : `${target.name} is on: they can log in.`);
         } else if (action === 'password') {
           await users.setPassword(target.username, f.password);
           limitUser.reset(`user:${target.username}`);

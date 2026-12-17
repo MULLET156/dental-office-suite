@@ -135,7 +135,7 @@ test('turned-off accounts cannot log in and are logged out', async (t) => {
   const { cookie } = await login(ctx, 'dana', 'staff-password-1');
   assert.equal((await ctx.req('GET', '/api/me', { cookie })).status, 200);
 
-  await ctx.post('/settings/staff/dana', { name: 'dana', roles: 'doctor', disabled: '1' }, { cookie: ownerCookie });
+  await ctx.post('/settings/staff/dana/switch', { on: '0' }, { cookie: ownerCookie });
   assert.equal((await ctx.req('GET', '/api/me', { cookie })).status, 401);
   assert.equal((await login(ctx, 'dana', 'staff-password-1')).cookie, null);
 });

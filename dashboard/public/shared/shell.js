@@ -1138,9 +1138,33 @@
             }, function () { show.disabled = false; msg.textContent = 'The Dashboard didn\'t answer. Please try again.'; });
         });
       }
+      passwordShow();
       dlg.querySelector('.tdc-unlock-msg').textContent = '';
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
       dlg.querySelector('input').focus();
+    });
+  }
+
+  // Show / Hide on every password box (Ryan, 2026-12-17 "have a button on new password to see what you've
+  // typed"). Works on every page, login included. Shows only this box, only until hidden or the form is sent.
+  function passwordShow() {
+    Array.prototype.forEach.call(document.querySelectorAll('input[type="password"]:not([data-tdc-noshow])'), function (inp) {
+      if (inp.parentNode && inp.parentNode.classList && inp.parentNode.classList.contains('tdc-pwwrap')) return;
+      if (inp.name === 'pin' || /pin/i.test(inp.getAttribute('inputmode') || '') || inp.getAttribute('inputmode') === 'numeric') return;
+      var wrap = el('span', { 'class': 'tdc-pwwrap' });
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+      var b = el('button', { 'class': 'tdc-pwshow', type: 'button', text: 'Show', 'aria-pressed': 'false', 'aria-label': 'Show password' });
+      wrap.appendChild(b);
+      b.addEventListener('click', function () {
+        var showing = inp.type === 'text';
+        inp.type = showing ? 'password' : 'text';
+        b.textContent = showing ? 'Show' : 'Hide';
+        b.setAttribute('aria-pressed', showing ? 'false' : 'true');
+        b.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+        inp.focus();
+      });
+      if (inp.form) inp.form.addEventListener('submit', function () { inp.type = 'password'; });
     });
   }
 
@@ -1280,6 +1304,7 @@
     sortables();
     backButtons();
     ownerUnlock();
+    passwordShow();
     loadSharedScript();
     explicitPage = document.body.hasAttribute('data-page-status') || document.body.hasAttribute('data-page-kind');
     watchPageColour();

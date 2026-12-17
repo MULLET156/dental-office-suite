@@ -10,7 +10,7 @@ test('login page lists people; tap a name, type the password; turned-off logins 
   const cookie = await setupOwner(ctx);
   await addUser(ctx, cookie, { username: 'fakefront', name: 'Fake Front', roles: ['front'] });
   await addUser(ctx, cookie, { username: 'fakegone', name: 'Fake Gone', roles: ['assistant'] });
-  await ctx.post('/settings/staff/fakegone', { name: 'Fake Gone', roles: 'assistant', disabled: '1' }, { cookie });
+  await ctx.post('/settings/staff/fakegone/switch', { on: '0' }, { cookie });
 
   let page = (await ctx.req('GET', '/login')).text;
   assert.match(page, /Who's logging in\?/);
@@ -39,4 +39,28 @@ test('login page lists people; tap a name, type the password; turned-off logins 
   assert.doesNotMatch(page, /Who's logging in/);
   assert.match(page, /name="username"/);
   assert.ok(OWNER);
+});
+
+test('People: the switch turns a login off and on; off people stay listed, greyed; Show on password boxes', async (t) => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const ctx = await startAll();
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  await addUser(ctx, cookie, { username: 'fakeasst', name: 'Fake Asst', roles: ['assistant'] });
+  let page = (await ctx.req('GET', '/settings/staff', { cookie })).text;
+  assert.match(page, /action="\/settings\/staff\/fakeasst\/switch"[\s\S]*?aria-checked="true"/);
+  assert.doesNotMatch(page, new RegExp(`/settings/staff/${OWNER.username}/switch`), 'no switch on your own login');
+  assert.match(page, /class="tdc-staff-secrets"/);
+  await ctx.post('/settings/staff/fakeasst/switch', { on: '0' }, { cookie });
+  page = (await ctx.req('GET', '/settings/staff', { cookie })).text;
+  assert.match(page, /tdc-staff-item is-off/);
+  assert.match(page, /Fake Asst/, 'still listed');
+  // Saving the person's details doesn't turn them back on.
+  await ctx.post('/settings/staff/fakeasst', { name: 'Fake Asst', roles: 'assistant' }, { cookie });
+  assert.equal(ctx.app.users.get('fakeasst').disabled, true);
+  await ctx.post('/settings/staff/fakeasst/switch', { on: '1' }, { cookie });
+  assert.equal(ctx.app.users.get('fakeasst').disabled, false);
+  const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'shell.js'), 'utf8');
+  assert.match(js, /function passwordShow\(\)/);
 });
