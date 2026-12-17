@@ -125,6 +125,28 @@ function setChecked(extras, i, done, { settings, inHouse, by, at }) {
   return { extras: e, changed: true };
 }
 
+/**
+ * This case's own steps from the Edit steps box (Ryan, 2026-12-16): one per line, to add,
+ * remove, rename or reorder them for this case only (its case type keeps its steps). A step
+ * that keeps its name keeps its tick. Empty = back to the case type's steps.
+ */
+function setSteps(extras, text, { settings, inHouse, by, at }) {
+  const cur = view(extras, settings, inHouse).steps;
+  const ticks = new Map(cur.filter((s) => s.done).map((s) => [s.l.toLowerCase(), s]));
+  const seen = new Set();
+  let names = String(text || '').split(/\r?\n/).map((l) => clean(l, 120)).filter((l) => l && !seen.has(l.toLowerCase()) && seen.add(l.toLowerCase()));
+  if (names.length > 60) throw Object.assign(new Error('A case can have 60 steps at most.'), { code: 'bad_input' });
+  const back = !names.length;
+  if (back) names = stepsFor({ ...extras, steps: [] }, settings, inHouse).map((s) => s.l);
+  const steps = names.map((l) => { const t = ticks.get(l.toLowerCase()); return t ? { l, done: true, by: t.by || '', at: t.at || 0 } : { l, done: false }; });
+  const before = cur.map((s) => s.l);
+  if (JSON.stringify(before) === JSON.stringify(names)) return { extras: { ...extras, steps: cur }, changed: false };
+  const added = names.filter((l) => !before.some((b) => b.toLowerCase() === l.toLowerCase()));
+  const removed = before.filter((l) => !names.some((n) => n.toLowerCase() === l.toLowerCase()));
+  const what = back ? 'Steps back to the case type\'s' : ['Changed the steps', added.length ? `added ${added.map((l) => `"${l}"`).join(', ')}` : '', removed.length ? `removed ${removed.map((l) => `"${l}"`).join(', ')}` : ''].filter(Boolean).join(': ').replace(/: (removed)/, '; $1');
+  return { extras: { ...extras, steps, log: [...(extras.log || []), { at, by, what }].slice(-200) }, changed: true };
+}
+
 /** Add a lab message (a call, an email, what the lab said). */
 function addComm(extras, text, { by, at }) {
   const t = clean(text, 2000);
@@ -132,4 +154,4 @@ function addComm(extras, text, { by, at }) {
   return { ...extras, comms: [...(extras.comms || []), { at, by, text: t }].slice(-200) };
 }
 
-module.exports = { caseState, IN_HOUSE, types, typeOf, outSteps, isInHouse, parseTeeth, teethLabel, stepsFor, view, applyDetails, setChecked, addComm, OUT_DEFAULT };
+module.exports = { caseState, IN_HOUSE, types, typeOf, outSteps, isInHouse, parseTeeth, teethLabel, stepsFor, view, applyDetails, setChecked, setSteps, addComm, OUT_DEFAULT };

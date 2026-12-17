@@ -326,6 +326,32 @@ test('hold and an extra check for one case, as in the Hostinger app (no Open Den
   assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT' || c.method === 'POST').length, 0);
 });
 
+test('edit one case\'s steps: add, remove, rename, reorder; ticks stay; empty goes back to the case type (Ryan, 2026-12-16)', async () => {
+  const at = Date.UTC(2026, 11, 16);
+  mod.store.updateCase(702, (x) => ({ ...x, type: 'crown', steps: [{ l: 'Scan', done: true, by: 'Hailey', at }, { l: 'Design', done: false }, { l: 'Mill', done: false }] }));
+  let page = await call(mod.port, 'GET', '/case/702');
+  assert.match(page.text, /<summary>Edit this case's steps<\/summary>/);
+  assert.match(page.text, /<textarea id="lab-steps" name="steps"[^>]*>Scan\nDesign\nMill<\/textarea>/);
+  let r = await call(mod.port, 'POST', '/case/702/steps', { form: { steps: 'Scan\nTry-in\nDesign\n\nscan' } });
+  assert.strictEqual(r.headers.location, '/case/702?saved=steps');
+  let e = mod.store.getCase(702);
+  assert.deepStrictEqual(e.steps.map((s) => s.l), ['Scan', 'Try-in', 'Design']);
+  assert.strictEqual(e.steps[0].done, true); // kept its tick
+  assert.strictEqual(e.steps[0].by, 'Hailey');
+  assert.strictEqual(e.log[e.log.length - 1].what, 'Changed the steps: added "Try-in"; removed "Mill"');
+  // the case type keeps its own steps
+  assert.ok(!require('../lib/extras').typeOf(mod.store.settings(), 'crown').steps.includes('Try-in'));
+  // empty: back to the case type's steps, ticks kept by name
+  await call(mod.port, 'POST', '/case/702/steps', { form: { steps: '  ' } });
+  e = mod.store.getCase(702);
+  const X = require('../lib/extras');
+  const inHouse = X.isInHouse(mod.store.settings(), (gw.api.cases[702] || {}).Lab || '');
+  assert.deepStrictEqual(e.steps.map((s) => s.l), X.stepsFor({ type: 'crown' }, mod.store.settings(), inHouse).map((s) => s.l));
+  r = await call(mod.port, 'POST', '/case/702/steps', { form: { steps: Array.from({ length: 61 }, (_, i) => 'Step ' + i).join('\n') } });
+  assert.strictEqual(r.status, 400);
+  assert.strictEqual(gw.calls.filter((c) => c.method === 'PUT' || c.method === 'POST').length, 0); // instructions off: nothing to Open Dental
+});
+
 test('#142: the case page title has the patient number, never the name; no "No case type" chip; tile labels start with what they show', async () => {
   const r = await call(mod.port, 'GET', '/case/703');
   const title = (r.text.match(/<title>([^<]*)<\/title>/) || [])[1];

@@ -428,7 +428,7 @@ function stepsCard(who, c, e, st, tz, today) {
   return `<section class="tdc-card lab-steps"><h3>Steps</h3>
 ${list.length ? `<div class="lab-bigprog"><span class="tdc-meter" style="--value:${Math.round((done / list.length) * 100)}%"></span><span class="tdc-help">${done} of ${list.length} done${nx && open ? ` · Next: ${esc(nx.l)}` : ''}</span></div>` : ''}
 ${empty}${list.length ? `<ul class="lab-checklist">${list.map(line).join('')}</ul>` : ''}
-${open ? `<form class="tdc-form lab-addstep" method="post" action="${b}/case/${c.labCaseNum}/addstep"><div class="tdc-field"><label for="lab-addstep">Add a check for this case</label><input id="lab-addstep" name="l" maxlength="120" required autocomplete="off" placeholder="e.g. Shade photo sent"></div><button class="tdc-btn" type="submit">Add</button></form>` : ''}
+${open ? `<details class="tdc-fold lab-editsteps"><summary>Edit this case's steps</summary><form class="tdc-form" method="post" action="${b}/case/${c.labCaseNum}/steps"><div class="tdc-field"><label for="lab-steps">Steps for this case, one per line</label><textarea id="lab-steps" name="steps" rows="${Math.min(14, Math.max(4, e.steps.length + 2))}" maxlength="8000">${esc(e.steps.map((s) => s.l).join('\n'))}</textarea><p class="tdc-help">Add, remove, rename or reorder. Only this case changes; its case type keeps its steps. A step you don't rename keeps its tick.${st.inHouse ? '' : ' Sent, received and checked come from Open Dental and aren\'t listed here.'} Leave it empty to go back to the case type's steps.</p></div><button class="tdc-btn tdc-btn-primary" type="submit">Save steps</button></form></details>` : ''}
 ${ready}${note}</section>`;
 }
 
@@ -1053,7 +1053,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
       return send(res, 404, page(who, 'Not found', '<div class="tdc-card"><h1>Not found</h1></div>'));
     }
 
-    const cm = /^\/case\/([1-9][0-9]{0,9})(?:\/(step|details|check|comm|note|photos|label|slip|link|delivered|cancel|hold|addstep|odsync)|\/photo\/([0-9a-f]{16})(\/delete)?)?$/.exec(p);
+    const cm = /^\/case\/([1-9][0-9]{0,9})(?:\/(step|details|check|comm|note|photos|label|slip|link|delivered|cancel|hold|addstep|steps|odsync)|\/photo\/([0-9a-f]{16})(\/delete)?)?$/.exec(p);
     if (cm) {
       const num = Number(cm[1]);
       const action = cm[3] ? (cm[4] ? 'photodel' : 'photo') : cm[2] || '';
@@ -1084,7 +1084,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
         } catch (e) { if (e && (e.code === 'off' || e.code === 'paused')) throw e; return []; }
       };
       const show = async (status, c, flash) => send(res, status, casePage(who, c, today, flash, { ...extraFor(c), others: await othersOf(c), flex: flex() }));
-      const PUSH = new Set(['check', 'details', 'addstep', 'hold', 'unhold', 'delivered', 'undelivered', 'odsync']);
+      const PUSH = new Set(['check', 'details', 'addstep', 'steps', 'hold', 'unhold', 'delivered', 'undelivered', 'odsync']);
       const back = async (what) => {
         const od = PUSH.has(what) ? await pushSummary(num, today) : null;
         res.writeHead(303, { Location: `/case/${num}?saved=${what}${od === 'failed' ? '&od=failed' : ''}`, 'Cache-Control': 'no-store' });
@@ -1144,7 +1144,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
           if (!c) return notFound();
           seed(c);
           const done = STEPS.find((x) => x.step === url.searchParams.get('done'));
-          const saved = { details: 'Details saved.', comm: 'Note added.', new: 'Case made in Open Dental.', photo: 'Photo added.', photodel: 'Photo deleted.', link: 'Cases linked.', unlink: 'Cases unlinked.', delivered: 'Marked delivered. It\'s off the board.', undelivered: 'Back on the board.', cancel: 'Cancelled in Open Dental. It\'s off the board.', hold: 'Put on hold.', unhold: 'Taken off hold.', addstep: 'Check added.', odsync: 'Open Dental\'s instructions are up to date.' }[url.searchParams.get('saved')];
+          const saved = { details: 'Details saved.', comm: 'Note added.', new: 'Case made in Open Dental.', photo: 'Photo added.', photodel: 'Photo deleted.', link: 'Cases linked.', unlink: 'Cases unlinked.', delivered: 'Marked delivered. It\'s off the board.', undelivered: 'Back on the board.', cancel: 'Cancelled in Open Dental. It\'s off the board.', hold: 'Put on hold.', unhold: 'Taken off hold.', addstep: 'Check added.', steps: 'Steps saved.', odsync: 'Open Dental\'s instructions are up to date.' }[url.searchParams.get('saved')];
           if (url.searchParams.get('od') === 'failed') return show(200, c, { status: 'warn', html: `<strong>Saved here, but Open Dental's instructions weren't updated.</strong>Open Dental may be busy. Try again in a moment. <form class="lab-inline-form" method="post" action="${esc(who.base)}/case/${c.labCaseNum}/odsync"><button class="tdc-btn" type="submit">Update Open Dental now</button></form>` });
           const nr = url.searchParams.get('note');
           const noteMsg = { added: ' The seat appointment\'s note now says it\'s ready to deliver.', there: ' The seat appointment\'s note already said it was ready.', failed: '' }[nr] ?? '';
@@ -1237,6 +1237,20 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
             });
             log(JSON.stringify({ time: new Date().toISOString(), event: 'case_saved', what: 'addstep', case: num }));
             return back('addstep');
+          }
+
+          if (action === 'steps') {
+            // This case's own steps (Ryan, 2026-12-16): add, remove, rename or reorder; the case type keeps its own.
+            const x = ctx(c);
+            let changed = false;
+            try {
+              store.updateCase(num, (cur) => { const r = X.setSteps(cur, form.get('steps'), x); changed = r.changed; return r.extras; });
+            } catch (e) {
+              if (e && e.code === 'bad_input') return show(400, c, { status: 'warn', html: `<strong>Not saved.</strong>${esc(e.message)}` });
+              throw e;
+            }
+            if (changed) log(JSON.stringify({ time: new Date().toISOString(), event: 'case_saved', what: 'steps', case: num }));
+            return back('steps');
           }
 
           if (action === 'link') {
