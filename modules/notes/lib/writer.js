@@ -7,6 +7,9 @@
 const { NOTE } = require('./drafting');
 
 const CONFIRM_ROLES = ['owner', 'doctor', 'hygienist'];
+// Who may Confirm (write) a note: assistants too (Ryan, 2026-12-17: "assistants can confirm the draft;
+// the doctor checks when he signs"). The note goes in unsigned; signing stays the note's own provider's.
+const WRITE_ROLES = [...CONFIRM_ROLES, 'assistant'];
 
 class ConfirmError extends Error {}
 
@@ -42,7 +45,7 @@ async function todaysCompleted(od, patNum, today) {
   return (r.results || []).filter((p) => String(p.ProcDate || '').slice(0, 10) === today && String(p.procCode || p.ProcCode || '') !== '~GRP~');
 }
 
-async function confirmNote({ od, draft, today, save }) {
+async function confirmNote({ od, draft, today, save, provNum = null }) {
   const patNum = draft.patNum;
   const text = String(draft.note.text || '').trim();
   if (!text) throw new ConfirmError('The note is empty.');
@@ -62,7 +65,9 @@ async function confirmNote({ od, draft, today, save }) {
     const available = new Set(done.map((p) => Number(p.ProcNum)));
     const chosen = (Array.isArray(draft.note.procNums) ? draft.note.procNums : [...available]).map(Number).filter((n) => available.has(n));
     if (!chosen.length) throw new ConfirmError(`This patient has no completed procedures on the visit's day (${today}), so there is nothing for a group note to cover. Set that day's procedures complete in Open Dental first, then Confirm.`);
-    const r = await od.write('od_add_group_note', { pat_num: patNum, proc_nums: chosen, note: text });
+    const args = { pat_num: patNum, proc_nums: chosen, note: text };
+    if (Number.isInteger(provNum) && provNum > 0) args.prov_num = provNum; // whose name it goes under (else the patient's primary)
+    const r = await od.write('od_add_group_note', args);
     noteProcNum = Number(r.results && r.results.ProcNum);
     covered = chosen;
   }
@@ -86,12 +91,12 @@ async function confirmNote({ od, draft, today, save }) {
 }
 
 /** Runs Confirm. `save` persists progress. Returns the read-back. */
-async function confirmDraft({ od, draft, who, policy, save, today }) {
-  if (!who.roles.some((r) => CONFIRM_ROLES.includes(r))) throw new ConfirmError('Only a doctor, hygienist or owner can Confirm. The draft is waiting for them.');
+async function confirmDraft({ od, draft, who, policy, save, today, provNum = null }) {
+  if (!who.roles.some((r) => WRITE_ROLES.includes(r))) throw new ConfirmError('Only a doctor, hygienist, assistant or owner can Confirm.');
   const allowed = writeAllowed(policy, draft.patNum);
   if (!allowed.ok) throw new ConfirmError(allowed.why);
-  if (draft.kind === NOTE) return confirmNote({ od, draft, today, save });
+  if (draft.kind === NOTE) return confirmNote({ od, draft, today, save, provNum });
   throw new ConfirmError('Unknown draft type.');
 }
 
-module.exports = { confirmDraft, writeAllowed, parseWritePatNums, todaysCompleted, ConfirmError, CONFIRM_ROLES };
+module.exports = { confirmDraft, writeAllowed, parseWritePatNums, todaysCompleted, ConfirmError, CONFIRM_ROLES, WRITE_ROLES };

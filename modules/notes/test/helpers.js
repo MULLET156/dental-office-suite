@@ -189,7 +189,7 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       return jsonResponse(201, procOut(rec));
     }
     if (p === '/procedurelogs/GroupNote' && method === 'POST') {
-      const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: 9, ProcStatus: 'EC', ProcDate: TODAY, ToothNum: '', Surf: '', Priority: 0, ProcFee: 0 };
+      const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: 9, ProcStatus: 'EC', ProcDate: TODAY, ToothNum: '', Surf: '', Priority: 0, ProcFee: 0, ...(body.ProvNum ? { ProvNum: Number(body.ProvNum) } : {}) };
       o.procs.push(rec);
       o.notes.push({ ProcNoteNum: nextNote++, PatNum: rec.PatNum, ProcNum: rec.ProcNum, Note: body.Note, isSigned: 'false', ProcNums: body.ProcNums });
       return jsonResponse(201, { ...procOut(rec), Note: body.Note, isSigned: body.isSigned });

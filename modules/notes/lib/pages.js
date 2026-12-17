@@ -343,7 +343,7 @@ function picksCard(fields, text = '', { drafted = '', removeUrl = '', surfacesUr
   // A blank counts as done once its ___(Label) is gone from the note; an alert once the line no longer waits.
   const open = (f) => (f.source === 'blank' || f.source === 'alert') && t.includes(`___(${f.label})`);
   const row = (f) => {
-    if (f.kind === 'surfaces') return surfacesRow(f);
+    if (f.kind === 'surfaces') return surfacesUrl ? surfacesRow(f) : ''; // chart changes: doctor, hygienist, owner
     const src = PICK_SOURCE[f.source] || PICK_SOURCE.usual;
     const name = `${f.question}${f.where ? ` ${f.where}` : ''}`;
     const done = !open(f);
@@ -353,7 +353,7 @@ function picksCard(fields, text = '', { drafted = '', removeUrl = '', surfacesUr
     if (now && !t.includes(now)) now = (f.options || []).find((o) => t.includes(o)) || now;
     const typed = now && !(f.options || []).includes(now) ? now : '';
     const opts = [...new Set([...(f.value && !(f.options || []).includes(f.value) ? [f.value] : []), ...(f.options || [])])];
-    const noBuildup = f.label === 'Dx Buildup' && f.where ? `<button type="button" data-nobuildup="${esc(f.where.replace(/^#/, ''))}" aria-pressed="false">No buildup needed</button>` : '';
+    const noBuildup = removeUrl && f.label === 'Dx Buildup' && f.where ? `<button type="button" data-nobuildup="${esc(f.where.replace(/^#/, ''))}" aria-pressed="false">No buildup needed</button>` : '';
     const around = aroundBlank(drafted, f.label);
     return `<div class="tdc-pick" data-label="${esc(f.label)}" data-where="${esc(f.where || '')}" data-value="${esc(now)}"${around ? ` data-prefix="${esc(around.before)}" data-suffix="${esc(around.after)}"` : ''}${done ? ' data-done="1" hidden' : ''}>
   <div class="tdc-pick-q"><strong>${esc(name)}</strong> <span class="tdc-chip" data-status="${done && f.source === 'blank' ? 'ok' : src.status}">${f.source === 'history' ? '<span data-icon="spark"></span> ' : ''}${esc(done && f.source === 'blank' ? 'Filled in' : src.text)}</span>${f.from ? ` <span class="tdc-muted">${esc(f.from)}</span>` : ''}</div>
@@ -410,7 +410,7 @@ function proofCard(issues) {
 </section>`;
 }
 
-function draftPage(who, opts, { existing = [], draft, patient, todayProcs, plannedProcs = [], recentProcs, canConfirm, error, writeNote, checks = [], earlierDay = '', micReady = false }) {
+function draftPage(who, opts, { existing = [], draft, patient, todayProcs, plannedProcs = [], recentProcs, canConfirm, canChart = canConfirm, provOptions = [], provDefault = null, error, writeNote, checks = [], earlierDay = '', micReady = false }) {
   const b = esc(who.base);
   const d = draft;
   let body;
@@ -432,12 +432,13 @@ function draftPage(who, opts, { existing = [], draft, patient, todayProcs, plann
     <meter id="mic-level" min="0" max="1" value="0" hidden aria-label="Mic level"></meter>` : ''}<button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="revise" formnovalidate><span data-icon="edit"></span> Update the note</button></div>
   ${micReady ? '<span class="tdc-muted" id="mic-status" role="status" aria-live="polite"></span><p class="tdc-mic-live" id="mic-live" aria-hidden="true" hidden></p>' : ''}
 </div>`}
-${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: `${who.base}/draft/${d.id}/remove-buildup`, surfacesUrl: `${who.base}/draft/${d.id}/surfaces` })}</div></div>
+${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: canChart ? `${who.base}/draft/${d.id}/remove-buildup` : '', surfacesUrl: canChart ? `${who.base}/draft/${d.id}/surfaces` : '' })}</div></div>
 
 <fieldset class="tdc-card tdc-form tdc-notetype tdc-notetype-small">
   <legend>Where it goes</legend>
   <label class="tdc-check"><input type="radio" name="noteType" value="group"${n.type !== 'addendum' ? ' checked' : ''}> Group note on the ticked procedures</label>
   <label class="tdc-check"><input type="radio" name="noteType" value="addendum"${n.type === 'addendum' ? ' checked' : ''}> Addendum to an earlier note</label>
+  ${!n.written && provOptions.length ? `<label class="tdc-notetype-prov" data-show-for="group">Provider <select name="provNum" aria-label="Provider the group note goes under"><option value="0"${!provDefault ? ' selected' : ''}>Patient's primary provider</option>${provOptions.map((p) => `<option value="${esc(p.provNum)}"${Number(provDefault) === p.provNum ? ' selected' : ''}>${esc(p.abbr)} · ${esc(p.name)}</option>`).join('')}</select></label>` : ''}
   <span data-show-for="addendum"><select name="addendumProc" aria-label="Procedure for the addendum"><option value="">Choose a procedure…</option>${recentProcs.map((p) => `<option value="${esc(p.ProcNum)}"${Number(n.procNum) === Number(p.ProcNum) ? ' selected' : ''}>${esc(ymdDate(String(p.ProcDate).slice(0, 10)))} · ${esc(p.procCode || p.ProcCode)}${p.ToothNum ? ` #${esc(T(p.ToothNum))}` : ''}${p.Surf ? ` ${esc(p.Surf)}` : ''}</option>`).join('')}</select></span>
 </fieldset>`;
 
@@ -449,7 +450,7 @@ ${n.written ? '' : picksCard(n.fields, n.text, { drafted: n.drafted, removeUrl: 
 ${error ? callout('alert', 'Not written', `${esc(error)}`) : ''}
 ${earlierDay ? callout('info', `Note for ${ymdDate(earlierDay)}`, `Drafted from that day's work. The group note goes on the procedures completed on ${ymdDate(earlierDay)}.`) : ''}
 ${writeNote ? callout('info', 'Testing', `${esc(writeNote)}`) : ''}
-${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or owner reviews and confirms this draft. You can still edit it.') : ''}
+${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist, assistant or owner confirms this draft. You can still edit it.') : ''}
 <section class="tdc-list" aria-label="Patient">
 <h3 class="tdc-gh" data-nofold><span>Patient</span></h3>
 <div class="tdc-row" data-status="accent">
@@ -693,11 +694,12 @@ ${rows.map(row).join('\n')}
 }
 
 /** Settings: link each Open Dental provider to the Dashboard login(s) of that person. */
-function providersCard(b, providers, links) {
+function providersCard(b, providers, links, assistantProv = null) {
   const body = providers === null
     ? '<p class="tdc-help">Open Dental\'s provider list can\'t be read right now. Try again once Smart Notes isn\'t paused.</p>'
     : providers.length
-      ? `<div class="tdc-setrows">${providers.map((p) => setRow(`<span class="tdc-mono">${esc(p.abbr)}</span> ${esc(p.name)}`, '', `<input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}" placeholder="Login name(s)">`)).join('\n')}</div>
+      ? `<div class="tdc-setrows">${setRow('Provider for assistants\' notes', 'A note an assistant confirms goes under this provider, who reviews and signs it. On each note it can be changed.', `<select name="assistantProv" aria-label="Provider for assistants' notes"><option value="">Patient's primary provider</option>${providers.map((p) => `<option value="${esc(p.provNum)}"${Number(assistantProv) === p.provNum ? ' selected' : ''}>${esc(p.abbr)} · ${esc(p.name)}</option>`).join('')}</select>`)}</div>
+  <div class="tdc-setrows">${providers.map((p) => setRow(`<span class="tdc-mono">${esc(p.abbr)}</span> ${esc(p.name)}`, '', `<input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}" placeholder="Login name(s)">`)).join('\n')}</div>
   <div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="providers">Save providers</button></div>`
       : '<p class="tdc-help">Open Dental lists no providers.</p>';
   return `<h3 class="tdc-gh"><span>Who is which provider</span></h3>
@@ -740,7 +742,7 @@ ${r.differs.length ? `<li>Already there but different (left as they are): ${esc(
 ${body}</section>`;
 }
 
-function settingsPage(who, opts, { speed = null, sourceStats = null, noteStats = {}, settings, saved, providers = null, providerLogins = {}, checks = { off: [], custom: [] }, autoNotes = null, isOwner = false }) {
+function settingsPage(who, opts, { speed = null, sourceStats = null, noteStats = {}, settings, saved, providers = null, providerLogins = {}, assistantProv = null, checks = { off: [], custom: [] }, autoNotes = null, isOwner = false }) {
   const b = esc(who.base);
   // Only Smart Notes' own settings (Ryan, 2026-12-15): tooth numbers, the Claude model and dictation are
   // in Dashboard → Settings (CONTRACT §8).
@@ -753,7 +755,7 @@ ${setRow('Notes start from', 'The usual starting point for a dictated note. Clau
 </div>${saveRow}</section>
 </form>
 ${checksCard(b, checks)}
-${providersCard(b, providers, providerLogins)}
+${providersCard(b, providers, providerLogins, assistantProv)}
 ${autoNotesCard(b, autoNotes, isOwner)}
 <h3 class="tdc-gh"><span>Which notes work better</span></h3>
 <section class="tdc-card">
