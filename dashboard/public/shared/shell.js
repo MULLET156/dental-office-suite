@@ -4,9 +4,10 @@
  *   <body data-module="daysheet"> ... <main class="tdc-main"> ... </main>
  *
  * What it does:
- * - Draws the header on one line (DESIGN.md §5, #103): logo | app name + date | the page's own
- *   buttons (<nav class="tdc-actions">) that fit, More ▾ for the rest, Lock, initials ▾ (name,
- *   Settings, My account, Dark/Light mode, Log out).
+ * - Draws a slim header (DESIGN.md §5, Ryan 2026-12-17): module name + date | practice logo in the
+ *   middle | Lock, initials ▾ (name, Settings, My account, Dark/Light mode, Log out). Under it, a tab row
+ *   with the page's own buttons (<nav class="tdc-actions">) that fit, More ▾ for the rest. The suite's
+ *   mark sits at the top of the side rail.
  * - Phones (640px and narrower): mark + app name + initials; the page banner
  *   (.tdc-pagehead) and search row (.tdc-find) move into the header; status tiles
  *   (.tdc-stats) become the bottom tab bar with a "More" tab holding everything else.
@@ -321,16 +322,21 @@
     var pageMoreMenu = el('div', { 'class': 'tdc-menu tdc-pagemore-menu', 'aria-label': 'More page buttons', hidden: '' });
     var pageMore = el('div', { 'class': 'tdc-pop tdc-pagemore', hidden: '' }, [pageMoreBtn, pageMoreMenu]);
     pageMoreBtn.addEventListener('click', function (e) { e.stopPropagation(); toggle(pageMoreBtn, pageMoreMenu); });
-    var right = el('div', { 'class': 'tdc-hright' }, [row2, pageMore, row1]);
+    // Slim header (Ryan, 2026-12-17): the page buttons sit in their own tab row under the header line,
+    // so the line itself is only the module name, the practice logo in the true middle, Lock and initials.
+    var right = el('div', { 'class': 'tdc-hright' }, [row1]);
+    var tabsIn = el('div', { 'class': 'tdc-pagetabs-in' }, [row2, pageMore]);
+    var tabs = el('div', { 'class': 'tdc-pagetabs', hidden: '' }, [tabsIn]);
     var userBtn = el('button', { type: 'button', 'class': 'tdc-hctl tdc-user-btn', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': 'Menu' });
 
     row.appendChild(brand); row.appendChild(appname); row.appendChild(center); row.appendChild(right); row.appendChild(userBtn);
     header.appendChild(row);
+    header.appendChild(tabs);
     var phoneBox = el('div', { 'class': 'tdc-header-phone' });
     header.appendChild(phoneBox);
     document.body.insertBefore(header, document.body.firstChild);
 
-    parts = { header: header, center: center, title: title, chip: chip, sw: sw, row1: row1, row2: row2, right: right, pageMore: pageMore, pageMoreBtn: pageMoreBtn, pageMoreMenu: pageMoreMenu, userBtn: userBtn, phoneBox: phoneBox, moduleId: moduleId };
+    parts = { header: header, tabs: tabs, tabsIn: tabsIn, center: center, title: title, chip: chip, sw: sw, row1: row1, row2: row2, right: right, pageMore: pageMore, pageMoreBtn: pageMoreBtn, pageMoreMenu: pageMoreMenu, userBtn: userBtn, phoneBox: phoneBox, moduleId: moduleId };
   }
 
   var openMenu = null;
@@ -542,6 +548,10 @@
     // the left, wider than 640px, like Open Dental's module buttons. Icon over a short name, the current
     // module in its accent; Settings at the bottom for people who can open it. Phones keep Switch to….
     var bar = el('nav', { 'class': 'tdc-modbar tdc-rail', 'aria-label': 'Modules' });
+    // Ryan, 2026-12-17: the suite's mark sits at the top of the rail (it left the header). It goes Home.
+    bar.appendChild(el('a', { 'class': 'tdc-rail-brand', href: '/', 'aria-label': (nav.practice || 'Dental Office Suite') + ' — Home' }, [
+      el('img', { src: '/shared/suite-mark.png', alt: '' })
+    ]));
     var inner = el('div', { 'class': 'tdc-modbar-in' });
     mods.forEach(function (m) {
       var a = pillLink(m, 'tdc-modbar-pill');
@@ -803,6 +813,7 @@
     var find = document.querySelector('.tdc-find');
     [actions, head, find].forEach(remember);
     if (actions) (isPhone() ? parts.sheetActions : parts.row2).appendChild(actions);
+    parts.tabs.hidden = isPhone() || !parts.row2.querySelector('.tdc-actions');
     fitActions();
     if (isPhone()) {
       if (head) parts.phoneBox.appendChild(head);
@@ -1185,7 +1196,7 @@
     parts.pageMore.hidden = true;
     if (openMenu && openMenu.panel === menu) closeMenus();
     if (!actions || isPhone() || !actions.__tdcAll.length) return;
-    var right = parts.right;
+    var right = parts.tabsIn;
     var over = function () { return right.scrollWidth > right.clientWidth + 1; };
     if (!over()) return;
     parts.pageMore.hidden = false;

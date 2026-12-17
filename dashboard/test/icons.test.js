@@ -40,12 +40,15 @@ test('manifests may use clipboard, note and checklist (CONTRACT §4, #65)', () =
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'check-module.js'), 'utf8'), /'clipboard', 'note', 'checklist'\]/);
 });
 
-test('header on one line (DESIGN.md §5, #103): page buttons, More, Lock, initials menu', () => {
+test('slim header (DESIGN.md §5, Ryan 2026-12-17): Lock and initials on the line, page buttons + More in the tab row under it', () => {
   const fs = require('node:fs'); const path = require('node:path');
   const shell = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'shell.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'shared', 'tdc.css'), 'utf8');
-  // Order on the line: page buttons, More ▾, then Lock and initials ▾.
-  assert.match(shell, /var right = el\('div', \{ 'class': 'tdc-hright' \}, \[row2, pageMore, row1\]\);/);
+  // The line keeps Lock and initials ▾; the page buttons and More ▾ sit in the tab row under it.
+  assert.match(shell, /var right = el\('div', \{ 'class': 'tdc-hright' \}, \[row1\]\);/);
+  assert.match(shell, /var tabsIn = el\('div', \{ 'class': 'tdc-pagetabs-in' \}, \[row2, pageMore\]\);/);
+  assert.match(shell, /'tdc-rail-brand'/);
+  assert.match(css, /\.tdc-header \.tdc-hcenter \{[^}]*justify-self: center/);
   // The account menu: name, Settings (owners/admins), My account, Dark/Light mode, Log out.
   const acct = shell.slice(shell.indexOf("var acctMenu = el('div'"), shell.indexOf("row1.appendChild(el('div', { 'class': 'tdc-pop tdc-acct' }"));
   for (const bit of ['me.name', "if (nav.settings)", "'My account'", "'data-tdc-theme-btn'", "'/logout', 'Log out'"]) assert.ok(acct.includes(bit), bit);
