@@ -224,6 +224,7 @@ Staff should know which module they're in **without reading**, and reach any oth
 
 **Side rail (switching 1; desktop and tablet, wider than 640px; Ryan, 2026-12-16, from the canvas "top bar vs side rail").** One white column down the left of every page (`nav.tdc-modbar.tdc-rail aria-label="Modules"`, 76px wide, fixed while the page scrolls), like Open Dental's module buttons. It replaced the module bar under the header.
 - **One button per module** this person can open, in the office order (Settings → Modules): the module icon in its accent over its short name. Hovering shows the full name and its Alt number.
+- **Flex** (Ryan, 2026-12-16): when the Flex address is set (Settings → Connections), Flex is the **last** button, with Flex's mark (§5 Open in Flex) and the name Flex, opening Flex in a new tab. No count badge and no Alt number.
 - **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
 - **Current module:** the soft tint of its accent, its name in the accent, and a 3px accent mark at the left edge; `aria-current="page"`.
 - **Count badge:** a small mono badge at the top right of another module's button, only when one of its tiles is `alert` (red) or `warn` (amber), same rules as before. Never on the current module.
@@ -650,6 +651,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 - 2026-12-16: **Open in Flex on patient rows** too, at the end of the row after its own buttons (Ryan, #335; CONTRACT §8; #383).
 - 2026-12-16: **Back inside a module** (Ryan): every page below a module's main pages gets "‹ Back" in its title, added by shell.js (Dashboard 0.47.4).
+- 2026-12-16: **Flex in the module bar / side rail** (Ryan): last button, Flex's mark, new tab, only when the Flex address is set (Dashboard 0.47.3).
 - 2026-12-15: **Open in Flex** (Ryan, #335): one standard button on an open patient with **Flex's small mark** (Ryan chose the mark over the word), `/shared/flex-mark.png` + `.tdc-flex`; only when `FLEX_URL` is set.
 - 2026-12-15: **Home is one quiet list** (Ryan, option A): one row per tile (icon, title, one detail, number), red/amber dots only where something needs someone, one All clear line, no Needs-you banner, reminders as a small line, same list on phones. Replaces the calm-home cards.
 - 2026-12-14: reference pictures 2 and 5 redone from the Lab Tracker **module** (the Hostinger app is retired), made-up data.

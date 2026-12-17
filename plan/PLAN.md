@@ -97,6 +97,12 @@ Module ids, used for both folder names: `daysheet`, `finder` (Treatment Finder),
 
 **One folder to back up.** Everything the suite keeps (gateway settings, Dashboard users and settings, module data) lives under the one data folder set at the top of the YAML. Open Dental data is never stored there.
 
+**TDC's office backups** (Ryan, 2026-12-15/16; for other practices this is an example, not part of the install):
+- **On the NAS:** TrueNAS snapshots of the whole pool, hourly (kept 2 days) and daily at 1:30 am (kept 30 days). They cover the suite's data folder and the Windows VMs' disks.
+- **Off site, encrypted:** TrueNAS Cloud Sync to Backblaze B2 (bucket `TDC-TrueNas`, BAA signed), contents and file names encrypted by TrueNAS before upload: `POOL/BACKUP` nightly at 1:00 am and `POOL/DATA` at 1:30 am, each from a fresh snapshot. A restore from Backblaze was proven on 2026-12-15 (Open Dental's backup folder, every file and byte matched). The old unencrypted task is off; its files at the bucket root are to be deleted.
+- **The programs on the VMs** (Open Dental, Romexis, DEXIS) save their own nightly backups into `\\192.168.1.200\backup\<PROGRAM>` with Windows scheduled tasks around midnight, so Backblaze carries a current copy. Cloud Sync can't read VM disks. The **VM Backups agent** (runs on the office PC DOCTOR, through Remote Desktop) sets these up one program at a time and writes them into a skill for the Windows 11 rebuild. As of 2026-12-16, Open Dental's newest backup copy was from Nov 13: first job.
+- **Later:** ZFS replication of the whole pool, VM disks included, to Ryan's home TrueNAS once it runs TrueNAS 27.
+
 **Documentation** lives in `installer/`:
 - `INSTALL.md`: install on TrueNAS, and with Docker on any other machine. Step by step, with pictures, written for someone who isn't a developer.
 - `UPDATE.md`: how updates work and how to roll back.
@@ -151,7 +157,7 @@ The **Supply Room** and **Office Tasks** are working PHP apps on Hostinger, alre
 - **Lab Tracker goes first** (Ryan started it on 2026-12-05, kickoff `prompts/10-lab-tracker.md`), once the Daysheet is working in the office (they share the lab reports), because it holds patient information on Hostinger, which has no BAA. Its case data comes from Open Dental through the gateway (the lab sync already exists), so only its own extra fields move. **Until then** it adds no new patient fields and shows the minimum.
 - **Supply Room and Office Tasks** hold no patient data and don't use Open Dental (no gateway key, manifest `"opendental": "none"`).
 - **When:** the kickoffs (`prompts/9`, `10`, `11`) are ready, but Ryan starts these agents when the one-file install (phase 5) is further along.
-- **Supply Room's Claude connector** (its MCP tools) moves into the module. In the office, Claude can reach it only through the Cloudflare Tunnel. How Claude signs in there must be worked out (Cloudflare Access would block Claude's connector servers) **before** the Hostinger Supply Room is turned off; until then that copy stays.
+- **Supply Room's Claude connector** (its MCP tools) stays on the Hostinger Supply Room, which stays a standalone app through 2026 (Ryan, 2026-12-13). If the Supply Room ever moves into the office, Claude's connector servers can't reach the office (Tailscale admits only signed-in devices, CONTRACT §1), so how Claude reaches it must be worked out first.
 
 ## Insurance module (Ryan, 2026-12-01: kickoff ready, agent starts later)
 
@@ -250,7 +256,7 @@ How and when to move (keeping each repo's history, redirecting the old repos, th
 1. **Read this repo first**, then your own repo's `CLAUDE.md`. Follow [CONTRACT.md](CONTRACT.md) exactly. If it needs to change, open an issue in this repo instead of working around it.
 2. **Merge as you go** (Ryan, 2026-11-16): work on a short branch, open a pull request, and **merge it yourself** as soon as CI is green and your own checks pass. Don't wait for Ryan. Merge small and often. Still: contract changes need Ryan's OK first; changes that write to Open Dental are tested on PatNum 8133 before merging; and in a repo that deploys a live site on merge, check the live site right after and revert the PR at once if something broke.
 3. **Before changing anything**, pull the latest `main` and check open PRs, so newer work isn't overwritten.
-4. **Zero dependencies:** Node.js 20+ built-in modules only. Outside programs (for example the Cloudflare Tunnel) come as their own Docker images in the install, never through npm.
+4. **Zero dependencies:** Node.js 20+ built-in modules only. Outside programs (for example whisper.cpp in the speech service) come built into their own Docker images, never through npm.
 5. **No patient data** in code, tests, issues, PRs, logs, screenshots or chat. Build and test against the shared demo Open Dental. Checks against the office system use test patient **Ryan A. Millet, PatNum 8133**, or totals only. **Writes** go to PatNum 8133 only.
 6. **Never ask for, print or commit secrets** (Open Dental keys, gateway keys, the Anthropic key, module secrets). They live in a `.env` file that's never committed, and later in Windows DPAPI storage set up by the installer.
 7. **Open Dental only through the gateway**, each module with its own gateway key. Use the shared `core/` code. Don't write your own Open Dental calls.

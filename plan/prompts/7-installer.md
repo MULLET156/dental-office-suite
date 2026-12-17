@@ -25,7 +25,7 @@ You own **the install**: the one file that puts the whole suite on a practice's 
 - At the top: the data folder (`TDC_DATA`), the Dashboard's port and the time zone. Nothing else to edit.
 - It must work pasted into TrueNAS (**Apps → Discover Apps → ⋮ → Install via YAML**) and with `docker compose up -d` on any Linux machine.
 - Start **now** with what exists (gateway, Dashboard, Daysheet, Practice Numbers), and add Treatment Finder and Voice Charting when their images exist.
-- Include the optional Cloudflare Tunnel container for outside use, switched off by default, pointing at the Dashboard only.
+- Outside use is **Tailscale**, its own TrueNAS app next to the suite (CONTRACT §1, Ryan 2026-12-08), not a part of this file. INSTALL.md has the Tailscale steps; there is no tunnel container.
 
 **2. The first-run experience.** Read "Setup in the Dashboard" in PLAN.md and issue #70 (every key and setting entered in the Dashboard; Open Dental keys go only to the gateway). Work out with the Dashboard and Connector agents, through issues in their repos, what the install needs from them, then check they've built it:
 - the Dashboard's setup wizard: owner account, Open Dental API keys tested, practice name, logo, clinic days and time zone, modules on/off;
