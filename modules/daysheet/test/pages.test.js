@@ -418,3 +418,11 @@ test('no "could fit" in a hygiene chair', async () => {
   assert.match(cols[1], /Could fit/, 'Op 2 does');
   assert.doesNotMatch(cols[2], /Could fit/, 'Hyg 1 does not');
 });
+
+test('Print works on the huddle: its handler is not behind the panel code that stops early (Ryan, 2026-12-17)', () => {
+  const js = require('fs').readFileSync(require('path').join(__dirname, '../public/daysheet.js'), 'utf8');
+  const stop = js.indexOf("if (!scrim) return;");
+  const end = js.indexOf('})();', stop);
+  const print = js.indexOf("querySelectorAll('[data-print]')");
+  assert.ok(stop > 0 && print > end, 'the Print handler runs on every page');
+});

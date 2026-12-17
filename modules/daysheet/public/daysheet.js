@@ -219,9 +219,11 @@
   var m = location.search.match(/[?&]apt=(\d+)/);
   if (m) openApt(m[1], null);
 
-  // Morning huddle: the Print button (no inline scripts, CONTRACT §6).
-  document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 })();
+
+// Morning huddle: the Print button (no inline scripts, CONTRACT §6). Outside the panel code
+// above, which stops early on pages without a patient panel, like the huddle (Ryan, 2026-12-17).
+document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 
 // "Show them" on the Planned card: pick that status tab and go to the list.
 document.querySelectorAll('[data-show]').forEach(function (b) {
