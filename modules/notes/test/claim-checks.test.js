@@ -56,3 +56,26 @@ test('board: nitrous vitals after; oral sedation dose, route and time (reminders
   assert.ok(has(['D9244'], 'Triazolam 0.5 mg.', 'sedation-record'));
   assert.ok(!has(['D9244'], 'Triazolam 0.5 mg PO at 8:15 am.', 'sedation-record'));
 });
+
+test('Settings: checks grouped by kind, a check can move to Board, one empty row for the office\'s own', async () => {
+  const { checksFromForm, cleanConfig } = require('../lib/checks');
+  const form = new URLSearchParams();
+  for (const r of require('../lib/checks').RULES) form.set(`on.${r.id}`, '1');
+  form.set('kind.implant-crown', 'board');
+  form.set('kind.anesthetic', 'insurance');
+  const { config } = checksFromForm(form);
+  assert.deepEqual(config.kind, { 'implant-crown': 'board', anesthetic: 'insurance' });
+  const r = checkNote(['D6058'], 'Implant crown seated.', config);
+  assert.equal(r.find((x) => x.id === 'implant-crown').group, 'board', 'now only a reminder');
+  assert.deepEqual(cleanConfig({ kind: { 'implant-crown': 'board', nope: 'board', 'crown-reason': 'weird' } }).kind, { 'implant-crown': 'board' });
+
+  const { startApp } = require('./helpers');
+  const t = await startApp();
+  try {
+    const page = await t.request('GET', '/settings', t.as.owner);
+    assert.match(page.text, /data-status="info">Insurance<\/span> <span class="tdc-muted">holds Confirm/);
+    assert.match(page.text, /data-status="warn">Board<\/span> <span class="tdc-muted">reminds/);
+    assert.equal((page.text.match(/aria-label="New check: procedure codes"/g) || []).length, 1, 'one empty row, not three');
+    assert.doesNotMatch(page.text, /they never stop Confirm/);
+  } finally { await t.close(); }
+});

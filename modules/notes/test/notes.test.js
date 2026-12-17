@@ -68,7 +68,7 @@ test('a note from an Auto Note: labelled, blanks block Confirm, history keeps on
     assert.match(blocked.location, /draft/);
     assert.equal(t.gateway.writes().length, 0, 'nothing written while a blank is left');
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Fill in or delete these in the note first: Shade/);
+    assert.match(page.text, /data-kind=\"blank\"><span class=\"tdc-chip\" data-status=\"alert\">Fill in<\/span> <span class=\"tdc-cw-blanks\">[^<]*<button[^>]*data-goto-blank=\"Shade\"/); assert.doesNotMatch(page.text, /Not written/, 'nothing at the top of the page');
 
     ({ version } = formState(page.text));
     const ok = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Crown prep #30. Shade A2. Temp cemented with TempBond.', noteType: 'group', proc: '902', action: 'confirm' }) });

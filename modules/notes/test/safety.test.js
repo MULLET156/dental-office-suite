@@ -59,7 +59,7 @@ test('Confirm: a note that names another tooth than the chart is held until fixe
     assert.match(held.location, /draft/);
     assert.equal(t.gateway.writes().length, 0, 'nothing written while the note and chart disagree');
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Fix this first: The note says #31 O, but today&#39;s chart has #30 O/);
+    assert.match(page.text, /data-kind=\"hold\"><span class=\"tdc-chip\" data-status=\"alert\">Fix<\/span> <span class=\"tdc-cw-text\">The note says #31 O, but today&#39;s chart has #30 O/);
     assert.match(page.text, /id="tip-board">The note says #31 O/, "the Board balloon shows the hold");
     ({ version } = formState(page.text));
     const ok = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'COMPOSITE #30 O. Shade A2. 2 carpules lidocaine 2% with epi. Occlusion checked.', noteType: 'group', proc: '902', action: 'confirm' }) });

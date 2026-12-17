@@ -80,7 +80,7 @@ test('insurance checks hold Confirm until the reason is in the note; board ones 
     assert.match(held.location, /draft/);
     assert.equal(t.gateway.writes().length, 0, 'nothing written while an insurance reason is missing');
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /Add the reason insurance asks for first: Composite: occlusion checked\./);
+    assert.match(page.text, /id=\"confirm-why\"[^>]*data-state=\"stop\"/); assert.match(page.text, /data-kind=\"insurance\"><span class=\"tdc-chip\" data-status=\"warn\">Insurance<\/span> <span class=\"tdc-cw-text\">Composite: occlusion checked\./);
 
     ({ version } = formState(page.text));
     const ok = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Composite placed. Shade A2. Occlusion checked.', noteType: 'group', proc: '902', action: 'confirm' }) });

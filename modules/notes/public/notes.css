@@ -219,3 +219,18 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 .tdc-existing-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
 .tdc-existing-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .tdc-existing-text { flex: 1 1 16rem; min-width: 0; }
+
+/* Settings → Checks before Confirm: grouped by kind, a kind menu beside each switch (Ryan, 2026-12-17) */
+.tdc-checkgroup { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .25rem; font-size: 1rem; }
+.tdc-checkctl { display: inline-flex; align-items: center; gap: .75rem; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Before you can Confirm, at the Confirm button (Ryan, 2026-12-17) */
+.tdc-confirmwhy { border-left: 4px solid var(--tdc-alert, #c62828); }
+.tdc-confirmwhy[data-state="ready"] { border-left-color: var(--tdc-ok, #2e7d32); }
+.tdc-confirmwhy h3 { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 0 0 .5rem; }
+.tdc-cw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.tdc-cw-item { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.tdc-cw-text { flex: 1 1 16rem; min-width: 0; }
+.tdc-cw-item[data-kind="board"] { opacity: .85; }
+.tdc-cw-item { align-items: flex-start; }
+.tdc-cw-blanks { flex: 1 1 16rem; display: flex; flex-wrap: wrap; gap: .35rem; }

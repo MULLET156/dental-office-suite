@@ -63,6 +63,22 @@ test('an image without the speech server says how to fix it', async () => {
   assert.match(w.status().error, /Update the Smart Notes container/);
 });
 
+test('the button comes back by itself when the speech service is ready (Smart Notes only reads /health), and hides when TDC_MIC is off', async () => {
+  let status = 'off';
+  const mic = { status: () => ({ status }), refresh: async () => { status = 'ready'; }, stop() {} };
+  let micSetting = 'fast';
+  const t = await startApp({ mic, settings: { get: (k) => (k === 'TDC_MIC' ? micSetting : '') } });
+  try {
+    let home = await t.request('GET', '/?pat=8133', t.as.doctor);
+    await new Promise((r) => setTimeout(r, 20));
+    home = await t.request('GET', '/?pat=8133', t.as.doctor);
+    assert.ok(home.text.includes('id="mic-btn"'), 'ready after the health check, with no apply() from Smart Notes');
+    micSetting = 'off';
+    home = await t.request('GET', '/?pat=8133', t.as.doctor);
+    assert.ok(!home.text.includes('id="mic-btn"'), 'hidden when Dashboard → Dictation is off');
+  } finally { await t.close(); }
+});
+
 test('transcribe route: text back, never logged; button only when ready (the mic is chosen in Dashboard → Settings → Dictation)', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-mic-'));
   const mic = mk(dir);
