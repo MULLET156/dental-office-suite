@@ -511,7 +511,7 @@ ${statTile('lab', 'alert', 'flask', 'Lab not back', 'Lab', c.lab, false)}
 ${statTile('verify', 'warn', 'shield', 'Verify ins', 'Ins', rows.filter((r) => needsVerify(r, today)).length, false)}
 ${statTile('done', 'ok', 'check', 'Done', '', c.done, false)}
 </div>
-${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for the details.`)}
+${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for the details.`).replace('<header class="tdc-pagehead">', '<header class="tdc-pagehead" data-tdc-noback>')}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
 ${headline(summary, { base, today })}
 ${summaryCards(summary, { base, today, where: 'day', extra: goalCards(d.goals, colours, { skipOffice: !!(summary && summary.goalLines.some((l) => l.date === d.date && l.goal)) }) })}
@@ -656,8 +656,10 @@ function patientPage(panel, { base, today, back, settings, canPlan = false, self
   return page({ narrow: true,
     // DESIGN §5 Names: the tab title carries the Open Dental number, never the name (browsers keep titles in history).
     base, title: Number(panel.patNum) > 0 ? `Pt #${Number(panel.patNum)}` : 'Patient', current: '', notice,
-    body: `<p style="margin:0 0 12px"><a class="tdc-btn" href="${esc(back)}">‹ Back</a></p>
-<div class="tdc-card">${renderPanel(panel, { today, settings, showFinder: true, plan: { can: canPlan, base, today, back: self } }).replace(/<button class="tdc-btn[^"]*" type="button" data-close[^>]*>Close<\/button>/g, '')}</div>`,
+    // DESIGN §5 Back inside a module (#410): the usual page title with our own ‹ Back, so it
+    // returns to the day this patient was opened from. The panel's own title moves up here.
+    body: `<header class="tdc-pagehead"><h2><a class="tdc-back" href="${esc(back)}">‹ Back</a>${esc(shortName(panel.name))} <span class="tdc-id tdc-mono" style="font-weight:400;font-size:14px;color:var(--tdc-muted)">#${esc(panel.patNum)}</span></h2></header>
+<div class="tdc-card">${renderPanel(panel, { today, settings, showFinder: true, plan: { can: canPlan, base, today, back: self } }).replace(/<button class="tdc-btn[^"]*" type="button" data-close[^>]*>Close<\/button>/g, '').replace(/<h2 id="ds-panel-title"[\s\S]*?<\/h2>/, (h) => (/age \d/.test(h) ? `<p class="tdc-muted" style="margin:0 0 6px">${h.match(/age \d+/)[0]}</p>` : ''))}</div>`,
   });
 }
 
@@ -668,8 +670,9 @@ function confirmPlanPage({ base, today, appt, code, date, back }) {
   const hidden = (n, v) => `<input type="hidden" name="${n}" value="${esc(v)}">`;
   return page({ narrow: true,
     base, title: 'Plan x-rays', current: '',
-    body: `<div class="tdc-card" style="max-width:560px">
-<h2 style="margin:0 0 8px">Plan ${esc(code)}?</h2>
+    // Our own ‹ Back to the day (DESIGN §5 Back inside a module).
+    body: `<header class="tdc-pagehead"><h2><a class="tdc-back" href="${b}${esc(back)}">‹ Back</a>Plan ${esc(code)}?</h2></header>
+<div class="tdc-card" style="max-width:560px">
 <p>For <strong>${esc(appt ? shortName(appt) : 'this patient')}</strong>${t ? ` on the <strong>${esc(t.text + ' ' + t.ap)}</strong> appointment` : ''}, ${esc(shortDate(date, today))}. It goes on the chart as treatment planned, attached to that appointment.</p>
 <form method="post" action="${b}/plan-xray" class="tdc-btn-row">
 ${hidden('patient', appt ? appt.PatNum : '')}${hidden('apt', appt ? appt.AptNum : '')}${hidden('date', date)}${hidden('code', code)}${hidden('back', back)}${hidden('confirm', 'yes')}

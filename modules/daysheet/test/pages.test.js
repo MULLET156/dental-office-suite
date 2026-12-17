@@ -356,3 +356,14 @@ test('page width (DESIGN §5): lists use the wide page; one patient and the conf
   assert.match((await call(mod.port, 'GET', `/day?date=${TODAY}`)).text, /<main class="tdc-main">/);
   assert.match((await call(mod.port, 'GET', `/patient?patient=9002&apt=501&date=${TODAY}`)).text, /<main class="tdc-main tdc-narrow">/);
 });
+
+test('Back inside a module (#410): the patient page has the usual title with our own ‹ Back; any day is a main page', async () => {
+  const p = (await call(mod.port, 'GET', `/patient?patient=9002&apt=502&date=${TODAY}`)).text;
+  assert.match(p, /<header class="tdc-pagehead"><h2><a class="tdc-back" href="\/m\/daysheet\/[^"]*">‹ Back<\/a>B\. Sampleton <span class="tdc-id/);
+  assert.doesNotMatch(p, /<a class="tdc-btn"[^>]*>‹ Back<\/a>/, 'the old Back button is gone');
+  assert.strictEqual((p.match(/<h2[\s>]/g) || []).length, 1, 'one page title, not the panel\'s too');
+  const d = (await call(mod.port, 'GET', '/day?date=2026-11-17')).text;
+  assert.match(d, /<header class="tdc-pagehead" data-tdc-noback>/, 'another day has its own Prev / Today / Next');
+  const c = (await call(mod.port, 'POST', '/plan-xray', { form: { patient: '9003', apt: '503', date: TODAY, code: 'D0210', back: `/day?date=${TODAY}` } }));
+  if (c.status === 200) assert.match(c.text, /<header class="tdc-pagehead"><h2><a class="tdc-back" href="\/m\/daysheet\/day\?date=2026-11-16">‹ Back<\/a>Plan D0210\?<\/h2>/);
+});
