@@ -80,9 +80,30 @@ function setVisits(plan, seq, priorities) {
   return changed;
 }
 
+/**
+ * Only the office's numbered priorities stand for visits (1, 2, 3 …), in number order: the list
+ * also holds words such as "Declined" or "Watch" (Ryan's office, 2026-12-17), never used for a visit.
+ */
+function numbered(priorities) {
+  return (priorities || []).filter((d) => /^\s*\d+\s*$/.test(String(d.name))).sort((a, b) => Number(a.name) - Number(b.name));
+}
 function priorityFor(visit, priorities) {
-  if (!priorities || !priorities.length || !visit) return null;
-  return priorities[Math.min(visit, priorities.length) - 1];
+  const list = numbered(priorities);
+  if (!list.length || !visit) return null;
+  return list[Math.min(visit, list.length) - 1];
+}
+
+/**
+ * Lines with no visit yet take one from their numbered priority (priority 2 → visit 2), so the
+ * order list matches the priorities Claude or the doctor gave (Ryan's test, 2026-12-17).
+ */
+function fillVisits(items, priorities) {
+  const list = numbered(priorities);
+  for (const l of items) {
+    if (!orderable(l) || l.visit) continue;
+    const i = list.findIndex((d) => d.defNum === l.priorityDefNum);
+    if (i >= 0) l.visit = i + 1;
+  }
 }
 
 // ------------------------------------------------------------------ Suggest order
@@ -192,4 +213,4 @@ function applySuggestion(plan, priorities, opts) {
   return seq.length ? setVisits(plan, seq, priorities) : false;
 }
 
-module.exports = { orderable, groups, applyOrder, applySuggestion, suggest, priorityFor, area, depth };
+module.exports = { numbered, fillVisits, orderable, groups, applyOrder, applySuggestion, suggest, priorityFor, area, depth };

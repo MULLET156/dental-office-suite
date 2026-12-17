@@ -457,6 +457,7 @@ function byTooth(items, priorities, diagnoses, existing) {
  * priority). Suggest order regroups by chief complaint, depth, area and neighbouring teeth.
  */
 function orderSection(items, priorities) {
+  order.fillVisits(items, priorities);
   const gs = order.groups(items);
   if (!gs.length) return '';
   const label = (g) => {
