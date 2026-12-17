@@ -352,7 +352,7 @@ ${fieldHtml}
 <div class="lab-checks"><label class="tdc-check"><input type="checkbox" name="rush"${e.rush ? ' checked' : ''}> Rush</label>
 <label class="tdc-check"><input type="checkbox" name="hold"${e.hold ? ' checked' : ''}> On hold</label>
 <label class="tdc-check"><input type="checkbox" name="remake"${e.remake ? ' checked' : ''}> Remake</label>
-<div class="tdc-field"><label for="lab-remake">Remake reason</label><input id="lab-remake" name="remakeReason" value="${esc(e.remakeReason || '')}" maxlength="200" autocomplete="off"></div></div>
+<div class="tdc-field lab-remake-reason"><label for="lab-remake">Remake reason</label><input id="lab-remake" name="remakeReason" value="${esc(e.remakeReason || '')}" maxlength="200" autocomplete="off"></div></div>
 <div class="tdc-field"><label for="lab-notes">Notes</label><textarea id="lab-notes" name="notes" rows="3" maxlength="4000">${esc(e.notes || '')}</textarea></div>
 ${lists.join('')}
 <div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary lab-details-save" type="submit">Save details</button><span class="tdc-help lab-details-status" role="status">${inHouse ? 'Changing the case type changes the steps.' : ''}</span></div>
