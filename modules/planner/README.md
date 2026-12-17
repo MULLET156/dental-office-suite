@@ -60,7 +60,11 @@ Wispr Flow types into whatever box has focus, so there's nothing to connect: the
 
   Add any other implant brands you use. The same list is on the module's **Settings** page.
 
-**Tooth numbers:** Treatment Planner shows, accepts and understands teeth the way your Open Dental shows them, Universal or FDI (Dashboard → Settings → Office → Tooth numbers, shared with Smart Notes; you can also pick one by hand). Open Dental always receives them in its own form, so the chart is right either way. Until the Open Dental gateway can report that setting, "Match Open Dental" uses Universal.
+**Tooth numbers:** Treatment Planner shows, accepts and understands teeth the way your Open Dental shows them, Universal or FDI. There's no setting for it: the Dashboard reads Open Dental's own choice (#436). Open Dental always receives them in its own form, so the chart is right either way. If Open Dental's setting can't be read, Universal is used.
+
+**Partials, dentures and quadrant work:** Treatment Planner picks **Max** or **Mand** (or the quadrant) from the tooth you said, shown as bubbles you can tap to change, and writes it to Open Dental.
+
+**Provider:** planned work goes under the Open Dental provider of the person who confirms it (Dashboard → Settings → People → This is a provider). When the login has none, Open Dental's default is used (the patient's provider).
 
 Claude already understands dictation as people say it: "crown on thirty", "MOD composite on three", "bitewings", "phase two", tooth numbers as words, surfaces as letters. Anything it keeps getting wrong goes in **Dashboard → Settings → Dictation → Office words**. The Claude model is chosen once for the suite in Dashboard → Settings → Connections.
 

@@ -80,7 +80,30 @@ function checkSurf(v) {
   if (v === undefined || v === null || v === "") return undefined;
   const s = String(v).trim().toUpperCase();
   if (!/^[MODBLIFV5]{1,6}$/.test(s)) throw new ODError(`"${v}" is not a surface list (letters M, O, D, B, L, I, F, V, 5).`, { code: "bad_input" });
-  return s;
+  // #151: Open Dental's API takes B, O and V; the chart shows F (facial), I (incisal) and 5 (class V)
+  // on front teeth, but POST /procedurelogs answers 400 for them. Same surfaces, the API's letters.
+  return [...new Set([...s].map((c) => ({ F: "B", I: "O", 5: "V" })[c] || c))].join("");
+}
+
+// #151: codes charted by arch, quadrant or sextant take those in Surf, not tooth surfaces.
+const AREA_WORDS = {
+  Arch: { U: "U", UPPER: "U", MAX: "U", MAXILLARY: "U", MAXILLA: "U", L: "L", LOWER: "L", MAND: "L", MANDIBULAR: "L", MANDIBLE: "L" },
+  Quad: { UR: "UR", UL: "UL", LR: "LR", LL: "LL", "UPPER RIGHT": "UR", "UPPER LEFT": "UL", "LOWER RIGHT": "LR", "LOWER LEFT": "LL" },
+  Sextant: { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6" },
+};
+const AREA_SAY = { Arch: "U (upper) or L (lower)", Quad: "UR, UL, LR or LL", Sextant: "1 to 6" };
+/** Surf for a code whose TreatArea is Arch, Quad or Sextant; undefined when the code isn't one. */
+function areaSurf(v, treatArea, code) {
+  const words = AREA_WORDS[treatArea];
+  if (!words) return undefined;
+  if (v === undefined || v === null || v === "") {
+    throw new ODError(`${code} is charted by ${treatArea === "Quad" ? "quadrant" : treatArea.toLowerCase()}: give surfaces as ${AREA_SAY[treatArea]}. Nothing was changed.`, { code: "bad_input" });
+  }
+  const key = String(v).trim().toUpperCase().replace(/[\s_-]+/g, " ");
+  const got = words[key] || words[key.replace(/ /g, "")];
+  const what = { Arch: "an arch", Quad: "a quadrant", Sextant: "a sextant" }[treatArea];
+  if (!got) throw new ODError(`"${v}" isn't ${what} for ${code}: use ${AREA_SAY[treatArea]}. Nothing was changed.`, { code: "bad_input" });
+  return got;
 }
 
 function checkToothRange(v) {
@@ -143,7 +166,12 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
 
   async function allCodes() {
     if (!codeCache) {
-      const { rows } = await od.getAll("/procedurecodes", {}, { allRows: true });
+      const { rows, truncated } = await od.getAll("/procedurecodes", {}, { allRows: true });
+      // #129: a cut-off list made the office's own codes past row 1,000 look "not in the code
+      // list". Never check codes against part of the list.
+      if (truncated) {
+        throw new ODError(`Only the first ${rows.length} of the office's procedure codes could be read, so codes can't be checked. Nothing was changed. (The gateway needs version 0.43.3 or newer.)`, { code: "too_many" });
+      }
       codeCache = rows;
     }
     return codeCache;
@@ -223,6 +251,27 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
   }
 
   /** Fields sent in a procedure body that can be read back. */
+  /**
+   * The Surf to send for a code (#151): arch/quadrant/sextant for codes charted that way, else
+   * tooth surfaces in the API's letters. The code's treatment area comes from Open Dental.
+   */
+  async function surfFor(v, procCode) {
+    const empty = v === undefined || v === null || v === "";
+    let area = "";
+    if (procCode) {
+      try {
+        const c = (await allCodes()).find((x) => String(x.ProcCode).trim().toUpperCase() === String(procCode).trim().toUpperCase());
+        area = c ? String(c.TreatArea ?? "") : "";
+      } catch (e) {
+        if (!empty && !/^[MODBLIFV5]{1,6}$/i.test(String(v).trim())) throw e;
+      }
+    }
+    const a = areaSurf(v, area, procCode);
+    if (a !== undefined) return a;
+    if (empty) return undefined;
+    return checkSurf(v);
+  }
+
   function expectedFrom(body) {
     const keys = ["ProcStatus", "procCode", "ToothNum", "Surf", "ToothRange", "Priority", "Dx", "ProvNum", "ProcDate", "AptNum"];
     return Object.fromEntries(keys.filter((k) => body[k] !== undefined).map((k) => [k, body[k]]));
@@ -568,7 +617,19 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
         const patNum = recordId("pat_num", a.pat_num);
         const procNum = recordId("proc_num", a.proc_num);
         const note = checkText("note", a.note);
-        await getProc(procNum, patNum);
+        const p = await getProc(procNum, patNum);
+        if (String((p && (p.procCode ?? p.ProcCode)) || "") === "~GRP~") {
+          // Open Dental refuses POST /procnotes on a group note ("Procedure is for a GroupNote
+          // procedure"); group notes are saved through their own route. With "Procedure Group
+          // Notes aggregate" on, a save puts the attached procedures' own notes in front, so
+          // that case is refused first (dental-office-suite#5).
+          const { groupWouldChange } = require("./sign-note");
+          await groupWouldChange(od, patNum, procNum);
+          return out(
+            await od.request("PUT", `/procedurelogs/${procNum}/GroupNote`, { body: { PatNum: patNum, Note: note, doAppendNote: "true", isSigned: "false" } }),
+            { signed: false, group_note: true }
+          );
+        }
         return out(
           await od.request("POST", "/procnotes", { body: { PatNum: patNum, ProcNum: procNum, Note: note, doAppendNote: "true", isSigned: "false" } }),
           { signed: false }
@@ -662,7 +723,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
           pat_num: int("PatNum"),
           proc_code: str("Procedure code, e.g. D2740."),
           tooth: str("Tooth number 1-32 or A-T, when the code needs one."),
-          surfaces: str("Surfaces, e.g. MOD, when the code needs them."),
+          surfaces: str("Surfaces, e.g. MOD, when the code needs them (F, I, 5 are sent as B, O, V). For a code charted by arch: U or L (or upper/lower, max/mand); by quadrant: UR, UL, LR, LL; by sextant: 1-6."),
           tooth_range: str("Comma-separated teeth for range codes (bridges, partials), e.g. '3,4,5'."),
           priority: str("Treatment priority name from od_list_treatment_priorities."),
           diagnosis: str("Diagnosis name from od_list_treatment_priorities."),
@@ -678,7 +739,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
         const patNum = recordId("pat_num", a.pat_num);
         const body = { PatNum: patNum, ProcDate: today(), ProcStatus: "TP", procCode: checkCode(a.proc_code) };
         const tooth = checkTooth(a.tooth);
-        const surf = checkSurf(a.surfaces);
+        const surf = await surfFor(a.surfaces, body.procCode);
         const range = checkToothRange(a.tooth_range);
         if (tooth) body.ToothNum = tooth;
         if (surf) body.Surf = surf;
@@ -730,7 +791,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
           proc_num: int("ProcNum"),
           proc_code: str("New code (same treatment area as the old one)."),
           tooth: str("New tooth."),
-          surfaces: str("New surfaces."),
+          surfaces: str("New surfaces (tooth surfaces; or U/L, UR/UL/LR/LL, 1-6 for codes charted by arch, quadrant or sextant)."),
           tooth_range: str("New tooth range."),
           priority: str("New priority name (from od_list_treatment_priorities), or 'none' to clear it."),
           diagnosis: str("New diagnosis name."),
@@ -750,7 +811,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
         const body = {};
         if (a.proc_code) body.procCode = checkCode(a.proc_code);
         const tooth = checkTooth(a.tooth);
-        const surf = checkSurf(a.surfaces);
+        const surf = a.surfaces === undefined || a.surfaces === null || a.surfaces === "" ? undefined : await surfFor(a.surfaces, body.procCode || p.procCode || p.ProcCode);
         const range = checkToothRange(a.tooth_range);
         if (tooth) body.ToothNum = tooth;
         if (surf) body.Surf = surf;
@@ -1047,7 +1108,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
           proc_code: str("Procedure or condition code, e.g. D2740."),
           status: { type: "string", enum: ["complete", "existing_current_provider", "existing_other_provider", "referred", "condition"], description: "Status to chart." },
           tooth: str("Tooth 1-32 or A-T, when the code needs one."),
-          surfaces: str("Surfaces, e.g. MOD."),
+          surfaces: str("Surfaces, e.g. MOD (F, I, 5 are sent as B, O, V). For a code charted by arch: U or L; by quadrant: UR, UL, LR, LL; by sextant: 1-6."),
           tooth_range: str("Comma-separated teeth for range codes."),
           date: str("Procedure date yyyy-MM-dd. Default today."),
           diagnosis: str("Diagnosis name."),
@@ -1065,7 +1126,7 @@ function buildClinicalTools(od, { allowChartChanges = false } = {}) {
         checkDate("date", a.date);
         const body = { PatNum: patNum, ProcDate: a.date || today(), ProcStatus: code, procCode: checkCode(a.proc_code) };
         const tooth = checkTooth(a.tooth);
-        const surf = checkSurf(a.surfaces);
+        const surf = await surfFor(a.surfaces, body.procCode);
         const range = checkToothRange(a.tooth_range);
         if (tooth) body.ToothNum = tooth;
         if (surf) body.Surf = surf;

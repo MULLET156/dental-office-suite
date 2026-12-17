@@ -13,7 +13,7 @@ function setTimeZone(tz) {
 }
 const getTimeZone = () => TZ;
 
-// The office's tooth numbering (Settings → Tooth numbers; matches Open Dental by default).
+// The office's tooth numbering: Open Dental's own (TDC_TEETH from the Dashboard, #436).
 // Teeth are kept in Universal, as Open Dental stores them; T() shows them the office's way.
 const teeth = require('./teeth');
 const examNote = require('../public/examnote');
@@ -652,7 +652,7 @@ function settingsPage(who, opts, { speed = null, buttons = null, sourceStats = n
   const buttonsHelp = buttons ? (buttons.count ? `${buttons.count} buttons read from Open Dental. Seat and delivery codes added by themselves: ${buttons.bundles.length ? buttons.bundles.map((x) => `<span class="tdc-mono">${esc(x.code)} → ${esc(x.add.join(', '))}</span>`).join(', ') : 'none'}.` : 'Open Dental\'s procedure buttons can\'t be read right now; the code bundles below still work.') : 'Packages, and seat codes added with their procedure.';
   // Only Treatment Planner's own settings (Ryan, 2026-12-15): tooth numbers, the Claude model and dictation
   // are in Dashboard → Settings (CONTRACT §8).
-  return layout(who, { title: 'Settings › Treatment Planner', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Treatment Planner</span></h2><p class="tdc-help">The codes a plan adds. Tooth numbers are in Settings → Office, the Claude model in Settings → Connections, and the office mic and office words in Settings → Dictation, shared with Smart Notes.</p></header>
+  return layout(who, { title: 'Settings › Treatment Planner', current: '/settings', ...opts }, `<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">Treatment Planner</span></h2><p class="tdc-help">The codes a plan adds. Tooth numbers follow Open Dental, the Claude model in Settings → Connections, and the office mic and office words in Settings → Dictation, shared with Smart Notes.</p></header>
 ${saved ? callout('ok', 'Saved') : ''}
 <form class="tdc-form" method="post" action="${b}/settings">
 <h3 class="tdc-gh"><span>Plans and codes</span></h3>

@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { tdcSignature } = require('../lib/tdc-verify');
+const { tdcSignature, tdcSignature2 } = require('../lib/tdc-verify');
 const { createApp } = require('../lib/app');
 const { createOd } = require('../lib/od');
 const { createClaude } = require('../lib/claude');
@@ -124,8 +124,9 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       if (!c) return jsonResponse(400, { error: { message: 'procCode not found' } });
       // Like the real API (Ryan's office, 2026-12-16): tooth surfaces only as B, V, M, O, D, L.
       if (body.Surf && /[FI5]/.test(String(body.Surf))) return jsonResponse(400, { error: { message: 'The treatment area for this procedure code requires a Surf with at least one of the following: B/F, V, M, O/I, D, L' } });
-      const surf = o.surfOrder ? [...String(body.Surf || '')].sort((a, b) => o.surfOrder.indexOf(a) - o.surfOrder.indexOf(b)).join('') : body.Surf || '';
-      const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: c.CodeNum, ProcStatus: body.ProcStatus, ProcDate: body.ProcDate, ToothNum: body.ToothNum || '', Surf: surf, ToothRange: body.ToothRange || '', Priority: Number(body.Priority) || 0, Dx: Number(body.Dx) || 0, ProcFee: c.Fee };
+      if (c.TreatArea === 'Arch' && !/^[UL]$/.test(String(body.Surf || ''))) return jsonResponse(400, { error: { message: 'Surf must be U or L for an arch procedure' } });
+      const surf = c.TreatArea === 'Arch' ? String(body.Surf) : o.surfOrder ? [...String(body.Surf || '')].sort((a, b) => o.surfOrder.indexOf(a) - o.surfOrder.indexOf(b)).join('') : body.Surf || '';
+      const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: c.CodeNum, ProcStatus: body.ProcStatus, ProcDate: body.ProcDate, ToothNum: body.ToothNum || '', Surf: surf, ToothRange: body.ToothRange || '', Priority: Number(body.Priority) || 0, Dx: Number(body.Dx) || 0, ProvNum: Number(body.ProvNum) || 1, ProcFee: c.Fee };
       o.procs.push(rec);
       return jsonResponse(201, procOut(rec));
     }
@@ -239,11 +240,15 @@ async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLA
   await app.checkStage();
   const port = app.server.address().port;
 
-  async function request(method, pathAndQuery, { user = 'drsmith', name = 'Dr Smith', roles = 'doctor', body, raw, type, sign = true, time = Date.now(), headers = {} } = {}) {
+  async function request(method, pathAndQuery, { user = 'drsmith', name = 'Dr Smith', roles = 'doctor', body, raw, type, sign = true, time = Date.now(), headers = {}, prov, badSig2 = false } = {}) {
     const h = { ...headers };
     if (sign) {
       Object.assign(h, { 'X-TDC-User': user, 'X-TDC-Name': name, 'X-TDC-Roles': roles, 'X-TDC-Base': '/m/planner', 'X-TDC-Time': String(time) });
       h['X-TDC-Sig'] = tdcSignature(SECRET, String(time), method, pathAndQuery, user, roles, '/m/planner');
+      if (prov !== undefined) {
+        h['X-TDC-Prov'] = String(prov);
+        h['X-TDC-Sig2'] = tdcSignature2(SECRET, String(time), method, pathAndQuery, user, roles, '/m/planner', badSig2 ? '999' : String(prov));
+      }
     }
     let payload;
     if (raw !== undefined) { payload = raw; h['Content-Type'] = type || 'application/octet-stream'; } else if (body !== undefined) {
@@ -279,7 +284,7 @@ function editForm(html, extra = {}) {
   const f = new URLSearchParams({ version });
   for (const { i, id } of ids) {
     f.set(`l${i}.id`, id);
-    for (const k of ['procCode', 'tooth', 'surfaces', 'toothRange', 'note', 'reason']) {
+    for (const k of ['procCode', 'tooth', 'surfaces', 'area', 'toothRange', 'note', 'reason']) {
       const m = html.match(new RegExp(`name="l${i}\\.${k}" value="([^"]*)"`));
       if (m) f.set(`l${i}.${k}`, m[1]);
     }
