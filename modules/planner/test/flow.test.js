@@ -640,3 +640,22 @@ test('no procedures and no findings back from Claude for a real dictation: asked
     assert.ok(t.store.getDraft(id).plan.items.some((l) => l.procCode === 'D2740'));
   } finally { await t.close(); }
 });
+
+test('front-tooth surfaces F and I are written as B and O, as Open Dental\'s API wants (Ryan, 2026-12-16)', async () => {
+  const H = require('./helpers');
+  const claude = H.fakeClaude(() => ({ draft: { items: [
+    { proc_code: 'D2392', tooth: '8', surfaces: 'MI', priority: '2', diagnosis: 'Caries' },
+  ], findings: [{ proc_code: '15105', tooth: '28', surfaces: 'F' }], warnings: [] } }));
+  const t = await startApp({ claude });
+  try {
+    const id = await H.makeDraft(t, { who: t.as.doctor });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, />MI<\/button>/, 'the page still shows I');
+    const done = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: H.editForm(page.text, { action: 'confirm' }) });
+    assert.match(done.location, /done/);
+    const mine = t.gateway.procs.filter((p) => p.PatNum === 8133 && ['8', '28'].includes(String(p.ToothNum)));
+    assert.deepEqual(mine.map((p) => `${p.ToothNum} ${p.Surf}`).sort(), ['28 B', '8 MO']);
+    const r = await t.request('GET', done.location, t.as.doctor);
+    assert.doesNotMatch(r.text, /Partly written|requires a Surf/);
+  } finally { await t.close(); }
+});

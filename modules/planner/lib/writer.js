@@ -4,7 +4,7 @@
 // never sign, and read back what they wrote), then reads the result back again
 // for the person who confirmed. Progress is saved after every step so a retry
 // never writes the same line twice.
-const { normalizeLines, sameSurfaces, planNote, PLAN, NOTE, FINDING } = require('./drafting');
+const { normalizeLines, sameSurfaces, apiSurf, planNote, PLAN, NOTE, FINDING } = require('./drafting');
 const examNote = require('../public/examnote');
 const crypto = require('node:crypto');
 const NOTE_MAX = 5000; // Open Dental's plan note limit in the core tool
@@ -114,7 +114,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     if (line.trying && await adopt(line)) continue;
     const args = { pat_num: patNum, proc_code: line.procCode };
     if (line.tooth) args.tooth = line.tooth;
-    if (line.surfaces) args.surfaces = line.surfaces;
+    if (line.surfaces) args.surfaces = apiSurf(line.surfaces);
     if (line.toothRange) args.tooth_range = line.toothRange;
     if (line.note) args.note = line.note;
     line.trying = true;
@@ -198,7 +198,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
         if (line.trying && await adopt(line, ob.tempPlanNum)) continue;
         const args = { pat_num: patNum, proc_code: line.procCode, treat_plan_num: ob.tempPlanNum };
         if (line.tooth) args.tooth = line.tooth;
-        if (line.surfaces) args.surfaces = line.surfaces;
+        if (line.surfaces) args.surfaces = apiSurf(line.surfaces);
         if (line.toothRange) args.tooth_range = line.toothRange;
         const d = line.priorityDefNum && priorities.find((x) => x.defNum === line.priorityDefNum);
         if (d) args.priority = d.name;

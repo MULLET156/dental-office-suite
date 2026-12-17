@@ -39,6 +39,7 @@ Module id `planner` (was `voice`), port 3103; also the speech service `services/
 - **Live words in the dictation box** (2026-12-14, `planner.js`): pieces settle into the box at the cursor, the guess ends with " …"; the box is read-only while listening.
 - **Claude's answer shape:** `readLists` repairs lists handed in as text; unreadable lists, or no items and no findings for a real dictation, ask Claude once more.
 - **Plans only** (Ryan, 2026-12-13): notes are Smart Notes' job. `kind` is always `plan`; an old `note` draft can only be discarded (Confirm refuses).
+- **Surfaces to Open Dental** (2026-12-16): its API takes only B, V, M, O, D, L; `apiSurf` sends F→B, I→O, 5→V (the chart shows F/I on front teeth itself). The page keeps what was said.
 - `lib/drafting.js` Claude prompt, tools and draft clean-up; findings (kind `finding`, charted as conditions only via `od_chart_procedure`, which `lib/od.js` refuses for any other status) and code bundles (`lib/bundles.js`, Settings). Surfaces go out in Open Dental's order (`SURF_ORDER`); `lib/writer.js` adopts a procedure that was saved but failed the core's check, so it is never written twice (#38). `lib/claude.js` Messages API with fetch. `lib/writer.js` Confirm.
 - `lib/od.js` gateway client + core tools. `lib/store.js` the module's own records. `lib/tdc-verify.js` copied from the Dashboard's hello module.
 - `test/` — `node --test`, fake gateway and fake Claude in `test/helpers.js`; `test/demo.test.js` runs against the shared demo Open Dental (`VOICE_DEMO_GATEWAY`, CI job `demo`).
