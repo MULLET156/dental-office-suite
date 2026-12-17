@@ -81,7 +81,7 @@ function readBody(req) {
   });
 }
 
-function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
+function createApp({ secret, data, lists, searches, flexUrl = () => '', teeth = () => 'universal', log = (o) => console.log(JSON.stringify(o)), today: todayIn = (tz) => officeToday(new Date(), tz) }) {
   // secret: a string (laptops, tests), or a function when the Dashboard manages it
   // (/config/shared/module.env, CONTRACT §8).
   const goodSecret = (s) => typeof s === 'string' && s.length >= 64;
@@ -300,7 +300,7 @@ function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o
     if (p === '/treatment') { // the planned treatment under a tapped name (Ryan, 2026-12-17)
       const n = Number(q.get('patient'));
       if (!/^\d{1,10}$/.test(q.get('patient') || '') || !n) return json(res, 400, { error: 'No patient' });
-      return guarded(res, who, '', async () => json(res, 200, await F.treatmentFor(data, n, today)), { asJson: true });
+      return guarded(res, who, '', async () => json(res, 200, await F.treatmentFor(data, n, today, teeth())), { asJson: true });
     }
 
     if (p === '/commlogs') {

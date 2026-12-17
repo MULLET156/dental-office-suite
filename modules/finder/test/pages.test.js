@@ -403,3 +403,14 @@ test('treatment: quadrant work and hygiene show too, whole mouth last', async ()
   assert.equal(t.items[0].surf, 'O');
   assert.equal(t.items[2].surf, '', 'a quadrant is not a surface');
 });
+
+test('tooth numbers follow the office (TDC_TEETH, #436): Universal from Open Dental shown as FDI when set', () => {
+  const F = require('../lib/finder');
+  const { teethOf } = require('../lib/settings');
+  assert.equal(teethOf('fdi'), 'fdi'); assert.equal(teethOf('match'), 'universal'); assert.equal(teethOf(''), 'universal');
+  const map = { 1: '18', 8: '11', 9: '21', 16: '28', 17: '38', 24: '31', 25: '41', 30: '46', 32: '48', A: '55', E: '51', F: '61', J: '65', K: '75', O: '71', P: '81', T: '85' };
+  for (const [u, f] of Object.entries(map)) assert.equal(F.toothLabel(u, '', 'fdi'), `#${f}`, u);
+  assert.equal(F.toothLabel('3-5', '', 'fdi'), '#16–14');
+  assert.equal(F.toothLabel('30', ''), '#30', 'Universal by default');
+  assert.equal(F.toothLabel('', 'UR', 'fdi'), 'Upper right');
+});
