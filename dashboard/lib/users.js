@@ -10,7 +10,9 @@ const ROLES = ['owner', 'admin', 'doctor', 'hygienist', 'assistant', 'front'];
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 32 };
 const USERNAME_RE = /^[a-z][a-z0-9._-]{1,31}$/;
 const PIN_RE = /^\d{4,6}$/;
-const MIN_PASSWORD = 10;
+// No minimum length (Ryan, 2026-12-16: "remove the 10 characters limit for passwords"); only not empty.
+// Wrong-password lockout (lib/limiter.js) and the PIN lock still apply.
+const MIN_PASSWORD = 1;
 
 async function hashSecret(secret) {
   const salt = crypto.randomBytes(16);
@@ -44,7 +46,7 @@ function cleanRoles(roles) {
 }
 
 function checkPassword(pw) {
-  if (typeof pw !== 'string' || pw.length < MIN_PASSWORD) return `Password must be at least ${MIN_PASSWORD} characters.`;
+  if (typeof pw !== 'string' || pw.length < MIN_PASSWORD) return 'Type a password.';
   if (pw.length > 200) return 'Password is too long.';
   return null;
 }

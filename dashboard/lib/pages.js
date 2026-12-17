@@ -81,8 +81,8 @@ ${msg(flash)}
 ${needsCode ? `<label>Setup code <span class="tdc-hint">${esc(codeWhere)}</span><input name="code" required autocomplete="off"></label>` : ''}
 <label>Your name <span class="tdc-hint">As staff should see it, for example "Dr. Ryan Millet"</span><input name="name" required maxlength="80" value="${esc(values.name)}"></label>
 <label>Login name <span class="tdc-hint">Lowercase, no spaces, for example "ryan"</span><input name="username" required maxlength="32" autocapitalize="none" value="${esc(values.username)}"></label>
-<label>Password <span class="tdc-hint">At least 10 characters</span><input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
-<label>Password again<input type="password" name="password2" required minlength="10" autocomplete="new-password"></label>
+<label>Password<input type="password" name="password" required autocomplete="new-password"></label>
+<label>Password again<input type="password" name="password2" required autocomplete="new-password"></label>
 <label>PIN (optional) <span class="tdc-hint">4–6 digits, to quickly unlock a shared tablet</span><input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
 <button class="tdc-btn tdc-btn-primary" type="submit">Create owner account</button>
 </form>
@@ -184,8 +184,8 @@ ${msg(flash)}
 <h2>Change password</h2>
 <form class="tdc-form" method="post" action="/account/password">
 <label>Current password<input type="password" name="current" required autocomplete="current-password"></label>
-<label>New password <span class="tdc-hint">At least 10 characters</span><input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
-<label>New password again<input type="password" name="password2" required minlength="10" autocomplete="new-password"></label>
+<label>New password<input type="password" name="password" required autocomplete="new-password"></label>
+<label>New password again<input type="password" name="password2" required autocomplete="new-password"></label>
 <button class="tdc-btn tdc-btn-primary" type="submit">Change password</button>
 </form>
 </div>
@@ -377,7 +377,7 @@ ${rolesChecks(u.roles, { allowOwner: meIsOwner })}
 </form>
 <hr>
 <form class="tdc-form tdc-inline" method="post" action="/settings/staff/${esc(u.username)}/password">
-<label>New password <span class="tdc-hint">Give it to them; they can change it under My account</span><input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+<label>New password <span class="tdc-hint">Give it to them; they can change it under My account</span><input type="password" name="password" required autocomplete="new-password"></label>
 <button class="tdc-btn" type="submit">Set password</button>
 </form>
 <form class="tdc-form tdc-inline" method="post" action="/settings/staff/${esc(u.username)}/pin">
@@ -402,7 +402,7 @@ ${foldCard('add', '+ Add a staff member', null, `<form class="tdc-form" method="
 </div>
 ${rolesChecks([], { allowOwner: meIsOwner })}
 <div class="tdc-inline">
-<label>Starting password <span class="tdc-hint">at least 10 characters</span><input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+<label>Starting password<input type="password" name="password" required autocomplete="new-password"></label>
 <label>PIN (optional)<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
 </div>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Add staff member</button></div>
@@ -1112,7 +1112,7 @@ ${Object.keys(known).some((id) => !isOn(id) && ready[id] === false) ? '<p class=
 </div>
 ${rolesChecks([], { allowOwner: true })}
 <div class="tdc-inline">
-<label>Password <span class="tdc-hint">At least 10 characters; they can change it later.</span><input type="password" name="password" autocomplete="new-password" required></label>
+<label>Password <span class="tdc-hint">They can change it later.</span><input type="password" name="password" autocomplete="new-password" required></label>
 <label>PIN (optional) <span class="tdc-hint">4–6 digits, for shared tablets</span><input name="pin" inputmode="numeric" maxlength="6"></label>
 </div>
 <div><button class="tdc-btn" type="submit">Add this person</button></div>
