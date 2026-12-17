@@ -392,10 +392,18 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     return { drafts, nameOf, canConfirm: canConfirm(who), kind, micReady: !!mic && mic.status().status === 'ready' };
   }
 
-  /** Today's appointments, soonest first (one tap picks the patient). */
-  async function todaysPatients() {
+  /**
+   * A day's appointments, soonest first (one tap picks the patient). Today by default;
+   * ‹ Previous day / Next day › go 30 days back and 14 ahead (Ryan, 2026-12-16: plan
+   * tomorrow's patients, catch up on yesterday's).
+   */
+  const shiftDay = (ymd, n) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  async function todaysPatients(want) {
+    const t = today();
+    const min = shiftDay(t, -30); const max = shiftDay(t, 14);
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(want || '')) && want >= min && want <= max ? want : t;
+    const nav = { day, today: t, min, max, prev: day > min ? shiftDay(day, -1) : '', next: day < max ? shiftDay(day, 1) : '' };
     try {
-      const day = today();
       const r = await od.read('od_get_appointments', { date_start: day, date_end: day });
       const rows = (r.results || [])
         .filter((a) => String(a.AptDateTime || '').slice(0, 10) === day && !/broken|unsched|planned/i.test(String(a.AptStatus || '')))
@@ -403,9 +411,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         .slice(0, 80)
         .map((a) => ({ patNum: Number(a.PatNum), time: String(a.AptDateTime).slice(11, 16), procedures: a.ProcDescript || '' }));
       await warmNames(rows.map((x) => x.patNum)).catch(() => {});
-      return { rows };
+      return { ...nav, rows };
     } catch (e) {
-      return { error: `Today's schedule couldn't be read (${String(e.message || 'error').slice(0, 120)}). Find the patient below.` };
+      return { ...nav, error: `The schedule couldn't be read (${String(e.message || 'error').slice(0, 120)}). Find the patient below.` };
     }
   }
 
@@ -518,7 +526,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       let patient = null; let results = null; let todayData = null;
       if (pat && /^\d{1,9}$/.test(pat)) patient = await od.getPatient(Number(pat)).catch(() => null);
       else if (q) results = await od.searchPatients(q);
-      else todayData = await todaysPatients();
+      else todayData = await todaysPatients(url.searchParams.get('day'));
       const notice = url.searchParams.get('discarded') ? 'Draft discarded. Lines already written (if any) stay in Open Dental.' : '';
       return send(res, 200, pages.homePage(who, pageOpts(who), { ...data, patient, search: q, results, dictation: '', error: pat && !patient ? `No patient #${pat}.` : '', notice, today: todayData }));
     }

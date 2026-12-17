@@ -313,6 +313,29 @@ test("today's patients are listed by time; Choose picks the patient", async () =
   } finally { await t.close(); }
 });
 
+test('Previous day / Next day: tomorrow\'s patients, 30 days back and 14 ahead (Ryan, 2026-12-16)', async () => {
+  const H = require('./helpers');
+  const gateway = H.fakeGateway();
+  gateway.appointments = [
+    { AptNum: 72, PatNum: 8133, AptDateTime: '2026-11-17 09:00:00', AptStatus: 'Scheduled', ProcDescript: 'Crown prep' },
+  ];
+  const t = await startApp({ gateway });
+  try {
+    let home = await t.request('GET', '/', t.as.doctor);
+    assert.match(home.text, /href="\/m\/planner\/\?day=2026-11-17#today" rel="next">Next day/);
+    assert.match(home.text, /href="\/m\/planner\/\?day=2026-11-15#today" rel="prev">/);
+    assert.doesNotMatch(home.text, /Crown prep/, 'today has no appointments');
+    home = await t.request('GET', '/?day=2026-11-17', t.as.doctor);
+    assert.match(home.text, /Patients on Tue, Nov 17/);
+    assert.match(home.text, /Crown prep/);
+    assert.match(home.text, /class="tdc-btn tdc-btn-primary" href="\/m\/planner\/#today">Today</);
+    home = await t.request('GET', '/?day=2026-11-30', t.as.doctor);
+    assert.match(home.text, /aria-disabled="true">Next day/, '14 days ahead is the end');
+    home = await t.request('GET', '/?day=2027-01-30', t.as.doctor);
+    assert.match(home.text, /Today(&#39;|')s patients/, 'too far: back to today');
+  } finally { await t.close(); }
+});
+
 test('order and visits: Claude suggests visits and reasons; a new plan carries the summary and visits in its note', async () => {
   const claude = require('./helpers').fakeClaude(() => ({ draft: {
     plan_heading: 'Comprehensive plan',
@@ -547,7 +570,7 @@ test('New dictation: the patient search comes before today\'s patients (Ryan, 20
   try {
     const r = await t.request('GET', '/', t.as.doctor);
     const find = r.text.indexOf('class="tdc-find"');
-    const today = r.text.indexOf('aria-label="Today\'s patients"');
+    const today = r.text.indexOf('id="today"');
     assert.ok(find > 0 && today > 0, 'both on the page');
     assert.ok(find < today, 'search first');
   } finally { await t.close(); }

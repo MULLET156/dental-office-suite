@@ -127,19 +127,31 @@ function waitingRows(who, drafts, nameOf, canConfirm, flex = '') {
   }).join('\n');
 }
 
-/** Today's patients: one tap picks the patient (no typing names). */
+/** A day's patients: one tap picks the patient (no typing names). Today by default;
+ * ‹ Previous day / Next day › and a date box (30 days back, 14 ahead; Ryan, 2026-12-16). */
 function todayList(who, today, nameOf, flex = '') {
   if (!today) return '';
-  if (today.error) return callout('warn', 'Today\'s schedule', esc(today.error));
   const b = esc(who.base);
+  const isToday = !today.day || today.day === today.today;
+  const dayQ = (d) => (d && d !== today.today ? `${b}/?day=${esc(d)}#today` : `${b}/#today`);
+  const off = (t) => `<span class="tdc-btn" aria-disabled="true">${t}</span>`;
+  const nav = today.day ? `<nav class="tdc-daynav" aria-label="Choose the day">
+  ${today.prev ? `<a class="tdc-btn" href="${dayQ(today.prev)}" rel="prev"><span aria-hidden="true">‹</span> Previous day</a>` : off('<span aria-hidden="true">‹</span> Previous day')}
+  <form method="get" action="${b}/" class="tdc-form tdc-daynav-pick"><input type="date" name="day" aria-label="Pick a day" value="${esc(today.day)}" min="${esc(today.min)}" max="${esc(today.max)}"><button class="tdc-btn" type="submit">Go</button></form>
+  ${today.next ? `<a class="tdc-btn" href="${dayQ(today.next)}" rel="next">Next day <span aria-hidden="true">›</span></a>` : off('Next day <span aria-hidden="true">›</span>')}
+  ${isToday ? '' : `<a class="tdc-btn tdc-btn-primary" href="${b}/#today">Today</a>`}
+</nav>` : '';
+  if (today.error) return `${nav}${callout('warn', 'Schedule', esc(today.error))}`;
   const rows = today.rows.map((a) => `<div class="tdc-row">
   <div class="tdc-row-main"><p class="tdc-row-title">${esc(nameOf(a.patNum) || `#${a.patNum}`)}</p>
     <div class="tdc-row-chips"><span class="tdc-chip">${esc(a.time)}</span>${a.procedures ? `<span class="tdc-chip">${esc(String(a.procedures).slice(0, 80))}</span>` : ''}</div></div>
   <div class="tdc-row-act">${flexBtn(flex, a.patNum)}<a class="tdc-btn" href="${b}/?pat=${esc(a.patNum)}">Choose</a></div>
 </div>`).join('\n');
-  return `<section class="tdc-list" aria-label="Today's patients" id="today">
-<h3 class="tdc-gh" data-nofold><span>Today's patients</span><span class="tdc-gcount">${today.rows.length}</span></h3>
-${rows || '<div class="tdc-empty"><p>No appointments today.</p>Find any patient above.</div>'}
+  const title = isToday ? "Today's patients" : `Patients on ${ymdDate(today.day)}`;
+  return `${nav}
+<section class="tdc-list" aria-label="${esc(title)}" id="today">
+<h3 class="tdc-gh" data-nofold><span>${esc(title)}</span><span class="tdc-gcount">${today.rows.length}</span></h3>
+${rows || `<div class="tdc-empty"><p>No appointments ${isToday ? 'today' : 'that day'}.</p>Try another day, or find any patient above.</div>`}
 </section>`;
 }
 
