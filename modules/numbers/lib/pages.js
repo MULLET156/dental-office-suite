@@ -218,7 +218,7 @@ ${picker(range)}
 ${missingCallout(why)}
 <section class="pn-kpis" aria-label="Key numbers">${cards.join('')}</section>
 ${goal ? goalCard(goal, monthName) : ''}
-${staffCostSection(sc, cmp, range, who, oh, ohHours)}
+${ownerLocked(who)}${staffCostSection(sc, cmp, range, who, oh, ohHours)}
 ${overheadSection(oh, who)}
 <h2 class="tdc-section-title">${esc(monthName)}, the rest of the month</h2>
 <section class="pn-kpis pn-kpis-2" aria-label="Rest of the month">${rest}${projected}</section>
@@ -573,7 +573,7 @@ function hygienePage({ who, range, hy, rc = null, sc = null }) {
     const booked = !rc.totalsOk ? '' : kpi({ label: 'Recall patients booked ahead', icon: 'check', fmt: pct, value: rc.bookedShare, meter: rc.bookedShare === null ? undefined : rc.bookedShare,
       meterStatus: rc.bookedShare === null ? 'new' : rc.bookedShare >= 0.8 ? 'ok' : rc.bookedShare >= 0.6 ? 'warn' : 'alert',
       sub: `<span class="pn-num">${count(rc.booked)}</span> of <span class="pn-num">${count(rc.withRecall)}</span> recall patients have a future appointment · as of today` }, null);
-    recallCards = `${hygCostCard(hy, sc, who, range)}<h2 class="tdc-section-title">Recall and reappointment</h2><section class="pn-kpis" aria-label="Recall and reappointment">${reap}${due}${booked}</section>`;
+    recallCards = `${who.ownerLocked ? ownerLocked(who) : hygCostCard(hy, sc, who, range)}<h2 class="tdc-section-title">Recall and reappointment</h2><section class="pn-kpis" aria-label="Recall and reappointment">${reap}${due}${booked}</section>`;
   }
 
   // By hygienist
@@ -768,6 +768,15 @@ function pausedPage({ who, message, refresh = 0 }) {
 function switchedOffPage({ who }) {
   const body = `${pagehead('pause', 'Practice Numbers is switched off', '')}<div class="tdc-empty"><p>This module is switched off in the Dashboard</p>The owner can switch it on in Dashboard → Settings → Modules. It starts working within a minute.</div>`;
   return layout({ who, title: 'Switched off', current: '', range: null, body, scripts: false }).replace(/<nav class="tdc-stats"[\s\S]*?<\/nav>/, '');
+}
+/** Owner data hidden until the owner unlocks it (CONTRACT §3, #441): the Dashboard's shell opens the password pop-up. */
+function ownerLocked(who) {
+  if (!who || !who.ownerLocked) return '';
+  return `<section class="pn-locked" aria-label="Owner numbers hidden"><p class="tdc-muted"><svg class="pn-lock" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Staff cost, overhead and profit are hidden.</p><button class="tdc-btn" type="button" data-tdc-unlock>Show owner numbers</button></section>`;
+}
+function ownerLockedPage({ who }) {
+  const body = `${pagehead('alert', 'Owner only', '')}${ownerLocked(who)}`;
+  return layout({ who, title: 'Owner only', current: '', range: null, body, scripts: false }).replace(/<nav class="tdc-stats"[\s\S]*?<\/nav>/, '');
 }
 function notAllowedPage({ who }) {
   const body = `${pagehead('alert', 'Not allowed', '')}<div class="tdc-empty"><p>Practice Numbers is for owners and admins</p>Ask the owner if you need these numbers.</div>`;
@@ -1230,4 +1239,4 @@ ${qboAccounts(oh)}
   return layout({ who, title: 'Settings › Practice Numbers', current: '/settings', range, body, scripts: false });
 }
 
-module.exports = { overheadSection, qboGoPage, qboCard, qboAccounts, healthSection, sparkline, patientsPage, acceptanceSection, staffCostSection, goalCard, perHourCard, settingsPage, hygienePage, loadingPage, provColours, perDayPage, glancePage, productionPage, collectionsPage, arPage, pausedPage, switchedOffPage, notAllowedPage, notFoundPage, PAGES, REPORT_NAMES, SHORT_WHY };
+module.exports = { ownerLocked, ownerLockedPage, overheadSection, qboGoPage, qboCard, qboAccounts, healthSection, sparkline, patientsPage, acceptanceSection, staffCostSection, goalCard, perHourCard, settingsPage, hygienePage, loadingPage, provColours, perDayPage, glancePage, productionPage, collectionsPage, arPage, pausedPage, switchedOffPage, notAllowedPage, notFoundPage, PAGES, REPORT_NAMES, SHORT_WHY };

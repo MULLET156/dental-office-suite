@@ -6,7 +6,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
+const { verifyTdcRequest, hasRole, unlockFromHeaders, officeFromHeaders } = require('./tdc-verify');
 const { checkDemoOnly } = require('../vendor/opendental-core/gateway-client');
 const { createData } = require('./data');
 const P = require('./periods');
@@ -332,7 +332,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     // Owner settings: hourly cost per job title and the typical targets (owner role only;
     // the Dashboard checks the form came from its own site, CONTRACT §3).
     if (p === '/settings' || p === '/settings/staff') {
-      if (!hasRole(who, ['owner'])) return send(res, 403, pages.notAllowedPage({ who }));
+      if (!hasRole(who, ['owner'])) return who.ownerLocked ? send(res, 200, pages.ownerLockedPage({ who })) : send(res, 403, pages.notAllowedPage({ who }));
       const part = p === '/settings/staff' ? 'staff' : 'targets';
       const range0 = P.resolveRange({}, data.today(), officeDays);
       if (isPost) {
@@ -367,7 +367,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
 
     // QuickBooks Online sign-in (owner only). Works even while Open Dental is paused.
     if (p.startsWith('/qbo/')) {
-      if (!hasRole(who, ['owner'])) return send(res, 403, pages.notAllowedPage({ who }));
+      if (!hasRole(who, ['owner'])) return who.ownerLocked ? send(res, 200, pages.ownerLockedPage({ who })) : send(res, 403, pages.notAllowedPage({ who }));
       const range0 = P.resolveRange({}, data.today(), officeDays);
       const back = (m) => { res.writeHead(303, { Location: `${who.base}/settings?qbo=${m}#quickbooks`, 'Cache-Control': 'no-store' }); res.end(); };
       if (p === '/qbo/connect' && isPost) {
@@ -429,7 +429,7 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
       // Issue #24: never leave the page blank while Open Dental is slow. If the numbers
       // aren't ready in a moment, send "Loading…" cards; numbers.js asks again with
       // _wait=1 (which waits for this same job) and then reloads from the warm cache.
-      const key = `${who.user}|${p}|${new URLSearchParams(query)}|${office.tz}|${JSON.stringify(officeDays)}`;
+      const key = `${who.user}|${who.ownerLocked ? 'locked' : 'open'}|${p}|${new URLSearchParams(query)}|${office.tz}|${JSON.stringify(officeDays)}`;
       let job = inflight.get(key);
       if (!job) {
         job = RENDER[p]();
@@ -480,6 +480,13 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
     const who = s ? verifyTdcRequest(s, req, now()) : null;
     if (!who) { req.resume(); return send(res, 401, 'Unauthorized', 'text/plain; charset=utf-8'); }
     user = who.user;
+    // Owner data behind the password pop-up (CONTRACT §3 owner unlock, #441; Ryan, 2026-12-17):
+    // while the Dashboard says it's locked, an owner sees what an admin sees plus a
+    // "Show owner numbers" button. No X-TDC-Unlock (an older Dashboard) = as before.
+    if (who.roles.includes('owner')) {
+      const ul = unlockFromHeaders(s, req, who.user, now());
+      if (ul && !ul.open) { who.ownerLocked = true; who.roles = [...new Set([...who.roles.filter((r) => r !== 'owner'), 'admin'])]; }
+    }
     handle(req, res, who).catch((err) => {
       log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'error', path: req.url.split('?')[0], code: (err && err.code) || 'error' }));
       if (!res.headersSent) send(res, 500, 'Something went wrong. Try again in a minute.', 'text/plain; charset=utf-8'); else res.destroy();

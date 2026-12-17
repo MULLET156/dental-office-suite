@@ -44,6 +44,10 @@ The vital signs that dental practice advisers watch most, over the **last 90 day
 
 The owner can change any range in **Settings › Practice Numbers** (Dashboard → Settings → Apps → Practice Numbers).
 
+## Owner numbers behind a password (Ryan, 2026-12-17)
+
+Staff cost, overhead and profit, the hygienist cost, and the owner Settings pages (QuickBooks accounts; People → Job titles and pay) stay hidden even for owners until they tap **Show owner numbers** and type their Dashboard password in the pop-up. They then show for 15 minutes; locking the screen or logging out hides them at once. The Dashboard checks the password and tells Practice Numbers through the signed `X-TDC-Unlock` header (CONTRACT §3, #441). With an older Dashboard that doesn't send it, owners see everything as before.
+
 ## Overhead and profit (QuickBooks Online, owner only)
 
 With QuickBooks connected, **At a glance** gets a **Where the money goes** section (the last 12 full months, with the last 3 alongside; bills that come quarterly or yearly make shorter windows swing), and the scorecard gets **Overhead ÷ collections** and **Profit before doctor pay**. Practice Numbers reads only the monthly **Profit and Loss**; it never changes the books. Admins never see it, and their visits never call QuickBooks.

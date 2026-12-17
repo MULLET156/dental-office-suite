@@ -83,4 +83,26 @@ function officeFromHeaders(req) {
   return out;
 }
 
-module.exports = { verifyTdcRequest, tdcSignature, hasRole, officeFromHeaders, MAX_SKEW_MS };
+// CONTRACT §3 owner unlock (#441, Ryan 2026-12-17): for owner logins the Dashboard sends
+// X-TDC-Unlock ("0" or the Unix time in seconds until which owner data is unlocked) and
+// X-TDC-Sig3 = HMAC-SHA256(secret, "unlock\n" + time + "\n" + user + "\n" + unlock).
+// Returns null when the Dashboard sent no X-TDC-Unlock (an older Dashboard: as before),
+// else { open, until }. A missing or wrong signature counts as locked.
+function unlockSignature(secret, time, user, unlock) {
+  return crypto.createHmac('sha256', String(secret)).update(['unlock', time, user, unlock].join('\n'), 'utf8').digest('hex');
+}
+function unlockFromHeaders(secret, req, user, now = Date.now()) {
+  const h = req.headers;
+  const raw = h['x-tdc-unlock'];
+  if (raw === undefined) return null;
+  const until = /^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0;
+  const sig = h['x-tdc-sig3']; const time = h['x-tdc-time'];
+  let good = false;
+  if (secret && typeof sig === 'string' && /^[0-9a-f]{64}$/.test(sig) && typeof time === 'string') {
+    good = crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(unlockSignature(secret, time, user, String(raw)), 'hex'));
+  }
+  const open = good && until * 1000 > now;
+  return { open, until: open ? until : 0 };
+}
+
+module.exports = { verifyTdcRequest, tdcSignature, hasRole, officeFromHeaders, unlockFromHeaders, unlockSignature, MAX_SKEW_MS };
