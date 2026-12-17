@@ -131,8 +131,9 @@ const RULES = [
   {
     // Plans downgrade D7210 to D7140 without the surgical steps (ADA, Delta Dental, eAssist).
     id: 'surgical-ext', group: 'insurance', when: 'Surgical extractions (D7210)',
-    text: 'Surgical extraction: flap, bone removal or sectioning, and why.',
-    missing: (c, t) => c.includes('D7210') && !/flap|bone (was )?remov|removed bone|remov\w* (of )?bone|section|osteotomy|trough/i.test(t),
+    text: 'Surgical extraction: flap, bone removal or sectioning, and why. With none of them it is a simple extraction (D7140).',
+    // Positive evidence only: "no flap", "Sectioning: none" and "Bone removal: none" don't count.
+    missing: (c, t) => c.includes('D7210') && !/envelope flap|flap with vertical|flap (was )?(raised|reflected|elevated|laid)|mucoperiosteal|sectioned|bone (was )?removed|removed bone|osteotomy|trough(ed|ing)?/i.test(t),
   },
   {
     id: 'graft-plan', group: 'insurance', when: 'Bone grafts and sinus lifts (D7953, D7952, D7950)',

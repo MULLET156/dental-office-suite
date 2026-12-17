@@ -1,5 +1,5 @@
 {
- "version": "2026-12-17-claims",
+ "version": "2026-12-17-claims-2",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -91,9 +91,10 @@
    "Descript": "TDC Rx",
    "ControlType": "OneResponse",
    "ControlLabel": "Prescription: drug, strength, quantity, directions",
-   "ControlOptions": "None\r\nhydrocodone/acetaminophen 5/325 mg (Norco 5): quantity and directions",
+   "ControlOptions": "None\r\nhydrocodone/acetaminophen 5/325 mg (Norco 5), #___(Rx Quantity) tablets, ___(Rx Directions)",
    "fill": "usual",
-   "usual": "None"
+   "usual": "None",
+   "note": "Oregon OAR 818-012-0070: date, name, quantity and strength of every drug prescribed. The quantity and directions are asked each time."
   },
   {
    "Descript": "TDC NV",
@@ -237,7 +238,8 @@
    "ControlType": "Text",
    "ControlLabel": "When and why the tooth was lost",
    "ControlOptions": "",
-   "fill": "visit"
+   "fill": "visit",
+   "note": "Smart Notes fills the extraction date (and its diagnosis) from the chart when the tooth was taken out here."
   },
   {
    "Descript": "TDC Isolation",
@@ -636,7 +638,7 @@
    "ControlLabel": "Perio charting",
    "ControlOptions": "full-mouth perio charting completed today\r\nperio charting current (see chart date)\r\nlocalized perio charting completed today",
    "fill": "chart",
-   "note": "Full perio chart yearly for adults (Ryan)."
+   "note": "Full perio chart yearly for adults (Ryan). Smart Notes fills the last chart date from Open Dental; SRP claims want a chart within 12 months."
   },
   {
    "Descript": "TDC Instruments",
@@ -694,7 +696,7 @@
   {
    "Descript": "TDC SpO2",
    "ControlType": "Text",
-   "ControlLabel": "SpO2 / vitals during and after",
+   "ControlLabel": "SpO2 during sedation",
    "ControlOptions": "",
    "fill": "visit"
   },

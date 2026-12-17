@@ -31,6 +31,7 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 - **Perio maintenance:** the last SRP from the chart.
 - **Buildups:** *Missing* (cusps, walls, how much). **Surgical extractions:** why the surgical approach.
 - **Nitrous and oral sedation:** *Vitals after*, and the time the sedative was taken by mouth.
+**Prompt review** (0.28.1): the Norco option asks quantity and directions; the perio chart's last date and a delayed implant's extraction date (with its diagnosis) come from the chart; SRP warns when the last perio chart is over 12 months old; a D7210 note with no flap, sectioning or bone removal waits at Confirm (it reads as a simple extraction).
 These are in Smart Notes' drafts at once. Open Dental's own copies of the Auto Notes get the 7 new prompts from Settings → Auto Notes → Add; updating the changed Auto Notes there needs a gateway change (asked).
 
 **TDC visit blocks** (0.8.0, test): in Settings → Smart Notes → *Notes start from*, choose **TDC visit blocks (test)**. Smart Notes then builds the note itself from the office's reviewed blocks (opening, anesthesia once, one block per procedure, closing), with the office's usual materials and the rules by tooth and surface (matrix, injection, risks by jaw, consent under 18, front-tooth crowns). Nothing dictated: the note is ready in about a second, with blanks ___(X) to fill. Dictated: one Claude call fills the blanks. Confirm works as before. These blocks don't need anything in Open Dental yet.

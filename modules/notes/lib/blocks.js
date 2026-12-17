@@ -182,6 +182,8 @@ function histFor(name, tooth, patient) {
   if (name === 'TDC Implant Placed') return tooth.ImplantPlaced || null;
   if (name === 'TDC Crown Findings') return tooth.CrownFindings || null;
   if (name === 'TDC SRP Date') return patient.SrpDate || null;
+  if (name === 'TDC Tooth Loss') return tooth.ToothLoss || null;
+  if (name === 'TDC Perio Chart' && patient.PerioChart && !patient.chartedToday) return patient.PerioChart;
   if (name === 'TDC Anesthetic') return patient.Anesthetic || null;
   if (name === 'TDC Topical') return patient.Topical || null;
   return null;
@@ -205,6 +207,12 @@ function assemble(procs, facts = {}, data = load()) {
   if (premed.length) warnings.push(`Premed alert in Open Dental: ${premed.join('; ')}. Say whether it was taken.`);
   const hist = facts.history || {};
   if (Array.isArray(hist.warnings)) warnings.push(...hist.warnings);
+  // Charted today: "completed today" is right, not the last chart's date.
+  if (hist.patient) hist.patient.chartedToday = list.some((p) => ['N0012', 'D0180'].includes(String(p.code)));
+  const pc = hist.patient && hist.patient.PerioChart;
+  if (pc && pc.months > 12 && !hist.patient.chartedToday && list.some((p) => ['D4341', 'D4342'].includes(String(p.code)))) {
+    warnings.push(`The last full perio chart is ${pc.months} months old. SRP claims want one within 12 months.`);
+  }
   const parts = [];
   const names = [];
   const asks = new Map();

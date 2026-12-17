@@ -70,3 +70,25 @@ test('blocks: the new blanks ask, and nitrous + sedation give one "Vitals after"
   b = assemble([{ code: 'D9230' }, { code: 'D2391', tooth: '30', surfaces: 'O' }], { who });
   assert.match(b.text, /100% oxygen for 5 minutes at the end\. Vitals after: ___\(Postop Vitals\)\./);
 });
+
+test('prompt review: D7210 needs real surgical steps; Rx asks quantity; perio chart and tooth loss from the chart', () => {
+  // "no flap", "none" don't count; a sectioned tooth does.
+  assert.ok(checkNote(['D7210'], 'Flap: no flap. Sectioning: none. Bone removal: none. Tooth removed.').some((x) => x.id === 'surgical-ext'));
+  assert.ok(!checkNote(['D7210'], 'Flap: no flap. Sectioning: tooth sectioned with a bur under irrigation.').some((x) => x.id === 'surgical-ext'));
+  const d = require('../lib/blocks').load();
+  assert.match(d.prompts.get('TDC Rx').options[1], /#___\(Rx Quantity\) tablets, ___\(Rx Directions\)/);
+  const history = predict({
+    procs: [
+      { ProcNum: 7, ToothNum: '19', procCode: 'D7210', ProcStatus: 'C', ProcDate: '2026-03-02' },
+      { ProcNum: 8, ToothNum: '', procCode: 'N0012', ProcStatus: 'C', ProcDate: '2025-06-01' },
+    ],
+    notes: [{ ProcNum: 7, Note: 'SURGICAL EXTRACTION #19\nDx: vertical root fracture.', EntryDateTime: '2026-03-02 10:00:00' }],
+    plans: [],
+  }, [{ code: 'D6010', tooth: '19' }, { code: 'D4341', tooth: '3' }], DAY);
+  assert.equal(history.byTooth.get('19').ToothLoss.value, 'extracted Mar 2026 (vertical root fracture)');
+  let b = assemble([{ code: 'D6010', tooth: '19' }], { who, history });
+  assert.match(b.text, /Dx: missing tooth; extracted Mar 2026 \(vertical root fracture\)\./);
+  b = assemble([{ code: 'D4341', tooth: '3' }], { who: { name: 'Ann', roles: ['hygienist'] }, history });
+  assert.match(b.text, /perio charting current \(last full chart Jun 2025\)/);
+  assert.ok(b.warnings.some((w) => /18 months old/.test(w)));
+});
