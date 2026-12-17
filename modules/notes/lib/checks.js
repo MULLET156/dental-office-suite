@@ -25,6 +25,7 @@ const needsAnesthetic = (c) => /^D2[1-9]\d\d$/.test(c) && !['D2920', 'D2940', 'D
 const isTreatment = (c) => /^D[2-79]\d{3}/.test(c) && !/^D9(2[0-9]|31|43|44|99)/.test(c);
 const isXray = (c) => /^D0(2[0-9]\d|3[0-9]\d)$/.test(c);
 const isExam = (c) => ['D0120', 'D0140', 'D0150', 'D0180', 'D0160'].includes(c);
+const isCrown = (c) => /^D27\d\d$/.test(c);
 const isSurgery = (c) => /^D7\d{3}$/.test(c) || /^D6(010|011|104)$/.test(c) || c === 'D9244';
 
 /**
@@ -74,14 +75,28 @@ const RULES = [
     missing: (c, t) => c.some(isExam) && !/diagnos|findings?|impression|\bdx\b|caries|decay|WNL|within normal/i.test(t),
   },
   {
-    id: 'crown-reason', group: 'insurance', when: 'Crowns (D27xx) and implant crowns',
-    text: 'Crown: why a crown (fracture, cracked cusp, large failing restoration, after RCT).',
-    missing: (c, t) => c.some((x) => /^D27\d\d$|^D6(058|065|066)$/.test(x)) && !/fractur|crack|caries|decay|failing|large|cusp|broken|endodontic|root canal|RCT|recurrent|wear|missing tooth structure/i.test(t),
+    id: 'crown-reason', group: 'insurance', when: 'Crowns (D27xx)',
+    text: 'Crown: why a crown (fracture, cracked cusp, decay, large failing restoration, after RCT). Wear alone is usually denied.',
+    missing: (c, t) => c.some(isCrown) && !/fractur|crack|caries|decay|failing|large (existing |old )?(restoration|filling|amalgam|composite)|cusp|broken|endodontic|root canal|RCT|recurrent|missing tooth structure|tooth structure remains/i.test(t),
+  },
+  {
+    // Plans don't pay for craze lines; they want how the crack was confirmed (Delta Dental, DentistryIQ).
+    id: 'crown-crack', group: 'insurance', when: 'Crowns (D27xx) for a cracked tooth',
+    text: 'Cracked tooth: how it was confirmed (pain on biting, Tooth Slooth, crack seen with magnification or transillumination).',
+    missing: (c, t) => c.some(isCrown) && /\bcrack(ed|s)?\b/i.test(t)
+      && !/bit(e|ing)|chew|tooth ?slooth|transillumin|magnif|visible|seen|stain(ed)? (crack|line)|into dentin|symptom|pain on|sensitiv|extends/i.test(t),
+  },
+  {
+    // A replacement crown: plans ask when the old one was placed (Aetna, Delta Dental).
+    id: 'crown-replace', group: 'insurance', when: 'Crowns (D27xx) replacing an old crown',
+    text: 'Replacement crown: about when the old crown was placed, and why it failed.',
+    missing: (c, t) => c.some(isCrown) && /replac\w*\s+(of\s+)?(a |the |an )?(failing |old |existing |previous )?crown|re-?crown|existing crown|old crown|previous crown/i.test(t)
+      && !/\b(19|20)\d{2}\b|\d+\+?\s*(years?|yrs?)\b|unknown (date|age)|placed elsewhere/i.test(t),
   },
   {
     id: 'buildup-reason', group: 'insurance', when: 'Buildups (D2950)',
-    text: 'Buildup: that the remaining tooth structure can\'t retain the crown without it.',
-    missing: (c, t) => c.includes('D2950') && !/insufficient|retention|support|missing (tooth )?structure|less than half|lost (tooth )?structure/i.test(t),
+    text: 'Buildup: what\'s missing (which cusps or walls, or how much) and that the crown can\'t be retained without it.',
+    missing: (c, t) => c.includes('D2950') && !/insufficient|retention|retain|support|missing (tooth )?structure|less than half|lost (tooth )?structure|\d+\s*%|cusps? (missing|lost|fractured)|walls? (missing|lost)/i.test(t),
   },
   {
     id: 'srp-pockets', group: 'insurance', when: 'SRP (D4341, D4342)',
@@ -89,9 +104,67 @@ const RULES = [
     missing: (c, t) => c.some((x) => x === 'D4341' || x === 'D4342') && !(/\b([4-9]|1[0-2])\s*(-\s*\d+\s*)?mm\b/i.test(t) && /pocket|probing|PD/i.test(t)),
   },
   {
+    id: 'srp-bone', group: 'insurance', when: 'SRP (D4341, D4342)',
+    text: 'SRP: radiographic bone loss or clinical attachment loss.',
+    missing: (c, t) => c.some((x) => x === 'D4341' || x === 'D4342') && !/bone loss|attachment loss|\bCAL\b|horizontal bone|vertical bone|crestal bone/i.test(t),
+  },
+  {
+    id: 'perio-maint', group: 'insurance', when: 'Perio maintenance (D4910)',
+    text: 'Perio maintenance: the history of SRP or perio surgery.',
+    missing: (c, t) => c.includes('D4910') && !/\bSRP\b|scaling and root planing|periodontal (therapy|surgery|treatment)|perio (therapy|surgery|treatment|history)|osseous|history of perio/i.test(t),
+  },
+  {
+    id: 'gingival-scaling', group: 'insurance', when: 'Scaling with inflammation (D4346)',
+    text: 'D4346: generalized moderate or severe gingival inflammation.',
+    missing: (c, t) => c.includes('D4346') && !/inflam|gingivitis/i.test(t),
+  },
+  {
+    id: 'debridement', group: 'insurance', when: 'Full-mouth debridement (D4355)',
+    text: 'Debridement: heavy deposits kept a full evaluation from being done.',
+    missing: (c, t) => c.includes('D4355') && !/calculus|deposits|plaque|unable to|could not|couldn't|cannot|not possible/i.test(t),
+  },
+  {
     id: 'ext-reason', group: 'insurance', when: 'Extractions (D7140, D7210–D7250)',
     text: 'Extraction: the reason (non-restorable, fracture, infection, perio, impacted).',
     missing: (c, t) => c.some((x) => /^D7(140|210|220|230|240|250)$/.test(x)) && !/non-?restorable|caries|decay|fractur|perio|infection|abscess|impact|mobil|ortho|pain|crack/i.test(t),
+  },
+  {
+    // Plans downgrade D7210 to D7140 without the surgical steps (ADA, Delta Dental, eAssist).
+    id: 'surgical-ext', group: 'insurance', when: 'Surgical extractions (D7210)',
+    text: 'Surgical extraction: flap, bone removal or sectioning, and why.',
+    missing: (c, t) => c.includes('D7210') && !/flap|bone (was )?remov|removed bone|remov\w* (of )?bone|section|osteotomy|trough/i.test(t),
+  },
+  {
+    id: 'graft-plan', group: 'insurance', when: 'Bone grafts and sinus lifts (D7953, D7952, D7950)',
+    text: 'Graft: the material used and the planned implant or prosthesis for the site.',
+    missing: (c, t) => c.some((x) => /^D795[0-3]$/.test(x)) && !/implant|bridge|prosthe|crown/i.test(t),
+  },
+  {
+    id: 'implant-crown', group: 'insurance', when: 'Implant crowns and abutments (D6056–D6066)',
+    text: 'Implant crown: when the implant was placed (and that it has integrated).',
+    missing: (c, t) => c.some((x) => /^D60(5[6-9]|6[0-6])$/.test(x)) && !/implant (was )?placed|placed (on|in)\b|placement|osseointegrat|integrated|\b(19|20)\d{2}\b|\d+\s*(months?|weeks?|mo)\s*(ago|post|after|of healing|healing)/i.test(t),
+  },
+  {
+    id: 'nightguard', group: 'insurance', when: 'Night guards (D9944–D9946)',
+    text: 'Night guard: the signs of bruxism (wear facets, fractures, reported grinding) and the arch.',
+    missing: (c, t) => c.some((x) => /^D994[4-6]$/.test(x)) && !/brux|grind|clench|wear|attrition|facet/i.test(t),
+  },
+  {
+    id: 'limited-exam', group: 'insurance', when: 'Limited and palliative visits (D0140, D9110)',
+    text: 'Problem visit: the chief complaint and the area or tooth.',
+    missing: (c, t) => c.some((x) => x === 'D0140' || x === 'D9110') && !/complaint|\bCC\b|c\/o|presents? with|pain|swelling|sensitiv|broke|fractur|lost (a )?(filling|crown)|emergency/i.test(t),
+  },
+  {
+    // OAR 818-026-0040(6): vital signs before and after nitrous.
+    id: 'nitrous-vitals', group: 'board', when: 'Nitrous oxide (D9230)',
+    text: 'Nitrous: vital signs before and after.',
+    missing: (c, t) => c.includes('D9230') && !/(post-?op(erative)?|after|dismissal|end)[^.\n]{0,30}(vitals|BP|blood pressure|pulse)|(vitals|BP|blood pressure)[^.\n]{0,40}(post-?op|after|at dismissal|at the end)/i.test(t),
+  },
+  {
+    // OAR 818-026-0050(6): every medication with its dose, time and route.
+    id: 'sedation-record', group: 'board', when: 'Oral sedation (D9244, D9248)',
+    text: 'Oral sedation: drug, dose, route and time given; vital signs before and after.',
+    missing: (c, t) => c.some((x) => x === 'D9244' || x === 'D9248') && !(/\d+(\.\d+)?\s*mg/i.test(t) && /\b(PO|by mouth|orally|oral(ly)?|sublingual|SL)\b/i.test(t) && /\b\d{1,2}:\d{2}\b|\b\d{1,2}\s*(am|pm)\b/i.test(t)),
   },
   {
     id: 'implant-reason', group: 'insurance', when: 'Implants (D6010)',
