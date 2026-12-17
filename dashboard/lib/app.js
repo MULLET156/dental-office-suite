@@ -1066,7 +1066,7 @@ function createApp(opts) {
         P.setExtraTabs(extra);
       }
       if (tab === 'staff') {
-        H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash })); return;
+        H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash, providers: providerList() })); return;
       }
       if (tab === 'modules') {
         const newSecretShown = session.newSecret; session.newSecret = null;
@@ -1210,10 +1210,20 @@ function createApp(opts) {
     try {
       if (tab === 'staff') {
         const back = (kind, text) => go('/settings/staff', kind, text);
+        // "This is a provider" + the pick (#210). → ProvNum, null (not a provider) or false (ticked, none picked).
+        const provOf = (cur) => {
+          if (f.isProv !== '1') return null;
+          const n = Number(f.prov);
+          if (!Number.isInteger(n) || n < 1) return false;
+          return providerList().some((p) => p.provNum === n) || n === cur ? n : false;
+        };
         if (parts[2] === 'add' && parts.length === 3) {
           let roles = list(f.roles);
           if (!meOwner) roles = roles.filter((r) => r !== 'owner');
+          const pv = provOf(null);
+          if (pv === false) { back('error', 'Pick which provider they are, or untick This is a provider.'); return; }
           const u = await users.create({ username: f.username, name: f.name, roles, password: f.password, pin: f.pin || null });
+          if (pv) users.update(u.username, { prov: pv });
           back('ok', `Added ${u.name}.`);
           return;
         }
@@ -1230,7 +1240,9 @@ function createApp(opts) {
           const disabled = f.disabled === '1';
           if (target.username === me.username && disabled) { back('error', 'You cannot turn off your own account.'); return; }
           if (ownersAfter(roles, disabled) === 0) { back('error', 'There must always be at least one owner who can log in.'); return; }
-          users.update(target.username, { name: f.name, roles, disabled });
+          const pv = provOf(Number.isInteger(target.prov) ? target.prov : null);
+          if (pv === false) { back('error', 'Pick which provider they are, or untick This is a provider.'); return; }
+          users.update(target.username, { name: f.name, roles, disabled, prov: pv });
           if (disabled) sessions.destroyUser(target.username);
           back('ok', `Saved ${target.name}.`);
         } else if (action === 'password') {

@@ -357,8 +357,20 @@ ${body}
 </details>`;
 }
 
-function staffPage({ users, me, lockouts, flash }) {
+function staffPage({ users, me, lockouts, flash, providers = [] }) {
   const meIsOwner = me.roles.includes('owner');
+  const provName = (n) => { const p = providers.find((x) => x.provNum === n); return p ? (p.abbr || p.name || `#${n}`) : `#${n}`; };
+  // "This is a provider" + which Open Dental provider (Ryan, 2026-12-16; CONTRACT §3 X-TDC-Prov, #210).
+  const provPick = (u) => {
+    const cur = Number.isInteger(u.prov) ? u.prov : null;
+    const opts = providers.map((p) => `<option value="${p.provNum}"${p.provNum === cur ? ' selected' : ''}>${esc(p.abbr ? `${p.abbr} · ${p.name || ''}` : p.name || `#${p.provNum}`)}</option>`);
+    if (cur && !providers.some((p) => p.provNum === cur)) opts.unshift(`<option value="${cur}" selected>#${cur} (not in Open Dental's list now)</option>`);
+    return `<div class="tdc-provpick">
+<label class="tdc-check"><input type="checkbox" name="isProv" value="1"${cur ? ' checked' : ''}> This is a provider</label>
+<label class="tdc-provpick-which">Which provider in Open Dental <span class="tdc-hint">Notes, signing and their own lists use this.</span>
+${providers.length || cur ? `<select name="prov"><option value="">Pick…</option>${opts.join('')}</select>` : '<span class="tdc-muted">No providers yet: they come from Open Dental once the gateway is connected (Settings → Connections).</span>'}</label>
+</div>`;
+  };
   const rows = users.map((u) => {
     const editable = meIsOwner || !u.roles.includes('owner');
     const locked = lockouts.find((l) => l.key === `user:${u.username}`);
@@ -367,11 +379,13 @@ function staffPage({ users, me, lockouts, flash }) {
 ${u.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' ')}
 ${u.disabled ? '<span class="tdc-badge-alert">Turned off</span>' : ''}
 ${u.pinHash ? '<span class="tdc-badge-ok">PIN</span>' : ''}
+${Number.isInteger(u.prov) ? `<span class="tdc-badge">Provider ${esc(provName(u.prov))}</span>` : ''}
 ${locked ? `<span class="tdc-badge-warn">Locked out ${locked.minutesLeft} min</span>` : ''}</summary>
 ${editable ? `
 <form class="tdc-form" method="post" action="/settings/staff/${esc(u.username)}">
 <label>Display name<input name="name" required maxlength="80" value="${esc(u.name)}"></label>
 ${rolesChecks(u.roles, { allowOwner: meIsOwner })}
+${provPick(u)}
 <label class="tdc-check"><input type="checkbox" name="disabled" value="1"${u.disabled ? ' checked' : ''}> Turned off (can't log in)</label>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
 </form>
@@ -401,6 +415,7 @@ ${foldCard('add', '+ Add a staff member', null, `<form class="tdc-form" method="
 <label>Login name <span class="tdc-hint">lowercase, no spaces</span><input name="username" required maxlength="32" autocapitalize="none"></label>
 </div>
 ${rolesChecks([], { allowOwner: meIsOwner })}
+${provPick({})}
 <div class="tdc-inline">
 <label>Starting password<input type="password" name="password" required autocomplete="new-password"></label>
 <label>PIN (optional)<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>

@@ -46,6 +46,7 @@ function setOfficeSource(fn) { officeSource = typeof fn === 'function' ? fn : ()
 function identity(mod, who, method, pathAndQuery) {
   const h = signedHeaders(mod.secret, {
     method, pathAndQuery, user: who.username, name: who.name, roles: who.roles, base: `/m/${mod.id}`,
+    prov: Number.isInteger(who.prov) ? String(who.prov) : '', // CONTRACT §3 X-TDC-Prov (#210)
   });
   let office = '';
   try { office = officeSource(); } catch { /* no header rather than a failed request */ }
@@ -235,7 +236,7 @@ function passThrough(req, res, { mod, user, pathAndQuery, clientIp, https: isHtt
   for (const h of FORWARD_REQ) if (req.headers[h] !== undefined) headers[h] = req.headers[h];
   headers['x-forwarded-for'] = clientIp;
   headers['x-forwarded-proto'] = isHttps ? 'https' : 'http';
-  Object.assign(headers, identity(mod, { username: user.username, name: user.name, roles: user.roles }, req.method, pathAndQuery));
+  Object.assign(headers, identity(mod, { username: user.username, name: user.name, roles: user.roles, prov: user.prov }, req.method, pathAndQuery));
 
   let up;
   try { up = upstream(mod, { method: req.method, pathAndQuery, headers }); } catch { onError(502); return; }
