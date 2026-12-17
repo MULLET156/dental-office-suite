@@ -76,6 +76,8 @@
   };
 
   function icon(name) {
+    // Flex (an outside app, Ryan 2026-12-16): its own mark (DESIGN §5), the same size as the icons.
+    if (name === 'flex') return '<img class="tdc-icon" src="/shared/flex-mark.png" alt="" aria-hidden="true">';
     return '<svg class="tdc-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[name] || ICONS.home) + '</svg>';
   }
 
@@ -432,8 +434,9 @@
   // The office's module order comes from /api/nav (Settings → Modules); this is the standard one,
   // used until it answers. A module's Alt number is its place in the order (Home 1), so it never
   // moves when another module is switched on or off.
-  var ORDER = ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks'];
-  var SHORT = { dashboard: 'Home', daysheet: 'Daysheet', finder: 'Finder', insurance: 'Insurance', planner: 'Planner', notes: 'Notes', voice: 'Voice', numbers: 'Numbers', lab: 'Lab', supply: 'Supply', tasks: 'Tasks' };
+  // Flex is last: an outside app in the bar when its address is set (Ryan, 2026-12-16).
+  var ORDER = ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks', 'flex'];
+  var SHORT = { flex: 'Flex', dashboard: 'Home', daysheet: 'Daysheet', finder: 'Finder', insurance: 'Insurance', planner: 'Planner', notes: 'Notes', voice: 'Voice', numbers: 'Numbers', lab: 'Lab', supply: 'Supply', tasks: 'Tasks' };
   // Kept for this browser tab only (sessionStorage). Paths only, never a query string:
   // patient details never go into browser storage (CONTRACT).
   function ss(k, v) {

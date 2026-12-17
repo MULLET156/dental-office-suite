@@ -496,11 +496,12 @@ function createApp(opts) {
       })),
       // Standalone apps (DESIGN.md: Supply Room, Office Tasks).
       // id doubles as the accent name, so cards and menus get each app's colour.
-      // Flex (CONTRACT §8, #358): an outside link in Go to and Switch to…, in a new tab, when its address is set.
-      links: [...config.activeLinks().filter((l) => l.url).map((l) => ({ id: l.id, name: l.name, url: l.url, icon: LINK_ICONS[l.id] || l.icon })), ...(config.flexUrl() ? [{ id: 'flex', name: 'Flex', url: config.flexUrl(), icon: 'external' }] : [])],
+      // Flex (CONTRACT §8, #358): an outside app in the module bar (last), Go to and Switch to…, in a
+      // new tab, when its address is set (Ryan, 2026-12-16: "flex as a web app in the navigation bar").
+      links: [...config.activeLinks().filter((l) => l.url).map((l) => ({ id: l.id, name: l.name, url: l.url, icon: LINK_ICONS[l.id] || l.icon })), ...(config.flexUrl() ? [{ id: 'flex', name: 'Flex', url: config.flexUrl(), icon: 'flex' }] : [])],
       settings: isSettingsUser(user),
       // DESIGN.md §5: the office's module order; a module's Alt number is its place here (Home 1).
-      order: ['dashboard', ...orderIds()],
+      order: ['dashboard', ...orderIds(), ...(config.flexUrl() ? ['flex'] : [])],
       canLock: !!user.pinHash,
       width: config.pageWidth(), // DESIGN.md §5 Page width: shell.js applies it on every suite page
       practice: String(config.data.practiceName || '').trim() || 'Dental Office Suite', // #40: neutral until set

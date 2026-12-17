@@ -44,6 +44,8 @@ test('Flex address: saved in Connections, sent to modules that use flex, in Go t
 
   const nav = (await ctx.req('GET', '/api/nav', { cookie })).json;
   assert.ok(nav.links.some((l) => l.id === 'flex' && l.url === URL1), 'Flex in Go to');
+  assert.equal(nav.order[nav.order.length - 1], 'flex', 'Flex last in the module bar (Ryan, 2026-12-16)');
+  assert.equal(nav.links.find((l) => l.id === 'flex').icon, 'flex', 'with the Flex mark');
 
   await ctx.post('/settings/connections/flex-test', {}, { cookie });
   assert.deepEqual(seen, [URL1 + '/']);
