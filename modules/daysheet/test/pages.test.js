@@ -30,9 +30,11 @@ test('Today: tiles, banner with production, goal cards, short names, row chips a
   assert.match(r.text, /3 patients · \$1,820/);
   assert.match(r.text, /X-rays to add/);
   assert.match(r.text, /tdc-stat-badge">1 ins</, 'corner badge: patients with planned work and insurance left');
-  assert.match(r.text, /Production and goals/);
+  // Simpler Day (Ryan, 2026-12-17): the date is the title, one thin goal line, no summary cards.
+  assert.match(r.text, /<section class="tdc-card" aria-label="Goal" data-status="\w+" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px/);
+  assert.doesNotMatch(r.text, /Production and goals|aria-label="Day summary"|data-glance/, 'cards live in the Huddle now');
   assert.match(r.text, /DOC1/);
-  assert.match(r.text, /of \$3,600 goal/);
+  assert.doesNotMatch(r.text, /data-filter="done"/, 'no Done tile');
   // Status marks (DESIGN §5, #390): icons with their word in aria-label/title, and a key above the list.
   assert.match(r.text, /<span class="tdc-mark" data-status="info" data-icon="dollar" role="img" aria-label="Unscheduled treatment \$1,820"/);
   assert.match(r.text, /<p class="tdc-markkey">[\s\S]*?<\/p>\n<section class="tdc-list" id="ds-list"/, 'key above the list, before the first group heading');
@@ -72,7 +74,7 @@ test('any day: date picker, compact dates from tile links, broken appointments o
   sharedLook(r.text);
   assert.match(r.text, /value="2026-11-17"/);
   assert.match(r.text, /D. Fakely/);
-  assert.match(r.text, /Schedule · Tue, Nov 17/);
+  assert.match(r.text, /<span data-icon="calendar"><\/span>Tue, Nov 17/, 'the date is the title');
   const bad = await call(mod.port, 'GET', '/day?date=not-a-date');
   assert.match(bad.text, /value="2026-11-16"/);
 });
@@ -143,9 +145,12 @@ test('morning huddle: x-rays, lab not back, unscheduled treatment and goal for o
   assert.doesNotMatch(r.text, /<script>|onclick=/, 'no inline scripts');
   assert.doesNotMatch(r.text, /Testerson, Jo\b/, 'names as first initial + last name');
   const today = await call(mod.port, 'GET', '/');
-  assert.match(today.text, /<nav class="tdc-actions"[^]*?<a class="tdc-hbtn" data-kind="list" data-icon="clock" href="\/m\/daysheet\/huddle\?date=\d{4}-\d{2}-\d{2}">Morning huddle<\/a>[^]*?<\/nav>/, 'in the top row of page buttons, for the day shown');
+  assert.match(today.text, /<nav class="tdc-actions"[^]*?<a class="tdc-hbtn" data-kind="list" data-icon="clock" href="\/m\/daysheet\/huddle\?date=\d{4}-\d{2}-\d{2}">Huddle<\/a>[^]*?<\/nav>/, 'in the top row of page buttons, for the day shown');
   const wk = await call(mod.port, 'GET', '/week');
-  assert.match(wk.text, /href="\/m\/daysheet\/huddle">Morning huddle</, 'on every page');
+  assert.strictEqual((wk.text.match(/<nav class="tdc-actions"[\s\S]*?<\/nav>/)[0].match(/class="tdc-hbtn"/g) || []).length, 3, 'three page buttons: Day, Week, Huddle');
+  assert.match(r.text, /formaction="\/m\/daysheet\/huddle" aria-pressed="true">Huddle<\/button><button type="submit" formaction="\/m\/daysheet\/todo" aria-pressed="false">To do</, 'To do is a tab of the Huddle');
+  assert.match(r.text, /aria-label="Goal"/, 'the full to-goal number on the huddle');
+  assert.doesNotMatch(r.text, /goal · /i.test('') ? /x^/ : /December:|November: <span/, 'no month line: it moved to Practice Numbers');
   const plain = await call(mod.port, 'GET', '/huddle');
   assert.equal(plain.status, 200, 'no date: the day Today shows');
 });
@@ -163,22 +168,22 @@ test('insurance shield: shield-check with words when verified in the last 30 day
   assert.doesNotMatch(d.text, /data-icon="shield[^"]*"><\/span>(Pretend|Imaginary)/, 'icons on headings, not in each row (DESIGN §5 Benefits left)');
 });
 
-test('day summary cards on Today and the huddle (Ryan, 2026-12-02)', async () => {
+test('summary cards live in the Huddle; Day keeps one thin goal line (Ryan, 2026-12-02 / 2026-12-17)', async () => {
   const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
   assert.equal(r.status, 200);
-  assert.match(r.text, /aria-label="Day summary"/);
-  for (const t of ['Goal', 'Planned, not scheduled', 'Next openings', 'Tight spots']) assert.match(r.text, new RegExp(`</span>${t}</h3>`), t);
-  // Headline (idea B, 2026-12-11): today's gap to goal, the month in a line, the best open block.
-  assert.match(r.text, /<section class="tdc-card" aria-label="Goal" data-status="\w+"/);
-  assert.match(r.text, /Today · (to goal|over goal scheduled)/);
-  assert.match(r.text, /November: <span class="tdc-mono"/);
-  assert.match(r.text, /Fill it<\/div><a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room"/);
-  assert.doesNotMatch(r.text, /November goal<\/h3>/, 'the month card gives way to the headline');
-  assert.match(r.text, /\$1,820<\/span> <span class="tdc-muted">· 1 patient/, 'planned on this day\'s patients: to schedule + to discuss, declined apart');
-  assert.match(r.text, /data-show="planned"/);
-  assert.match(r.text, /Production<\/strong><\/span><span class="tdc-mono" style="text-align:right"><a href="\/m\/daysheet\/book\?date=2026-11-16"/);
+  assert.match(r.text, /aria-label="Goal"[\s\S]*?to goal|over goal/);
+  assert.match(r.text, /<a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room" style="font-size:13px">Fill 2:00 pm production/, 'the first block to fill, one link');
+  assert.doesNotMatch(r.text, /aria-label="Day summary"|November: <span/);
   const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
   assert.match(h.text, /Morning huddle · Monday, November 16, 2026/);
+  assert.match(h.text, /aria-label="Day summary"/);
+  for (const t of ['Goal', 'Planned, not scheduled', 'Next openings']) assert.match(h.text, new RegExp(`</span>${t}</h3>`), t);
+  assert.doesNotMatch(h.text, /<\/span>Tight spots<\/h3>/, 'tight spots are the huddle\'s own list, not a card');
+  assert.match(h.text, /<section class="tdc-card" aria-label="Goal" data-status="\w+"/);
+  assert.match(h.text, /Fill it<\/div><a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room"/);
+  assert.doesNotMatch(h.text, /November goal<\/h3>|November: <span/, 'the month moved to Practice Numbers');
+  assert.match(h.text, /\$1,820<\/span> <span class="tdc-muted">· 1 patient/, 'planned on this day\'s patients: to schedule + to discuss, declined apart');
+  assert.match(h.text, /of \$3,600 goal/, 'provider goal cards are on the huddle now');
   for (const t of ['Tight spots', 'Room to add treatment', 'Treatment to schedule', 'Treatment to discuss', 'X-rays due', 'Lab cases not back']) assert.match(h.text, new RegExp(`<span>${t}</span><span class="tdc-gcount">`), t);
   assert.match(h.text, /2:00 pm–3:00 pm<\/span> Production block/);
   assert.match(h.text, /1 not confirmed/);
@@ -204,19 +209,14 @@ test('benefits left use the shared .tdc-benefits design (DESIGN §5, #250)', asy
   assert.match(r.text, /<div class="tdc-benefits-bar" style="--tdc-pct:[\d.]+%"><\/div>/);
 });
 
-test('summary cards fold under "At a glance" on Today (phones close it), not on the huddle', async () => {
-  const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
-  assert.match(r.text, /<div data-glance>\s*<h2 class="tdc-gh" data-fold-phone data-gk="glance"><span>At a glance<\/span>/, 'shared fold heading (#334)');
-  assert.doesNotMatch(r.text, /<details data-glance|data-glance-cue/);
-  assert.match(r.text, /\$1,820 planned/);
-  assert.match(r.text, /tight spot/);
-  const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
-  assert.doesNotMatch(h.text, /data-glance/, 'the huddle prints with the cards open');
+test('no "At a glance" fold any more: Day has no cards, the huddle prints them open', async () => {
+  assert.doesNotMatch((await call(mod.port, 'GET', `/day?date=${TODAY}`)).text, /data-glance/);
+  assert.doesNotMatch((await call(mod.port, 'GET', `/huddle?date=${TODAY}`)).text, /data-glance/);
 });
 
 test('assistants see no links to the Treatment Finder (they can\'t open it)', async () => {
   const front = await call(mod.port, 'GET', `/day?date=${TODAY}`);
-  assert.match(front.text, /href="\/m\/daysheet\/unscheduled"[^>]*>Unscheduled</, 'front desk: Unscheduled button');
+  assert.doesNotMatch(front.text, />Unscheduled<\/a>/, 'no Unscheduled button: the Finder is in the side rail (2026-12-17)');
   const asst = await call(mod.port, 'GET', `/day?date=${TODAY}`, { roles: 'assistant' });
   assert.equal(asst.status, 200);
   assert.doesNotMatch(asst.text, />Unscheduled<\/a>/);
@@ -267,7 +267,7 @@ test('room to add treatment: a block lists who is here with treatment that fits 
   assert.deepEqual(fill.fits[1].codes, ['D2391'], 'only the codes that fit the block');
 });
 
-test('huddle and month tiles', async () => {
+test('huddle tile; the month tile moved to Practice Numbers', async () => {
   const h = (await call(mod.port, 'GET', '/tiles/huddle')).json;
   assert.match(h.title, /^Morning huddle · /);
   assert.match(h.value, /^\d+$/);
@@ -280,13 +280,7 @@ test('huddle and month tiles', async () => {
   const hp = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
   assert.match(hp.text, /1 leaving without the next visit booked/);
   assert.match(hp.text, /Could fit: <strong>/);
-  const m = (await call(mod.port, 'GET', '/tiles/month')).json;
-  assert.equal(m.title, 'November goal');
-  assert.match(m.value, /^\d+%$/);
-  assert.match(m.label, /^of \$[\d,]+ projected$/);
-  assert.notEqual(m.status, 'alert', 'a goal is never red (#13)');
-  const man = (await call(mod.port, 'GET', '/manifest.json')).json;
-  assert.deepEqual(man.tiles.find((t) => t.id === 'month').roles, ['owner', 'admin', 'doctor', 'front'], 'production numbers: not every role');
+  assert.equal((await call(mod.port, 'GET', '/tiles/month')).status, 404, 'Practice Numbers has the month (Ryan, 2026-12-17)');
 });
 
 test('insurance not verified in 30 days: a Verify ins tile, chip and filter, and a link to Insurance', async () => {
@@ -303,10 +297,11 @@ test('insurance not verified in 30 days: a Verify ins tile, chip and filter, and
 
 test('chairs view (idea C): List/Chairs switch, open time as dashed holes, marks on blocks', async () => {
   const d = await call(mod.port, 'GET', `/day?date=${TODAY}`);
-  assert.match(d.text, /href="\/m\/daysheet\/book\?date=2026-11-16" data-icon="grid">Chairs</);
+  assert.match(d.text, /<div class="tdc-seg" role="group" aria-label="View"><button type="submit" formaction="\/m\/daysheet\/day" aria-pressed="true">List<\/button><button type="submit" formaction="\/m\/daysheet\/book" aria-pressed="false">Chairs</);
   const b = await call(mod.port, 'GET', `/book?date=${TODAY}`);
   assert.equal(b.status, 200);
-  assert.match(b.text, /href="\/m\/daysheet\/day\?date=2026-11-16" data-icon="list">List</);
+  assert.match(b.text, /formaction="\/m\/daysheet\/day" aria-pressed="false">List<\/button><button type="submit" formaction="\/m\/daysheet\/book" aria-pressed="true">Chairs</);
+  assert.match(b.text, /<header class="tdc-pagehead" data-tdc-noback>/, 'a switch of Day, not a page below it');
   assert.match(b.text, />Open time</, 'legend');
   assert.match(b.text, /class="ds-open"[^>]*>Open · \d+ min</, 'a gap of 30+ minutes in a chair');
 });
@@ -334,7 +329,8 @@ test('To do (idea D): a list per role, the person\'s own first; ticks are memory
   assert.match((await call(mod.port, 'GET', `/todo?date=${TODAY}&role=front`)).text, new RegExp(`data-status="info" data-todo="${id}"`));
   assert.equal((await call(mod.port, 'POST', '/todo/tick', { form: { date: TODAY, id: '<script>', done: '1' } })).status, 400);
   assert.ok(!gw.calls.slice(before).some((c) => c.action), 'no gateway action for a tick');
-  assert.ok((await call(mod.port, 'GET', '/manifest.json')).json.nav.some((n) => n.path === '/todo'));
+  assert.match(f.text, /formaction="\/m\/daysheet\/todo" aria-pressed="true">To do</, 'a tab of the Huddle');
+  assert.match(f.text, /<header class="tdc-pagehead" data-tdc-noback>/);
 });
 
 test('lab cases link to the Lab Tracker module (lab, 2026-12-12)', async () => {
@@ -346,7 +342,6 @@ test('lab cases link to the Lab Tracker module (lab, 2026-12-12)', async () => {
 
 test('links to other modules carry data-tdc-needs, so the shell hides them when that module is off or not allowed (DESIGN §5)', async () => {
   const d = await call(mod.port, 'GET', `/day?date=${TODAY}`);
-  assert.match(d.text, /data-tdc-needs="finder"[^>]*>Unscheduled</);
   assert.match(d.text, /data-tdc-needs="insurance" href="\/m\/insurance\/patient\/\d+"/);
   assert.match(d.text, /data-tdc-needs="lab" href="\/m\/lab\/case\/\d+"/);
   for (const a of d.text.match(/<a [^>]*href="\/m\/(?!daysheet)[a-z]+[^"]*"[^>]*>/g) || []) assert.match(a, /data-tdc-needs="[a-z]+"/, a);
@@ -371,18 +366,18 @@ test('Back inside a module (#410): the patient page has the usual title with our
 test('My day (Ryan, 2026-12-16): a provider sees their own patients and goal first, Everyone one tap away', async () => {
   // DOC2 (ProvNum 2) has one patient today; the office has more.
   const m = (await call(mod.port, 'GET', '/', { roles: 'doctor', prov: '2' })).text;
-  assert.match(m, /<div class="tdc-seg" role="group" aria-label="Whose patients"><button type="submit" name="all" value="0" aria-pressed="true">Mine <span class="tdc-mono">1<\/span><\/button><button type="submit" name="all" value="1" aria-pressed="false">Everyone <span class="tdc-mono">3<\/span>/);
+  assert.match(m, /<div class="tdc-seg" role="group" aria-label="Whose patients"><button type="submit" name="all" value="0" aria-pressed="true">Mine <span class="tdc-mono">1<\/span><\/button><button type="submit" name="all" value="1" aria-pressed="false">All <span class="tdc-mono">3<\/span>/);
   assert.match(m, /Mockford|C\. Mockford/);
   assert.doesNotMatch(m, /B\. Sampleton<\/a>/, 'not another provider\'s patient');
   const e = (await call(mod.port, 'GET', '/?all=1', { roles: 'doctor', prov: '2' })).text;
-  assert.match(e, /value="1" aria-pressed="true">Everyone/);
+  assert.match(e, /value="1" aria-pressed="true">All/);
   assert.match(e, /B\. Sampleton<\/a>/);
   const next = (await call(mod.port, 'GET', `/day?date=${TODAY}&all=1`, { roles: 'doctor', prov: '2' })).text;
   assert.match(next, /href="\/m\/daysheet\/day\?date=2026-11-17&amp;all=1" aria-label="Next day"/, 'Everyone is kept on Next');
   // A provider with a goal: the headline is their own goal.
   const d1 = (await call(mod.port, 'GET', '/', { roles: 'doctor', prov: '1' })).text;
-  assert.match(d1, /aria-label="Goal"[\s\S]*?Today · DOC1/);
-  assert.match(d1, /of \$3,600 scheduled/);
+  assert.match(d1, /aria-label="Goal"[\s\S]*?(to goal|over goal[^<]*) · DOC1/);
+  assert.match(d1, /<\/span> of \$3,600<\/span>/);
   // Not a provider, a forged provider header, or no Sig2: everyone, no switch.
   for (const opts of [{}, { prov: '' }, { headers: { 'x-tdc-prov': '2' } }]) {
     const t = (await call(mod.port, 'GET', '/', { roles: 'front', ...opts })).text;
@@ -395,13 +390,7 @@ test('huddle starts with Yesterday: produced against goal and its wins; no separ
   assert.match(h, /<section class="tdc-card" aria-label="(Yesterday|Last clinic day, [^"]+)" data-status="\w+"[^>]*>\n<p[^>]*><strong>(Yesterday|Last clinic day, [^<]+):<\/strong> produced <span class="tdc-mono"[^>]*>\$[\d,]+<\/span>/);
   assert.ok(h.indexOf('produced <span') < h.indexOf('aria-label="Goal"'), 'Yesterday comes before today\'s goal');
   assert.doesNotMatch(h, /Wins · /, 'said once, in the Yesterday line');
-  assert.match((await call(mod.port, 'GET', `/day?date=${TODAY}`)).text, /Wins · /, 'Today keeps its Wins card');
-});
 
-test('production per clinic day: what each remaining goal day must produce to reach the month goal', async () => {
-  const t = (await call(mod.port, 'GET', '/tiles/month')).json;
-  assert.strictEqual(t.items[0].text, '$5,528 a clinic day to reach goal (11 days left)', '($100,800 − $40,000) ÷ 11');
-  assert.match((await call(mod.port, 'GET', `/day?date=${TODAY}`)).text, /\$5,528<\/span> a clinic day to reach it \(11 left\)/);
 });
 
 test('chairs view: each open box says who here could fit it (planned production or filling), closest first', async () => {
