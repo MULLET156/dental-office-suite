@@ -446,11 +446,16 @@ function createApp(opts) {
   }
 
   const isSettingsUser = (user) => user.roles.some((r) => SETTINGS_ROLES.includes(r));
+  // Which modules a person can open (CONTRACT "Users and module access", #210; Ryan 2026-12-17). A person with
+  // apps chosen in Settings → People opens just those; anyone else keeps the role rules. Owners open everything
+  // their role allows, so nobody can lock the office out.
+  const opens = (user, id, roles) => (Array.isArray(user.modules) && !user.roles.includes('owner') ? user.modules.includes(id) : canSee(user.roles, roles));
   // Calm home (2026-12-12): a tile shows to a person when it isn't hidden for everyone, the
   // module allows their role, and Settings → Home tiles gives it to one of their roles
   // (no entry = the module's own roles; an empty list = nobody).
-  const tileFor = (key, modRoles, roles) => {
-    if (config.data.hiddenTiles.includes(key) || !canSee(roles, modRoles)) return false;
+  const tileFor = (key, modRoles, user) => {
+    const roles = user.roles;
+    if (config.data.hiddenTiles.includes(key) || !canSee(roles, modRoles) || !opens(user, key.split('/')[0], null)) return false;
     const pick = config.data.tileRoles[key];
     return !pick || pick.some((r) => roles.includes(r));
   };
@@ -479,11 +484,19 @@ function createApp(opts) {
 
   // ---------- Module views, filtered by role ----------
 
+  // The modules and apps a person can be given in Settings → People (#210), with the roles each allows.
+  async function appsForPeople() {
+    const all = await directory.all();
+    const mods = all.filter((e) => !e.mod.builtIn && e.mod.enabled !== false).map((e) => ({ id: e.mod.id, name: e.mod.name || e.manifest?.name || e.mod.id, roles: e.manifest?.roles || [] }));
+    const links = config.activeLinks().filter((l) => l.url).map((l) => ({ id: l.id, name: l.name, roles: l.roles || [] }));
+    return [...mods, ...links.filter((l) => !mods.some((m) => m.id === l.id))];
+  }
+
   async function visibleModules(user) {
     const all = await directory.all();
     return all.map((e) => ({
       mod: e.mod, manifest: e.manifest, error: e.error,
-      visible: e.manifest ? canSee(user.roles, e.manifest.roles) : true,
+      visible: e.manifest ? opens(user, e.mod.id, e.manifest.roles) : true,
     })).filter((e) => e.visible);
   }
 
@@ -529,14 +542,14 @@ function createApp(opts) {
     for (const e of await visibleModules(user)) {
       if (!e.manifest || e.error) continue;
       for (const t of e.manifest.tiles) {
-        if (!tileFor(`${e.mod.id}/${t.id}`, t.roles, user.roles)) continue;
+        if (!tileFor(`${e.mod.id}/${t.id}`, t.roles, user)) continue;
         jobs.push(one(`${user.username}:${e.mod.id}/${t.id}`, () => directory.tile(e.mod, t, user)).then((tile) => [e.mod.id, tile]));
       }
     }
     for (const l of config.activeLinks()) {
-      if (!l.url || !l.token || !canSee(user.roles, l.roles)) continue;
+      if (!l.url || !l.token || !opens(user, l.id, l.roles)) continue;
       for (const d of appTiles.defs(l.id)) {
-        if (!tileFor(`${l.id}/${d.id}`, null, user.roles)) continue;
+        if (!tileFor(`${l.id}/${d.id}`, null, user)) continue;
         jobs.push(one(`app:${l.id}/${d.id}`, () => appTiles.tile(l.id, d.id)).then((tile) => [l.id, tile]));
       }
     }
@@ -558,7 +571,7 @@ function createApp(opts) {
         continue;
       }
       for (const t of e.manifest.tiles) {
-        if (!tileFor(`${e.mod.id}/${t.id}`, t.roles, user.roles)) continue;
+        if (!tileFor(`${e.mod.id}/${t.id}`, t.roles, user)) continue;
         tiles.push({
           module: e.mod.id, moduleName: e.manifest.name, icon: e.manifest.icon, id: t.id, title: t.title, key: `${e.mod.id}/${t.id}`, headline: t.headline,
           refreshSeconds: t.refreshSeconds, url: `/api/tiles/${e.mod.id}/${t.id}`, down: !!e.error,
@@ -567,9 +580,9 @@ function createApp(opts) {
     }
     // CONTRACT §5b: standalone apps, for the roles chosen in Settings → Other apps.
     for (const l of config.activeLinks()) {
-      if (!l.url || !l.token || !canSee(user.roles, l.roles)) continue;
+      if (!l.url || !l.token || !opens(user, l.id, l.roles)) continue;
       for (const d of appTiles.defs(l.id)) {
-        if (!tileFor(`${l.id}/${d.id}`, null, user.roles)) continue;
+        if (!tileFor(`${l.id}/${d.id}`, null, user)) continue;
         tiles.push({
           module: l.id, moduleName: l.name, icon: LINK_ICONS[l.id] || l.icon, id: d.id, title: d.title, key: `${l.id}/${d.id}`,
           refreshSeconds: 120, url: `/api/apptiles/${l.id}/${d.id}`, app: true,
@@ -695,7 +708,7 @@ function createApp(opts) {
     const am = pathname.match(/^\/api\/apptiles\/([a-z]+)\/([a-z0-9-]{1,40})$/);
     if (am) {
       const l = config.link(am[1]);
-      if (!l || !l.url || !l.token || !canSee(a.user.roles, l.roles) || !tileFor(`${am[1]}/${am[2]}`, null, a.user.roles) || !appTiles.defs(am[1]).some((d) => d.id === am[2])) {
+      if (!l || !l.url || !l.token || !opens(a.user, l.id, l.roles) || !tileFor(`${am[1]}/${am[2]}`, null, a.user) || !appTiles.defs(am[1]).some((d) => d.id === am[2])) {
         H.json(res, 404, { ok: false, error: 'No such tile' }); return;
       }
       const r = await appTiles.tile(am[1], am[2]);
@@ -901,8 +914,8 @@ function createApp(opts) {
     if (rest === undefined) { req.resume(); H.redirect(res, `/m/${id}/${query || ''}`, 302); return; }
     if (!mod.secret) { req.resume(); errorOut(req, res, a, 503, 'Not set up', 'This module has no secret yet. An owner or admin can set one in Settings → Modules.'); return; }
     const entry = await directory.manifest(mod);
-    if (entry.manifest && !canSee(a.user.roles, entry.manifest.roles)) {
-      req.resume(); errorOut(req, res, a, 403, 'Not allowed', 'Your role does not have access to this module.'); return;
+    if (entry.manifest && !opens(a.user, mod.id, entry.manifest.roles)) {
+      req.resume(); errorOut(req, res, a, 403, 'Not allowed', 'You don\'t have this module. An owner or admin can give it to you in Settings → People.'); return;
     }
     passThrough(req, res, {
       mod, user: a.user, pathAndQuery: rest + (query || ''), clientIp: clientIp(req), https: isHttps(req),
@@ -918,7 +931,7 @@ function createApp(opts) {
     if (!mod || mod.enabled === false) { H.json(res, 404, { ok: false, error: 'No such module' }); return; }
     const entry = await directory.manifest(mod);
     const def = entry.manifest && entry.manifest.tiles.find((t) => t.id === tileId);
-    if (!def || !canSee(user.roles, entry.manifest.roles) || !tileFor(`${modId}/${tileId}`, def.roles, user.roles)) {
+    if (!def || !opens(user, modId, entry.manifest.roles) || !tileFor(`${modId}/${tileId}`, def.roles, user)) {
       H.json(res, 404, { ok: false, error: 'No such tile' }); return;
     }
     H.json(res, 200, await directory.tile(mod, def, user));
@@ -1045,7 +1058,7 @@ function createApp(opts) {
         // page is a tile in the Apps group, in the office's module order.
         const order = orderIds();
         const apps = (await directory.all())
-          .filter((e) => e.manifest?.settings && canSee(me.roles, e.manifest.settings.roles) && canSee(me.roles, e.manifest.roles))
+          .filter((e) => e.manifest?.settings && canSee(me.roles, e.manifest.settings.roles) && opens(me, e.mod.id, e.manifest.roles))
           .sort((x, y) => (order.indexOf(x.mod.id) + 1 || 99) - (order.indexOf(y.mod.id) + 1 || 99))
           .map((e) => ({ id: e.mod.id, name: e.manifest.name, icon: e.manifest.icon, href: e.manifest.settings.href, description: e.manifest.settings.description }));
         H.send(res, 200, P.settingsIndexPage({ flash: flashOf(session), badges, needs, apps }));
@@ -1059,14 +1072,14 @@ function createApp(opts) {
         const extra = {};
         if (['staff', 'providers', 'sessions', 'office', 'connections'].includes(tab)) {
           for (const e of await directory.all()) {
-            if (!e.manifest || !canSee(me.roles, e.manifest.roles)) continue;
+            if (!e.manifest || !opens(me, e.mod.id, e.manifest.roles)) continue;
             for (const x of e.manifest.settingsIn || []) if (canSee(me.roles, x.roles)) (extra[x.group] ||= []).push({ href: x.href, title: x.title });
           }
         }
         P.setExtraTabs(extra);
       }
       if (tab === 'staff') {
-        H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash, providers: providerList() })); return;
+        H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash, providers: providerList(), apps: await appsForPeople() })); return;
       }
       if (tab === 'modules') {
         const newSecretShown = session.newSecret; session.newSecret = null;
@@ -1248,7 +1261,7 @@ function createApp(opts) {
           if (pv === false) { back('error', 'Pick which provider they are, or untick This is a provider.'); return; }
           const takenE = provTaken(pv, target.username);
           if (takenE) { back('error', `That provider is already linked to ${takenE.name}. Untick it there first.`); return; }
-          users.update(target.username, { name: f.name, roles, disabled, prov: pv });
+          users.update(target.username, { name: f.name, roles, disabled, prov: pv, ...(f.appsShown === '1' ? { modules: list(f.apps) } : {}) });
           if (disabled) sessions.destroyUser(target.username);
           back('ok', `Saved ${target.name}.`);
         } else if (action === 'password') {

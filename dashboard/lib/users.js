@@ -102,6 +102,11 @@ class Users {
       user.roles = r;
     }
     if ('disabled' in changes) user.disabled = !!changes.disabled;
+    // Which modules this person can open (#210; Ryan 2026-12-17). null = their roles decide (as before).
+    if ('modules' in changes) {
+      const m = changes.modules;
+      user.modules = Array.isArray(m) ? [...new Set(m.filter((x) => /^[a-z][a-z0-9-]{0,30}$/.test(x)))].sort() : null;
+    }
     // The Open Dental provider this login is (Ryan, 2026-12-16; CONTRACT §3 X-TDC-Prov, #210). null = not a provider.
     if ('prov' in changes) {
       const v = changes.prov == null || changes.prov === '' ? null : Number(changes.prov);

@@ -57,3 +57,31 @@ test('People: tick This is a provider, pick one; modules get it; untick removes 
   hd = (await ctx.req('GET', '/m/hello/api/headers', { cookie })).json.headers;
   assert.equal(hd['x-tdc-prov'], '');
 });
+
+test('People: apps they can open — saved per person; rail, Go to, tiles and /m/<id>/ follow it; owners keep all', async (t) => {
+  const { addUser, login } = require('./helpers');
+  const ctx = await startAll({ shared: true });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  await addUser(ctx, cookie, { username: 'fakefront', name: 'Fake Front', roles: ['front'] });
+  const sc = (await login(ctx, 'fakefront', 'staff-password-1')).cookie;
+  // Before any choice: roles decide (hello allows everyone).
+  assert.equal((await ctx.req('GET', '/m/hello/', { cookie: sc })).status, 200);
+  let page = (await ctx.req('GET', '/settings/staff', { cookie })).text;
+  assert.match(page, /Apps they can open/);
+  assert.match(page, /name="apps" value="hello" checked/);
+  // Untick hello for Fake Front.
+  await ctx.post('/settings/staff/fakefront', { name: 'Fake Front', roles: 'front', appsShown: '1' }, { cookie });
+  const r = await ctx.req('GET', '/m/hello/', { cookie: sc });
+  assert.equal(r.status, 403);
+  const nav = (await ctx.req('GET', '/api/nav', { cookie: sc })).json;
+  assert.ok(!nav.modules.some((m) => m.id === 'hello'), 'not in the rail or Go to');
+  page = (await ctx.req('GET', '/settings/staff', { cookie })).text;
+  assert.match(page, /0 of \d+ apps/);
+  // Tick it again.
+  await ctx.post('/settings/staff/fakefront', { name: 'Fake Front', roles: 'front', appsShown: '1', apps: 'hello' }, { cookie });
+  assert.equal((await ctx.req('GET', '/m/hello/', { cookie: sc })).status, 200);
+  // An owner can't be narrowed.
+  await ctx.post(`/settings/staff/${OWNER.username}`, { name: OWNER.name, roles: 'owner', appsShown: '1' }, { cookie });
+  assert.equal((await ctx.req('GET', '/m/hello/', { cookie })).status, 200);
+});

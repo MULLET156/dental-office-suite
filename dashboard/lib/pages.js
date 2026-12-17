@@ -357,9 +357,22 @@ ${body}
 </details>`;
 }
 
-function staffPage({ users, me, lockouts, flash, providers = [] }) {
+function staffPage({ users, me, lockouts, flash, providers = [], apps = [] }) {
   const meIsOwner = me.roles.includes('owner');
   const provName = (n) => { const p = providers.find((x) => x.provNum === n); return p ? (p.abbr || p.name || `#${n}`) : `#${n}`; };
+  // Apps they can open (#210; Ryan 2026-12-17). Until someone is saved with this list, their roles decide, so the
+  // boxes start ticked where the roles allow. Owners always open everything.
+  const roleAllows = (roles, a) => !a.roles.length || roles.some((r) => a.roles.includes(r));
+  const appChecks = (u) => {
+    if (!apps.length) return '';
+    const roles = u.roles || [];
+    const owner = roles.includes('owner');
+    const has = (a) => (Array.isArray(u.modules) ? u.modules.includes(a.id) : roleAllows(roles, a));
+    return `<fieldset class="tdc-appchecks"><legend>Apps they can open</legend><input type="hidden" name="appsShown" value="1">
+${owner ? '<p class="tdc-hint">Owners open every app.</p>' : ''}
+<div class="tdc-appchecks-grid">${apps.map((a) => `<label class="tdc-check"><input type="checkbox" name="apps" value="${esc(a.id)}"${owner || has(a) ? ' checked' : ''}${owner ? ' disabled' : ''}> ${esc(a.name)}</label>`).join('')}</div>
+${Array.isArray(u.modules) || owner ? '' : '<p class="tdc-hint">Ticked from their roles until you save a change here.</p>'}</fieldset>`;
+  };
   // "This is a provider" + which Open Dental provider (Ryan, 2026-12-16; CONTRACT §3 X-TDC-Prov, #210).
   const provPick = (u) => {
     const cur = Number.isInteger(u.prov) ? u.prov : null;
@@ -380,12 +393,14 @@ ${u.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' 
 ${u.disabled ? '<span class="tdc-badge-alert">Turned off</span>' : ''}
 ${u.pinHash ? '<span class="tdc-badge-ok">PIN</span>' : ''}
 ${Number.isInteger(u.prov) ? `<span class="tdc-badge">Provider ${esc(provName(u.prov))}</span>` : ''}
+${Array.isArray(u.modules) && !u.roles.includes('owner') && apps.length ? `<span class="tdc-badge">${u.modules.filter((m) => apps.some((a) => a.id === m)).length} of ${apps.length} apps</span>` : ''}
 ${locked ? `<span class="tdc-badge-warn">Locked out ${locked.minutesLeft} min</span>` : ''}</summary>
 ${editable ? `
 <form class="tdc-form" method="post" action="/settings/staff/${esc(u.username)}">
 <label>Display name<input name="name" required maxlength="80" value="${esc(u.name)}"></label>
 ${rolesChecks(u.roles, { allowOwner: meIsOwner })}
 ${provPick(u)}
+${appChecks(u)}
 <label class="tdc-check"><input type="checkbox" name="disabled" value="1"${u.disabled ? ' checked' : ''}> Turned off (can't log in)</label>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
 </form>
@@ -416,6 +431,7 @@ ${foldCard('add', '+ Add a staff member', null, `<form class="tdc-form" method="
 </div>
 ${rolesChecks([], { allowOwner: meIsOwner })}
 ${provPick({})}
+${apps.length ? '<p class="tdc-hint">Apps they can open start from their roles. Open them after adding to change which apps they have.</p>' : ''}
 <div class="tdc-inline">
 <label>Starting password<input type="password" name="password" required autocomplete="new-password"></label>
 <label>PIN (optional)<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
