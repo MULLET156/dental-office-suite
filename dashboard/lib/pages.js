@@ -403,65 +403,83 @@ ${Array.isArray(u.modules) || owner ? '' : '<p class="tdc-hint">Ticked from thei
 ${providers.length || cur ? `<select name="prov"><option value="">Pick…</option>${opts.join('')}</select>` : '<span class="tdc-muted">No providers yet: they come from Open Dental once the gateway is connected (Settings → Connections).</span>'}</label>
 </div>`;
   };
+  // People: a list, one row per person; Edit opens a wide pop-up with everything on one screen
+  // (Ryan, 2026-12-17 "a vertical list of names and a user edit window pops up ... no scrolling").
+  const idOf = (u) => `dlg-user-${String(u.username).replace(/[^a-z0-9_-]/g, '-')}`;
   const rows = users.map((u) => {
     const editable = meIsOwner || !u.roles.includes('owner');
     const locked = lockouts.find((l) => l.key === `user:${u.username}`);
-    // On/off switch beside the name (Ryan, 2026-12-17); turned-off people stay listed, greyed out.
     const canSwitch = editable && u.username !== me.username;
-    const sw = canSwitch ? `<form class="tdc-staff-switch" method="post" action="/settings/staff/${esc(u.username)}/switch"><input type="hidden" name="on" value="${u.disabled ? '1' : '0'}"><button class="tdc-switch" type="submit" role="switch" aria-checked="${u.disabled ? 'false' : 'true'}" aria-label="${u.disabled ? 'Turn on' : 'Turn off'} ${esc(u.name)}'s login"><span></span></button></form>` : '';
-    return `<div class="tdc-staff-item${u.disabled ? ' is-off' : ''}">${sw}<details class="tdc-card">
-<summary>${esc(u.name)} <span class="tdc-muted">(${esc(u.username)})</span>
-${u.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' ')}
+    const sw = canSwitch ? `<form class="tdc-staff-switch" method="post" action="/settings/staff/${esc(u.username)}/switch"><input type="hidden" name="on" value="${u.disabled ? '1' : '0'}"><button class="tdc-switch" type="submit" role="switch" aria-checked="${u.disabled ? 'false' : 'true'}" aria-label="${u.disabled ? 'Turn on' : 'Turn off'} ${esc(u.name)}'s login"><span></span></button></form>` : '<span class="tdc-staff-switch-gap" aria-hidden="true"></span>';
+    const id = idOf(u);
+    const badges = `${u.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' ')}
 ${u.disabled ? '<span class="tdc-badge">Off: can\'t log in</span>' : ''}
 ${u.pinHash ? '<span class="tdc-badge-ok">PIN</span>' : ''}
 ${Number.isInteger(u.prov) ? `<span class="tdc-badge">Provider ${esc(provName(u.prov))}</span>` : ''}
 ${Array.isArray(u.modules) && !u.roles.includes('owner') && apps.length ? `<span class="tdc-badge">${u.modules.filter((m) => apps.some((a) => a.id === m)).length} of ${apps.length} apps</span>` : ''}
-${locked ? `<span class="tdc-badge-warn">Locked out ${locked.minutesLeft} min</span>` : ''}</summary>
-${editable ? `
-<form class="tdc-form" method="post" action="/settings/staff/${esc(u.username)}">
+${locked ? `<span class="tdc-badge-warn">Locked out ${locked.minutesLeft} min</span>` : ''}`;
+    const row = `<li class="tdc-staff-row${u.disabled ? ' is-off' : ''}">
+<div class="tdc-staff-who"><b>${esc(u.name)}</b> <span class="tdc-muted">${esc(u.username)}</span></div>
+<div class="tdc-staff-badges">${badges}</div>
+${editable ? `<button class="tdc-btn" type="button" popovertarget="${id}">Edit</button>` : '<span class="tdc-muted tdc-staff-noedit">Owner</span>'}
+${sw}
+</li>`;
+    if (!editable) return { row, dlg: '' };
+    const dlg = `<div class="tdc-dialog tdc-userdlg" id="${id}" popover role="dialog" aria-labelledby="${id}-t">
+<div class="tdc-userdlg-head"><h3 class="tdc-dtitle" id="${id}-t">${esc(u.name)} <span class="tdc-muted">${esc(u.username)}</span></h3>
+<button class="tdc-btn" type="button" popovertarget="${id}" popovertargetaction="hide" aria-label="Close">✕</button></div>
+<form class="tdc-form tdc-userdlg-grid" method="post" action="/settings/staff/${esc(u.username)}">
+<div class="tdc-userdlg-col">
 <label>Display name<input name="name" required maxlength="80" value="${esc(u.name)}"></label>
 ${rolesChecks(u.roles, { allowOwner: meIsOwner })}
 ${provPick(u)}
-${appChecks(u)}
-<div><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
+</div>
+<div class="tdc-userdlg-col">${appChecks(u) || '<p class="tdc-muted">No apps yet.</p>'}</div>
+<div class="tdc-userdlg-save"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button><button class="tdc-btn" type="button" popovertarget="${id}" popovertargetaction="hide">Cancel</button>
+<span class="tdc-userdlg-danger">${locked ? `<button class="tdc-btn" type="submit" form="${id}-unblock">Clear lockout</button>` : ''}${u.username !== me.username ? `<button class="tdc-btn tdc-btn-danger" type="submit" form="${id}-delete">Delete account</button>` : ''}</span></div>
 </form>
-<hr>
 <div class="tdc-staff-secrets">
 <form class="tdc-form" method="post" action="/settings/staff/${esc(u.username)}/password">
-<label>New password <input type="password" name="password" required autocomplete="new-password"></label>
+<label>New password<input type="password" name="password" required autocomplete="new-password"></label>
 <button class="tdc-btn" type="submit">Set password</button>
 </form>
 <form class="tdc-form" method="post" action="/settings/staff/${esc(u.username)}/pin">
-<label>New PIN <span class="tdc-hint">4–6 digits; empty removes</span><input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
+<label>New PIN<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off" placeholder="4–6 digits; empty removes it"></label>
 <button class="tdc-btn" type="submit">Set PIN</button>
 </form>
 </div>
-<div class="tdc-btn-row" style="margin-top:12px">
-${locked ? `<form method="post" action="/settings/staff/${esc(u.username)}/unblock"><button class="tdc-btn" type="submit">Clear lockout</button></form>` : ''}
-${u.username !== me.username ? `<form method="post" action="/settings/staff/${esc(u.username)}/delete"><button class="tdc-btn tdc-btn-danger" type="submit">Delete account</button></form>` : ''}
-</div>` : '<p class="tdc-muted">Only an owner can change an owner account.</p>'}
-</details></div>`;
-  }).join('\n');
+${locked ? `<form id="${id}-unblock" method="post" action="/settings/staff/${esc(u.username)}/unblock" hidden></form>` : ''}
+${u.username !== me.username ? `<form id="${id}-delete" method="post" action="/settings/staff/${esc(u.username)}/delete" hidden></form>` : ''}
+</div>`;
+    return { row, dlg };
+  });
 
-  return settingsLayout('staff', `<p class="tdc-muted">Tap a name to change roles, apps, password or PIN. The switch turns a login on or off. A person can have several roles.</p>
-<div class="tdc-staff-list">
-${rows}
-</div>
-${foldCard('add', '+ Add a staff member', null, `<form class="tdc-form" method="post" action="/settings/staff/add" autocomplete="off">
-<div class="tdc-inline">
+  const addDlg = `<div class="tdc-dialog tdc-userdlg" id="dlg-user-add" popover role="dialog" aria-labelledby="dlg-user-add-t">
+<div class="tdc-userdlg-head"><h3 class="tdc-dtitle" id="dlg-user-add-t">Add a staff member</h3>
+<button class="tdc-btn" type="button" popovertarget="dlg-user-add" popovertargetaction="hide" aria-label="Close">✕</button></div>
+<form class="tdc-form tdc-userdlg-grid" method="post" action="/settings/staff/add" autocomplete="off">
+<div class="tdc-userdlg-col">
 <label>Display name<input name="name" required maxlength="80"></label>
-<label>Login name <span class="tdc-hint">lowercase, no spaces</span><input name="username" required maxlength="32" autocapitalize="none"></label>
-</div>
+<label>Login name <span class="tdc-muted">(lowercase, no spaces)</span><input name="username" required maxlength="32" autocapitalize="none"></label>
 ${rolesChecks([], { allowOwner: meIsOwner })}
+</div>
+<div class="tdc-userdlg-col">
 ${provPick({})}
-${apps.length ? '<p class="tdc-hint">Apps they can open start from their roles. Open them after adding to change which apps they have.</p>' : ''}
-<div class="tdc-inline">
 <label>Starting password<input type="password" name="password" required autocomplete="new-password"></label>
 <label>PIN (optional)<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
+${apps.length ? '<p class="tdc-muted">Apps start from their roles; Edit them after adding to change which apps they have.</p>' : ''}
 </div>
-<div><button class="tdc-btn tdc-btn-primary" type="submit">Add staff member</button></div>
+<div class="tdc-userdlg-save"><button class="tdc-btn tdc-btn-primary" type="submit">Add staff member</button><button class="tdc-btn" type="button" popovertarget="dlg-user-add" popovertargetaction="hide">Cancel</button></div>
 </form>
-`)}`, flash);
+</div>`;
+
+  return settingsLayout('staff', `<div class="tdc-staff-top"><p class="tdc-muted">Edit changes roles, apps, password or PIN. The switch turns a login on or off.</p>
+<button class="tdc-btn tdc-btn-primary" type="button" popovertarget="dlg-user-add">+ Add a staff member</button></div>
+<ul class="tdc-card tdc-staff-rows" role="list">
+${rows.map((r) => r.row).join('\n')}
+</ul>
+${rows.map((r) => r.dlg).join('\n')}
+${addDlg}`, flash);
 }
 
 function modulesPage({ modules, flash, newSecret, shared = false, known = {}, ready = {}, order = [], updates = null, meOwner = false, self = '', tz = '', progress = null, checkedAt = 0 }) {

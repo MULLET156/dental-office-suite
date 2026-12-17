@@ -54,7 +54,7 @@ test('People: the switch turns a login off and on; off people stay listed, greye
   assert.match(page, /class="tdc-staff-secrets"/);
   await ctx.post('/settings/staff/fakeasst/switch', { on: '0' }, { cookie });
   page = (await ctx.req('GET', '/settings/staff', { cookie })).text;
-  assert.match(page, /tdc-staff-item is-off/);
+  assert.match(page, /tdc-staff-row is-off/);
   assert.match(page, /Fake Asst/, 'still listed');
   // Saving the person's details doesn't turn them back on.
   await ctx.post('/settings/staff/fakeasst', { name: 'Fake Asst', roles: 'assistant' }, { cookie });
