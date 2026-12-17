@@ -252,7 +252,7 @@ function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o
 
     if (!hasRole(who, PAGE_ROLES)) {
       req.resume();
-      if (p.startsWith('/tiles/') || p === '/phone' || wantsJson(req)) return json(res, 403, { error: 'Not allowed' });
+      if (p.startsWith('/tiles/') || p === '/phone' || p === '/treatment' || wantsJson(req)) return json(res, 403, { error: 'Not allowed' });
       return send(res, 403, R.page({ base: who.base, title: 'Not allowed', current: '', body: '<div class="tdc-empty"><p>Not allowed</p>Your role can’t open the Treatment Finder. Ask the office manager.</div>' }));
     }
     const canExport = hasRole(who, EXPORT_ROLES);
@@ -295,6 +295,12 @@ function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o
         log({ time: new Date().toISOString(), event: 'phone_shown', user: who.user });
         return json(res, 200, d);
       }, { asJson: true });
+    }
+
+    if (p === '/treatment') { // the planned treatment under a tapped name (Ryan, 2026-12-17)
+      const n = Number(q.get('patient'));
+      if (!/^\d{1,10}$/.test(q.get('patient') || '') || !n) return json(res, 400, { error: 'No patient' });
+      return guarded(res, who, '', async () => json(res, 200, await F.treatmentFor(data, n, today)), { asJson: true });
     }
 
     if (p === '/commlogs') {

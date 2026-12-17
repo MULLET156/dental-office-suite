@@ -87,3 +87,19 @@
 .fi-again.fi-js .fi-again-set { display: none; }
 .fi-again select { min-height: 44px; }
 .fi-again-date { font-size: 13px; }
+
+/* Planned treatment under a tapped name (Ryan, 2026-12-17). */
+.fi-name { all: unset; cursor: pointer; border-radius: 6px; }
+.fi-name:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset: 2px; }
+.fi-name::after { content: " ▸"; font-size: 0.8em; color: var(--tdc-muted, inherit); }
+.fi-name[aria-expanded="true"]::after { content: " ▾"; }
+.fi-tx { margin: 8px 0 4px; }
+.fi-tx-row > td { padding-top: 0; }
+.fi-tx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fi-tx-item { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: baseline; }
+.fi-tx-item > .tdc-chip { grid-column: 2 / -1; justify-self: start; }
+.fi-tx-tooth { font-weight: 700; }
+.fi-tx-fee { text-align: right; }
+.fi-tx-old { opacity: 0.75; }
+.fi-tx-total { margin: 6px 0 0; font-weight: 600; }
+@media (max-width: 600px) { .fi-tx-item { grid-template-columns: 4.5em minmax(0, 1fr) auto; } .fi-tx-code { display: none; } }

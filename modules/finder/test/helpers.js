@@ -33,16 +33,16 @@ function fakeRows(name, params) {
   switch (name) {
     case 'unscheduled_treatment': {
       let rows = [
-        { ...who(9001), ProcNum: 1, ProcCode: 'D2740', Fee: 1200, DateTP: '2026-09-01', Priority: '' },
-        { ...who(9001), ProcNum: 2, ProcCode: 'D2950', Fee: 300, DateTP: '2026-09-01', Priority: '' },
-        { ...who(9002), ProcNum: 3, ProcCode: 'D2392', Fee: 240, DateTP: '2025-06-01', Priority: '' },
-        { ...who(9002), ProcNum: 4, ProcCode: 'D7210', Fee: 400, DateTP: '2025-06-01', Priority: '' },
+        { ...who(9001), ProcNum: 1, ProcCode: 'D2740', Descript: 'Crown - porcelain/ceramic', ToothNum: '30', Surf: '', Fee: 1200, DateTP: '2026-09-01', Priority: '' },
+        { ...who(9001), ProcNum: 2, ProcCode: 'D2950', Descript: 'Core buildup, including any pins', ToothNum: '30', Surf: '', Fee: 300, DateTP: '2026-09-01', Priority: '' },
+        { ...who(9002), ProcNum: 3, ProcCode: 'D2392', Descript: 'Resin-based composite - two surfaces, posterior', ToothNum: '14', Surf: 'MO', Fee: 240, DateTP: '2025-06-01', Priority: '' },
+        { ...who(9002), ProcNum: 4, ProcCode: 'D7210', Descript: 'Extraction, erupted tooth requiring removal of bone', ToothNum: '1', Surf: '', Fee: 400, DateTP: '2025-06-01', Priority: '' },
       ];
       if (fakeRows.clearance) { // 9005: 7 extractions and a denture (a full mouth clearance)
         rows.push(...['D7140', 'D7140', 'D7210', 'D7210', 'D7140', 'D7250', 'D7140'].map((c, i) => ({ ...who(9005), ProcNum: 10 + i, ProcCode: c, Fee: 200, DateTP: '2026-08-01', Priority: '' })),
           { ...who(9005), ProcNum: 20, ProcCode: 'D5110', Fee: 1800, DateTP: '2026-08-01', Priority: '' });
       }
-      if (fakeRows.srp) rows.push({ ...who(9004), ProcNum: 30, ProcCode: 'D4341', Fee: 250, DateTP: '2026-10-01', Priority: '' });
+      if (fakeRows.srp) rows.push({ ...who(9004), ProcNum: 30, ProcCode: 'D4341', Descript: 'Periodontal scaling and root planing - four or more teeth per quadrant', ToothNum: '', Surf: 'UR', Fee: 250, DateTP: '2026-10-01', Priority: '' });
       if (params.include_hygiene !== 'true') rows = rows.filter((r) => !/^D(1110|1120|4341|4342|4346|4355|4910)$/.test(r.ProcCode)); // as the gateway does
       if (params.code_prefixes) { // the gateway's rule (opendental-claude core/reports.js): a letter, then up to 3 digits
         const bad = String(params.code_prefixes).split(',').find((c) => !/^[A-Z][0-9]{0,3}$/.test(c.trim()));

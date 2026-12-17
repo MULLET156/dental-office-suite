@@ -17,6 +17,50 @@
     setTimeout(function () { t.remove(); }, 4000);
   }
 
+  // ---- Planned treatment under a tapped name (Ryan, 2026-12-17): tap again to close. Fetched each time it opens.
+  function money(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+  function monthYear(d) {
+    var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(d.slice(5, 7)) - 1];
+    return m + ' ' + d.slice(0, 4);
+  }
+  function fillTreatment(box, d) {
+    box.textContent = '';
+    if (!d.items || !d.items.length) { box.appendChild(el('p', { 'class': 'tdc-muted fi-tx-none' }, 'No treatment planned that isn’t already scheduled.')); return; }
+    var ul = el('ul', { 'class': 'fi-tx-list' });
+    d.items.forEach(function (i) {
+      var li = el('li', { 'class': 'fi-tx-item' + (i.old ? ' fi-tx-old' : '') });
+      li.appendChild(el('span', { 'class': 'fi-tx-tooth tdc-mono' }, (i.tooth || 'All') + (i.surf ? ' ' + i.surf : '')));
+      var what = el('span', { 'class': 'fi-tx-what' }, i.what || i.code);
+      if (i.dx) what.appendChild(el('span', { 'class': 'tdc-muted' }, ' · ' + i.dx));
+      li.appendChild(what);
+      li.appendChild(el('span', { 'class': 'fi-tx-code tdc-mono tdc-muted' }, i.code));
+      li.appendChild(el('span', { 'class': 'fi-tx-fee tdc-mono' }, money(i.fee)));
+      if (i.priority) li.appendChild(el('span', { 'class': 'tdc-chip' }, i.priority));
+      if (i.old && i.planned) li.appendChild(el('span', { 'class': 'tdc-chip', 'data-status': 'warn' }, 'Planned ' + monthYear(i.planned)));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    box.appendChild(el('p', { 'class': 'fi-tx-total' }, d.items.length + (d.items.length === 1 ? ' procedure' : ' procedures') + ' not yet scheduled · ' + money(d.total)));
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('button.fi-name');
+    if (!btn) return;
+    var target = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!target) return;
+    var box = target.classList.contains('fi-tx') ? target : target.querySelector('.fi-tx');
+    var open = btn.getAttribute('aria-expanded') === 'true';
+    btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    target.hidden = open;
+    if (box !== target) box.hidden = false;
+    if (open) return;
+    box.textContent = '';
+    box.appendChild(el('p', { 'class': 'tdc-muted' }, 'Loading treatment…'));
+    fetch(base + '/treatment?patient=' + encodeURIComponent(btn.getAttribute('data-tx')), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) { fillTreatment(box, d); })
+      .catch(function () { box.textContent = ''; box.appendChild(el('p', { 'class': 'tdc-muted' }, 'Could not load the treatment. Tap the name to try again.')); btn.setAttribute('aria-expanded', 'false'); target.hidden = true; toast('Could not load the treatment. Try again.'); });
+  });
+
   // ---- Phone numbers: fetched for one patient when tapped, never stored in the page's URL.
   function showPhone(btn) {
     if (!btn || btn.disabled) return;
