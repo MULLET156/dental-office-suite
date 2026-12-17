@@ -23,7 +23,7 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
   - **Chairs** (List / Chairs next to the date) switches to the appointment book.
 
   Small tiles filter the list: *Patients* (always), and *X-rays to add*, *Unsched Tx* (the red corner badge counts those with insurance left), *Lab not back* and *Verify ins* only when there is at least one. On a day the office is closed, Today shows the next clinic day.
-- **Tap a patient** for the panel:
+- **Tap a patient** for a calm panel (Ryan, 2026-12-17: succinct, no scrolling): the name, time · chair · providers · length · fee, and what is being done; the buttons; then one line each for **Planned**, **Insurance**, **X-rays** and **Lab** (only when there are lab cases), each with its one fact ("$1,490 · 2 items", "$932 of $2,000 left", "add FMX") and a chip when it needs someone (*Verify*, *Due*, *Late at the lab*). Tap a line to open its details. **Plan FMX / BWX** sits with the buttons, so nothing has to open to do it. The details:
   - **Start note** (Smart Notes) and **Plan treatment** (Treatment Planner) for this patient, then **Open in Flex**: Flex's small mark, opening the patient in Flex in a new tab. It shows only when Dashboard → Settings → Connections → Flex has the practice's Flex address (`FLEX_URL`); the patient number is the only detail in the link. Each button hides when that app is off or the person can't open it;
   - planned treatment that isn't scheduled (hygiene left out; a crown and its buildup, or an implant crown and its abutment, show as one item), sorted by priority then fee;
   - insurance left this year ("$932 of $2,000 left");
