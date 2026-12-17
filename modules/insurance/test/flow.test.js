@@ -85,6 +85,12 @@ test('patient sheet: one page, ends with the exact notice, nothing stored', asyn
   assert.equal(r.status, 200);
   assert.ok(r.text.includes('This sheet is for reference only. It is an estimate based on the information we have, not a guarantee of payment. Please contact your insurance company to confirm your benefits.'));
   assert.match(r.text, /\/shared\/logo-horizontal\.png/);
+  // DESIGN §5 Back inside a module: a page title the shell can put "‹ Back" in, and no Back of its own.
+  assert.match(r.text, /<header class="tdc-pagehead ins-noprint"><h2>/);
+  assert.doesNotMatch(r.text, />Back<\/a>/);
+  // Planned treatment: what insurance pays and what the patient pays, each estimated (crown 1200 at 50%, cleaning 100 at 100%).
+  assert.match(r.text, /<th>Insurance pays \(estimate\)<\/th><th>Your part \(estimate\)<\/th>/);
+  assert.match(r.text, /<tfoot><tr><th>Total<\/th><td class="ins-mono">\$1,300\.00<\/td><td class="ins-mono">\$700\.00<\/td><td class="ins-mono">\$600\.00<\/td>/);
   assert.deepEqual(fs.readdirSync(a.dir).filter((f) => !f.endsWith('.json')), []);
 });
 

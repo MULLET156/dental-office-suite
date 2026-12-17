@@ -424,7 +424,8 @@ function printPage(who, opts, { patient, bd, today }) {
   const t = plannedTotals(bd.planned);
   const covRows = p && p.coverage.length ? `<h3>What your plan pays</h3><table class="tdc-table"><tbody>${p.coverage.map((c) => `<tr><th scope="row">${esc(CATEGORY_WORDS[c.category] || c.name)}</th><td class="ins-mono">${c.percent}%</td></tr>`).join('')}</tbody></table>` : '';
   const limits = [...bd.frequencies.map(freqPlain), ...(p ? p.limits.map((l) => `${l.name}: ${l.rule}.`) : [])];
-  return layout(who, { title: 'Patient sheet', bodyClass: 'ins-print-page', ...opts }, `<div class="ins-noprint ins-tools"><button class="tdc-btn tdc-btn-primary" type="button" data-print>Print</button><a class="tdc-btn" href="${esc(who.base)}/patient/${patient.PatNum}">Back</a><span class="tdc-muted">Not saved anywhere: printed from this screen only.</span></div>
+  return layout(who, { title: 'Patient sheet', bodyClass: 'ins-print-page', ...opts }, `<header class="tdc-pagehead ins-noprint"><h2><span data-icon="print"></span>Patient sheet</h2></header>
+<div class="ins-noprint ins-tools"><button class="tdc-btn tdc-btn-primary" type="button" data-print>Print</button><span class="tdc-muted">Not saved anywhere: printed from this screen only.</span></div>
 <article class="ins-sheet">
   <header class="ins-sheet-head"><img class="ins-sheet-logo" src="/shared/logo-horizontal.png" alt=""><div><strong class="ins-sheet-practice" data-practice-name>Your dental office</strong><div class="tdc-muted">Your dental benefits · ${esc(longDate(today))}</div></div></header>
   <h2>${esc(patient.FName)} ${esc(patient.LName)}</h2>
@@ -434,8 +435,8 @@ function printPage(who, opts, { patient, bd, today }) {
     ${p.deductible !== null && p.deductible !== undefined ? `<li>Deductible: ${money(p.deductible)}${p.deductibleMet !== null ? `, ${p.deductibleMet >= p.deductible ? 'already met' : `${money(Math.max(0, p.deductible - p.deductibleMet))} still to meet`}` : ''}.</li>` : ''}
   </ul>${covRows}` : '<p>We have no dental insurance on file for you.</p>'}
   ${limits.length ? `<h3>How often it's covered</h3><ul class="ins-list">${limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-  ${bd.planned.length ? `<h3>Your planned treatment</h3><div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>Treatment</th><th>Fee</th><th>Your part (estimate)</th></tr></thead><tbody>${bd.planned.map((l) => `<tr><td>${esc(l.descript || l.categoryWords)}${l.tooth ? `, tooth ${esc(l.tooth)}` : ''}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.patient)}</td></tr>`).join('')}</tbody>
-  <tfoot><tr><th>Total</th><td class="ins-mono">${money(t.fee)}</td><td class="ins-mono">${t.unknown === bd.planned.length ? 'ask us' : `${money(t.patient)}${t.unknown ? ' + items to confirm' : ''}`}</td></tr></tfoot></table></div>` : ''}
+  ${bd.planned.length ? `<h3>Your planned treatment</h3><div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>Treatment</th><th>Fee</th><th>Insurance pays (estimate)</th><th>Your part (estimate)</th></tr></thead><tbody>${bd.planned.map((l) => `<tr><td>${esc(l.descript || l.categoryWords)}${l.tooth ? `, tooth ${esc(l.tooth)}` : ''}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.insurance)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.patient)}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><th>Total</th><td class="ins-mono">${money(t.fee)}</td><td class="ins-mono">${t.unknown === bd.planned.length ? 'ask us' : `${money(t.insurance)}${t.unknown ? ' + items to confirm' : ''}`}</td><td class="ins-mono">${t.unknown === bd.planned.length ? 'ask us' : `${money(t.patient)}${t.unknown ? ' + items to confirm' : ''}`}</td></tr></tfoot></table></div>` : ''}
   <p class="ins-notice"><strong>${esc(SHEET_NOTICE)}</strong></p>
 </article>`);
 }
