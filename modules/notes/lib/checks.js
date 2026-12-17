@@ -1,7 +1,8 @@
 'use strict';
 // Completeness checks before Confirm (design doc, plan #398). Plain rules, not AI guesses: each
 // rule looks at today's procedure codes and the note text and says what's missing. They never
-// Board items only remind; insurance items hold Confirm until the note has the reason (Ryan,
+// Board items hold Confirm until the note has them; insurance items only remind (Ryan, 2026-12-17;
+// before that the other way round:
 // 2026-12-13; app.js). Blanks ___(X) also hold Confirm.
 //
 // Board items: Oregon OAR 818-012-0070 (patient records). Insurance items: common reasons
@@ -175,7 +176,7 @@ const RULES = [
 ];
 const RULE_IDS = new Set(RULES.map((r) => r.id));
 const MOVABLE = new Set(RULES.filter((r) => r.group === 'board' || r.group === 'insurance').map((r) => r.id));
-/** A built-in check's kind with the office's choice: 'insurance' holds Confirm, 'board' reminds. */
+/** A built-in check's kind with the office's choice: 'board' holds Confirm, 'insurance' reminds. */
 const groupOf = (r, config) => (cleanConfig(config).kind[r.id] || r.group);
 
 const MAX_CUSTOM = 30;
@@ -202,7 +203,7 @@ const codeMatches = (code, pattern) => (pattern.endsWith('*') ? code.startsWith(
  */
 function checksFromForm(form) {
   const off = RULES.filter((r) => form.get(`on.${r.id}`) !== '1').map((r) => r.id);
-  // A built-in check can move between Insurance (holds Confirm) and Board (a reminder) (Ryan, 2026-12-17).
+  // A built-in check can move between Board (holds Confirm) and Insurance (a reminder) (Ryan, 2026-12-17).
   const kind = {};
   for (const r of RULES) {
     const k = form.get(`kind.${r.id}`);

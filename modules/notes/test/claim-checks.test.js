@@ -66,15 +66,16 @@ test('Settings: checks grouped by kind, a check can move to Board, one empty row
   const { config } = checksFromForm(form);
   assert.deepEqual(config.kind, { 'implant-crown': 'board', anesthetic: 'insurance' });
   const r = checkNote(['D6058'], 'Implant crown seated.', config);
-  assert.equal(r.find((x) => x.id === 'implant-crown').group, 'board', 'now only a reminder');
+  assert.equal(r.find((x) => x.id === 'implant-crown').group, 'board', 'now a board check: required');
   assert.deepEqual(cleanConfig({ kind: { 'implant-crown': 'board', nope: 'board', 'crown-reason': 'weird' } }).kind, { 'implant-crown': 'board' });
 
   const { startApp } = require('./helpers');
   const t = await startApp();
   try {
     const page = await t.request('GET', '/settings', t.as.owner);
-    assert.match(page.text, /data-status="info">Insurance<\/span> <span class="tdc-muted">holds Confirm/);
-    assert.match(page.text, /data-status="warn">Board<\/span> <span class="tdc-muted">reminds/);
+    assert.match(page.text, /data-status="alert">Board<\/span> <span class="tdc-muted">required: holds Confirm/);
+    assert.match(page.text, /data-status="info">Insurance<\/span> <span class="tdc-muted">reminds/);
+    assert.ok(page.text.indexOf('required: holds Confirm') < page.text.indexOf('>reminds'), 'Board first');
     assert.equal((page.text.match(/aria-label="New check: procedure codes"/g) || []).length, 1, 'one empty row, not three');
     assert.doesNotMatch(page.text, /they never stop Confirm/);
   } finally { await t.close(); }
