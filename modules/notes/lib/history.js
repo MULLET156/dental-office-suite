@@ -126,6 +126,15 @@ function predict(history = {}, today = [], day = '') {
       const imp = doneBefore(/^D601[03]$/)[0];
       if (imp) out.ImplantPlaced = { value: realDate(imp.ProcDate) ? monthYear(imp.ProcDate) : 'at another office', from: `chart: ${String(imp.procCode || imp.ProcCode)} on #${tooth}${realDate(imp.ProcDate) ? `, ${nice(ymd(imp.ProcDate))}` : ''}` };
     }
+    if (/^D601[03]$/.test(String(t.code || '')) && !today.some((q) => q !== t && String(q.tooth || '').trim() === tooth && /^D7(140|210|220|230|240|250)$/.test(String(q.code || '')))) {
+      // Delayed implant: when (and why) the tooth was taken out here.
+      const ext = doneBefore(/^D7(140|210|220|230|240|250)$/)[0];
+      if (ext && realDate(ext.ProcDate)) {
+        const n = past.find((x) => x.procNum === Number(ext.ProcNum) && DX_RE.test(x.text));
+        const why = n ? clean(n.text.match(DX_RE)[1]).replace(/[.;,\s]+$/, '') : '';
+        out.ToothLoss = { value: `extracted ${monthYear(ext.ProcDate)}${why ? ` (${why})` : ''}`, from: `chart: ${String(ext.procCode || ext.ProcCode)} on #${tooth}, ${nice(ymd(ext.ProcDate))}` };
+      }
+    }
     if (/^D27\d\d$/.test(String(t.code || ''))) {
       const old = doneBefore(/^D27\d\d$|^N27\d\d$/)[0];
       if (old) {
@@ -145,6 +154,13 @@ function predict(history = {}, today = [], day = '') {
   // The last SRP or perio surgery in the chart (perio maintenance needs it on the claim).
   const perio = procs.filter((p) => /^D4(34[12]|2[46]\d)$/.test(String(p.procCode || p.ProcCode || '')) && DONE.has(String(p.ProcStatus)) && (!day || ymd(p.ProcDate) < day) && realDate(p.ProcDate))
     .sort((a, b) => ymd(b.ProcDate).localeCompare(ymd(a.ProcDate)))[0];
+  // The last perio chart (N0012 or D0180) before today: SRP claims want one within 12 months.
+  const chart = procs.filter((p) => /^(N0012|D0180)$/.test(String(p.procCode || p.ProcCode || '')) && DONE.has(String(p.ProcStatus)) && (!day || ymd(p.ProcDate) < day) && realDate(p.ProcDate))
+    .sort((a, b) => ymd(b.ProcDate).localeCompare(ymd(a.ProcDate)))[0];
+  if (chart) {
+    const months = day ? (Number(day.slice(0, 4)) - Number(ymd(chart.ProcDate).slice(0, 4))) * 12 + Number(day.slice(5, 7)) - Number(ymd(chart.ProcDate).slice(5, 7)) : 0;
+    patient.PerioChart = { value: `perio charting current (last full chart ${monthYear(chart.ProcDate)})`, from: `chart: ${String(chart.procCode || chart.ProcCode)}, ${nice(ymd(chart.ProcDate))}`, months };
+  }
   if (perio) {
     const code = String(perio.procCode || perio.ProcCode);
     patient.SrpDate = { value: `${/^D434/.test(code) ? 'SRP' : 'periodontal surgery'} ${monthYear(perio.ProcDate)}`, from: `chart: ${code}, ${nice(ymd(perio.ProcDate))}` };

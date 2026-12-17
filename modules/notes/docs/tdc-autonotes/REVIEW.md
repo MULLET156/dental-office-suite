@@ -91,3 +91,12 @@ From payer claim guides (Delta Dental 2026, Aetna claim documentation guidelines
 - Perio maintenance: "(history of periodontal therapy: ___)"; Smart Notes fills the last SRP or perio surgery from the chart.
 - Surgical extraction: "Surgical approach needed: ___" (curved roots, fractured at the gumline, decay below bone, dense bone, brittle RCT tooth, near sinus or nerve, root fractured).
 - New prompts: TDC Postop Vitals, TDC Sedative Time, TDC Implant Placed, TDC Crown Findings, TDC Buildup Missing, TDC SRP Date, TDC Surg Reason.
+
+## Prompt review (2026-12-17, Ryan: "do any of the current prompts need to be updated, removed or changed?")
+Version `2026-12-17-claims-2`.
+- TDC Rx: the Norco option asks the quantity and directions (Oregon: name, strength and quantity of every drug prescribed).
+- TDC SpO2: label "SpO2 during sedation" (vitals after have their own prompt now).
+- TDC Perio Chart: Smart Notes fills "perio charting current (last full chart Mon YYYY)" from the chart and warns on SRP when the chart is over 12 months old.
+- TDC Tooth Loss: Smart Notes fills "extracted Mon YYYY (diagnosis)" from the chart for a delayed implant.
+- Check: a D7210 note with no flap, no sectioning and no bone removal holds Confirm (reads as a simple extraction, D7140).
+- Open questions for Ryan: TDC Hemostasis and TDC Screw Torque are "usual" prompts with no usual set (asked every time): gauze pressure and 35 N·cm as usuals?
