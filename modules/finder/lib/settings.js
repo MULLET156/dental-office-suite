@@ -21,6 +21,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseEnv } = require('./env');
 
+/** TDC_TEETH (CONTRACT §8, #436): 'fdi' or 'universal' (anything else, missing or the old `match`). */
+const teethOf = (v) => (String(v || '').trim().toLowerCase() === 'fdi' ? 'fdi' : 'universal');
+
 /** The Flex address (CONTRACT §8 FLEX_URL, #335): https://<practice>.myflex.app[:port], else ''. Not a secret. */
 function flexAddress(v) {
   const u = String(v || '').trim().replace(/\/+$/, '');
@@ -33,13 +36,14 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
 
   function compute(text) {
     if (text === null) {
-      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), flexUrl: flexAddress(env.FLEX_URL), fromFile: false };
+      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), flexUrl: flexAddress(env.FLEX_URL), teeth: teethOf(env.TDC_TEETH), fromFile: false };
     }
     const f = parseEnv(text);
     return {
       secret: String(f.MODULE_SECRET || env.MODULE_SECRET || '').trim(),
       gatewayKey: String(f.GATEWAY_KEY || '').trim(),
       flexUrl: flexAddress(f.FLEX_URL), // the Dashboard's Flex card; no line = no Flex links
+      teeth: teethOf(f.TDC_TEETH), // from Open Dental, set by the Dashboard (#436)
       fromFile: true,
     };
   }
@@ -87,6 +91,7 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
     secret: () => current.secret,
     gatewayKey: () => current.gatewayKey,
     flexUrl: () => current.flexUrl,
+    teeth: () => current.teeth || 'universal',
     refresh,
     checkRecheck,
     start() { if (file && !timer) { timer = setInterval(refresh, everyMs); timer.unref(); } return this; },
@@ -94,4 +99,4 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
   };
 }
 
-module.exports = { createModuleSettings, flexAddress };
+module.exports = { createModuleSettings, flexAddress, teethOf };

@@ -641,9 +641,21 @@ async function unscheduledSummary(data, { background = false } = {}) {
 // ---- One patient's planned treatment, for the row that opens when a name is tapped (Ryan, 2026-12-17).
 // Fetched when tapped, never kept (60 s report cache only). Hygiene included: the caller needs all of it.
 const AREA = { UR: 'Upper right', UL: 'Upper left', LR: 'Lower right', LL: 'Lower left', U: 'Upper', L: 'Lower' };
-/** "#30", "#A", "#2–5", "Upper right", or '' for the whole mouth. */
-function toothLabel(tooth, surf) {
-  const t = String(tooth || '').trim();
+// Open Dental stores Universal numbers; the office's own numbering arrives as TDC_TEETH (CONTRACT §8, #436).
+const FDI_PERM = (n) => (n <= 8 ? 19 - n : n <= 16 ? n + 12 : n <= 24 ? 55 - n : n + 16);
+function fdi(one) {
+  const s = String(one).trim();
+  if (/^\d+$/.test(s) && +s >= 1 && +s <= 32) return String(FDI_PERM(+s));
+  if (/^[A-T]$/i.test(s)) {
+    const i = s.toUpperCase().charCodeAt(0) - 65; // A=0 … T=19
+    return String(i < 5 ? 55 - i : i < 10 ? 56 + i : i < 15 ? 85 - i : 66 + i);
+  }
+  return s; // anything else as Open Dental has it
+}
+/** "#30" (or "#47" in FDI), "#A", "#2–5", "Upper right", or '' for the whole mouth. */
+function toothLabel(tooth, surf, teeth = 'universal') {
+  let t = String(tooth || '').trim();
+  if (t && teeth === 'fdi') t = t.split('-').map(fdi).join('-');
   if (t) return `#${t.replace(/-/g, '–')}`;
   const a = AREA[String(surf || '').trim().toUpperCase()];
   return a || '';
@@ -654,7 +666,7 @@ const toothOrder = (t, surf) => {
   if (/^[A-T]$/i.test(s)) return 100 + s.toUpperCase().charCodeAt(0) - 65;
   return AREA[String(surf || '').trim().toUpperCase()] ? 1000 : 1001; // quadrants and arches, then the whole mouth
 };
-async function treatmentFor(data, patNum, today) {
+async function treatmentFor(data, patNum, today, teeth = 'universal') {
   const r = await data.report('unscheduled_treatment', { patients: [Number(patNum)], include_hygiene: 'true', limit: 200 });
   const yearAgo = `${Number(String(today).slice(0, 4)) - 1}${String(today).slice(4, 10)}`;
   const items = (r ? r.rows : [])
@@ -663,7 +675,7 @@ async function treatmentFor(data, patNum, today) {
       const surf = /^[A-Z]{1,5}$/i.test(String(x.Surf || '').trim()) && !AREA[String(x.Surf).trim().toUpperCase()] ? String(x.Surf).trim().toUpperCase() : '';
       const planned = day(x.DateTP);
       return {
-        tooth: toothLabel(x.ToothNum, x.Surf),
+        tooth: toothLabel(x.ToothNum, x.Surf, teeth),
         surf,
         code: String(x.ProcCode || ''),
         what: String(x.Descript || '').replace(/\s+/g, ' ').trim().slice(0, 60),
