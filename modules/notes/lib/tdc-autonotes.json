@@ -1,5 +1,5 @@
 {
- "version": "2026-12-14-od-names",
+ "version": "2026-12-17-claims",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -890,6 +890,75 @@
    "ControlOptions": "soft tissue impaction\r\npartially bony impaction\r\ncompletely bony impaction",
    "fill": "proc",
    "note": "D7220 soft tissue, D7230 partially bony, D7240 completely bony."
+  },
+  {
+   "Descript": "TDC Postop Vitals",
+   "ControlType": "Text",
+   "ControlLabel": "Vitals after (BP and pulse)",
+   "ControlOptions": "BP ___/___ mmHg, pulse ___",
+   "fill": "visit",
+   "note": "Oregon rule: vital signs before and after nitrous or sedation (OAR 818-026-0040/0050)."
+  },
+  {
+   "Descript": "TDC Sedative Time",
+   "ControlType": "Text",
+   "ControlLabel": "Time the sedative was taken",
+   "ControlOptions": "",
+   "fill": "visit",
+   "note": "Oregon rule: dose, time and route (OAR 818-026-0050)."
+  },
+  {
+   "Descript": "TDC Implant Placed",
+   "ControlType": "Text",
+   "ControlLabel": "When the implant was placed",
+   "ControlOptions": "",
+   "fill": "visit",
+   "note": "Smart Notes fills it from the chart (completed D6010 on the tooth)."
+  },
+  {
+   "Descript": "TDC Crown Findings",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Findings that support the crown",
+   "ControlOptions": "pain on biting (Tooth Slooth positive)\r\ncrack line visible under magnification\r\ncrack confirmed with transillumination\r\ncrack extends into dentin\r\nfracture line visible\r\ncusp missing\r\nrecurrent caries at the margin\r\nopen margin on the old crown\r\npre-op intraoral photo taken",
+   "fill": "visit",
+   "note": "Plans deny craze lines and wear; they want how a crack was confirmed and when an old crown was placed. Smart Notes adds the old crown's date from the chart."
+  },
+  {
+   "Descript": "TDC Buildup Missing",
+   "ControlType": "Text",
+   "ControlLabel": "What is missing (cusps, walls, how much)",
+   "ControlOptions": "",
+   "fill": "visit",
+   "picks": [
+    "one cusp",
+    "two cusps",
+    "three or more cusps",
+    "mesial wall",
+    "distal wall",
+    "buccal wall",
+    "lingual wall",
+    "about half of the coronal tooth",
+    "more than half of the coronal tooth"
+   ]
+  },
+  {
+   "Descript": "TDC SRP Date",
+   "ControlType": "Text",
+   "ControlLabel": "When SRP or perio surgery was done",
+   "ControlOptions": "",
+   "fill": "visit",
+   "picks": [
+    "SRP at another office",
+    "periodontal surgery"
+   ],
+   "note": "Smart Notes fills it from the chart (last completed D4341/D4342)."
+  },
+  {
+   "Descript": "TDC Surg Reason",
+   "ControlType": "MultiResponse",
+   "ControlLabel": "Why a surgical extraction",
+   "ControlOptions": "curved or divergent roots\r\ntooth fractured at or below the gumline\r\ndecay below the bone level\r\ndense bone or ankylosis\r\nbrittle endodontically treated tooth\r\nroots close to the sinus or nerve\r\nroot fractured during elevation",
+   "fill": "visit"
   }
  ],
  "autonotes": [
@@ -965,13 +1034,14 @@
    "key": "n2o",
    "AutoNoteName": "TDC 2 Nitrous oxide",
    "folder": "Smart Notes",
-   "MainText": "Nitrous oxide/oxygen for dental anxiety; consent for nitrous given.\r\nTitrated to a maximum of [Prompt:\"TDC N2O Percent\"]% N2O at [Prompt:\"TDC N2O Flow\"] L/min total flow for [Prompt:\"TDC N2O Minutes\"] minutes; patient monitored throughout (color, respiration, response to voice).\r\n100% oxygen for 5 minutes at the end. Patient alert, oriented and walking unassisted before dismissal.",
+   "MainText": "Nitrous oxide/oxygen for dental anxiety; consent for nitrous given.\r\nTitrated to a maximum of [Prompt:\"TDC N2O Percent\"]% N2O at [Prompt:\"TDC N2O Flow\"] L/min total flow for [Prompt:\"TDC N2O Minutes\"] minutes; patient monitored throughout (color, respiration, response to voice).\r\n100% oxygen for 5 minutes at the end. Vitals after: [Prompt:\"TDC Postop Vitals\"]. Patient alert, oriented and walking unassisted before dismissal.",
    "codes": [
     "D9230"
    ],
    "board": [
+    "complications discussed",
     "drug name, quantity and strength",
-    "complications discussed"
+    "vital signs before and after (OAR 818-026-0040)"
    ],
    "insurance": [],
    "note": ""
@@ -980,12 +1050,13 @@
    "key": "sedation",
    "AutoNoteName": "TDC 2 Minimal oral sedation",
    "folder": "Smart Notes",
-   "MainText": "Minimal oral sedation: [Prompt:\"TDC Sedative\"]. Sedation consent signed and the sedation record scanned to the chart.\r\nMonitoring: pulse oximetry throughout; [Prompt:\"TDC SpO2\"].\r\nDischarge criteria met; patient left in the care of a responsible adult.",
+   "MainText": "Minimal oral sedation: [Prompt:\"TDC Sedative\"] by mouth at [Prompt:\"TDC Sedative Time\"]. Sedation consent signed and the sedation record scanned to the chart.\r\nMonitoring: pulse oximetry throughout; [Prompt:\"TDC SpO2\"].\r\nVitals after: [Prompt:\"TDC Postop Vitals\"].\r\nDischarge criteria met; patient left in the care of a responsible adult.",
    "codes": [
     "D9244"
    ],
    "board": [
     "drug name, quantity and strength",
+    "drug, dose, time and route; vital signs before and after (OAR 818-026-0050)",
     "informed consent with date"
    ],
    "insurance": [],
@@ -1104,13 +1175,13 @@
    "key": "perio_maint",
    "AutoNoteName": "TDC 3 Perio maintenance",
    "folder": "Smart Notes",
-   "MainText": "PERIODONTAL MAINTENANCE (history of periodontal therapy)\r\nPeriodontal diagnosis: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"].\r\nPockets: [Prompt:\"TDC Pockets\"]. Bleeding [Prompt:\"TDC Bleeding\"]; plaque [Prompt:\"TDC Plaque\"]; calculus [Prompt:\"TDC Calculus\"] ([Prompt:\"TDC Calc Where\"]).\r\nFull-mouth supra- and subgingival scaling and root debridement with [Prompt:\"TDC Instruments\"]; polish.",
+   "MainText": "PERIODONTAL MAINTENANCE (history of periodontal therapy: [Prompt:\"TDC SRP Date\"])\r\nPeriodontal diagnosis: [Prompt:\"TDC Perio Dx\"], [Prompt:\"TDC Perio Extent\"], [Prompt:\"TDC Perio Grade\"].\r\nPockets: [Prompt:\"TDC Pockets\"]. Bleeding [Prompt:\"TDC Bleeding\"]; plaque [Prompt:\"TDC Plaque\"]; calculus [Prompt:\"TDC Calculus\"] ([Prompt:\"TDC Calc Where\"]).\r\nFull-mouth supra- and subgingival scaling and root debridement with [Prompt:\"TDC Instruments\"]; polish.",
    "codes": [
     "D4910"
    ],
    "board": [],
    "insurance": [
-    "history of SRP or periodontal surgery"
+    "history of SRP or periodontal surgery, with the date"
    ],
    "note": "Recare 3-4 months: ask (Ryan)."
   },
@@ -1238,7 +1309,7 @@
    "key": "crown_cerec",
    "AutoNoteName": "TDC 3 Crown - CEREC same day",
    "folder": "Smart Notes",
-   "MainText": "CROWN #[Prompt:\"TDC Tooth\"], CEREC same day\r\nDx: [Prompt:\"TDC Dx Crown\"]; [Prompt:\"TDC Tooth Structure\"].\r\nPreparation with adequate occlusal and axial reduction; caries removed; margins verified. Retraction: [Prompt:\"TDC Retraction\"]. Digital impression (Primescan).\r\nCrown designed and milled in office from [Prompt:\"TDC Block\"], shade [Prompt:\"TDC Shade\"]; sintered/glazed and polished, intaglio prepared.\r\nTry-in: margins, contacts and occlusion verified; intaglio [Prompt:\"TDC Intaglio\"]. [Prompt:\"TDC Cementation\"]; excess removed, contacts flossed. Post-cementation BWX taken. Occlusion adjusted and polished.\r\nPatient approved fit, shade and bite.",
+   "MainText": "CROWN #[Prompt:\"TDC Tooth\"], CEREC same day\r\nDx: [Prompt:\"TDC Dx Crown\"]; [Prompt:\"TDC Tooth Structure\"].\r\nFindings: [Prompt:\"TDC Crown Findings\"].\r\nPreparation with adequate occlusal and axial reduction; caries removed; margins verified. Retraction: [Prompt:\"TDC Retraction\"]. Digital impression (Primescan).\r\nCrown designed and milled in office from [Prompt:\"TDC Block\"], shade [Prompt:\"TDC Shade\"]; sintered/glazed and polished, intaglio prepared.\r\nTry-in: margins, contacts and occlusion verified; intaglio [Prompt:\"TDC Intaglio\"]. [Prompt:\"TDC Cementation\"]; excess removed, contacts flossed. Post-cementation BWX taken. Occlusion adjusted and polished.\r\nPatient approved fit, shade and bite.",
    "codes": [
     "D2740"
    ],
@@ -1247,7 +1318,9 @@
     "radiographs: date and description"
    ],
    "insurance": [
-    "reason for the crown, not a filling",
+    "reason for the crown, not a filling (not wear alone)",
+    "how a crack was confirmed",
+    "when an old crown was placed",
     "pre-op radiograph"
    ],
    "note": "Seated the same visit about 99% of the time; temps and seat later only rarely (long bridges): Crown - Prep (lab) and Crown - Seat (Ryan)."
@@ -1256,7 +1329,7 @@
    "key": "crown_prep_lab",
    "AutoNoteName": "TDC 3 Crown - Prep (lab)",
    "folder": "Smart Notes",
-   "MainText": "CROWN PREP #[Prompt:\"TDC Tooth\"], lab crown\r\nDx: [Prompt:\"TDC Dx Crown\"]; [Prompt:\"TDC Tooth Structure\"].\r\nPreparation with adequate occlusal and axial reduction; caries removed; margins verified. Retraction: [Prompt:\"TDC Retraction\"]. Final impression: [Prompt:\"TDC Impression\"].\r\nMaterial [Prompt:\"TDC Crown Material\"], shade [Prompt:\"TDC Shade\"], to [Prompt:\"TDC Lab\"].\r\nProvisional: [Prompt:\"TDC Provisional\"], cemented with TempBond NE; margins, contacts and occlusion checked.",
+   "MainText": "CROWN PREP #[Prompt:\"TDC Tooth\"], lab crown\r\nDx: [Prompt:\"TDC Dx Crown\"]; [Prompt:\"TDC Tooth Structure\"].\r\nFindings: [Prompt:\"TDC Crown Findings\"].\r\nPreparation with adequate occlusal and axial reduction; caries removed; margins verified. Retraction: [Prompt:\"TDC Retraction\"]. Final impression: [Prompt:\"TDC Impression\"].\r\nMaterial [Prompt:\"TDC Crown Material\"], shade [Prompt:\"TDC Shade\"], to [Prompt:\"TDC Lab\"].\r\nProvisional: [Prompt:\"TDC Provisional\"], cemented with TempBond NE; margins, contacts and occlusion checked.",
    "codes": [
     "D2740",
     "D6740",
@@ -1266,7 +1339,9 @@
     "treatment: date and description"
    ],
    "insurance": [
-    "reason for the crown, not a filling",
+    "reason for the crown, not a filling (not wear alone)",
+    "how a crack was confirmed",
+    "when an old crown was placed",
     "pre-op radiograph"
    ],
    "note": "Seat later is rare: long bridges from O'Brien, or a row of anterior crowns made in house later (Ryan)."
@@ -1290,12 +1365,13 @@
    "key": "buildup",
    "AutoNoteName": "TDC 3 Core buildup",
    "folder": "Smart Notes",
-   "MainText": "CORE BUILDUP #[Prompt:\"TDC Tooth\"]: [Prompt:\"TDC Dx Buildup\"]. Ultra-Etch, [Prompt:\"TDC Bond\"]; [Prompt:\"TDC Composite\"] core placed and light-cured before final preparation.",
+   "MainText": "CORE BUILDUP #[Prompt:\"TDC Tooth\"]: [Prompt:\"TDC Dx Buildup\"]. Missing: [Prompt:\"TDC Buildup Missing\"]. Ultra-Etch, [Prompt:\"TDC Bond\"]; [Prompt:\"TDC Composite\"] core placed and light-cured before final preparation.",
    "codes": [
     "D2950"
    ],
    "board": [],
    "insurance": [
+    "what is missing (cusps, walls, how much)",
     "buildup needed to retain the crown (not just to fill undercuts)"
    ],
    "note": ""
@@ -1348,7 +1424,7 @@
    "key": "ext_surgical",
    "AutoNoteName": "TDC 3 Extraction - Surgical",
    "folder": "Smart Notes",
-   "MainText": "SURGICAL EXTRACTION #[Prompt:\"TDC Tooth\"]\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury (lower), sinus exposure (upper), root fracture.\r\nFlap: [Prompt:\"TDC Surg Flap\"]. Sectioning: [Prompt:\"TDC Sectioning\"]. Bone removal: [Prompt:\"TDC Bone Removal\"]. Tooth removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
+   "MainText": "SURGICAL EXTRACTION #[Prompt:\"TDC Tooth\"]\r\nDx: [Prompt:\"TDC Dx Ext\"].\r\nRisks discussed: pain, swelling, bleeding, infection, dry socket, nerve injury (lower), sinus exposure (upper), root fracture.\r\nFlap: [Prompt:\"TDC Surg Flap\"]. Sectioning: [Prompt:\"TDC Sectioning\"]. Bone removal: [Prompt:\"TDC Bone Removal\"]. Surgical approach needed: [Prompt:\"TDC Surg Reason\"]. Tooth removed.\r\nSocket: [Prompt:\"TDC Socket\"]. [Prompt:\"TDC Hemostasis\"].",
    "codes": [
     "D7210"
    ],
@@ -1356,7 +1432,7 @@
     "complications discussed"
    ],
    "insurance": [
-    "why bone removal or sectioning was needed",
+    "flap, bone removal or sectioning, and why",
     "reason for the extraction"
    ],
    "note": ""
@@ -1434,7 +1510,7 @@
    "key": "implant_crown",
    "AutoNoteName": "TDC 3 Implant - Crown seat",
    "folder": "Smart Notes",
-   "MainText": "IMPLANT CROWN #[Prompt:\"TDC Tooth\"]: healing abutment removed; [Prompt:\"TDC Abutment\"], shade [Prompt:\"TDC Shade\"]. PA confirms full seating. Stability (Implantest): [Prompt:\"TDC ISQ\"].\r\nScrew torqued to [Prompt:\"TDC Screw Torque\"] N·cm and re-torqued after 10 minutes; access sealed with PTFE tape and composite. Contacts and occlusion adjusted. Patient approved fit, shade and bite.",
+   "MainText": "IMPLANT CROWN #[Prompt:\"TDC Tooth\"] (implant placed [Prompt:\"TDC Implant Placed\"], integrated): healing abutment removed; [Prompt:\"TDC Abutment\"], shade [Prompt:\"TDC Shade\"]. PA confirms full seating. Stability (Implantest): [Prompt:\"TDC ISQ\"].\r\nScrew torqued to [Prompt:\"TDC Screw Torque\"] N·cm and re-torqued after 10 minutes; access sealed with PTFE tape and composite. Contacts and occlusion adjusted. Patient approved fit, shade and bite.",
    "codes": [
     "D6056",
     "D6057",
@@ -1446,7 +1522,9 @@
    "board": [
     "treatment: date and description"
    ],
-   "insurance": [],
+   "insurance": [
+    "when the implant was placed"
+   ],
    "note": ""
   },
   {
