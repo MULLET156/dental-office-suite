@@ -1174,3 +1174,8 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
   .tdc-header .tdc-header-in { grid-template-columns: minmax(0, 1fr) auto; }
 }
 .tdc-appchecks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 16px; }
+/* Owner unlock pop-up (#441): one password box, Show, Cancel; 44px targets. */
+.tdc-unlock-dlg { max-width: 360px; width: calc(100vw - 32px); border: 1px solid var(--tdc-line); border-radius: var(--tdc-radius); padding: 20px; }
+.tdc-unlock-dlg h2 { margin: 0 0 4px; font-size: 18px; }
+.tdc-unlock-dlg input, .tdc-unlock-dlg .tdc-btn { min-height: 44px; }
+.tdc-unlock-msg { color: var(--tdc-alert); margin: 6px 0 0; min-height: 1em; }

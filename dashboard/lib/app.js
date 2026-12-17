@@ -22,6 +22,7 @@ const { Branding, BrandingError, SLOTS: LOGO_SLOTS, SERVES: LOGO_FILES, MAX_BYTE
 const { effective: effectiveProviders, provPart, COLOURS: PROV_COLOURS } = require('./providers');
 const { ModuleFiles, GATEWAY_KEY_RE } = require('./modulefiles');
 const officeShared = require('./officeshared');
+const OWNER_UNLOCK_MS = 15 * 60000; // #441
 const { cleanFlexUrl } = require('./config');
 const flexCheck = require('./flexcheck');
 const { Connections, SERVICES: CONN, GROUPS: CONN_GROUPS, DEFAULT_USES, testService } = require('./connections');
@@ -442,7 +443,8 @@ function createApp(opts) {
     if (!user || user.disabled) { sessions.destroy(session.id); return { state: 'out' }; }
     const state = sessions.check(session, config.policyFor(user));
     if (state === 'expired') return { state: 'out' };
-    return { session, user, state };
+    // Owner unlock (#441) travels with the person to the module headers; a copy, never saved.
+    return { session, user: { ...user, unlockedUntil: session.unlockedUntil || 0 }, state };
   }
 
   const isSettingsUser = (user) => user.roles.some((r) => SETTINGS_ROLES.includes(r));
@@ -665,6 +667,18 @@ function createApp(opts) {
     req.tdcUser = a.user ? a.user.username : '-';
 
     if (pathname === '/api/session') { H.json(res, 200, { state: a.state }); return; }
+    // Owner unlock (CONTRACT §3, #441; Ryan 2026-12-17: his login password, 15 minutes, owner logins only).
+    if (pathname === '/auth/unlock') {
+      if (method !== 'POST') { H.send(res, 405, 'Method not allowed', 'text/plain'); return; }
+      if (a.state !== 'ok') { req.resume(); H.json(res, 401, { ok: false, error: 'Please sign in again.' }); return; }
+      if (!a.user.roles.includes('owner')) { req.resume(); H.json(res, 403, { ok: false, error: 'Only an owner can show owner numbers.' }); return; }
+      const f = await H.readForm(req);
+      const err = await passwordAgain(a.user, f);
+      if (err) { H.json(res, 400, { ok: false, error: err.replace(', so nothing was saved', '') }); return; }
+      sessions.ownerUnlock(a.session, OWNER_UNLOCK_MS);
+      H.json(res, 200, { ok: true, until: Math.floor((Date.now() + OWNER_UNLOCK_MS) / 1000) });
+      return;
+    }
     if (pathname === '/lock' || pathname === '/unlock') { await lockRoute(req, res, a, pathname); return; }
 
     if (a.state !== 'ok') {
