@@ -381,3 +381,23 @@ test('Open in Flex (DESIGN §5, #335): Flex\'s mark on the case page only when F
     assert.doesNotMatch((await call(mod.port, 'GET', '/')).text, /tdc-flex/); // never on the list of many patients
   } finally { await close(mod.app); await close(gw); }
 });
+
+test('cases made here have no Lab case # or Tracking # (Ryan, 2026-12-16); saving keeps what was there', async () => {
+  const inHouse = mod.store.settings().inHouseLabs;
+  try {
+    mod.store.setSettings((s) => ({ ...s, inHouseLabs: ['Smile Lab'] })); // case 701's lab (see the in-house test above)
+    mod.store.updateCase(701, (x) => ({ ...x, labNo: 'X-12', tracking: '1Z999' }));
+    let page = await call(mod.port, 'GET', '/case/701');
+    const made = /Made here/.test(page.text);
+    if (made) {
+      assert.doesNotMatch(page.text, /name="labNo"|name="tracking"/);
+      await call(mod.port, 'POST', '/case/701/details', { form: { notes: 'in-house' } });
+      assert.strictEqual(mod.store.getCase(701).labNo, 'X-12'); // not wiped by a form without the field
+    }
+    mod.store.setSettings((s) => ({ ...s, inHouseLabs: [] }));
+    page = await call(mod.port, 'GET', '/case/701');
+    assert.match(page.text, /name="labNo"/);
+    assert.match(page.text, /name="tracking"/);
+    assert.ok(made, 'case 701 should show as made here when its lab is in-house');
+  } finally { mod.store.setSettings((s) => ({ ...s, inHouseLabs: inHouse })); }
+});

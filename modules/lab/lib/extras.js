@@ -104,8 +104,9 @@ function applyDetails(extras, form, { settings, inHouse, by, at }) {
   const remake = form.get('remake') === 'on';
   set('remake', remake || undefined, 'remake');
   set('remakeReason', remake ? clean(form.get('remakeReason'), 200) || undefined : undefined, 'remake reason');
-  set('labNo', clean(form.get('labNo'), 60) || undefined, 'lab case #');
-  set('tracking', clean(form.get('tracking'), 80) || undefined, 'tracking #');
+  // Cases made here have no lab case # or tracking # (Ryan, 2026-12-16): the form leaves them out, so keep what's there.
+  if (form.has('labNo')) set('labNo', clean(form.get('labNo'), 60) || undefined, 'lab case #');
+  if (form.has('tracking')) set('tracking', clean(form.get('tracking'), 80) || undefined, 'tracking #');
   set('notes', clean(form.get('notes'), MAX_TEXT) || undefined, 'notes');
 
   if (typeChanged) e.steps = stepsFor(e, settings, inHouse);
