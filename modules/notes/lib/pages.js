@@ -555,7 +555,7 @@ ${!v.error && v.signBlocked ? callout('info', 'Sign in Open Dental', esc(v.signB
 <div class="tdc-btn-row">
 ${can ? `<form method="post" action="${b}/unsigned/${esc(v.procNum)}" style="display:contents"><input type="hidden" name="pat" value="${esc(v.patNum)}"><input type="hidden" name="h" value="${esc(v.hash)}"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="sign"><span data-icon="check"></span> Sign as ${esc(who.name || who.user)}</button></form>` : ''}
 ${v.text ? `<a class="tdc-btn" href="${b}/edit/${esc(v.procNum)}?pat=${esc(v.patNum)}"><span data-icon="edit"></span> Edit note</a>` : ''}
-<a class="tdc-btn" href="${b}/unsigned">Back to Unsigned notes</a>
+${v.notice ? `<a class="tdc-btn" href="${b}/unsigned">Back to Unsigned notes</a>` : ''}
 </div>
 ${can ? '<p class="tdc-muted">By signing you confirm you read this note and it is correct. If the note changes in Open Dental before you tap, nothing is signed and you\'ll see the new text.</p>' : ''}`);
 }
