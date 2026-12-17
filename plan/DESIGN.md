@@ -181,6 +181,20 @@ Desktop and wide tablet (1100px and up): a bar that runs the full width of the w
 - Between 641px and 1099px the same parts are kept, but the logo column shrinks to the logo's own width and the buttons may wrap to a second line.
 - Switching apps: an **Apps** button (grid icon) in row 1 opens the list of modules and links (Home, Daysheet, Lab Tracker and so on). In the suite, "Logging as" is replaced by the logged-in user's name, Lock and Log out.
 
+**Slim header (Ryan, 2026-12-17; replaces "One line in the suite" below for 641px and up).** In the suite the header is **one short line** (about 54px) and a **tab row** under it:
+
+```
+| [icon] App name  date (mono) |      practice logo (true middle)      |   [Lock] [initials ▾] |
+| [page button] [page button] [page button] … [More ▾]                                       |
+```
+
+- **The line:** the module icon and name (still the Go to… button) with the date beside it, on the left; the **practice logo exactly in the middle** of the bar (left and right columns are equal); **Lock** and **initials ▾** on the right. Nothing else. The logo keeps its white tile, at most 42px tall; below 900px it's left out.
+- **The tab row:** the page's own buttons (`nav.tdc-actions`), left-aligned, colour-coded as in §2, as many as fit on one line; the rest go into **More ▾**, and the current page's button always stays out (same rules as below). No tab row on pages without page buttons. 34px buttons with a mouse, 44px on touch screens.
+- **The suite's mark** sits at the **top of the side rail** and goes Home. Phones keep the mark in their own header.
+- Phones (640px and narrower) are unchanged.
+- Modules write nothing new: `shell.js` builds both rows from the same `nav.tdc-actions`.
+- Keep each module to **about five page buttons**. A view of the same thing (day, week, book) is one switch, not three buttons (`.tdc-seg`, §9).
+
 **One line in the suite (Ryan, 2026-12-12).** On the Dashboard and every module (641px and up), the header's right side is **a single line**, never two or three:
 
 ```
@@ -223,6 +237,7 @@ Staff should know which module they're in **without reading**, and reach any oth
 - The accent band is identity only. Status still comes only from status colours, so a red tile in a magenta module still means "today".
 
 **Side rail (switching 1; desktop and tablet, wider than 640px; Ryan, 2026-12-16, from the canvas "top bar vs side rail").** One white column down the left of every page (`nav.tdc-modbar.tdc-rail aria-label="Modules"`, 76px wide, fixed while the page scrolls), like Open Dental's module buttons. It replaced the module bar under the header.
+- **The suite's mark** at the top (Ryan, 2026-12-17), on its white tile; it goes Home.
 - **One button per module** this person can open, in the office order (Settings → Modules): the module icon in its accent over its short name. Hovering shows the full name and its Alt number.
 - **Flex** (Ryan, 2026-12-16): when the Flex address is set (Settings → Connections), Flex is the **last** button, with Flex's mark (§5 Open in Flex) and the name Flex, opening Flex in a new tab. No count badge and no Alt number.
 - **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
@@ -650,6 +665,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-17: **Slim header** (Ryan): one short line (name + date | practice logo in the true middle | Lock, initials) and a tab row with the page buttons; the suite mark moved to the top of the side rail (Dashboard 0.49.3).
 - 2026-12-16: **Back closes an open dialog or sheet** (Ryan), in `tdc-shared.js` for every app and module.
 - 2026-12-16: **Open in Flex on patient rows** too, at the end of the row after its own buttons (Ryan, #335; CONTRACT §8; #383).
 - 2026-12-16: **Back inside a module** (Ryan): every page below a module's main pages gets "‹ Back" in its title, added by shell.js (Dashboard 0.47.4).
