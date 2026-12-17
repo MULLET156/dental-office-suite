@@ -152,3 +152,17 @@
 .tdc-daynav-pick { display: flex; gap: 8px; align-items: center; }
 .tdc-daynav-pick input[type="date"] { width: auto; }
 .tdc-daynav [aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.tdc-ed-need { color: var(--tdc-warn); font-weight: 700; }
+
+/* Predict and one tap (Ryan, 2026-12-16). Filled-in values are underlined with dots until
+   someone changes them or taps Looks right; bubbles pick surfaces, Max/Mand or a quadrant. */
+.tdc-ed.is-guess .tdc-ed-val { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.tdc-bubbles { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.tdc-dx-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.tdc-bubble { font: inherit; font-size: 14px; font-weight: 600; min-width: 36px; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--tdc-line); background: var(--tdc-surface); color: var(--tdc-ink); cursor: pointer; }
+.tdc-bubble[aria-pressed="true"] { background: var(--tdc-accent); border-color: var(--tdc-accent); color: var(--tdc-on-accent, #fff); }
+.tdc-bubble:hover { border-color: var(--tdc-accent); }
+.tdc-bubble:focus-visible { outline: 2px solid var(--tdc-accent); outline-offset: 2px; }
+.tdc-ed-dx .tdc-ed-ctl, .tdc-ed-bubbles .tdc-ed-ctl { flex-wrap: wrap; }
+.tdc-looks-right { display: block; margin-top: 6px; min-height: 32px; padding: 2px 10px; font-size: 13px; }
+@media (pointer: coarse) { .tdc-bubble { min-width: 44px; min-height: 44px; font-size: 16px; } }

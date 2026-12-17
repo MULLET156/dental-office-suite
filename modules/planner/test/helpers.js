@@ -49,6 +49,9 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { CodeNum: 14, ProcCode: 'D2950', Descript: 'core buildup, including any pins when required', TreatArea: 'Tooth', Fee: 300 },
       { CodeNum: 11, ProcCode: '15105', Descript: 'Caries/decay', TreatArea: 'Surf', Fee: 0 },
       { CodeNum: 12, ProcCode: 'D2392', Descript: 'resin-based composite - two surfaces, posterior', TreatArea: 'Surf', Fee: 200 },
+      { CodeNum: 15, ProcCode: 'D2331', Descript: 'resin-based composite - two surfaces, anterior', TreatArea: 'Surf', Fee: 190 },
+      { CodeNum: 16, ProcCode: 'D5225', Descript: 'maxillary partial denture - flexible base', TreatArea: 'Arch', Fee: 1500 },
+      { CodeNum: 17, ProcCode: 'D3330', Descript: 'endodontic therapy, molar tooth', TreatArea: 'Tooth', Fee: 1100 },
     ],
     defs: [
       { DefNum: 501, Category: 20, ItemName: '1' }, { DefNum: 502, Category: 20, ItemName: '2' },
@@ -119,6 +122,8 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       if (o.planPosts > o.failPlanAfter) return jsonResponse(400, { error: { message: 'Fake failure for the test' } });
       const c = o.codes.find((x) => x.ProcCode === body.procCode);
       if (!c) return jsonResponse(400, { error: { message: 'procCode not found' } });
+      // Like the real API (Ryan's office, 2026-12-16): tooth surfaces only as B, V, M, O, D, L.
+      if (body.Surf && /[FI5]/.test(String(body.Surf))) return jsonResponse(400, { error: { message: 'The treatment area for this procedure code requires a Surf with at least one of the following: B/F, V, M, O/I, D, L' } });
       const surf = o.surfOrder ? [...String(body.Surf || '')].sort((a, b) => o.surfOrder.indexOf(a) - o.surfOrder.indexOf(b)).join('') : body.Surf || '';
       const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: c.CodeNum, ProcStatus: body.ProcStatus, ProcDate: body.ProcDate, ToothNum: body.ToothNum || '', Surf: surf, ToothRange: body.ToothRange || '', Priority: Number(body.Priority) || 0, Dx: Number(body.Dx) || 0, ProcFee: c.Fee };
       o.procs.push(rec);
