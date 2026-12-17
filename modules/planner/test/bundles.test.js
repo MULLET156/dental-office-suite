@@ -31,6 +31,12 @@ test('bundles: Settings checks the codes; a crown brings its seat code on the sa
     const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /All Cer Crn Seat/);
     assert.match(page.text, /seat, with D2740/);
+    // The seat code has no diagnosis; the crown keeps its own (Ryan, 2026-12-16).
+    const seatLine = t.store.getDraft(id).plan.items.find((l) => l.procCode === 'N4119');
+    assert.equal(seatLine.dxDefNum, 0);
+    assert.equal(seatLine.needsDx, false);
+    assert.equal(seatLine.problems.length, 0);
+    assert.ok(t.store.getDraft(id).plan.items.find((l) => l.procCode === 'D2740').dxDefNum > 0);
     const done = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
     assert.match(done.location, /done/);
     const seat = t.gateway.procs.find((p) => p.PatNum === 8133 && p.CodeNum === 10);

@@ -49,6 +49,10 @@ test('People: tick This is a provider, pick one; modules get it; untick removes 
   assert.equal(hd['x-tdc-prov'], '1', 'from the Dashboard, never the browser');
   assert.match(hd['x-tdc-sig2'], /^[0-9a-f]{64}$/);
 
+  // One login per provider (CONTRACT §3).
+  await ctx.post('/settings/staff/add', { name: 'Fake Second', username: 'fakesecond', roles: 'doctor', password: 'x', isProv: '1', prov: '1' }, { cookie })
+    .then((r) => ctx.req('GET', r.headers.location, { cookie })).then((p) => assert.match(p.text, /already linked to Olive Owner/));
+
   await save({ prov: '1' }); // box unticked
   hd = (await ctx.req('GET', '/m/hello/api/headers', { cookie })).json.headers;
   assert.equal(hd['x-tdc-prov'], '');

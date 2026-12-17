@@ -4,7 +4,7 @@
 // never sign, and read back what they wrote), then reads the result back again
 // for the person who confirmed. Progress is saved after every step so a retry
 // never writes the same line twice.
-const { normalizeLines, sameSurfaces, planNote, PLAN, NOTE, FINDING } = require('./drafting');
+const { normalizeLines, sameSurfaces, apiSurf, planNote, PLAN, NOTE, FINDING } = require('./drafting');
 const examNote = require('../public/examnote');
 const crypto = require('node:crypto');
 const NOTE_MAX = 5000; // Open Dental's plan note limit in the core tool
@@ -13,7 +13,7 @@ const NOTE_MAX = 5000; // Open Dental's plan note limit in the core tool
 function blockHash(t) { return crypto.createHash('sha256').update(String(t)).digest('hex').slice(0, 24); }
 
 /** The exam note as it goes into the plan note (Universal teeth, as Open Dental shows them). */
-function examBlock(plan, priorities, diagnoses, today) {
+function examBlock(plan, priorities, diagnoses, today, existing = []) {
   const lines = plan.items.filter((l) => !(l.optional && l.off)).map((l) => ({
     kind: l.kind === FINDING ? 'finding' : 'plan', code: l.procCode, descript: l.descript || '',
     tooth: l.tooth || '', surfaces: l.surfaces || '', range: l.toothRange || '',
@@ -21,7 +21,7 @@ function examBlock(plan, priorities, diagnoses, today) {
     dx: (diagnoses.find((d) => d.defNum === l.dxDefNum) || {}).name || '',
     reason: l.reason || '', visit: l.visit || 0, optionB: l.option === 'B', off: false, seat: !!(l.bundleOf && /^N/i.test(l.procCode || '')),
   }));
-  const text = examNote.build(lines, { summary: plan.summary });
+  const text = examNote.build(lines, { summary: plan.summary, existing: examNote.existingByTooth(existing) });
   return text ? `Exam note (Treatment Planner, ${today}):\n${text}` : '';
 }
 
@@ -114,7 +114,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     if (line.trying && await adopt(line)) continue;
     const args = { pat_num: patNum, proc_code: line.procCode };
     if (line.tooth) args.tooth = line.tooth;
-    if (line.surfaces) args.surfaces = line.surfaces;
+    if (line.surfaces) args.surfaces = apiSurf(line.surfaces);
     if (line.toothRange) args.tooth_range = line.toothRange;
     if (line.note) args.note = line.note;
     line.trying = true;
@@ -198,7 +198,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
         if (line.trying && await adopt(line, ob.tempPlanNum)) continue;
         const args = { pat_num: patNum, proc_code: line.procCode, treat_plan_num: ob.tempPlanNum };
         if (line.tooth) args.tooth = line.tooth;
-        if (line.surfaces) args.surfaces = line.surfaces;
+        if (line.surfaces) args.surfaces = apiSurf(line.surfaces);
         if (line.toothRange) args.tooth_range = line.toothRange;
         const d = line.priorityDefNum && priorities.find((x) => x.defNum === line.priorityDefNum);
         if (d) args.priority = d.name;
@@ -243,7 +243,13 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
   // reads it for the visit's note. Done once: a retry never adds it twice.
   let exam = null;
   if (!draft.plan.examNote) {
-    const block = examBlock(draft.plan, priorities, await od.diagnoses().catch(() => []), today || '');
+    // What's already on each tooth, with dates (Ryan, 2026-12-16); none if it can't be read.
+    let existing = [];
+    try {
+      const r = await od.read('od_get_procedures', { pat_num: patNum, max_rows: 1000 });
+      existing = (r.results || []).filter((p) => ['C', 'EC', 'EO'].includes(String(p.ProcStatus)) && String(p.procCode || p.ProcCode) !== '~GRP~');
+    } catch { existing = []; }
+    const block = examBlock(draft.plan, priorities, await od.diagnoses().catch(() => []), today || '', existing);
     if (block) {
       try {
         const plans = ((await od.read('od_get_treatment_plans', { pat_num: patNum, include_items: false })).results || []);
