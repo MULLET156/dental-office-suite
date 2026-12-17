@@ -365,6 +365,15 @@ One format in every module, on every screen:
 - CSV exports keep separate Last name and First name columns.
 - **Never in the page title** (`<title>`, what the browser tab and its history show) or the address. Browsers keep titles in their history, on shared office computers too. Where one patient is open, the title uses the **Open Dental patient number** instead (Ryan, 2026-12-13): "Pt #8133 · Lab Tracker", "Pt #8133 · Insurance". Pages without one patient use the page's name ("Review draft · Treatment Planner").
 
+### Back inside a module (Ryan, 2026-12-16)
+
+Any module page **below its main pages** (a patient, a case, a note, a claim, a form you reached from a list) shows **‹ Back** at the start of its page title. `shell.js` adds it; modules write nothing.
+- **Main pages** (no Back): the module's home, the pages in its manifest `nav`, and any page its header marks `aria-current="page"`. Everything else in `/m/<id>/` gets Back, except Settings pages, which have their own (§ Module Settings).
+- **Where it goes:** back to the page you came from in this module (your list, filter and scroll as you left them), else to the main page you last used in that module in this tab, else the module's home. Never out of the module, never to another site.
+- **Looks** exactly like the Settings Back: the small pill `a.tdc-back` in `.tdc-pagehead h2`, 44px on touch screens.
+- **Needs:** a `header.tdc-pagehead` with an `h2` (every page has one, §5). A page that wants a different parent writes its own `<a class="tdc-back" href="…">` there and the shell keeps it; `data-tdc-noback` on the `.tdc-pagehead` turns it off.
+- "Back to the patient" or "Back to Unsigned notes" buttons **after an action** (saved, printed) are fine and stay; the header Back is the one way back from a drill-down page.
+
 ### Open in Flex (Ryan, 2026-12-15, #335)
 
 Where one patient is open, a module that has the Flex address (`FLEX_URL`, CONTRACT §8) shows one **Open in Flex** button, the same in every module. It is **Flex's small mark, not words** (Ryan, 2026-12-15).
@@ -635,6 +644,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-16: **Back inside a module** (Ryan): every page below a module's main pages gets "‹ Back" in its title, added by shell.js (Dashboard 0.47.4).
 - 2026-12-15: **Open in Flex** (Ryan, #335): one standard button on an open patient with **Flex's small mark** (Ryan chose the mark over the word), `/shared/flex-mark.png` + `.tdc-flex`; only when `FLEX_URL` is set.
 - 2026-12-15: **Home is one quiet list** (Ryan, option A): one row per tile (icon, title, one detail, number), red/amber dots only where something needs someone, one All clear line, no Needs-you banner, reminders as a small line, same list on phones. Replaces the calm-home cards.
 - 2026-12-14: reference pictures 2 and 5 redone from the Lab Tracker **module** (the Hostinger app is retired), made-up data.
