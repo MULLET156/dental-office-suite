@@ -378,7 +378,10 @@ Any module page **below its main pages** (a patient, a case, a note, a claim, a 
 ### Open in Flex (Ryan, 2026-12-15, #335)
 
 Where one patient is open, a module that has the Flex address (`FLEX_URL`, CONTRACT §8) shows one **Open in Flex** button, the same in every module. It is **Flex's small mark, not words** (Ryan, 2026-12-15).
-- **Where:** in the patient panel's title row, at the right end, after the module's own patient buttons. On phones it is the last button in that row. Never in the page header or on lists of many patients.
+- **Where** (Ryan, #335: "on every patient list pretty much"):
+  - **One patient open:** in the patient panel's title row, at the right end, after the module's own patient buttons. On phones it is the last button in that row.
+  - **Patient rows** (board, results, call lists, day lists): at the **end of the row, after the row's own buttons** (Phone, Open…). The mark is its own button; the row's main link must not wrap it (no link inside a link), so clicking the rest of the row still does what it did.
+  - **Never** in the page header, on group headings, or on rows that aren't one patient (a lab, a day total).
 - **Markup, exactly:**
   `<a class="tdc-btn tdc-flex" href="…" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>`
   The Dashboard's `tdc.css` sizes it (44px square-ish target, quiet grey border) and puts a small white backing behind the mark in dark mode, where the navy X would vanish. Don't restyle it.
@@ -645,6 +648,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-16: **Open in Flex on patient rows** too, at the end of the row after its own buttons (Ryan, #335; CONTRACT §8; #383).
 - 2026-12-16: **Back inside a module** (Ryan): every page below a module's main pages gets "‹ Back" in its title, added by shell.js (Dashboard 0.47.4).
 - 2026-12-15: **Open in Flex** (Ryan, #335): one standard button on an open patient with **Flex's small mark** (Ryan chose the mark over the word), `/shared/flex-mark.png` + `.tdc-flex`; only when `FLEX_URL` is set.
 - 2026-12-15: **Home is one quiet list** (Ryan, option A): one row per tile (icon, title, one detail, number), red/amber dots only where something needs someone, one All clear line, no Needs-you banner, reminders as a small line, same list on phones. Replaces the calm-home cards.
