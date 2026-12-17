@@ -480,3 +480,32 @@
     if (more && !ln.querySelector('.tdc-ed[data-more]')) more.hidden = true;
   });
 })();
+
+// ---- Order of treatment (Ryan, 2026-12-15): drag teeth and visits; each drop saves.
+(function () {
+  var list = document.getElementById('order-list');
+  var field = document.getElementById('order-field');
+  var go = document.getElementById('order-submit');
+  var form = document.getElementById('draft-form');
+  if (!list || !field || !go || !form) return;
+  list.addEventListener('tdc-sorted', function (e) {
+    field.value = (e.detail && e.detail.order || []).join(',');
+    if (form.requestSubmit) form.requestSubmit(go); else go.click();
+  });
+  var add = document.getElementById('order-add-visit');
+  var n = list.querySelectorAll('.tdc-ord-visit').length;
+  if (add) add.addEventListener('click', function () {
+    n += 1;
+    var li = document.createElement('li');
+    li.className = 'tdc-ord-visit';
+    li.setAttribute('data-tdc-sort', 'visit-new-' + n);
+    var g = document.createElement('button');
+    g.type = 'button'; g.className = 'tdc-grip'; g.setAttribute('aria-label', 'Drag to reorder Visit ' + n);
+    var s = document.createElement('span'); s.textContent = 'Visit ' + n;
+    var h = document.createElement('span'); h.className = 'tdc-muted'; h.textContent = 'drag teeth under it';
+    li.appendChild(g); li.appendChild(s); li.appendChild(h);
+    list.appendChild(li);
+    if (window.TDC && window.TDC.sortable) window.TDC.sortable(list);
+    g.focus();
+  });
+})();

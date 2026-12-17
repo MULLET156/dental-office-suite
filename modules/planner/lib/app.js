@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
 const { makeDraft, normalizeLines, PLAN, NOTE, FINDING } = require('./drafting');
+const { applyOrder, applySuggestion } = require('./order');
 const { parseBundles, unknownCodes, bundlesFromButtons, MAX_TEXT: BUNDLES_MAX } = require('./bundles');
 const { confirmDraft, writeAllowed, ConfirmError, CONFIRM_ROLES, undoPlan, UNDO_MINUTES } = require('./writer');
 const WORDS = require('./words');
@@ -593,12 +594,18 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       await applyEdits(draft, form, who, nb.system);
       if ((action === 'add' || action === 'add-finding') && draft.kind === PLAN) {
         if (draft.plan.items.length < 40) draft.plan.items.push(...(await normalizeLines(od, [action === 'add-finding' ? { kind: FINDING } : {}], await od.priorities(), store.newId, { requireDx: officeSettings().requireDx !== false })));
+      } else if (action === 'order' && draft.kind === PLAN) {
+        // Dragged on the Order of treatment list: visit dividers and groups of line ids.
+        const tokens = String(form.get('order') || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 120);
+        applyOrder(draft.plan, tokens, await od.priorities());
+      } else if (action === 'suggest-order' && draft.kind === PLAN) {
+        applySuggestion(draft.plan, await od.priorities(), { diagnoses: await od.diagnoses(), chief: draft.plan.chiefTeeth || [] });
       } else if (action.startsWith('remove:') && draft.kind === PLAN) {
         const id = action.slice(7);
         draft.plan.items = draft.plan.items.filter((l) => l.id !== id || l.written);
       }
       store.saveDraft(draft);
-      if (action !== 'confirm') return redirect(res, `${who.base}/draft/${draft.id}${action.startsWith('add') ? '#draft-form' : ''}`);
+      if (action !== 'confirm') return redirect(res, `${who.base}/draft/${draft.id}${action.startsWith('add') ? '#draft-form' : /order/.test(action) ? '#order' : ''}`);
 
       // ---- Confirm: the only path that writes to Open Dental.
       if (!canConfirm(who)) { flashes.set(flashKey, 'Only a doctor, hygienist or owner can Confirm.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
@@ -611,7 +618,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         store.deleteDraft(draft.id);
         store.addHistory(historyEntry(draft, 'written', { confirmedBy: { user: who.user, name: who.name }, readBackOk: result.allOk }));
         const rid = crypto.randomBytes(9).toString('base64url');
-        results.set(rid, { result, patNum: draft.patNum, user: who.user, at: now(), draftId: draft.id });
+        results.set(rid, { result, patNum: draft.patNum, user: who.user, at: now(), draftId: draft.id, pushNotes: form.get('pushNotes') === '1' });
         sweep();
         return redirect(res, `${who.base}/done/${rid}`);
       } catch (e) {
@@ -648,7 +655,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (!r || r.user !== who.user) return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'Already closed', status: 'ok', text: 'This result is no longer shown here. Check History, or the chart in Open Dental.' }));
       const patient = await od.getPatient(r.patNum).catch(() => null);
       const undo = r.result.kind === PLAN && undoable(who).some((e) => e.draftId === r.draftId) ? { draftId: r.draftId, until: r.at + UNDO_MINUTES * 60000 } : null;
-      return send(res, 200, pages.donePage(who, pageOpts(who), { result: r.result, patient, patNum: r.patNum, undo }));
+      return send(res, 200, pages.donePage(who, pageOpts(who), { result: r.result, patient, patNum: r.patNum, undo, pushNotes: !!r.pushNotes }));
     }
 
     return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'Not found', text: 'There is no page here.' }));
