@@ -95,15 +95,16 @@ function banner(icon, title, count, help) {
 }
 
 /** ‹ Prev · date · Next › (· back to today) for pages that show one day or week. */
-function dayBar(b, path, date, today, { step = 1, backLabel = 'Today', backHref = null, extra = '' } = {}) {
+function dayBar(b, path, date, today, { step = 1, backLabel = 'Today', backHref = null, extra = '', keepAll = false } = {}) {
   const prev = addDays(date, -step); const next = addDays(date, step);
   const label = step === 7 ? 'week' : 'day';
+  const all = keepAll ? '&amp;all=1' : ''; // My day: Everyone stays chosen while you move between days
   return `<div class="tdc-btn-row" style="margin:0 0 12px;gap:8px">
-  <a class="tdc-btn" href="${b}${path}?date=${prev}" aria-label="Prev ${label}">‹ Prev</a>
+  <a class="tdc-btn" href="${b}${path}?date=${prev}${all}" aria-label="Prev ${label}">‹ Prev</a>
   <form method="get" action="${b}${path}" id="ds-daypick" style="margin:0">
-    <input type="date" name="date" value="${esc(date)}" aria-label="Pick a day" style="min-height:44px;padding:0 10px;font:inherit;font-family:var(--tdc-font-mono);color:var(--tdc-ink);background:var(--tdc-sunk);border:1px solid var(--tdc-line);border-radius:10px">
+    <input type="date" name="date" value="${esc(date)}" aria-label="Pick a day" style="min-height:44px;padding:0 10px;font:inherit;font-family:var(--tdc-font-mono);color:var(--tdc-ink);background:var(--tdc-sunk);border:1px solid var(--tdc-line);border-radius:10px">${keepAll ? '<input type="hidden" name="all" value="1">' : ''}
   </form>
-  <a class="tdc-btn" href="${b}${path}?date=${next}" aria-label="Next ${label}">Next ›</a>
+  <a class="tdc-btn" href="${b}${path}?date=${next}${all}" aria-label="Next ${label}">Next ›</a>
   ${backHref ? `<a class="tdc-btn" href="${b}${backHref}">${esc(backLabel)}</a>` : ''}${extra}
 </div>`;
 }
@@ -303,13 +304,45 @@ const span = (a, b) => { const x = clockText(a); const y = clockText(b); return 
 const when = (o, today) => `<strong>${o.date === today ? 'Today' : esc(shortDate(o.date, today))}</strong><br><span class="tdc-mono" style="font-size:13px">${esc(span(o.start, o.end))}</span>`;
 
 /**
+ * My day switch (Ryan, 2026-12-16): Mine (the signed-in provider's patients) / Everyone.
+ * A GET form, so it works without JavaScript; Everyone is kept across Prev / Next (all=1).
+ */
+function mineSwitch(b, path, date, isHome, { mine, n, all }) {
+  return `
+  <form method="get" action="${b}${path}" style="margin:0">${isHome ? '' : `<input type="hidden" name="date" value="${esc(date)}">`}<div class="tdc-seg" role="group" aria-label="Whose patients"><button type="submit" name="all" value="0" aria-pressed="${mine ? 'true' : 'false'}">Mine <span class="tdc-mono">${n}</span></button><button type="submit" name="all" value="1" aria-pressed="${mine ? 'false' : 'true'}">Everyone <span class="tdc-mono">${all}</span></button></div></form>`;
+}
+
+/**
+ * Yesterday (Ryan, 2026-12-16; from Dental Intelligence's Yesterday / Today / Tomorrow): one line at
+ * the top of the huddle about the last clinic day: produced against goal, then its wins. Empty
+ * when the daily_wins report is missing.
+ */
+function yesterdayLine(s, { today }) {
+  const w = s && s.wins;
+  if (!w || w.production === null) return '';
+  const status = w.pct === null ? 'info' : w.pct >= 100 ? 'ok' : w.pct >= 80 ? 'info' : 'warn';
+  const bits = [
+    w.newPatients ? `${w.newPatients} new ${w.newPatients === 1 ? 'patient' : 'patients'}` : '',
+    w.sameDayAmount ? `${money(w.sameDayAmount)} same-day treatment` : '',
+    w.scheduledAmount ? `${money(w.scheduledAmount)} scheduled from plans` : '',
+  ].filter(Boolean);
+  const label = w.date === addDays(today, -1) ? 'Yesterday' : `Last clinic day, ${shortDate(w.date, today)}`;
+  return `<section class="tdc-card" aria-label="${esc(label)}" data-status="${status}" style="padding:12px 16px;margin:0 0 14px">
+<p style="margin:0;font-size:15px"><strong>${esc(label)}:</strong> produced <span class="tdc-mono" style="font-weight:700">${esc(money(w.production))}</span>${w.goal ? ` of ${esc(money(w.goal))} (<span class="tdc-mono">${w.pct}%</span>)` : ''}${bits.length ? ` · ${esc(bits.join(' · '))}` : ''}</p>
+</section>`;
+}
+
+/**
  * The headline (Ryan, 2026-12-11, idea B): one number that says what winning the day means
  * ("$1,240 to goal"), one bar, the month in a line, and the best open block with who could fit.
  * Replaces the Goal and Month cards' sentences. Empty when the goal reports are missing.
  */
-function headline(s, { base, today }) {
+function headline(s, { base, today, mine = null, date = null }) {
   if (!s) return '';
-  const l = s.goalLines.find((x) => x.date === s.date && x.goal && x.amount !== null);
+  // My day: the provider's own scheduled production against their own goal; the month stays office-wide.
+  const l = mine
+    ? (mine.goal ? { label: `${(s.goalLines.find((x) => x.date === s.date) || { label: 'This day' }).label} · ${mine.name || 'you'}`, date: s.date, amount: mine.scheduled || 0, goal: mine.goal, kind: date && today && date < today ? 'produced' : 'scheduled', pct: Math.round(((mine.scheduled || 0) / mine.goal) * 100) } : null)
+    : s.goalLines.find((x) => x.date === s.date && x.goal && x.amount !== null);
   if (!l) return '';
   const gap = l.goal - l.amount;
   const done = l.kind === 'produced';
@@ -317,12 +350,12 @@ function headline(s, { base, today }) {
   const big = gap > 0 ? money(gap) : `+${money(-gap)}`;
   const word = gap > 0 ? (done ? 'short of goal' : 'to goal') : (done ? 'over goal' : 'over goal scheduled');
   const m = s.month && s.month.goal ? s.month : null;
-  const o = !done && s.date >= today ? (s.openToday || [])[0] : null;
+  const o = !done && s.date >= today ? (s.openToday || []).find((x) => !mine || !x.provNum || Number(x.provNum) === mine.prov) : null;
   const fit = o && (o.fits || [])[0];
   const kind = { production: 'production', filling: 'filling' };
   return `<section class="tdc-card" aria-label="Goal" data-status="${status}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:14px 18px;margin:0 0 14px">
 <div style="min-width:150px"><div class="tdc-muted" style="font-size:13px">${esc(l.label)} · ${esc(word)}</div><div class="tdc-mono" style="font-size:clamp(26px,6vw,34px);font-weight:700;line-height:1.1;color:var(--tdc-${status === 'accent' ? 'ink' : status})">${esc(big)}</div></div>
-<div style="flex:1 1 220px;min-width:0"><div class="tdc-muted" style="font-size:13px;margin:0 0 4px"><span class="tdc-mono" style="color:var(--tdc-ink);font-weight:700">${esc(money(l.amount))}</span> of ${esc(money(l.goal))} ${done ? 'produced' : 'scheduled'}</div>${bar(Math.min(100, (l.amount / l.goal) * 100), status === 'accent' ? 'accent' : status, { height: 10 })}${m ? `<div class="tdc-muted" style="font-size:13px;margin:6px 0 0">${esc(m.label)}: <span class="tdc-mono" style="color:var(--tdc-ink)">${m.pct}%</span> of ${esc(money(m.goal))}${m.projected < m.goal ? ` · <span class="tdc-mono" style="color:var(--tdc-ink)">${esc(money(m.goal - m.projected))}</span> to schedule` : ''}</div>` : ''}</div>
+<div style="flex:1 1 220px;min-width:0"><div class="tdc-muted" style="font-size:13px;margin:0 0 4px"><span class="tdc-mono" style="color:var(--tdc-ink);font-weight:700">${esc(money(l.amount))}</span> of ${esc(money(l.goal))} ${done ? 'produced' : 'scheduled'}</div>${bar(Math.min(100, (l.amount / l.goal) * 100), status === 'accent' ? 'accent' : status, { height: 10 })}${m ? `<div class="tdc-muted" style="font-size:13px;margin:6px 0 0">${esc(m.label)}: <span class="tdc-mono" style="color:var(--tdc-ink)">${m.pct}%</span> of ${esc(money(m.goal))}${m.projected < m.goal ? ` · <span class="tdc-mono" style="color:var(--tdc-ink)">${esc(money(m.goal - m.projected))}</span> to schedule` : ''}${m.perDay ? ` · <span class="tdc-mono" style="color:var(--tdc-ink)">${esc(money(m.perDay))}</span> a clinic day to reach it (${m.daysLeft} left)` : ''}</div>` : ''}</div>
 ${o ? `<div style="flex:1 1 200px;min-width:0;font-size:14px"><div class="tdc-muted" style="font-size:13px">Fill it</div><a href="${esc(base)}/huddle?date=${esc(s.date)}#hd-room" style="color:inherit"><span class="tdc-mono" style="font-weight:700">${esc(clockText(o.start))}</span> ${esc(kind[o.kind] || 'open')} · ${esc(o.minutes)} min</a>${fit ? `<div>${esc(shortName(fit.r.appt))} could fit <span class="tdc-muted">(${esc(fit.codes.slice(0, 2).join(', '))})</span></div>` : ''}</div>` : ''}
 </section>`;
 }
@@ -360,7 +393,7 @@ ${pl.split ? `${kv('To schedule', esc(money(pl.schedule)))}${kv('To discuss', es
     const name = { production: 'Production', filling: 'Filling', hygiene: 'Hygiene' };
     cards.push(card('clock', 'Next openings', s.openings.map((o) => kv(`<strong>${name[o.kind]}</strong>`, o.first ? `<a href="${b}/book?date=${o.first.date}" style="color:inherit">${when(o.first, today)}</a>` : '<span class="tdc-muted">none in 60 days</span>')).join('')));
   }
-  if (s.wins) {
+  if (s.wins && where !== 'huddle') { // the huddle says it in its Yesterday line
     const w = s.wins;
     cards.push(card('check', `Wins · ${shortDate(w.date, today)}`, `${w.production !== null ? kv('Produced', `<strong>${esc(money(w.production))}</strong>`, w.pct !== null ? `${w.pct}% of goal` : '') : ''}
 ${w.scheduledAmount !== null ? kv('Scheduled from plans', esc(money(w.scheduledAmount)), w.scheduledProcedures ? `${w.scheduledProcedures} proc` : '') : ''}
@@ -482,7 +515,7 @@ function statTile(key, status, icon, label, short, count, selected, badge) {
   return `<button class="tdc-stat" type="button" role="tab" data-filter="${key}" data-status="${status}" aria-selected="${selected ? 'true' : 'false'}"><span class="tdc-stat-count">${count}</span><span data-icon="${icon}"></span><span class="tdc-stat-label"${short ? ` data-short="${short}"` : ''}>${label}</span>${badge ? `<span class="tdc-stat-badge">${esc(badge)}</span>` : ''}</button>`;
 }
 
-function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '', prov = {}, summary = null, canPlan = false, notice = '' }) {
+function dayPage(d, { base, today, current, showBroken, settings, isHome, closed = '', prov = {}, summary = null, canPlan = false, notice = '', mySwitch = null }) {
   const isToday = d.date === today;
   const colours = coloursFor(d, prov);
   const c = d.counts;
@@ -513,9 +546,9 @@ ${statTile('done', 'ok', 'check', 'Done', '', c.done, false)}
 </div>
 ${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for the details.`).replace('<header class="tdc-pagehead">', '<header class="tdc-pagehead" data-tdc-noback>')}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
-${headline(summary, { base, today })}
+${headline(summary, { base, today, mine: d.mine || null, date: d.date })}
 ${summaryCards(summary, { base, today, where: 'day', extra: goalCards(d.goals, colours, { skipOffice: !!(summary && summary.goalLines.some((l) => l.date === d.date && l.goal)) }) })}
-${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/', extra: `\n  <a class="tdc-btn" href="${b}/book?date=${d.date}" data-icon="grid">Chairs</a>` })}
+${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/', keepAll: !!(mySwitch && !mySwitch.mine), extra: `\n  <a class="tdc-btn" href="${b}/book?date=${d.date}" data-icon="grid">Chairs</a>${mySwitch ? mineSwitch(b, isHome ? '/' : '/day', d.date, isHome, mySwitch) : ''}` })}
 <div class="tdc-find">
   <input type="search" id="ds-search" placeholder="Search name, patient #, procedure, carrier…" aria-label="Search">
   <select id="ds-prov" aria-label="Provider"><option value="">All providers</option>${provs.map((p) => `<option>${esc(p)}</option>`).join('')}</select>
@@ -542,7 +575,7 @@ ${panelShell}`,
 
 // ---------- Appointment book ----------
 
-function bookPage(d, ops, { base, today, prov = {} }) {
+function bookPage(d, ops, { base, today, prov = {}, summary = null }) {
   const b = esc(base);
   const colours = coloursFor(d, prov);
   const blockProv = (a) => a.Hygienist || a.Provider;
@@ -597,8 +630,26 @@ function bookPage(d, ops, { base, today, prov = {} }) {
     }
     return out;
   };
-  const hole = ([a2, z]) => `<a href="${b}/huddle?date=${d.date}#hd-room" class="ds-open" style="position:absolute;left:4px;right:4px;top:${Math.round((a2 - first) * PX) + 2}px;height:${Math.round((z - a2) * PX) - 5}px;border:1.5px dashed var(--tdc-muted);border-radius:8px;color:var(--tdc-muted);text-decoration:none;padding:3px 6px;font-size:12px">Open · ${z - a2} min</a>`;
-  const colHtml = cols.map((op) => `<div style="position:relative;height:${height}px;border-left:1px solid var(--tdc-line);background:${lines}">${gapsIn(op).map(hole).join('')}${rows.map((r, i) => (r.appt.OpName === op ? block(r, i) : '')).join('')}</div>`).join('');
+  // Who could fit (Ryan, 2026-12-16): the open production / filling block in this chair when the
+  // schedule has one here, else anyone here today with planned production or filling, closest first.
+  const opNumOf = (op) => { const o = (ops || []).find((x) => x.OpName === op); return o ? Number(o.OperatoryNum) : null; };
+  const fitFor = (op, a2, z) => {
+    if (!summary || !summary.fitsAt) return null;
+    const o0 = (ops || []).find((x) => x.OpName === op);
+    if (o0 && (o0.IsHygiene === true || Number(o0.IsHygiene) === 1)) return null; // no crowns in a hygiene chair
+    const n = opNumOf(op);
+    const block = (summary.openToday || []).find((o) => (n === null || Number(o.opNum) === n) && o.start < z && o.end > a2);
+    const list = block ? (block.fits || []).map((x) => ({ ...x, kind: block.kind })) : summary.fitsAt(a2);
+    return { kind: block ? block.kind : null, list };
+  };
+  const hole = (op) => ([a2, z]) => {
+    const f = fitFor(op, a2, z);
+    const h = Math.round((z - a2) * PX) - 5;
+    const first1 = f && f.list[0];
+    const tip = f && f.list.length ? `Could fit: ${f.list.map((x) => `${shortName(x.r.appt)} (${x.codes.slice(0, 2).join(', ')})`).join('; ')}` : 'Open time';
+    return `<a href="${b}/huddle?date=${d.date}#hd-room" class="ds-open" title="${esc(tip)}" style="position:absolute;left:4px;right:4px;top:${Math.round((a2 - first) * PX) + 2}px;height:${h}px;overflow:hidden;border:1.5px dashed var(--tdc-muted);border-radius:8px;color:var(--tdc-muted);text-decoration:none;padding:3px 6px;font-size:12px">Open${f && f.kind ? ` ${f.kind}` : ''} · ${z - a2} min${first1 && h >= 34 ? `<br><span style="color:var(--tdc-ink)">Could fit ${esc(shortName(first1.r.appt))}</span> <span class="tdc-mono">${esc(first1.codes[0] || '')}</span>` : ''}</a>`;
+  };
+  const colHtml = cols.map((op) => `<div style="position:relative;height:${height}px;border-left:1px solid var(--tdc-line);background:${lines}">${gapsIn(op).map(hole(op)).join('')}${rows.map((r, i) => (r.appt.OpName === op ? block(r, i) : '')).join('')}</div>`).join('');
   const heads = cols.map((op) => `<div style="padding:8px 4px;text-align:center;border-left:1px solid var(--tdc-line);border-bottom:1px solid var(--tdc-line);background:var(--tdc-sunk)"><div style="font-family:var(--tdc-font-head);font-weight:800;font-size:15px;text-transform:uppercase">${esc(op)}</div><div class="tdc-muted" style="font-size:11px;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap">${provOf(op)}</div></div>`).join('');
   const legend = [['accent', 'Scheduled'], ['info', 'Unscheduled treatment'], ['warn', 'X-rays to add'], ['alert', 'Lab not back'], ['ok', 'Done']]
     .map(([s, t]) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;white-space:nowrap"><span style="width:12px;height:12px;border-radius:3px;background:var(--tdc-${s})"></span>${t}</span>`).join('')
@@ -742,6 +793,7 @@ ${s.room.length ? `<p style="margin:8px 2px 0">${esc(plural(s.room.length, 'pati
 </header>
 <div class="tdc-noprint">${dayBar(b, '/huddle', d.date, today, { backHref: '/day?date=' + d.date, backLabel: 'Back to the day', extra: '\n  <button class="tdc-btn" type="button" data-print data-icon="list">Print</button>' })}</div>
 ${closed ? `<div class="tdc-callout" data-status="info" role="status" style="margin:0 0 14px"><span data-icon="calendar"></span><div><strong>${closed === 'closed' ? 'The office is closed this day.' : 'Not a clinic day.'}</strong></div></div>` : ''}
+${yesterdayLine(s, { today })}
 ${headline(s, { base, today })}
 ${summaryCards(s, { base, today, where: 'huddle' })}
 ${tight}

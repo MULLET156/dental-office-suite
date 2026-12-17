@@ -159,7 +159,11 @@ function buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan,
     const soFar = sum([...produced.entries()].filter(([k]) => k.slice(0, 7) === ym && k < today).map(([, v]) => v));
     const ahead = sum(days.filter((k) => k >= today).map((k) => byDay.get(k).scheduled));
     const projected = soFar + ahead;
-    month = { label: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long' }).format(new Date(`${ym}-15T00:00:00Z`)), goal: goal || null, produced: prod ? soFar : null, scheduled: ahead, projected, pct: pct(projected, goal) };
+    // Per clinic day (Ryan, 2026-12-16; his production-per-working-day measure): what each remaining
+    // day with a goal (today on) must produce to reach the month's goal, given what's produced so far.
+    const daysLeft = days.filter((k) => k >= today && byDay.get(k).goal > 0).length;
+    const perDay = prod && goal && daysLeft ? Math.max(0, Math.ceil((goal - soFar) / daysLeft)) : null;
+    month = { label: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long' }).format(new Date(`${ym}-15T00:00:00Z`)), goal: goal || null, produced: prod ? soFar : null, scheduled: ahead, projected, daysLeft, perDay, pct: pct(projected, goal) };
   }
 
   // Next openings: the first of each kind from now; and today's production / filling time.
@@ -194,6 +198,16 @@ function buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan,
       : fallback.map((r) => ({ r, status: 'planned', codes: r.panel.items.flatMap((i) => i.codes || []).filter((c) => kindOf(c) === kind), total: r.panel.total }));
     return pool.filter((x) => x.codes.length && !x.r.complete);
   };
+  // Open boxes in the chairs view (Ryan, 2026-12-16): who here could fit a gap starting at `start`,
+  // for one kind of block or either, closest in time first.
+  const fitsAt = (start, kinds = ['production', 'filling']) => {
+    const seen = new Set();
+    return kinds.flatMap((k) => fitsFor(k).map((x) => ({ ...x, kind: k })))
+      .map((x) => ({ ...x, gap: Math.abs((startOf(x.r.appt) || 0) - start) }))
+      .sort((a, b) => a.gap - b.gap || b.total - a.total)
+      .filter((x) => !seen.has(x.r.appt.PatNum) && seen.add(x.r.appt.PatNum))
+      .slice(0, 3);
+  };
   for (const o of openToday) {
     o.fits = fitsFor(o.kind)
       .map((x) => ({ ...x, gap: Math.abs((startOf(x.r.appt) || 0) - o.start) }))
@@ -212,6 +226,7 @@ function buildSummary(d, { today, prev, next, goals, prod, wins, openings, plan,
   if (w) w.pct = w.production !== null ? pct(w.production, w.goal) : null;
 
   return {
+    fitsAt,
     date, today, prev, next, nextOfficeDay,
     goalLines, month, openings: next3, openToday, room: here,
     planned, discuss: discuss.sort(byTime), schedule: schedule.sort(byTime),
