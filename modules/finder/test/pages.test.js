@@ -368,3 +368,38 @@ test('call again: Called and Declined come back to the top of To call on their d
     assert.match(lists.text, /\d+ to call/);
   }, { module: { listsDir, today: shift(7) } });
 });
+
+test('tap a name: the planned treatment by tooth opens under the row (Ryan, 2026-12-17)', () => withModule(async ({ port }) => {
+  const page = await call(port, 'GET', '/?planned=1');
+  assert.match(page.text, /<button class="fi-name" type="button" data-tx="9002" aria-expanded="false" aria-controls="fi-tx-9002"/);
+  assert.match(page.text, /<tr class="fi-tx-row" id="fi-tx-9002" hidden>/);
+  const t = await call(port, 'GET', '/treatment?patient=9002', { headers: { accept: 'application/json' } });
+  assert.equal(t.status, 200);
+  assert.deepEqual(t.json.items.map((i) => `${i.tooth} ${i.surf} ${i.code}`), ['#1  D7210', '#14 MO D2392'], 'by tooth number');
+  assert.equal(t.json.items[1].what, 'Resin-based composite - two surfaces, posterior');
+  assert.equal(t.json.items[0].old, true, 'planned over a year ago');
+  assert.equal(t.json.total, 640);
+  assert.equal((await call(port, 'GET', '/treatment?patient=abc')).status, 400);
+  assert.equal((await call(port, 'GET', '/treatment?patient=9002', { roles: 'assistant' })).status, 403);
+  const save = await call(port, 'POST', '/lists', { form: { q: 'planned=1', name: 'Tx test' } });
+  const id = save.headers.location.match(/\/lists\/([0-9a-f]{12})/)[1];
+  const list = await call(port, 'GET', `/lists/${id}`);
+  assert.match(list.text, /aria-controls="fi-tx-9001"[\s\S]*<div class="fi-tx" id="fi-tx-9001" hidden><\/div>/);
+}));
+
+test('treatment: quadrant work and hygiene show too, whole mouth last', async () => {
+  const F = require('../lib/finder');
+  assert.equal(F.toothLabel('', 'UR'), 'Upper right');
+  assert.equal(F.toothLabel('3-5', ''), '#3–5');
+  assert.equal(F.toothLabel('', ''), '');
+  const data = { report: async (name, params) => { assert.equal(params.include_hygiene, 'true'); return { rows: [
+    { PatNum: 7, ProcCode: 'D4341', Descript: 'SRP', ToothNum: '', Surf: 'LL', Fee: 250, DateTP: '2026-10-01' },
+    { PatNum: 7, ProcCode: 'D0367', Descript: 'CBCT', ToothNum: '', Surf: '', Fee: 300, DateTP: '2026-10-01' },
+    { PatNum: 7, ProcCode: 'D2740', Descript: 'Crown', ToothNum: 'K', Surf: '', Fee: 900, DateTP: '2026-10-01' },
+    { PatNum: 7, ProcCode: 'D2391', Descript: 'Composite', ToothNum: '19', Surf: 'O', Fee: 180, DateTP: '2026-10-01' },
+  ], truncated: false }; } };
+  const t = await F.treatmentFor(data, 7, '2026-12-17');
+  assert.deepEqual(t.items.map((i) => i.tooth), ['#19', '#K', 'Lower left', '']);
+  assert.equal(t.items[0].surf, 'O');
+  assert.equal(t.items[2].surf, '', 'a quadrant is not a surface');
+});

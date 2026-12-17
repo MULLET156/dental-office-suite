@@ -638,10 +638,54 @@ async function unscheduledSummary(data, { background = false } = {}) {
   return { total: Math.round(list.reduce((s, x) => s + x.total, 0) * 100) / 100, patients: list.length, top: list.slice(0, 8), partial: r.truncated };
 }
 
+// ---- One patient's planned treatment, for the row that opens when a name is tapped (Ryan, 2026-12-17).
+// Fetched when tapped, never kept (60 s report cache only). Hygiene included: the caller needs all of it.
+const AREA = { UR: 'Upper right', UL: 'Upper left', LR: 'Lower right', LL: 'Lower left', U: 'Upper', L: 'Lower' };
+/** "#30", "#A", "#2–5", "Upper right", or '' for the whole mouth. */
+function toothLabel(tooth, surf) {
+  const t = String(tooth || '').trim();
+  if (t) return `#${t.replace(/-/g, '–')}`;
+  const a = AREA[String(surf || '').trim().toUpperCase()];
+  return a || '';
+}
+const toothOrder = (t, surf) => {
+  const s = String(t || '').trim();
+  if (/^\d+/.test(s)) return parseInt(s, 10);
+  if (/^[A-T]$/i.test(s)) return 100 + s.toUpperCase().charCodeAt(0) - 65;
+  return AREA[String(surf || '').trim().toUpperCase()] ? 1000 : 1001; // quadrants and arches, then the whole mouth
+};
+async function treatmentFor(data, patNum, today) {
+  const r = await data.report('unscheduled_treatment', { patients: [Number(patNum)], include_hygiene: 'true', limit: 200 });
+  const yearAgo = `${Number(String(today).slice(0, 4)) - 1}${String(today).slice(4, 10)}`;
+  const items = (r ? r.rows : [])
+    .filter((x) => Number(x.PatNum) === Number(patNum))
+    .map((x) => {
+      const surf = /^[A-Z]{1,5}$/i.test(String(x.Surf || '').trim()) && !AREA[String(x.Surf).trim().toUpperCase()] ? String(x.Surf).trim().toUpperCase() : '';
+      const planned = day(x.DateTP);
+      return {
+        tooth: toothLabel(x.ToothNum, x.Surf),
+        surf,
+        code: String(x.ProcCode || ''),
+        what: String(x.Descript || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+        dx: String(x.Dx || '').trim().slice(0, 40), // only if the gateway sends a diagnosis (opendental-claude #155)
+        fee: Number(x.Fee) || 0,
+        planned,
+        old: Boolean(planned && planned < yearAgo),
+        priority: String(x.Priority || '').trim().slice(0, 20),
+        _o: toothOrder(x.ToothNum, x.Surf),
+      };
+    })
+    .sort((a, b) => a._o - b._o || String(a.planned).localeCompare(String(b.planned)) || a.code.localeCompare(b.code))
+    .map(({ _o, ...rest }) => rest);
+  return { patNum: Number(patNum), items, total: Math.round(items.reduce((t, i) => t + i.fee, 0) * 100) / 100, truncated: Boolean(r && r.truncated) };
+}
+
 module.exports = {
   COMMON,
   YEAR_END,
   commonFor,
+  treatmentFor,
+  toothLabel,
   CATEGORIES, XRAY, SORTS, PRESETS, CAP_CANDIDATES, CAP_SHOWN,
   parseFilters, toQuery, anyFilter, presetOf, parseCodes, describe,
   plannedByPatient, plannedFromByPatient, plannedPatients, xrayDue, intersect, find, collect, details, presetCounts, sortRows, PAGE, sortKey, unscheduledSummary,

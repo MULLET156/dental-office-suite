@@ -187,6 +187,9 @@ function rowChips(r, today) {
   ].filter(Boolean).join('');
 }
 
+/** The name opens the patient's planned treatment under the row; tapping it again closes it. */
+const nameButton = (r, tag = 'strong') => `<button class="fi-name" type="button" data-tx="${esc(r.patNum)}" aria-expanded="false" aria-controls="fi-tx-${esc(r.patNum)}" title="Show planned treatment"><${tag}>${esc(shortName(r.name))}</${tag}></button>`;
+const txPanel = (patNum) => `<div class="fi-tx" id="fi-tx-${esc(patNum)}" hidden></div>`;
 const phoneButton = (r) => `<button class="tdc-btn fi-phone" type="button" data-phone="${esc(r.patNum)}" aria-label="Show phone for ${esc(shortName(r.name))}">Phone</button>`;
 
 /** Open in Flex (DESIGN §5, #335): the standard markup exactly, only when the Flex address is set; the PatNum is the only patient detail. */
@@ -205,13 +208,14 @@ ${sortHead(b, f, 'next', 'Next appt')}
 </tr></thead>
 <tbody>
 ${rows.map((r) => `<tr data-row="${esc(r.patNum)}">
-<td><strong>${esc(shortName(r.name))}</strong> <span class="tdc-mono tdc-muted" style="font-size:13px">#${esc(r.patNum)}</span><div class="tdc-row-chips">${rowChips(r, today)}</div></td>
+<td>${nameButton(r)} <span class="tdc-mono tdc-muted" style="font-size:13px">#${esc(r.patNum)}</span><div class="tdc-row-chips">${rowChips(r, today)}</div></td>
 <td class="tdc-mono" style="text-align:right;font-weight:700">${r.planned ? esc(money(r.planned)) : '<span class="tdc-muted">—</span>'}</td>
 <td class="tdc-benefits-cell" style="text-align:right">${benefits(r, low)}</td>
 <td class="tdc-mono">${r.lastVisit ? esc(shortDate(r.lastVisit, today)) : '<span class="tdc-muted">—</span>'}</td>
 <td>${r.nextVisit && r.nextVisit !== 'none' && r.nextVisit !== 'booked' ? mono(shortDate(r.nextVisit, today)) : r.nextVisit === 'none' ? chip('None', 'warn') : esc(nextText(r.nextVisit, today))}</td>
 <td class="fi-phone-cell">${phoneButton(r)}${flexButton(flex, r.patNum)}</td>
-</tr>`).join('\n')}
+</tr>
+<tr class="fi-tx-row" id="fi-tx-${esc(r.patNum)}" hidden><td colspan="6"><div class="fi-tx"></div></td></tr>`).join('\n')}
 </tbody>
 </table>
 </div>`;
@@ -342,8 +346,9 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
 </details>`;
   const rowHtml = (p) => `<div class="tdc-row" data-status="${p.due ? 'new' : STATUS_STRIPE[p.status || '']}" data-row="${esc(p.patNum)}">
   <div class="tdc-row-main">
-    <p class="tdc-row-title">${esc(shortName(p.r.name))} <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">#${esc(p.patNum)}</span></p>
+    <p class="tdc-row-title">${nameButton(p.r, 'span')} <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">#${esc(p.patNum)}</span></p>
     <div class="tdc-row-chips">${p.r.planned ? chip(`${money(p.r.planned)} planned`, 'info') : ''}${p.r.lastVisit ? chip(`Last ${shortDate(p.r.lastVisit, today)}`) : ''}${p.r.nextVisit === 'none' ? chip('No future appt', 'warn') : p.r.nextVisit && p.r.nextVisit !== 'booked' ? chip(`Next ${shortDate(p.r.nextVisit, today)}`, 'ok') : p.r.nextVisit === 'booked' ? chip('Appt scheduled', 'ok') : ''}${p.due ? chip(`Call again · was ${STATUS_LABEL[p.status]}`, 'new') : ''}${p.status && p.by ? chip(`${STATUS_LABEL[p.status]} by ${p.by}`) : ''}</div>
+    ${txPanel(p.patNum)}
     ${p.r.insured ? `<div class="fi-row-benefits">${benefits(p.r, low)}</div>` : ''}
     ${noteBox(p)}
   </div>
@@ -356,7 +361,7 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
     body: `<div class="tdc-stats" role="tablist" aria-label="Show">
 ${tabs.map(([k, s, icon, label, n]) => statLink({ href: `${b}/lists/${id}${k === 'all' ? '' : '?show=' + k}`, status: s, icon, label, count: n, current: show === k })).join('\n')}
 </div>
-${banner('list', list.name, `${done}/${list.size} done`, 'Tap Phone to see a number, then mark what happened. Everyone using the Treatment Finder sees the same list.')}
+${banner('list', list.name, `${done}/${list.size} done`, 'Tap a name to see the treatment planned, Phone to see a number, then mark what happened. Everyone using the Treatment Finder sees the same list.')}
 ${flash ? callout(flash.status, flash.status === 'ok' ? 'check' : 'alert', flash.heading, flash.text || '') : ''}
 ${partial ? callout('warn', 'alert', 'Some details may be missing.', 'Open Dental returned the most rows it allows.') : ''}
 ${listResults(list, booked)}
