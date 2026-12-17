@@ -106,13 +106,14 @@ function buildupCheck(text, procs) {
   return out;
 }
 
-// Deep caries but "Liner: no liner" in the same filling (Ryan, 2026-12-14): a Board reminder.
+// Deep caries but "Liner: no liner" in the same filling (Ryan, 2026-12-14): a reminder ('tip'), not a
+// board rule, so it never holds Confirm.
 function linerCheck(text) {
   const out = [];
   for (const block of String(text || '').split(/\n\s*\n/)) {
     if (!/deep dentin|close to the pulp|near (the )?pulp/i.test(block) || !/Liner:\s*no liner/i.test(block)) continue;
     const t = (block.match(/#\s?(\d{1,2}|[A-T])\b/) || [])[1];
-    out.push({ group: 'board', id: 'deep-no-liner', text: `Deep caries${t ? ` on #${t}` : ''}: add a liner (TheraCal LC), or say why not.` });
+    out.push({ group: 'tip', id: 'deep-no-liner', text: `Deep caries${t ? ` on #${t}` : ''}: add a liner (TheraCal LC), or say why not.` });
   }
   return out.slice(0, 4);
 }

@@ -104,10 +104,11 @@ function confirmWhy(blanks, checks, tried) {
   const list = Array.isArray(checks) ? checks : [];
   const rows = [
     ...list.filter((c) => c.group === 'hold').map((c) => ({ kind: 'hold', chip: 'Fix', status: 'alert', text: c.text })),
-    ...list.filter((c) => c.group === 'insurance').map((c) => ({ kind: 'insurance', chip: 'Insurance', status: 'warn', text: c.text })),
-    ...list.filter((c) => c.group === 'board').map((c) => ({ kind: 'board', chip: 'Board reminder', status: 'info', text: c.text })),
+    ...list.filter((c) => c.group === 'board').map((c) => ({ kind: 'board', chip: 'Board', status: 'alert', text: c.text })),
+    ...list.filter((c) => c.group === 'insurance').map((c) => ({ kind: 'insurance', chip: 'Insurance reminder', status: 'info', text: c.text })),
+    ...list.filter((c) => c.group === 'tip').map((c) => ({ kind: 'tip', chip: 'Reminder', status: 'info', text: c.text })),
   ];
-  const stops = blanks.length + rows.filter((r) => r.kind !== 'board').length;
+  const stops = blanks.length + rows.filter((r) => r.kind === 'hold' || r.kind === 'board').length;
   const blankRow = blanks.length ? `<li class="tdc-cw-item" data-kind="blank"><span class="tdc-chip" data-status="alert">Fill in</span> <span class="tdc-cw-blanks">${blanks.map((l) => `<button class="tdc-btn tdc-btn-sm" type="button" data-goto-blank="${esc(l)}" title="Show it in the note">${esc(l)}</button>`).join(' ')}</span></li>` : '';
   const li = (x) => `<li class="tdc-cw-item" data-kind="${x.kind}"><span class="tdc-chip" data-status="${x.status}">${x.chip}</span> <span class="tdc-cw-text">${esc(x.text)}</span></li>`;
   return `<section class="tdc-card tdc-confirmwhy" id="confirm-why" aria-labelledby="cw-h"${tried && stops ? ' data-state="stop"' : ' hidden'}>
@@ -668,20 +669,20 @@ function checksCard(b, checks) {
   <td><select name="c${i}.group" aria-label="${r ? `Check ${i + 1}` : 'New check'}: kind"><option value="insurance"${!r || r.group !== 'board' ? ' selected' : ''}>Insurance</option><option value="board"${r && r.group === 'board' ? ' selected' : ''}>Board</option></select></td>
 </tr>`;
   const cfg = { off: checks.off, kind: checks.kind || {}, custom: checks.custom };
-  const kindSel = (r) => `<select name="kind.${esc(r.id)}" aria-label="Kind of check: ${esc(r.text)}"><option value="insurance"${groupOf(r, cfg) === 'insurance' ? ' selected' : ''}>Insurance: holds Confirm</option><option value="board"${groupOf(r, cfg) === 'board' ? ' selected' : ''}>Board: reminder</option></select>`;
+  const kindSel = (r) => `<select name="kind.${esc(r.id)}" aria-label="Kind of check: ${esc(r.text)}"><option value="board"${groupOf(r, cfg) === 'board' ? ' selected' : ''}>Board: holds Confirm</option><option value="insurance"${groupOf(r, cfg) === 'insurance' ? ' selected' : ''}>Insurance: reminder</option></select>`;
   const ruleRow = (r) => setRow(esc(r.text), `For: ${esc(r.when)}`, `<span class="tdc-checkctl">${kindSel(r)}${toggle(`on.${esc(r.id)}`, !off.has(r.id), esc(r.text))}</span>`);
   const group = (g, title, help) => {
     const list = CHECK_RULES.filter((r) => groupOf(r, cfg) === g);
-    return `<h4 class="tdc-checkgroup"><span class="tdc-chip" data-status="${g === 'board' ? 'warn' : 'info'}">${title}</span> <span class="tdc-muted">${help} · ${list.length}</span></h4>
+    return `<h4 class="tdc-checkgroup"><span class="tdc-chip" data-status="${g === 'board' ? 'alert' : 'info'}">${title}</span> <span class="tdc-muted">${help} · ${list.length}</span></h4>
   <div class="tdc-setrows">
 ${list.map(ruleRow).join('\n')}
   </div>`;
   };
   return `<h3 class="tdc-gh"><span>Checks before Confirm</span></h3>
 <form class="tdc-card tdc-form" method="post" action="${b}/settings" id="checks">
-  <p class="tdc-help">Before Confirm, Smart Notes looks for what insurers and the Oregon Board of Dentistry (OAR 818-012-0070, 818-026) expect. <strong>Insurance</strong> checks hold Confirm until the note has it; <strong>Board</strong> checks only remind. Move a check to the other kind with its menu, or switch it off; Save to see it in its new group.</p>
-  ${group('insurance', 'Insurance', 'holds Confirm')}
-  ${group('board', 'Board', 'reminds')}
+  <p class="tdc-help">Before Confirm, Smart Notes looks for what insurers and the Oregon Board of Dentistry (OAR 818-012-0070, 818-026) expect. <strong>Board</strong> checks are required: Confirm waits until the note has them. <strong>Insurance</strong> checks only remind. Move a check to the other kind with its menu, or switch it off; Save to see it in its new group.</p>
+  ${group('board', 'Board', 'required: holds Confirm')}
+  ${group('insurance', 'Insurance', 'reminds')}
   <h4 class="tdc-checkgroup"><span class="tdc-chip">The office's own</span> <span class="tdc-muted">${checks.custom.length} of ${MAX_CHECKS}</span></h4>
   <p class="tdc-help"><strong>Codes</strong>: the procedures it's for, separated by commas (D27* means every code starting D27). <strong>Words that count</strong>: if the note has any one of them, nothing is shown. <strong>Reminder</strong>: what to show when none is there. Fill the empty row to add one; empty a row to remove it.</p>
   <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="The office's own checks"><table class="tdc-table tdc-checks-table"><thead><tr><th scope="col">Codes</th><th scope="col">Words that count</th><th scope="col">Reminder</th><th scope="col">Kind</th></tr></thead><tbody>

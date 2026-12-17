@@ -64,6 +64,8 @@ These are in Smart Notes' drafts at once. Open Dental's own copies of the Auto N
 
 - **Already a group note in Open Dental?** (0.26.0): if the patient already has a group note for that visit day in Open Dental (for example someone wrote it straight in Open Dental), the patient and the note draft show a yellow card **Already a group note in Open Dental** with the first words, Signed or Unsigned, and **Open it** (to add to that note instead). Confirm asks once: tap Confirm again to add a second note anyway. If Open Dental can't be checked, the card says so.
 
+**0.30.0** (Ryan, 2026-12-17): **Board checks are required, insurance checks are reminders** (the other way round before). Confirm waits until the note has every *Board* item (Oregon's record rules); *Insurance* items show as reminders and don't stop Confirm. The deep-caries liner check is a plain reminder. Settings lists Board first; any check can still move to the other group or be switched off.
+
 **0.29.0** (Ryan, 2026-12-17):
 - **Implants:** the note says the osteotomy was done under irrigation with sterile saline (0.9% sodium chloride) and asks the **final osteotomy** (last drill); the bone graft is hydrated with sterile saline.
 - **Before you can Confirm:** when Confirm can't write yet, the list of what's missing sits right above the Confirm button (not as a red box at the top). Blanks are buttons: tap one to jump to it in the note. Insurance items and fixes follow, then board reminders. It updates as you type and turns green when all is done.

@@ -263,11 +263,17 @@ const PLAN_ANSWER = {
   draft: { items: [{ proc_code: 'D2740', tooth: '30', priority: '2' }, { proc_code: 'd2393', tooth: '3', surfaces: 'm o d', priority: '2' }], warnings: [] },
 };
 
-async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133], od: givenOd, today = () => TODAY, claudeClient, mic, settings } = {}) {
+async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLAN_ANSWER), stage = 'design', demoOnly, writePatNums = [8133], od: givenOd, today = () => TODAY, claudeClient, mic, settings, boardChecks = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-test-'));
   const logs = [];
   const od = givenOd || createOd({ url: 'http://127.0.0.1:8787', key: GW_KEY, fetch: gateway.fetch });
   const store = createStore({ dir });
+  // Board checks hold Confirm (Ryan, 2026-12-17). Most tests confirm short made-up notes, so they
+  // start with the board checks off; tests about the checks pass boardChecks: true.
+  if (!boardChecks) {
+    const { RULES } = require('../lib/checks');
+    store.saveSettings({ checks: { off: RULES.filter((r) => r.group === 'board').map((r) => r.id), custom: [] } });
+  }
   const app = createApp({
     secret: SECRET, stage, demoOnly, od, claude: claudeClient || createClaude({ apiKey: 'sk-test-not-real', fetch: claude.fetch }),
     store, writePatNums, mic, settings, log: (l) => logs.push(l), today,

@@ -1022,12 +1022,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       };
       const pp = noteProblem(draft);
       if (pp) return notYet();
-      // Insurance reasons hold Confirm until they're in the note (Ryan, 2026-12-13); board items only remind.
-      // A rule that doesn't fit the office can be switched off in Settings → Checks before Confirm.
+      // Board items hold Confirm until they're in the note; insurance items only remind (Ryan, 2026-12-17,
+      // the other way round before). A check can move groups or be switched off in Settings.
       const all = await draftChecks(draft);
       const stop = all.filter((c) => c.group === 'hold');
       if (stop.length) return notYet();
-      const held = all.filter((c) => c.group === 'insurance');
+      const held = all.filter((c) => c.group === 'board');
       if (held.length) return notYet();
       // A group note already in Open Dental for this visit (Ryan, 2026-12-16): ask once; Confirm again adds another.
       if (!draft.note.written) {

@@ -39,7 +39,7 @@ test('checks: the Settings form is checked; bad rows are refused with a reason',
 });
 
 test('checks: saved in Settings (owner) and used on the note draft', async () => {
-  const t = await startApp();
+  const t = await startApp({ boardChecks: true });
   try {
     let s = await t.request('GET', '/settings', t.as.owner);
     assert.match(s.text, /Checks before Confirm/);
@@ -66,22 +66,28 @@ test('checks: saved in Settings (owner) and used on the note draft', async () =>
   } finally { await t.close(); }
 });
 
-test('insurance checks hold Confirm until the reason is in the note; board ones only remind (Ryan, 2026-12-13)', async () => {
+test('board checks hold Confirm until the note has them; insurance ones only remind (Ryan, 2026-12-17)', async () => {
   const { formState } = require('./helpers');
   const t = await startApp();
   try {
-    const body = { ...allOn(), action: 'checks', 'c0.codes': 'D2391', 'c0.words': 'occlusion', 'c0.text': 'Composite: occlusion checked.', 'c0.group': 'insurance' };
+    const body = { ...allOn(), action: 'checks', 'c0.codes': 'D2391', 'c0.words': 'occlusion', 'c0.text': 'Composite: occlusion checked.', 'c0.group': 'board',
+      'c1.codes': 'D2391', 'c1.words': 'isolation', 'c1.text': 'Composite: isolation.', 'c1.group': 'insurance' };
+    // Only the two office checks: the built-in ones off, so the made-up note can pass.
+    for (const k of Object.keys(body)) if (k.startsWith('on.')) body[k] = '';
     assert.equal((await t.request('POST', '/settings', { ...t.as.owner, body })).status, 200);
     const id = await makeDraft(t, { who: t.as.doctor, patNum: 8133, dictation: 'composite on thirty' });
     let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /id="tip-insurance">Composite: occlusion checked\./, "the Insurance balloon says what it needs");
+    assert.match(page.text, /id="tip-board">[^<]*Composite: occlusion checked\./, 'the Board balloon says what it needs');
     let { version } = formState(page.text);
     const held = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Composite placed. Shade A2.', noteType: 'group', proc: '902', action: 'confirm' }) });
-    assert.match(held.location, /draft/);
-    assert.equal(t.gateway.writes().length, 0, 'nothing written while an insurance reason is missing');
+    assert.match(held.location, /#confirm-why$/);
+    assert.equal(t.gateway.writes().length, 0, 'nothing written while a board item is missing');
     page = await t.request('GET', `/draft/${id}`, t.as.doctor);
-    assert.match(page.text, /id=\"confirm-why\"[^>]*data-state=\"stop\"/); assert.match(page.text, /data-kind=\"insurance\"><span class=\"tdc-chip\" data-status=\"warn\">Insurance<\/span> <span class=\"tdc-cw-text\">Composite: occlusion checked\./);
+    assert.match(page.text, /id="confirm-why"[^>]*data-state="stop"/);
+    assert.match(page.text, /data-kind="board"><span class="tdc-chip" data-status="alert">Board<\/span> <span class="tdc-cw-text">Composite: occlusion checked\./);
+    assert.match(page.text, /data-kind="insurance"><span class="tdc-chip" data-status="info">Insurance reminder<\/span> <span class="tdc-cw-text">Composite: isolation\./);
 
+    // With the board item in, Confirm writes even though the insurance reminder is still there.
     ({ version } = formState(page.text));
     const ok = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: new URLSearchParams({ version, noteText: 'Composite placed. Shade A2. Occlusion checked.', noteType: 'group', proc: '902', action: 'confirm' }) });
     assert.match(ok.location, /done/);

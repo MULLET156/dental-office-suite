@@ -289,8 +289,8 @@
           j.items.forEach(function (it) {
             var li = document.createElement('li'), chip = document.createElement('span');
             chip.className = 'tdc-chip';
-            chip.setAttribute('data-status', it.group === 'hold' ? 'alert' : it.group === 'board' ? 'warn' : 'info');
-            chip.textContent = it.group === 'hold' ? 'Fix first' : it.group === 'board' ? 'Board' : 'Insurance';
+            chip.setAttribute('data-status', it.group === 'hold' || it.group === 'board' ? 'alert' : 'info');
+            chip.textContent = it.group === 'hold' ? 'Fix first' : it.group === 'board' ? 'Board' : it.group === 'tip' ? 'Reminder' : 'Insurance';
             li.appendChild(chip); li.appendChild(document.createTextNode(' ' + it.text)); bl.appendChild(li);
           });
           bc.hidden = !j.items.length;
@@ -343,12 +343,12 @@
       });
       out.push(li); stops += blanks.length;
     }
-    var groups = [['hold', 'Fix', 'alert'], ['insurance', 'Insurance', 'warn'], ['board', 'Board reminder', 'info']];
+    var groups = [['hold', 'Fix', 'alert'], ['board', 'Board', 'alert'], ['insurance', 'Insurance reminder', 'info'], ['tip', 'Reminder', 'info']];
     groups.forEach(function (g) {
       j.items.forEach(function (it) {
         if (it.group !== g[0]) return;
         out.push(cwItem(g[0], g[1], g[2], it.text));
-        if (g[0] !== 'board') stops++;
+        if (g[0] === 'hold' || g[0] === 'board') stops++;
       });
     });
     list.textContent = '';
