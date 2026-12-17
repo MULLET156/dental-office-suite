@@ -632,6 +632,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 - **Toast** (`.tdc-toast`): a short dark pill at the bottom centre (ink background, page-colour text, 10px corners, Figtree 600 14px), above the phone tab bar and the iPhone home bar, gone after a few seconds. An action ("Undo") is a bold link-style button in the accent-soft colour.
 - **Dialogs** (`.tdc-scrim` + `.tdc-dialog`): dimmed page `rgba(17,25,28,.55)`; a white box with 16px corners and a 4px top edge in the page colour; title in Archivo. On phones it slides up from the bottom as a sheet (`.tdc-sheet`) with the home-bar gap below. The browser's own `confirm()` is fine for rare Setup actions (reset, new code) only.
+  - **Back closes it** (Ryan, 2026-12-16): while a `.tdc-scrim` is showing, the phone's or browser's Back closes it like Esc or its Close button, instead of leaving the page. `tdc-shared.js` does this for every app and module; an app only needs its dialogs to close on **Esc** (or carry a `[data-close]` button), and unsaved changes still ask first.
 - **Form fields** (inside `.tdc-dialog` or `.tdc-form`): `--tdc-sunk` background, 1px `--tdc-line` border, 8px corners, at least 40px tall (44px on touch), 2px accent focus ring. Checkboxes and radios use the accent colour.
 - **Printing** (lab slips, order lists): white page, black text, no shadows, 12mm margins, group headings kept with their rows, no buttons, toasts or header line. App-specific print layouts (the lab slip) build on this.
 
@@ -649,6 +650,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-16: **Back closes an open dialog or sheet** (Ryan), in `tdc-shared.js` for every app and module.
 - 2026-12-16: **Open in Flex on patient rows** too, at the end of the row after its own buttons (Ryan, #335; CONTRACT §8; #383).
 - 2026-12-16: **Back inside a module** (Ryan): every page below a module's main pages gets "‹ Back" in its title, added by shell.js (Dashboard 0.47.4).
 - 2026-12-16: **Flex in the module bar / side rail** (Ryan): last button, Flex's mark, new tab, only when the Flex address is set (Dashboard 0.47.3).
