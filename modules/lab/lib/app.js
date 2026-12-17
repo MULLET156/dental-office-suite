@@ -346,8 +346,8 @@ function detailsCard(who, c, e, settings, inHouse) {
 <div class="tdc-field"><label for="lab-type">Case type</label><select id="lab-type" name="type"><option value="">Not set</option>${groups}</select></div>
 <div class="tdc-field"><label for="lab-teeth">Teeth</label><input id="lab-teeth" name="teeth" value="${esc(e.teeth.join(', '))}" placeholder="e.g. 3, 14-15" maxlength="120" autocomplete="off"></div>
 ${fieldHtml}
-<div class="tdc-field"><label for="lab-labno">Lab case #</label><input id="lab-labno" name="labNo" value="${esc(e.labNo || '')}" maxlength="60" autocomplete="off"></div>
-<div class="tdc-field"><label for="lab-track">Tracking #</label><input id="lab-track" name="tracking" value="${esc(e.tracking || '')}" maxlength="80" autocomplete="off"></div>
+${inHouse ? '' : `<div class="tdc-field"><label for="lab-labno">Lab case #</label><input id="lab-labno" name="labNo" value="${esc(e.labNo || '')}" maxlength="60" autocomplete="off"></div>
+<div class="tdc-field"><label for="lab-track">Tracking #</label><input id="lab-track" name="tracking" value="${esc(e.tracking || '')}" maxlength="80" autocomplete="off"></div>`}
 </div>
 <div class="lab-checks"><label class="tdc-check"><input type="checkbox" name="rush"${e.rush ? ' checked' : ''}> Rush</label>
 <label class="tdc-check"><input type="checkbox" name="hold"${e.hold ? ' checked' : ''}> On hold</label>
@@ -1122,7 +1122,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
           const rows = [
             ['Patient', `${c.patient}, Pt #${c.patNum}`], ['Case type', t ? t.name : ''], ['Teeth', X.teethLabel(e.teeth)], ['Made by', c.lab + (c.labPhone ? ', ' + c.labPhone : '')],
             ...((t && t.fields) || Object.keys(f)).filter((k) => FIELDS[k] && f[k]).map((k) => [FIELDS[k].label, f[k]]),
-            [inHouse ? 'Ready by' : 'Due back', fmt(c.due)], ['Delivery appointment', fmt(c.seat)], ['Doctor', c.doctor], ["Lab's case #", e.labNo], ['Tracking #', e.tracking],
+            [inHouse ? 'Ready by' : 'Due back', fmt(c.due)], ['Delivery appointment', fmt(c.seat)], ['Doctor', c.doctor], ...(inHouse ? [] : [["Lab's case #", e.labNo], ['Tracking #', e.tracking]]),
             ['Rush', e.rush ? 'YES' : ''], ['Remake', e.remake ? 'Yes' + (e.remakeReason ? ` (${e.remakeReason})` : '') : ''], ['Instructions', c.instructions], ['Notes', e.notes],
           ];
           const steps = e.steps.map((x) => ({ l: x.l, done: x.done, by: x.by, when: x.at ? fmtStamp(x.at, tz) : '' }));
