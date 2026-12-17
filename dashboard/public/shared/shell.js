@@ -1094,6 +1094,52 @@
       });
     });
   }
+  // Owner unlock (CONTRACT §3, #441; Ryan 2026-12-17): a page's [data-tdc-unlock] button opens a small pop-up
+  // for the owner's own login password; right → owner numbers show for 15 minutes (the page reloads).
+  function ownerUnlock() {
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-tdc-unlock]') : null;
+      if (!b) return;
+      e.preventDefault();
+      var dlg = document.getElementById('tdc-unlock-dlg');
+      if (!dlg) {
+        dlg = el('dialog', { 'class': 'tdc-dialog tdc-unlock-dlg', id: 'tdc-unlock-dlg', 'aria-labelledby': 'tdc-unlock-h' });
+        var form = el('form', { 'class': 'tdc-form', method: 'dialog' });
+        var input = el('input', { type: 'password', name: 'password', id: 'tdc-unlock-pw', autocomplete: 'current-password', required: 'required' });
+        var msg = el('p', { 'class': 'tdc-unlock-msg', role: 'alert' });
+        var show = el('button', { 'class': 'tdc-btn tdc-btn-primary', type: 'submit', text: 'Show' });
+        var cancel = el('button', { 'class': 'tdc-btn', type: 'button', text: 'Cancel' });
+        form.appendChild(el('h2', { id: 'tdc-unlock-h', text: 'Show owner numbers' }));
+        form.appendChild(el('p', { 'class': 'tdc-muted', text: 'Type your password. They stay shown for 15 minutes, until you lock or log out.' }));
+        form.appendChild(el('label', { 'for': 'tdc-unlock-pw', text: 'Password' }));
+        form.appendChild(input);
+        form.appendChild(msg);
+        form.appendChild(el('div', { 'class': 'tdc-actions' }, [show, cancel]));
+        dlg.appendChild(form);
+        document.body.appendChild(dlg);
+        cancel.addEventListener('click', function () { dlg.close(); });
+        form.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          msg.textContent = '';
+          show.disabled = true;
+          fetch('/auth/unlock', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'password=' + encodeURIComponent(input.value) })
+            .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+            .then(function (j) {
+              show.disabled = false;
+              if (j && j.ok) { input.value = ''; dlg.close(); location.reload(); return; }
+              input.value = '';
+              msg.textContent = (j && j.error) || 'That didn\'t work. Please try again.';
+              try { celebrate(dlg, 'bonk'); } catch (x) { /* no sound */ }
+              input.focus();
+            }, function () { show.disabled = false; msg.textContent = 'The Dashboard didn\'t answer. Please try again.'; });
+        });
+      }
+      dlg.querySelector('.tdc-unlock-msg').textContent = '';
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      dlg.querySelector('input').focus();
+    });
+  }
+
   function sortables() { Array.prototype.forEach.call(document.querySelectorAll('[data-tdc-sortable]'), sortable); }
 
   var resolveReady, rejectReady;
@@ -1229,6 +1275,7 @@
     groupHeadings();
     sortables();
     backButtons();
+    ownerUnlock();
     loadSharedScript();
     explicitPage = document.body.hasAttribute('data-page-status') || document.body.hasAttribute('data-page-kind');
     watchPageColour();

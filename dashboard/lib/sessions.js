@@ -95,12 +95,14 @@ class Sessions {
       this.flush();
       return 'expired';
     }
-    if (!s.locked && policy.lockMs > 0 && t - s.lastActive > policy.lockMs) { s.locked = true; this.flush(); }
+    if (!s.locked && policy.lockMs > 0 && t - s.lastActive > policy.lockMs) { s.locked = true; s.unlockedUntil = 0; this.flush(); }
     return s.locked ? 'locked' : 'ok';
   }
 
   touch(s) { s.lastActive = this.now(); this.saveSoon(); }
-  lock(s) { s.locked = true; this.flush(); }
+  lock(s) { s.locked = true; s.unlockedUntil = 0; this.flush(); }
+  // Owner unlock (CONTRACT §3, #441): owner data shown until this time (ms). Memory only: a restart locks it.
+  ownerUnlock(s, ms) { s.unlockedUntil = this.now() + ms; }
   unlock(s) { s.locked = false; s.pinFails = 0; s.lastActive = this.now(); this.flush(); }
 
   // Records a wrong PIN. Returns true if the session has now been ended.

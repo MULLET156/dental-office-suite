@@ -18,11 +18,17 @@ function signature2(secret, { time, method, pathAndQuery, user, roles, base, pro
   return crypto.createHmac('sha256', String(secret)).update(msg, 'utf8').digest('hex');
 }
 
-// Builds the X-TDC-* headers for one request to a module. prov: the login's ProvNum, '' when none.
-function signedHeaders(secret, { method, pathAndQuery, user, name, roles, base, prov = '', now = Date.now() }) {
+// CONTRACT §3 X-TDC-Sig3 (#441): owner unlock.
+function signature3(secret, { time, user, unlock }) {
+  return crypto.createHmac('sha256', String(secret)).update(['unlock', String(time), user, String(unlock)].join('\n'), 'utf8').digest('hex');
+}
+
+// Builds the X-TDC-* headers for one request to a module. unlock: for owner logins, 0 or the Unix time in
+// seconds until which owner data is unlocked (X-TDC-Unlock + X-TDC-Sig3); undefined for everyone else. prov: the login's ProvNum, '' when none.
+function signedHeaders(secret, { method, pathAndQuery, user, name, roles, base, prov = '', unlock, now = Date.now() }) {
   const rolesStr = Array.isArray(roles) ? roles.join(',') : String(roles);
   const time = String(now);
-  return {
+  const h = {
     'x-tdc-user': user,
     'x-tdc-name': encodeHeader(name),
     'x-tdc-roles': rolesStr,
@@ -32,6 +38,11 @@ function signedHeaders(secret, { method, pathAndQuery, user, name, roles, base, 
     'x-tdc-prov': String(prov == null ? '' : prov),
     'x-tdc-sig2': signature2(secret, { time, method, pathAndQuery, user, roles: rolesStr, base, prov: String(prov == null ? '' : prov) }),
   };
+  if (unlock !== undefined) {
+    h['x-tdc-unlock'] = String(unlock);
+    h['x-tdc-sig3'] = signature3(secret, { time, user, unlock: String(unlock) });
+  }
+  return h;
 }
 
 // Header values must be plain ASCII. Display names with accents (José) are
@@ -62,7 +73,16 @@ function verify(secret, req, now = Date.now(), { withProv = false } = {}) {
   return { prov: crypto.timingSafeEqual(Buffer.from(sig2, 'hex'), Buffer.from(exp2, 'hex')) ? prov : '' };
 }
 
+// Owner unlock (#441): after verify() passed, the signed X-TDC-Unlock time in seconds, or 0.
+function unlockedUntil(secret, req) {
+  const h = req.headers;
+  const u = h['x-tdc-unlock']; const sig3 = h['x-tdc-sig3']; const time = h['x-tdc-time'];
+  if (typeof u !== 'string' || !/^\d{1,12}$/.test(u) || typeof sig3 !== 'string' || !/^[0-9a-f]{64}$/.test(sig3)) return 0;
+  const exp = signature3(secret, { time, user: h['x-tdc-user'] || '', unlock: u });
+  return crypto.timingSafeEqual(Buffer.from(sig3, 'hex'), Buffer.from(exp, 'hex')) ? Number(u) : 0;
+}
+
 function newSecret() { return crypto.randomBytes(32).toString('hex'); }
 const SECRET_RE = /^[0-9a-f]{64,}$/;
 
-module.exports = { signature, signature2, signedHeaders, verify, newSecret, SECRET_RE, MAX_SKEW_MS };
+module.exports = { signature, signature2, signature3, unlockedUntil, signedHeaders, verify, newSecret, SECRET_RE, MAX_SKEW_MS };

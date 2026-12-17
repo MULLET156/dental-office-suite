@@ -47,6 +47,8 @@ function identity(mod, who, method, pathAndQuery) {
   const h = signedHeaders(mod.secret, {
     method, pathAndQuery, user: who.username, name: who.name, roles: who.roles, base: `/m/${mod.id}`,
     prov: Number.isInteger(who.prov) ? String(who.prov) : '', // CONTRACT §3 X-TDC-Prov (#210)
+    // Owner unlock (CONTRACT §3, #441): owner logins only; 0 = locked, else the time in seconds.
+    unlock: (who.roles || []).includes('owner') ? (who.unlockedUntil > Date.now() ? Math.floor(who.unlockedUntil / 1000) : 0) : undefined,
   });
   let office = '';
   try { office = officeSource(); } catch { /* no header rather than a failed request */ }
@@ -236,7 +238,7 @@ function passThrough(req, res, { mod, user, pathAndQuery, clientIp, https: isHtt
   for (const h of FORWARD_REQ) if (req.headers[h] !== undefined) headers[h] = req.headers[h];
   headers['x-forwarded-for'] = clientIp;
   headers['x-forwarded-proto'] = isHttps ? 'https' : 'http';
-  Object.assign(headers, identity(mod, { username: user.username, name: user.name, roles: user.roles, prov: user.prov }, req.method, pathAndQuery));
+  Object.assign(headers, identity(mod, { username: user.username, name: user.name, roles: user.roles, prov: user.prov, unlockedUntil: user.unlockedUntil }, req.method, pathAndQuery));
 
   let up;
   try { up = upstream(mod, { method: req.method, pathAndQuery, headers }); } catch { onError(502); return; }

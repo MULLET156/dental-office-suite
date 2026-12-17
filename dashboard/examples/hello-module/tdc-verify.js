@@ -29,7 +29,15 @@ function tdcSignature2(secret, time, method, pathAndQuery, user, roles, base, pr
 
 // verifyTdcRequest(secret, req, now, { withProv: true }) also returns prov: the signed ProvNum, or ''
 // when this login isn't a provider or X-TDC-Sig2 is missing or wrong. Never trust X-TDC-Prov alone.
-function verifyTdcRequest(secret, req, now = Date.now(), { withProv = false } = {}) {
+// X-TDC-Sig3 (CONTRACT §3, #441): owner unlock, HMAC over "unlock", time, user and X-TDC-Unlock.
+function tdcSignature3(secret, time, user, unlock) {
+  return crypto.createHmac('sha256', String(secret)).update(['unlock', time, user, unlock].join('\n'), 'utf8').digest('hex');
+}
+
+// { withUnlock: true } also returns unlockedUntil: the signed X-TDC-Unlock (Unix seconds; 0 = locked), or null
+// when the Dashboard sent none (an older Dashboard, or not an owner login). Show owner data only when
+// who.roles has 'owner' and (unlockedUntil === null or unlockedUntil > now in seconds).
+function verifyTdcRequest(secret, req, now = Date.now(), { withProv = false, withUnlock = false } = {}) {
   if (!secret) return null;
   const h = req.headers;
   const time = h['x-tdc-time'];
@@ -54,6 +62,14 @@ function verifyTdcRequest(secret, req, now = Date.now(), { withProv = false } = 
       const exp2 = tdcSignature2(secret, time, req.method, req.url, user, roles, base, prov);
       if (crypto.timingSafeEqual(Buffer.from(sig2, 'hex'), Buffer.from(exp2, 'hex'))) who.prov = prov;
     }
+  }
+  if (withUnlock) {
+    const u = h['x-tdc-unlock'];
+    const sig3 = h['x-tdc-sig3'];
+    if (u === undefined && sig3 === undefined) who.unlockedUntil = null;
+    else if (typeof u === 'string' && /^\d{1,12}$/.test(u) && typeof sig3 === 'string' && /^[0-9a-f]{64}$/.test(sig3)
+      && crypto.timingSafeEqual(Buffer.from(sig3, 'hex'), Buffer.from(tdcSignature3(secret, time, user, u), 'hex'))) who.unlockedUntil = Number(u);
+    else who.unlockedUntil = 0;
   }
   return who;
 }
