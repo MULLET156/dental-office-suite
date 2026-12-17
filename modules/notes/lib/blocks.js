@@ -177,8 +177,13 @@ function histFor(name, tooth, patient) {
   if (name === 'TDC Shade') return tooth.Shade || null;
   if (name === 'TDC Implant') return tooth.Implant || null;
   if (name === 'TDC Abutment' && tooth.Abutment) return { value: `screw-retained Cercon 4D abutment crown on a ${tooth.Abutment.value}`, from: tooth.Abutment.from };
-  if (name === 'TDC Dx Crown') return tooth.DxCrown || tooth.Dx || null;
-  if (/^TDC Dx\b/.test(name)) return tooth.Dx || null;
+  // Each Dx prompt takes the diagnosis written for the same kind of work on this tooth (Ryan,
+  // 2026-12-17: a wrong diagnosis showed when another procedure's was used).
+  if (name === 'TDC Dx Crown') return tooth.DxCrown || tooth['Dx:crown'] || null;
+  if (name === 'TDC Dx Buildup') return tooth['Dx:buildup'] || null;
+  if (name === 'TDC Dx Filling') return tooth['Dx:filling'] || null;
+  if (name === 'TDC Dx Ext') return tooth['Dx:extraction'] || null;
+  if (/^TDC Dx\b/.test(name)) return null;
   if (name === 'TDC Implant Placed') return tooth.ImplantPlaced || null;
   if (name === 'TDC Crown Findings') return tooth.CrownFindings || null;
   if (name === 'TDC SRP Date') return patient.SrpDate || null;
