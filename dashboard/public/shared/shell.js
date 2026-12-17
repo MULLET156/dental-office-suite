@@ -526,7 +526,7 @@
   function pillLink(m, cls) {
     var a = el('a', { 'class': cls, href: hrefOf(m), 'data-module': m.id }, [el('span', { 'class': 'tdc-modbar-icon', 'aria-hidden': 'true', html: icon(m.icon) }), el('span', { 'class': 'tdc-modbar-name', text: m.short })]);
     if (m.external) { a.target = '_blank'; a.rel = 'noopener'; }
-    if (m.id === parts.moduleId) a.setAttribute('aria-current', 'page');
+    if (m.id === parts.moduleId && !(m.id === 'dashboard' && /^\/settings(\/|$)/.test(location.pathname))) a.setAttribute('aria-current', 'page');
     return a;
   }
   function typing(t) { return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); }
@@ -538,13 +538,24 @@
     rememberPage(mods);
     try { drillBack(mods); } catch (e) { /* never in the way */ }
 
-    // 1. Module bar right under the header, small, on one line (Ryan, 2026-12-13; was above the
-    // header since 2026-12-03; wider than 640px).
-    var bar = el('nav', { 'class': 'tdc-modbar', 'aria-label': 'Modules' });
+    // 1. Side rail (Ryan, 2026-12-16 "let's try the siderail"; was a bar under the header): one column down
+    // the left, wider than 640px, like Open Dental's module buttons. Icon over a short name, the current
+    // module in its accent; Settings at the bottom for people who can open it. Phones keep Switch to….
+    var bar = el('nav', { 'class': 'tdc-modbar tdc-rail', 'aria-label': 'Modules' });
     var inner = el('div', { 'class': 'tdc-modbar-in' });
-    mods.forEach(function (m) { inner.appendChild(pillLink(m, 'tdc-modbar-pill')); });
+    mods.forEach(function (m) {
+      var a = pillLink(m, 'tdc-modbar-pill');
+      a.title = m.name + (m.alt ? ' (Alt + ' + m.alt + ')' : '');
+      inner.appendChild(a);
+    });
     bar.appendChild(inner);
-    parts.header.insertAdjacentElement('afterend', bar);
+    if (nav.settings) {
+      var set = el('a', { 'class': 'tdc-modbar-pill tdc-rail-settings', href: '/settings', title: 'Settings' }, [el('span', { 'class': 'tdc-modbar-icon', 'aria-hidden': 'true', html: icon('settings') }), el('span', { 'class': 'tdc-modbar-name', text: 'Settings' })]);
+      if (parts.moduleId === 'dashboard' && /^\/settings(\/|$)/.test(location.pathname)) set.setAttribute('aria-current', 'page');
+      bar.appendChild(set);
+    }
+    document.body.insertBefore(bar, document.body.firstChild);
+    document.documentElement.classList.add('tdc-railed');
 
     // 2. Go to… (Ctrl/⌘ + K, or the module name on desktop).
     var scrim = el('div', { 'class': 'tdc-scrim tdc-goto-scrim', hidden: '' });

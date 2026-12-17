@@ -222,20 +222,21 @@ Staff should know which module they're in **without reading**, and reach any oth
 - **Bottom line:** the 4px page-colour line stays as it is, below everything else.
 - The accent band is identity only. Status still comes only from status colours, so a red tile in a magenta module still means "today".
 
-**Module bar (switching 1; desktop and tablet, wider than 640px).** A slim white strip (`nav aria-label="Modules"`) **right under the header, small, on one line** (Ryan, 2026-12-13; it was above the header from 2026-12-03). Pills are 28px tall (36px on touch screens); if they don't fit, the strip scrolls sideways:
-- **One pill per module** this person can open, in a fixed order: Home, Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Tasks. Each pill is the module icon in its accent and a short name.
+**Side rail (switching 1; desktop and tablet, wider than 640px; Ryan, 2026-12-16, from the canvas "top bar vs side rail").** One white column down the left of every page (`nav.tdc-modbar.tdc-rail aria-label="Modules"`, 76px wide, fixed while the page scrolls), like Open Dental's module buttons. It replaced the module bar under the header.
+- **One button per module** this person can open, in the office order (Settings → Modules): the module icon in its accent over its short name. Hovering shows the full name and its Alt number.
 - **Hidden modules:** a module that is switched off or not allowed for this person isn't shown.
-- **Current module:** filled in its accent with white text, `aria-current="page"`.
-- **Count badge:** a small mono badge on another module's pill, only when one of that module's tiles is `alert` (red) or `warn` (amber). It shows that tile's number, from the same tile data the Dashboard home uses. Never on the current module.
-- **Layout:** pills are 40px tall on desktop and 44px on touch screens, and wrap onto a second line rather than scroll.
-- The bar replaces the **Apps** button on desktop and tablet.
+- **Current module:** the soft tint of its accent, its name in the accent, and a 3px accent mark at the left edge; `aria-current="page"`.
+- **Count badge:** a small mono badge at the top right of another module's button, only when one of its tiles is `alert` (red) or `warn` (amber), same rules as before. Never on the current module.
+- **Settings** sits at the bottom of the rail for owners and admins (also still in the initials ▾ menu).
+- Buttons are 58px tall (50px on screens shorter than 720px); if they don't fit, the rail scrolls by itself. Hidden when printing.
+- The rail replaces the **Apps** button on desktop and tablet. Phones keep **Switch to…** (below).
 
 **Go to… (switching 2).** **Ctrl + K** (⌘ + K on a Mac), or a click on the app name, opens a `.tdc-dialog` titled "Go to":
 - A search field, then the modules with their chips and shortcuts **Alt + 1 … Alt + 9**. **The numbers are fixed per module**, so they become habit: Home 1, Daysheet 2, Finder 3, Insurance 4, Planner 5, Notes 6, Numbers 7, Lab 8, Supply 9. The tenth module in the order (Tasks by default) has no Alt number; it is one Ctrl + K away. Offices reorder in Settings → Modules. A module that's off or not allowed leaves its number unused; the others never shift.
 - **The order is set in Settings → Modules** (Ryan, 2026-12-02), for the whole office, so everyone learns the same shortcuts:
   - **Home** is always first and **Alt + 1**.
   - Each other module is a row: icon chip, name, its **Alt number**, and **Move up / Move down** buttons (44px on touch screens; real buttons, so it works with a keyboard). Dragging is optional, never the only way.
-  - The Alt numbers follow this order, and so do the module bar, the Go to list and the phone sheet.
+  - The Alt numbers follow this order, and so do the side rail, the Go to list and the phone sheet.
   - A new module goes at the end. A module that's switched off keeps its place and number for when it comes back.
   - Changes show in Settings → History and apply on every device at the next page load. "Reset to the standard order" puts back Daysheet, Finder, Insurance, Planner, Notes, Numbers, Lab, Supply, Tasks. Under them, each module's own pages from its manifest `nav`; typing filters both.
 - **Recent:** the last 5 pages this person opened, as "Page · Module".
@@ -574,7 +575,7 @@ Modules use these instead of writing their own:
 | `.tdc-choices` / `.tdc-choice` (+ `.tdc-choice-text`, `.tdc-choice-step`) | "Which one?" cards around real radio buttons |
 | `<dl class="tdc-details">` | Label · value rows in a card; stack on phones |
 | `.tdc-title-row`, `.tdc-demo-badge` | Page title with the Demo data badge after it (§5 Demo data badge); drawn only by the Dashboard shell |
-| `.tdc-modbar` (nav, `a[aria-current="page"]`, `.tdc-modbar-count`) | Module bar under the suite header (§5 Which module you're in) |
+| `.tdc-modbar.tdc-rail` (nav, `a[aria-current="page"]`, `.tdc-modbar-count`) | Side rail down the left (§5 Which module you're in) |
 | `.tdc-modchip` | Module chip: accent square with the module icon, before the app name and in the switcher |
 | `.tdc-marks` / `.tdc-mark` / `.tdc-markkey` | Status marks on schedule rows and their key (§5, #390) |
 | `.tdc-goto` (a `.tdc-dialog`) | "Go to…" dialog: search, modules with Alt shortcuts, module pages, recent pages |
@@ -661,6 +662,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 - 2026-12-07: `.tdc-gh[hidden]` hides a group heading (the `!important` flex rule overrode `hidden`; Lab #363).
 - 2026-12-05: §9 — suite modules use the Dashboard's `/shared/` files instead of their own copies; new "When a standalone app becomes a module" (phase 6, Lab Tracker first).
 - 2026-12-04: group headings with `data-fold-phone` start folded on phones (`tdc-shared.js`; for the Daysheet's "At a glance" cards).
+- 2026-12-16: the module bar became a **side rail** down the left (Ryan, after the top bar vs side rail canvas; Dashboard v0.48.0). Phones unchanged.
 - 2026-12-03: the module bar sits at the very top of the page, above the header, and scrolls away (Ryan; Dashboard v0.24.1).
 - 2026-12-02: module order is set in Settings → Modules, office-wide; Home stays Alt + 1; the bar, Go to and phone sheet follow it (Ryan).
 - 2026-12-02: Alt + 1–9 are fixed per module (Lab is always Alt + 7); the Dashboard's build decisions for the module bar and Go to are recorded (#289).
