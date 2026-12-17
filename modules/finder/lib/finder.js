@@ -89,6 +89,15 @@ const COMMON = [
   { id: 'checkup', label: 'Due for a checkup, treatment waiting', hint: 'recall overdue, with treatment planned in the last year', query: 'recall=1&within=12&sort=planned&dir=desc' },
 ];
 
+// Year end (Ryan, 2026-12-16): most plans reset Jan 1, so from October the first common search is
+// the patients with insurance left, treatment planned and nothing booked. Not shown the rest of the year.
+const YEAR_END = { id: 'yearend', label: 'Benefits end Dec 31', hint: 'treatment planned in the last year, $100+ of insurance left, nothing booked; most plans reset Jan 1', query: 'planned=1&within=12&benefits_min=100&nofuture=1&sort=benefits&dir=desc' };
+/** The common searches for this office day (YYYY-MM-DD): the year-end one first from October 1. */
+function commonFor(today) {
+  const month = Number(String(today || '').slice(5, 7));
+  return month >= 10 ? [YEAR_END, ...COMMON] : COMMON;
+}
+
 // Real Open Dental answers dates as "2025-10-01T00:00:00", the demo as "2025-10-01".
 const day = (v) => (v && /^\d{4}-\d\d-\d\d/.test(String(v)) && !String(v).startsWith('0001') ? String(v).slice(0, 10) : null);
 
@@ -631,6 +640,8 @@ async function unscheduledSummary(data, { background = false } = {}) {
 
 module.exports = {
   COMMON,
+  YEAR_END,
+  commonFor,
   CATEGORIES, XRAY, SORTS, PRESETS, CAP_CANDIDATES, CAP_SHOWN,
   parseFilters, toQuery, anyFilter, presetOf, parseCodes, describe,
   plannedByPatient, plannedFromByPatient, plannedPatients, xrayDue, intersect, find, collect, details, presetCounts, sortRows, PAGE, sortKey, unscheduledSummary,

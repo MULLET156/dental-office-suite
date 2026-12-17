@@ -75,6 +75,13 @@
         form.querySelectorAll('button[name=status]').forEach(function (b) { b.setAttribute('aria-pressed', b.value === d.status ? 'true' : 'false'); });
         var row = form.closest('.tdc-row');
         if (row) row.setAttribute('data-status', { '': 'new', called: 'info', scheduled: 'ok', declined: 'warn' }[d.status] || 'new');
+        // Call again: Called and Declined get a date (a default the menu can change), the others none.
+        var again = row && row.querySelector('.fi-again');
+        if (again) {
+          again.hidden = !(d.status === 'called' || d.status === 'declined');
+          var txt = again.querySelector('.fi-again-date');
+          if (txt) txt.textContent = d.againText || '';
+        }
         toast(d.label + (d.status ? ' · saved' : ''));
         // Sound and a pop (the Dashboard shell, Ryan 2026-12-14): Scheduled gets the chime.
         // DESIGN "Sounds": the last patient on the list given a status = the whole list done.
@@ -83,6 +90,28 @@
         if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(btn, done ? 'finish' : d.status === 'scheduled' ? 'chime' : d.status ? 'tick' : 'untick');
       })
       .catch(function () { if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(btn, 'bonk'); toast('Could not save. Try again.'); });
+  });
+
+  // ---- Call again: choosing in the menu saves at once (the Set button is for no script).
+  document.querySelectorAll('.fi-again').forEach(function (f) { f.classList.add('fi-js'); });
+  document.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (!sel || sel.name !== 'days' || !sel.form || !sel.form.classList.contains('fi-again') || sel.value === '') return;
+    if (!window.fetch || !window.URLSearchParams) { sel.form.submit(); return; }
+    var form = sel.form;
+    var body = new URLSearchParams();
+    body.set('patient', form.querySelector('[name=patient]').value);
+    body.set('days', sel.value);
+    fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) {
+        var txt = form.querySelector('.fi-again-date');
+        if (txt) txt.textContent = d.againText || '';
+        sel.value = '';
+        toast(d.againText ? d.againText + ' · saved' : 'Won’t come back · saved');
+        if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(sel, 'tick');
+      })
+      .catch(function () { if (window.TDC && window.TDC.celebrate) window.TDC.celebrate(sel, 'bonk'); toast('Could not save. Try again.'); });
   });
 
   // ---- Searching… (#13): say it's working the moment a search starts, and stop double searches.

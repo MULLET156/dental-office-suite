@@ -281,7 +281,7 @@ const common = (id) => F.COMMON.find((c) => c.id === id).query;
 
 test('common searches: every one is a valid search that reads back the same', () => {
   assert.ok(F.COMMON.length >= 8);
-  for (const c of F.COMMON) {
+  for (const c of [...F.COMMON, F.YEAR_END]) {
     const f = q(c.query);
     assert.ok(F.anyFilter(f), c.id);
     assert.equal(F.toQuery(q(F.toQuery(f))), F.toQuery(f), c.id);
@@ -363,5 +363,16 @@ test('recall overdue with other filters asks about the patients found (the whole
   await withGw({ recallOfficeCut: true, recallPatients: false }, async (data) => {
     assert.deepEqual(await found(data, 'recall=1&planned=1'), [], 'older gateway: the cut-short whole-office list');
     assert.deepEqual(await found(data, 'recall=1'), [9003]);
+  });
+});
+
+test('year end: "Benefits end Dec 31" comes first from October 1, and finds insured patients with nothing booked', async () => {
+  assert.equal(F.commonFor('2026-12-16')[0].id, 'yearend');
+  assert.equal(F.commonFor('2026-10-01')[0].id, 'yearend');
+  assert.ok(!F.commonFor('2026-09-30').some((c) => c.id === 'yearend'), 'not the rest of the year');
+  assert.match(F.describe(q(F.YEAR_END.query)).join(' '), /No future appointment/i);
+  await withGw({}, async (data) => {
+    const r = await found(data, F.YEAR_END.query);
+    for (const n of r) assert.notEqual(n, 9002, 'uninsured patient left out');
   });
 });
