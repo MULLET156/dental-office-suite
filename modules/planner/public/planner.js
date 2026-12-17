@@ -313,7 +313,9 @@
       lines.push(m);
     });
     var sum = form.querySelector('[name="summary"]');
-    out.textContent = window.TDCExamNote.build(lines, { summary: sum ? sum.value : '' }) || empty;
+    var ex = {};
+    try { ex = JSON.parse(out.getAttribute('data-existing') || '{}'); } catch (e) { ex = {}; }
+    out.textContent = window.TDCExamNote.build(lines, { summary: sum ? sum.value : '', existing: ex }) || empty;
   }
   form.addEventListener('input', rebuild);
   form.addEventListener('change', rebuild);

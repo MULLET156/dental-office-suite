@@ -322,9 +322,11 @@ function planLine(line, i, priorities, diagnoses = [], inGroup = true) {
   } else {
     const pri = priorities.find((d) => d.defNum === line.priorityDefNum);
     meta.push(ed('priority', pri ? `Priority ${esc(pri.name)}` : muted('+ priority'), prioritySelect(`l${i}.priorityDefNum`, line.priorityDefNum, priorities), { check: pf.has('priority'), empty: !pri }));
-    if (diagnoses.length) {
+    if (diagnoses.length && !/^N/i.test(line.procCode || '')) {
+      // Missing and needed: says so in amber, so it's easy to spot (Ryan, 2026-12-16).
       const dx = diagnoses.find((d) => d.defNum === line.dxDefNum);
-      meta.push(ed('diagnosis', dx ? esc(dx.name) : muted('+ diagnosis'), dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses), { check: pf.has('dx'), empty: !dx }));
+      const need = !dx && line.needsDx !== false;
+      meta.push(ed('diagnosis', dx ? esc(dx.name) : need ? '<span class="tdc-ed-need">Needs diagnosis</span>' : muted('+ diagnosis'), dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses), { check: pf.has('dx'), empty: !dx }));
     } else meta.push(`<input type="hidden" name="l${i}.dxDefNum" value="${esc(line.dxDefNum || 0)}">`);
     meta.push(ed('visit', line.visit ? `visit ${esc(line.visit)}` : muted('+ visit'), `<input name="l${i}.visit" type="number" min="0" max="20" inputmode="numeric" value="${esc(line.visit || '')}" class="tdc-ed-num">`, { more: !line.visit }));
     meta.push(ed('why', line.reason ? esc(line.reason) : muted('+ why'), `<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" size="24" placeholder="e.g. fractured MO cusp">`, { more: !line.reason, cls: 'tdc-ed-text' }));
@@ -349,12 +351,14 @@ function planLine(line, i, priorities, diagnoses = [], inGroup = true) {
  * The exam note beside the plan (Ryan, 2026-12-13): findings, diagnosis and planned treatment,
  * tooth by tooth, rebuilt by the page script as lines change. Copy it, or open Smart Notes.
  */
-function examPanel(d, priorities, diagnoses) {
-  const text = examNote.build(d.plan.items.map((l) => noteModel(l, priorities, diagnoses)), { summary: d.plan.summary });
+function examPanel(d, priorities, diagnoses, existing = null) {
+  // Existing work per tooth, as the page shows teeth (Ryan, 2026-12-16).
+  const ex = examNote.existingByTooth(existing || [], (t) => T(t));
+  const text = examNote.build(d.plan.items.map((l) => noteModel(l, priorities, diagnoses)), { summary: d.plan.summary, existing: ex });
   return `<aside class="tdc-card tdc-examnote" aria-labelledby="exam-note-title">
   <h3 id="exam-note-title">Exam note</h3>
-  <p class="tdc-muted">Findings, diagnosis and treatment, tooth by tooth, from the lines as you edit them. Check nothing is missing, then copy it into the visit's note.</p>
-  <pre class="tdc-examnote-text" id="exam-note" tabindex="0" aria-live="off">${esc(text || 'Nothing yet. Lines and findings show here as they are added.')}</pre>
+  <p class="tdc-muted">Tooth by tooth: what's there already, the findings, the diagnosis and the treatment, from the lines as you edit them. Check nothing is missing, then copy it into the visit's note.</p>
+  <pre class="tdc-examnote-text" id="exam-note" tabindex="0" aria-live="off" data-existing="${esc(JSON.stringify(ex))}">${esc(text || 'Nothing yet. Lines and findings show here as they are added.')}</pre>
   <div class="tdc-btn-row">
     <button class="tdc-btn" type="button" id="exam-copy">Copy</button>
     <a class="tdc-btn" href="/m/notes/?pat=${esc(d.patNum)}" target="_blank" rel="noopener">Open Smart Notes</a>
@@ -482,7 +486,7 @@ ${body}
   <span class="tdc-muted" id="confirm-status" role="status" aria-live="polite">${problems ? `Check ${plural(problems, 'line')} marked Check to Confirm.` : ''}</span>
 </div>
 </form>
-${isPlan ? `${examPanel(d, priorities, diagnoses)}</div>` : ''}
+${isPlan ? `${examPanel(d, priorities, diagnoses, existing)}</div>` : ''}
 <div class="tdc-scrim" id="discard-dialog" hidden>
   <div class="tdc-dialog" role="dialog" aria-modal="true" aria-labelledby="discard-title">
     <h2 id="discard-title">Discard this draft?</h2>

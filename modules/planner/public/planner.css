@@ -152,3 +152,4 @@
 .tdc-daynav-pick { display: flex; gap: 8px; align-items: center; }
 .tdc-daynav-pick input[type="date"] { width: auto; }
 .tdc-daynav [aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.tdc-ed-need { color: var(--tdc-warn); font-weight: 700; }

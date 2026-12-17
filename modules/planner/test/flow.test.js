@@ -221,6 +221,7 @@ test('lines with problems block Confirm until fixed', async () => {
     let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /Needs surfaces/);
     assert.match(page.text, /Needs a diagnosis/);
+    assert.match(page.text, /<span class="tdc-ed-need">Needs diagnosis<\/span>/, "easy to spot (Ryan, 2026-12-16)");
     assert.match(page.text, /D9999 is not in the office&#39;s code list/);
     assert.match(page.text, /Not sure about the surfaces on 3/);
     assert.match(page.text, /id="confirm-btn" disabled/);
@@ -486,13 +487,17 @@ test('exam note (2026-12-13): findings, diagnosis and treatment tooth by tooth; 
     { kind: 'plan', code: 'D2393', descript: 'composite', tooth: '4', surfaces: 'DO', dx: 'Caries', off: true },
     { kind: 'plan', code: 'D6010', descript: 'implant', tooth: '30', dx: 'Cracked Tooth', optionB: true },
   ], { summary: 'Crown or implant on 30; patient chose the crown.' });
-  assert.match(text, /^Findings:\n- #4 DO: Caries\/decay/);
-  assert.match(text, /- #30: Cracked Tooth \(fractured MO cusp\)\n  Plan: D2740 crown - porcelain\/ceramic \(priority 2, visit 1\); D2950 core buildup \(priority 2, visit 1\)/);
+  // Ryan, 2026-12-16: tooth by tooth, like the draft.
+  assert.match(text, /^#4\n- Findings: Caries\/decay DO/);
+  assert.match(text, /#30\n- Diagnosis: Cracked Tooth\n- Treatment: D2740 crown - porcelain\/ceramic \(priority 2, visit 1\); D2950 core buildup \(priority 2, visit 1\)\n- Why: fractured MO cusp/);
+  assert.ok(text.indexOf('#4\n') < text.indexOf('#30\n'), 'teeth in number order');
   assert.doesNotMatch(text, /N2740|D2393/);
-  assert.match(text, /Option B \(offered, saved plan\):\n- #30: Cracked Tooth\n  Plan: D6010 implant/);
+  assert.match(text, /Option B \(offered, saved plan\):\n#30\n- Diagnosis: Cracked Tooth\n- Treatment: D6010 implant/);
+  // Existing work on that tooth, with its date (made-up).
+  assert.match(build([{ kind: 'plan', code: 'D2740', descript: 'crown', tooth: '30', dx: 'Caries' }], { existing: { 30: ['Resin two surfaces MO (Mar 3, 2024)'] } }), /^#30\n- Existing: Resin two surfaces MO \(Mar 3, 2024\)\n- Diagnosis: Caries/);
   assert.match(text, /Discussed: Crown or implant on 30/);
   assert.equal(build([]), '');
-  assert.match(build([{ kind: 'plan', code: 'D0274', descript: 'bitewings' }]), /- Mouth: diagnosis not chosen yet/);
+  assert.match(build([{ kind: 'plan', code: 'D0274', descript: 'bitewings' }]), /^Mouth\n- Diagnosis: not chosen yet/);
 });
 
 test('exam note panel sits beside the plan draft, with Copy and a link to Smart Notes for the same patient', async () => {
@@ -501,7 +506,8 @@ test('exam note panel sits beside the plan draft, with Copy and a link to Smart 
     const id = await makeDraft(t, { who: t.as.doctor });
     const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /class="tdc-plan-split"/);
-    assert.match(page.text, /<pre class="tdc-examnote-text" id="exam-note"[^>]*>Diagnosis and treatment planned:/);
+    assert.match(page.text, /<pre class="tdc-examnote-text" id="exam-note"[^>]*>#3\n- Diagnosis: Caries\n- Treatment: D2393/);
+    assert.match(page.text, /#30\n- Existing: [^\n]*\(Nov 16, 2026\)/, "existing work on the tooth, with its date (made-up)");
     assert.match(page.text, /href="\/m\/notes\/\?pat=8133" target="_blank" rel="noopener">Open Smart Notes/);
     assert.match(page.text, /<script src="\/m\/planner\/static\/examnote\.js\?v=\d+\.\d+\.\d+" defer><\/script>/, "versioned, so browsers fetch each new version");
     assert.match(page.text, /data-note="\{&quot;kind&quot;:&quot;plan&quot;/);
@@ -532,8 +538,8 @@ test('exam note at Confirm (Ryan, 2026-12-13): added to the end of the Active pl
     const r = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { action: 'confirm' }) });
     assert.match(r.location, /done/);
     assert.ok(active.Note.startsWith(`${before}\n\nExam note (Treatment Planner, `), 'what was there is kept, the exam note follows');
-    assert.match(active.Note, /Findings:\n- #3 MOD: Caries\/decay/);
-    assert.match(active.Note, /- #30: Cracked Tooth \(fractured MO cusp\)\n  Plan: D2740 crown - porcelain\/ceramic \(priority 2\)/);
+    assert.match(active.Note, /#3\n- Findings: Caries\/decay MOD/);
+    assert.match(active.Note, /#30\n(- Existing: [^\n]*\n)?- Diagnosis: Cracked Tooth\n- Treatment: D2740 crown - porcelain\/ceramic \(priority 2\)/);
     assert.doesNotMatch(active.Note, /Testpatient|Rae/, 'no patient name');
     const done = await t.request('GET', r.location.replace(/^.*\/done\//, '/done/'), t.as.doctor);
     assert.match(done.text, /Added to the end of the Active plan.{1,6}s note in Open Dental/);

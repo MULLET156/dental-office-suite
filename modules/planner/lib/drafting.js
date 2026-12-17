@@ -161,6 +161,8 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
         if (hit) line.dxDefNum = hit.defNum;
       }
       line.needsDx = requireDx !== false && dxList.length > 0;
+      // Seat and other office N-codes carry no diagnosis; the crown has it (Ryan, 2026-12-16).
+      if (/^N/i.test(line.procCode || '')) { line.needsDx = false; line.dxDefNum = 0; }
     }
     const info = line.procCode ? await od.lookupCode(line.procCode) : null;
     line.descript = info ? info.Descript : '';
