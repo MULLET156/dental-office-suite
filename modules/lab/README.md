@@ -10,7 +10,9 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.35.0)
+## What it does (0.35.1)
+
+0.35.1 (Ryan, 2026-12-17): **calmer lab slip.** No boxes: small gray labels and black values in four short sections (Patient, Case, Lab, Instructions) with thin gray lines between them, then the steps with lighter checkboxes and who/when in gray. The header is the office name, "Lab slip" and when it was printed; RUSH shows there only on a rush case. Instructions show what staff typed, not the Lab Tracker's own summary block.
 
 0.35.0 (Ryan, 2026-12-16): **tooth numbers follow Dashboard → Settings → Office → Tooth numbers** (`TDC_TEETH`). FDI shows and takes FDI two-digit numbers (16, 21-23; primary 51-85) everywhere: case details, New case, the board, labels, lab slips, search, and Open Dental's instructions (written and read). Universal and "Match Open Dental" show Universal (#3, #14-15), as before. Cases keep their teeth in one form inside, so switching the setting changes how every case shows, not what's saved.
 

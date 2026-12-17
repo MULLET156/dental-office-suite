@@ -1,13 +1,15 @@
 'use strict';
 // The lab slip as a real PDF (US Letter), written directly with built-ins: the same slip as
-// the Hostinger app's "Lab slip (PDF)". Rows are [label, value] pairs; empty values are left out.
+// the Hostinger app's "Lab slip (PDF)". Sections of [label, value] rows; empty values are left out.
 
-function slipPDF({ title, printed, rows, steps }) {
-  const W = 612; const H = 792; const M = 48; const pages = []; let ops = []; let y = H - M;
+function slipPDF({ title, printed, rows, sections, steps, rush = false }) {
+  const W = 612; const H = 792; const M = 54; const pages = []; let ops = []; let y = H - M;
   const pe = (v) => String(v ?? '').replace(/[–—]/g, '-').replace(/[·•]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/→/g, '->').replace(/[^\x20-\x7e]/g, '?').replace(/([()\\])/g, '\\$1');
-  const txt = (x, yy, v, sz, b) => ops.push(`BT /${b ? 'F2' : 'F1'} ${sz} Tf ${x} ${yy.toFixed(1)} Td (${pe(v)}) Tj ET`);
+  // Calm slip (Ryan, 2026-12-17): no boxes; small gray labels, values in black, thin gray lines between sections.
+  const txt = (x, yy, v, sz, b, gray) => ops.push(`BT ${gray ? '0.42 g' : '0 g'} /${b ? 'F2' : 'F1'} ${sz} Tf ${x} ${yy.toFixed(1)} Td (${pe(v)}) Tj ET`);
   const ln = (x1, y1, x2, y2) => ops.push(`${x1} ${y1.toFixed(1)} m ${x2} ${y2.toFixed(1)} l S`);
   const box = (x, yy, w, h) => ops.push(`${x} ${yy.toFixed(1)} ${w} ${h} re S`);
+  const hair = (yy) => ops.push(`q 0.8 G 0.5 w ${M} ${yy.toFixed(1)} m ${W - M} ${yy.toFixed(1)} l S Q`);
   const wrap = (v, sz, w) => {
     const cap = Math.max(8, Math.floor(w / (sz * 0.52))); const out = [];
     for (const para of String(v ?? '').split(/\n/)) {
@@ -22,24 +24,38 @@ function slipPDF({ title, printed, rows, steps }) {
     return out.length ? out : [''];
   };
   const room = (h) => { if (y - h < M) { pages.push(ops); ops = []; y = H - M; } };
-  txt(M, y - 14, title, 18, true); y -= 22;
-  txt(M, y - 10, 'Printed ' + printed, 9); y -= 24;
-  ops.push('0.5 w');
-  const LW = 150; const TW = W - 2 * M;
-  for (const [k, v] of rows.filter((r) => r[1])) {
-    const lines = wrap(v, 11, TW - LW - 12); const h = Math.max(1, lines.length) * 14 + 8;
-    room(h);
-    box(M, y - h, TW, h); ln(M + LW, y, M + LW, y - h); txt(M + 6, y - 15, k, 11, true);
-    lines.forEach((l, i) => txt(M + LW + 6, y - 15 - i * 14, l, 11, k === 'Rush'));
-    y -= h;
-  }
-  if (steps && steps.length) {
-    y -= 18; room(20); txt(M, y - 12, 'Steps', 13, true); y -= 22;
-    for (const s of steps) {
-      room(18); box(M, y - 11, 10, 10);
-      if (s.done) { ln(M + 2, y - 6, M + 4.5, y - 9); ln(M + 4.5, y - 9, M + 9, y - 2); }
-      txt(M + 18, y - 10, s.l + (s.done && s.by ? '   - ' + s.by + (s.when ? ' ' + s.when : '') : ''), 11); y -= 17;
+  // Header: the office, "Lab slip", when it was printed; RUSH only when it is one.
+  const [office, kind] = String(title).includes(' - ') ? String(title).split(' - ') : ['', String(title)];
+  txt(M, y - 13, office || kind, 15, true);
+  if (rush) txt(W - M - 44, y - 13, 'RUSH', 13, true);
+  y -= 20;
+  txt(M, y - 9, (office ? kind + '  -  ' : '') + 'Printed ' + printed, 9, false, true); y -= 20;
+  hair(y); y -= 14;
+  const LW = 130; const VW = W - 2 * M - LW;
+  const groups = (sections || [{ title: '', rows: rows || [] }]).map((g) => ({ ...g, rows: g.rows.filter((r) => r[1]) })).filter((g) => g.rows.length);
+  groups.forEach((g, gi) => {
+    if (gi) { y -= 4; room(20); hair(y); y -= 14; }
+    if (g.title) { room(30); txt(M, y - 8, g.title.toUpperCase(), 8, true, true); y -= 16; }
+    for (const [k, v] of g.rows) {
+      const lines = wrap(v, 11, VW); const h = lines.length * 14 + 4;
+      room(h);
+      txt(M, y - 10, k, 9.5, false, true);
+      lines.forEach((l, i) => txt(M + LW, y - 10 - i * 14, l, 11, false));
+      y -= h;
     }
+  });
+  if (steps && steps.length) {
+    y -= 4; room(36); hair(y); y -= 14;
+    txt(M, y - 8, 'STEPS', 8, true, true); y -= 18;
+    ops.push('q 0.55 G 0.6 w');
+    for (const s of steps) {
+      room(18); box(M, y - 10, 9, 9);
+      if (s.done) { ops.push('0 G'); ln(M + 2, y - 5.5, M + 4, y - 8); ln(M + 4, y - 8, M + 8, y - 2); ops.push('0.55 G'); }
+      txt(M + 18, y - 9, s.l, 10.5, false, false);
+      if (s.done && s.by) txt(M + LW + 120, y - 9, s.by + (s.when ? '  ' + s.when : ''), 9, false, true);
+      y -= 16;
+    }
+    ops.push('Q');
   }
   pages.push(ops);
   const objs = ['<< /Type /Catalog /Pages 2 0 R >>', null, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
