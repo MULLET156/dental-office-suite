@@ -90,3 +90,13 @@ test('draft page: Order of treatment list, Suggest order and dragging save visit
     assert.equal(d.plan.items.find((l) => l.tooth === '30' && l.procCode === 'D2740').visit, 1);
   } finally { await t.close(); }
 });
+
+test('visits use only the numbered priorities ("Declined" never), and no visits = from the priorities (Ryan, 2026-12-17)', () => {
+  const { priorityFor, fillVisits } = require('../lib/order');
+  const office = [{ name: '1', defNum: 101 }, { name: '2', defNum: 102 }, { name: 'Declined', defNum: 150 }, { name: '3', defNum: 103 }, { name: 'Watch', defNum: 151 }];
+  assert.deepEqual([1, 2, 3, 4, 9].map((v) => priorityFor(v, office).name), ['1', '2', '3', '3', '3']);
+  assert.equal(priorityFor(1, [{ name: 'Declined', defNum: 1 }]), null, 'no numbered priorities: none set');
+  const a = L({ tooth: '30', priorityDefNum: 101 }); const b = L({ tooth: '14', priorityDefNum: 103 }); const c = L({ tooth: '19', priorityDefNum: 150 });
+  fillVisits([a, b, c], office);
+  assert.deepEqual([a.visit, b.visit, c.visit], [1, 3, 0]);
+});

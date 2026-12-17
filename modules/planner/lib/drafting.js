@@ -589,6 +589,8 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
     // Once more with the findings beside the plan lines, so fillings take the surfaces and the
     // diagnosis from what was found on the same tooth (Ryan, 2026-12-16).
     draft.plan.items = await normalizeLines(od, draft.plan.items, priorities, store.newId, { from: 'stored', system: numbering, requireDx });
+    // No visits said: take them from the numbered priorities, so the order list matches.
+    require('./order').fillVisits(draft.plan.items, priorities);
     if (!draft.plan.items.length) draft.warnings.push('Claude found no procedures in the dictation. Add lines below, or discard.');
   }
   return draft;

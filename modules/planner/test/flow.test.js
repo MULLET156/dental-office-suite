@@ -539,7 +539,7 @@ test('exam note at Confirm (Ryan, 2026-12-13): added to the end of the Active pl
     assert.match(r.location, /done/);
     assert.ok(active.Note.startsWith(`${before}\n\nExam note (Treatment Planner, `), 'what was there is kept, the exam note follows');
     assert.match(active.Note, /#3\n- Findings: Caries\/decay MOD/);
-    assert.match(active.Note, /#30\n(- Existing: [^\n]*\n)?- Diagnosis: Cracked Tooth\n- Treatment: D2740 crown - porcelain\/ceramic \(priority 2\)/);
+    assert.match(active.Note, /#30\n(- Existing: [^\n]*\n)?- Diagnosis: Cracked Tooth\n- Treatment: D2740 crown - porcelain\/ceramic \(priority 2, visit 2\)/, "no visit said: from priority 2");
     assert.doesNotMatch(active.Note, /Testpatient|Rae/, 'no patient name');
     const done = await t.request('GET', r.location.replace(/^.*\/done\//, '/done/'), t.as.doctor);
     assert.match(done.text, /Added to the end of the Active plan.{1,6}s note in Open Dental/);
