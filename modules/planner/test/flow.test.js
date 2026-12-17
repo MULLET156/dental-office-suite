@@ -591,7 +591,9 @@ test('draft by tooth (Ryan, 2026-12-14): tooth number, then Existing (blue), Fin
     const block = page.text.slice(i30, iMouth);
     const ex = block.indexOf('tdc-tx-existing"'), fi = block.indexOf('tdc-tx-finding"'), tx = block.indexOf('tdc-tx-plan"');
     assert.ok(ex > 0 && fi > ex && tx > fi, 'Existing, then Findings, then Treatment');
-    assert.match(block.slice(ex, fi), /Existing<\/span><div class="tdc-tx-list">[^<]*\(\d{4}\)/, 'the work already on #30 (made-up), with its year');
+    assert.match(block.slice(ex, fi), /Existing<\/span><div class="tdc-tx-list">[^<]*\([A-Z][a-z]{2} \d{1,2}, \d{4}\)/, 'the work already on #30 (made-up), with its date');
+    // A tooth with nothing charted has no Existing line (Ryan, 2026-12-16).
+    assert.ok(!/nothing charted/.test(page.text));
     assert.match(block.slice(tx), /<b class="tdc-mono">D2740<\/b>/);
     assert.match(block.slice(tx), />Priority 2<\/button>/, 'priority as words');
     assert.match(block.slice(tx), />Cracked Tooth<\/button>/, 'diagnosis as words');

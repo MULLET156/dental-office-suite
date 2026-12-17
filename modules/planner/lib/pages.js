@@ -389,7 +389,9 @@ function byTooth(items, priorities, diagnoses, existing) {
   const name = (p) => {
     const surf = p.Surf ? ` ${p.Surf}` : '';
     const what = short(p.descript || p.Descript || p.procCode || p.ProcCode);
-    const yr = /^\d{4}/.test(String(p.ProcDate || '')) && String(p.ProcDate) > '1900' ? ` (${String(p.ProcDate).slice(0, 4)})` : '';
+    // The date it was done (Ryan, 2026-12-16), e.g. "(Mar 3, 2024)"; none when Open Dental has no real date.
+    const d = String(p.ProcDate || '').slice(0, 10);
+    const yr = /^\d{4}-\d{2}-\d{2}$/.test(d) && d > '1900' ? ` (${new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })})` : '';
     return `${what}${surf}${yr}`;
   };
   return sorted.map((g) => {
@@ -405,7 +407,7 @@ function byTooth(items, priorities, diagnoses, existing) {
     return `<div class="tdc-tooth"${bad ? ' data-check' : ''}${done ? ' data-done' : ''}>
   <div class="tdc-tooth-num">${esc(label)}</div>
   <div class="tdc-tooth-body">
-    ${ex === null ? '' : `<div class="tdc-tx tdc-tx-existing"><span class="tdc-tx-h">Existing</span><div class="tdc-tx-list">${ex.length ? ex.map((p) => esc(name(p))).join(' · ') : '<span class="tdc-muted">nothing charted</span>'}</div></div>`}
+    ${ex && ex.length ? `<div class="tdc-tx tdc-tx-existing"><span class="tdc-tx-h">Existing</span><div class="tdc-tx-list">${ex.map((p) => esc(name(p))).join(' · ')}</div></div>` : ''}
     ${findings.length ? `<div class="tdc-tx tdc-tx-finding"><span class="tdc-tx-h">Findings</span><div class="tdc-tx-list">${rows(findings)}</div></div>` : ''}
     ${plan.length ? `<div class="tdc-tx tdc-tx-plan"><span class="tdc-tx-h">Treatment</span><div class="tdc-tx-list">${rows(plan)}</div></div>` : ''}
   </div>
