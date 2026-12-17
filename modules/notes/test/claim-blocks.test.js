@@ -92,3 +92,35 @@ test('prompt review: D7210 needs real surgical steps; Rx asks quantity; perio ch
   assert.match(b.text, /perio charting current \(last full chart Jun 2025\)/);
   assert.ok(b.warnings.some((w) => /18 months old/.test(w)));
 });
+
+test('diagnosis: only this tooth\'s part of a note, the same kind of work, the last 2 years (Ryan, 2026-12-17)', () => {
+  const { _test: { dxForTooth } } = require('../lib/history');
+  const group = 'COMPOSITE #12 MOD\nDx: recurrent caries.\n\nCOMPOSITE #5 DO\nDx: fractured marginal ridge.';
+  assert.equal(dxForTooth(group, '5'), 'fractured marginal ridge');
+  assert.equal(dxForTooth(group, '12'), 'recurrent caries');
+  assert.equal(dxForTooth('COMPOSITE #12 MOD\nDx: recurrent caries.', '5'), '', 'another tooth\'s part never counts');
+  assert.equal(dxForTooth('Dx: caries.', '5'), 'caries', 'a note naming no tooth counts');
+
+  const procs = [
+    { ProcNum: 1, ToothNum: '5', procCode: 'D2391', ProcStatus: 'C', ProcDate: '2026-02-01' },
+    { ProcNum: 2, ToothNum: '12', procCode: 'D2393', ProcStatus: 'C', ProcDate: '2026-02-01' },
+    { ProcNum: 3, ToothNum: '5', procCode: 'D2740', ProcStatus: 'C', ProcDate: '2019-05-01' },
+  ];
+  const notes = [
+    // The group note copied onto both procedures; its first Dx is #12's.
+    { ProcNum: 1, Note: group, EntryDateTime: '2026-02-01 10:00:00' },
+    { ProcNum: 2, Note: group, EntryDateTime: '2026-02-01 10:00:00' },
+    { ProcNum: 3, Note: 'CROWN #5\nDx: cracked tooth.', EntryDateTime: '2019-05-01 10:00:00' },
+  ];
+  // A filling on #5 today: #5's own Dx, not #12's.
+  let h = predict({ procs, notes, plans: [] }, [{ code: 'D2392', tooth: '5' }], DAY);
+  assert.equal(h.byTooth.get('5')['Dx:filling'].value, 'fractured marginal ridge');
+  // A crown on #5 today: the filling's Dx isn't a crown reason, and the 2019 crown note is too old.
+  h = predict({ procs, notes, plans: [] }, [{ code: 'D2740', tooth: '5' }, { code: 'D2950', tooth: '5' }], DAY);
+  const t5 = h.byTooth.get('5');
+  assert.equal(t5['Dx:crown'], undefined);
+  assert.equal(t5['Dx:buildup'], undefined);
+  assert.equal(t5.DxCrown.value, 'replacement of a failing crown', 'the old crown in the chart still says replacement');
+  const b = assemble([{ code: 'D2740', tooth: '5' }, { code: 'D2950', tooth: '5' }], { who, history: h });
+  assert.match(b.text, /CORE BUILDUP #5: ___\(Dx Buildup\)/, 'the buildup asks instead of borrowing another diagnosis');
+});

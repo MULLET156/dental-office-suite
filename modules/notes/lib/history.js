@@ -27,6 +27,33 @@ const NO_TOPICAL_RE = /\b(no topical|topical (?:not used|declined|omitted))\b/i;
 const IMPLANT_CODES = /^D6010/;
 
 const ymd = (s) => String(s || '').slice(0, 10);
+const shiftYears = (d, y) => `${Number(d.slice(0, 4)) + y}${d.slice(4, 10)}`;
+// Kinds of work, so a filling's diagnosis isn't offered for a crown (and the other way round).
+function family(code) {
+  const c = String(code || '');
+  if (/^D2(1|3[39]|4)\d\d$|^D23\d\d$/.test(c)) return 'filling';
+  if (/^D295[0-4]$/.test(c)) return 'buildup';
+  if (/^D2(5|6|7|8)\d\d$|^N27\d\d$|^D6(2[0-9]|7[0-9])\d$/.test(c)) return 'crown';
+  if (/^D7(1|2)\d\d$/.test(c)) return 'extraction';
+  if (/^D60\d\d$/.test(c)) return 'implant';
+  if (/^D3\d\d\d$/.test(c)) return 'endo';
+  if (/^D9944$|^D994[56]$/.test(c)) return 'guard';
+  return '';
+}
+/** The "Dx:" for this tooth in a note: from the note's part that names #tooth; a note naming no tooth
+ *  at all counts as one part. A part naming other teeth but not this one never counts. */
+function dxForTooth(text, tooth) {
+  const parts = String(text || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/);
+  const names = (p) => [...p.matchAll(/#\s?(\d{1,2}|[A-T])\b/g)].map((m) => m[1]);
+  const anyTooth = parts.some((p) => names(p).length);
+  for (const p of parts) {
+    const n = names(p);
+    if (anyTooth && !n.includes(String(tooth))) continue;
+    const m = p.match(DX_RE);
+    if (m) return clean(m[1]).replace(/[.;,\s]+$/, '');
+  }
+  return '';
+}
 const DONE = new Set(['C', 'EC', 'EO', '2', '3', '4']); // complete, existing current, existing other
 const realDate = (s) => /^(19|20)\d{2}-\d{2}-\d{2}/.test(ymd(s));
 const monthYear = (s) => new Date(`${ymd(s)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -81,7 +108,7 @@ function predict(history = {}, today = [], day = '') {
 
   // Treatment Planner's exam diagnoses by tooth (newest exam first, on or before the visit day).
   const examDx = new Map();
-  for (const ex of examNotes(history.plans, day)) {
+  for (const ex of examNotes(history.plans, day).filter((e) => !day || e.date >= shiftYears(day, -1))) {
     for (const m of ex.text.matchAll(/^\s*-\s*#\s?(\d{1,2}|[A-T])\b[^:\n]*:\s*([^\n]+)$/gim)) {
       const tooth = m[1]; const said = clean(m[2]);
       if (examDx.has(tooth) || /^plan:/i.test(said)) continue;
@@ -112,11 +139,17 @@ function predict(history = {}, today = [], day = '') {
         if (m) out.Abutment = { value: clean(m[1]).replace(/\s?GH\s?(\d)/i, ' GH$1'), from: `${nice(n.date)} note, #${tooth}` };
       }
     }
-    // Diagnosis written before today: the procedure's own earlier note (plan note), then the tooth's.
+    // Diagnosis written before today (Ryan, 2026-12-17: a wrong one showed for a #5): the procedure's
+    // own earlier note, then the tooth's notes for the same kind of work in the last 2 years. Only the
+    // part of a note about THIS tooth counts: a group note covering several teeth is copied onto each
+    // of their procedures, and its first "Dx:" may be another tooth's.
     const own = t.ProcNum ? past.filter((n) => n.procNum === Number(t.ProcNum)) : [];
-    for (const n of [...own, ...sameTooth]) {
-      const m = n.text.match(DX_RE);
-      if (m) { out.Dx = { value: clean(m[1]).replace(/[.;,\s]+$/, ''), from: `${nice(n.date)} note, #${tooth}` }; break; }
+    const fam = family(t.code);
+    const recent = (n) => !day || n.date >= shiftYears(day, -2);
+    const related = sameTooth.filter((n) => !own.includes(n) && recent(n) && fam && family(n.code) === fam);
+    for (const n of [...own, ...related]) {
+      const dx = dxForTooth(n.text, tooth);
+      if (dx) { out.Dx = { value: dx, from: `${nice(n.date)} note, #${tooth}` }; if (fam) out[`Dx:${fam}`] = out.Dx; break; }
     }
     // From the chart (0.28.0, claims): the implant's placement, an older crown on this tooth.
     const doneBefore = (re) => procs
@@ -130,8 +163,8 @@ function predict(history = {}, today = [], day = '') {
       // Delayed implant: when (and why) the tooth was taken out here.
       const ext = doneBefore(/^D7(140|210|220|230|240|250)$/)[0];
       if (ext && realDate(ext.ProcDate)) {
-        const n = past.find((x) => x.procNum === Number(ext.ProcNum) && DX_RE.test(x.text));
-        const why = n ? clean(n.text.match(DX_RE)[1]).replace(/[.;,\s]+$/, '') : '';
+        const n = past.find((x) => x.procNum === Number(ext.ProcNum) && dxForTooth(x.text, tooth));
+        const why = n ? dxForTooth(n.text, tooth) : '';
         out.ToothLoss = { value: `extracted ${monthYear(ext.ProcDate)}${why ? ` (${why})` : ''}`, from: `chart: ${String(ext.procCode || ext.ProcCode)} on #${tooth}, ${nice(ymd(ext.ProcDate))}` };
       }
     }
@@ -146,7 +179,9 @@ function predict(history = {}, today = [], day = '') {
       if (ex) out.DxCrown = { value: ex.value, from: ex.from };
     }
     for (const k of Object.keys(out)) if (!out[k]) delete out[k];
-    if (Object.keys(out).length) byTooth.set(tooth, out);
+    // Several procedures on one tooth (a crown and its buildup): keep what each found; the first wins
+    // a shared key, and each kind of work keeps its own diagnosis (Dx:crown, Dx:buildup...).
+    if (Object.keys(out).length) byTooth.set(tooth, { ...out, ...(byTooth.get(tooth) || {}) });
   }
 
   const patient = {};
@@ -204,4 +239,4 @@ function hintsFor(h) {
   return out.slice(0, 40);
 }
 
-module.exports = { predict, readHistory, hintsFor, _test: { SHADE_RE, IMPLANT_RE, TIBASE_RE, PLAIN_RE, crownOption, examNotes } };
+module.exports = { predict, readHistory, hintsFor, _test: { SHADE_RE, IMPLANT_RE, TIBASE_RE, PLAIN_RE, crownOption, examNotes, dxForTooth, family } };
