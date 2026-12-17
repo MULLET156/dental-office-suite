@@ -10,7 +10,9 @@ Lab cases for the office, inside the Dental Dashboard with one login: every lab 
 - Node.js 20+ built-ins only. Open Dental only through the gateway, with this module's own key (`lab` preset), using the shared `vendor/opendental-core`.
 - Follows [CONTRACT.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/CONTRACT.md) and [DESIGN.md](https://github.com/MULLET156/dental-office-suite/blob/main/plan/DESIGN.md).
 
-## What it does (0.33.0)
+## What it does (0.34.0)
+
+0.34.0 (Ryan, 2026-12-16): **edit one case's steps.** Under a case's checklist, **Edit this case's steps** opens a box with its steps, one per line: add, remove, rename or reorder them for that case only (its case type keeps its steps). A step that keeps its name keeps its tick; an empty box goes back to the case type's steps. Replaces the single "Add a check for this case" field. Every change is in the case's history, and Open Dental's instructions follow when that setting is on.
 
 0.33.0 (sync 2026-12-16): **Open in Flex** on a case page (DESIGN §5, #335): Flex's small mark next to the patient number opens the patient in Flex in a new tab, only when the Flex address is set in Dashboard → Settings → Connections (`FLEX_URL`). The manifest asks for it (`uses: ["flex"]`). Tooth numbers stay Universal, which matches Dashboard → Settings → Office → Tooth numbers "match Open Dental" at TDC. 0.32.0: lab slips use the practice name from Dashboard → Settings → Office (`TDC_PRACTICE`).
 

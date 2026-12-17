@@ -87,3 +87,7 @@
 .lab-file input[type=file] { display: inline-block; width: auto; }
 .lab-matgrid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); max-width: 1100px; }
 .lab-matgrid textarea { width: 100%; font-weight: 400; }
+
+/* Edit this case's steps (Ryan, 2026-12-16): a fold under the checklist. */
+.lab-editsteps { margin-top: 10px; padding: 6px 0 0; border-top: 1px solid var(--tdc-line); }
+.lab-editsteps textarea { width: 100%; font: inherit; }
