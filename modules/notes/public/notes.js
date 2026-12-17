@@ -295,6 +295,7 @@
           });
           bc.hidden = !j.items.length;
         }
+        updateConfirmWhy(j);
         // The "Blanks to fill in" box follows the note as it is now.
         var box = document.getElementById('note-blanks');
         var list = document.getElementById('note-blanks-list');
@@ -319,6 +320,52 @@
       })
       .catch(function () {});
   }
+  // "Before you can Confirm" (Ryan, 2026-12-17): rebuilt from the live status; items go as they are done.
+  var cw = document.getElementById('confirm-why');
+  function cwItem(kind, chip, status, text) {
+    var li = document.createElement('li'); li.className = 'tdc-cw-item'; li.setAttribute('data-kind', kind);
+    var c = document.createElement('span'); c.className = 'tdc-chip'; c.setAttribute('data-status', status); c.textContent = chip;
+    var t = document.createElement('span'); t.className = 'tdc-cw-text'; t.textContent = text;
+    li.appendChild(c); li.appendChild(document.createTextNode(' ')); li.appendChild(t);
+    return li;
+  }
+  function updateConfirmWhy(j) {
+    if (!cw || !cw.getAttribute('data-state') || !Array.isArray(j.items)) return;
+    var list = document.getElementById('cw-list'); var count = document.getElementById('cw-count');
+    var out = []; var stops = 0;
+    var blanks = j.blanks || [];
+    if (blanks.length) {
+      var li = cwItem('blank', 'Fill in', 'alert', '');
+      var wrap = li.querySelector('.tdc-cw-text'); wrap.className = 'tdc-cw-blanks';
+      blanks.forEach(function (l) {
+        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tdc-btn tdc-btn-sm'; btn.setAttribute('data-goto-blank', l); btn.title = 'Show it in the note'; btn.textContent = l;
+        wrap.appendChild(btn); wrap.appendChild(document.createTextNode(' '));
+      });
+      out.push(li); stops += blanks.length;
+    }
+    var groups = [['hold', 'Fix', 'alert'], ['insurance', 'Insurance', 'warn'], ['board', 'Board reminder', 'info']];
+    groups.forEach(function (g) {
+      j.items.forEach(function (it) {
+        if (it.group !== g[0]) return;
+        out.push(cwItem(g[0], g[1], g[2], it.text));
+        if (g[0] !== 'board') stops++;
+      });
+    });
+    list.textContent = '';
+    out.forEach(function (x) { list.appendChild(x); });
+    cw.setAttribute('data-state', stops ? 'stop' : 'ready');
+    if (count) count.textContent = stops ? stops + ' to do' : 'all done: tap Confirm';
+  }
+  // Show: jump to the blank in the note and select it.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-goto-blank]');
+    if (!b) return;
+    var mark = '___(' + b.getAttribute('data-goto-blank') + ')';
+    var at = ta.value.indexOf(mark);
+    ta.focus();
+    if (at >= 0) { ta.setSelectionRange(at, at + mark.length); var lh = parseFloat(getComputedStyle(ta).lineHeight) || 20; ta.scrollTop = Math.max(0, (ta.value.slice(0, at).split('\n').length - 3) * lh); }
+    ta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
   ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(refresh, 500); markDirty(); });
   // Save changes at the top shows when there's something to save (Ryan, 2026-12-14).
   var saveTop = document.getElementById('save-top');

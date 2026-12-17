@@ -1,5 +1,5 @@
 {
- "version": "2026-12-17-claims-2",
+ "version": "2026-12-17-implant",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -375,7 +375,7 @@
    "Descript": "TDC Graft",
    "ControlType": "OneResponse",
    "ControlLabel": "Graft material",
-   "ControlOptions": "OsseoSeal prefilled syringe, 0.3 cc\r\nOsseoSeal prefilled syringe, 0.5 cc\r\nOsseoSeal prefilled syringe, 1.0 cc\r\nno graft",
+   "ControlOptions": "OsseoSeal prefilled syringe, 0.3 cc, hydrated with sterile saline (0.9% sodium chloride)\r\nOsseoSeal prefilled syringe, 0.5 cc, hydrated with sterile saline (0.9% sodium chloride)\r\nOsseoSeal prefilled syringe, 1.0 cc, hydrated with sterile saline (0.9% sodium chloride)\r\nno graft",
    "fill": "visit"
   },
   {
@@ -773,15 +773,15 @@
    "Descript": "TDC Socket Graft",
    "ControlType": "OneResponse",
    "ControlLabel": "Socket preservation graft",
-   "ControlOptions": "OsteoGen Plug, 10 x 20 mm",
+   "ControlOptions": "OsteoGen Plug, 10 x 20 mm, hydrated with sterile saline (0.9% sodium chloride)",
    "fill": "usual",
-   "usual": "OsteoGen Plug, 10 x 20 mm"
+   "usual": "OsteoGen Plug, 10 x 20 mm, hydrated with sterile saline (0.9% sodium chloride)"
   },
   {
    "Descript": "TDC Sinus",
    "ControlType": "OneResponse",
    "ControlLabel": "Sinus lift with this implant?",
-   "ControlOptions": "no sinus lift\r\nvertical (crestal) sinus lift with OsseoSeal under the lifted membrane",
+   "ControlOptions": "no sinus lift\r\nvertical (crestal) sinus lift with OsseoSeal, hydrated with sterile saline (0.9% sodium chloride), under the lifted membrane",
    "fill": "visit",
    "usual": "no sinus lift"
   },
@@ -961,6 +961,14 @@
    "ControlLabel": "Why a surgical extraction",
    "ControlOptions": "curved or divergent roots\r\ntooth fractured at or below the gumline\r\ndecay below the bone level\r\ndense bone or ankylosis\r\nbrittle endodontically treated tooth\r\nroots close to the sinus or nerve\r\nroot fractured during elevation",
    "fill": "visit"
+  },
+  {
+   "Descript": "TDC Final Osteotomy",
+   "ControlType": "Text",
+   "ControlLabel": "Final osteotomy (last drill: diameter x depth)",
+   "ControlOptions": "",
+   "fill": "visit",
+   "note": "Ryan, 2026-12-17: the final osteotomy goes in every implant note."
   }
  ],
  "autonotes": [
@@ -1616,7 +1624,7 @@
    "key": "implant_immediate",
    "AutoNoteName": "TDC 3 Implant - Immediate",
    "folder": "Smart Notes",
-   "MainText": "IMMEDIATE IMPLANT #[Prompt:\"TDC Tooth\"]\r\nDx: [Prompt:\"TDC Tooth Loss\"]. Written implant consent signed.\r\nRisks discussed: pain, swelling, infection, nerve injury with numbness (lower), sinus involvement (upper), implant failure.\r\nPreop antibiotic: [Prompt:\"TDC Preop ABX\"]. Guide: [Prompt:\"TDC Guide\"].\r\nTooth extracted atraumatically; socket curetted and irrigated. No flap: osteotomy through the socket to final drill; implant placed: [Prompt:\"TDC Implant\"]. Insertion torque [Prompt:\"TDC Torque\"] N·cm.\r\nSinus: [Prompt:\"TDC Sinus\"]. Gap graft: [Prompt:\"TDC Graft\"]; [Prompt:\"TDC Membrane\"].\r\nCustom healing abutment on a Ti-base placed. Sutures: 4-0 chromic gut as needed.",
+   "MainText": "IMMEDIATE IMPLANT #[Prompt:\"TDC Tooth\"]\r\nDx: [Prompt:\"TDC Tooth Loss\"]. Written implant consent signed.\r\nRisks discussed: pain, swelling, infection, nerve injury with numbness (lower), sinus involvement (upper), implant failure.\r\nPreop antibiotic: [Prompt:\"TDC Preop ABX\"]. Guide: [Prompt:\"TDC Guide\"].\r\nTooth extracted atraumatically; socket curetted and irrigated with sterile saline (0.9% sodium chloride). No flap: osteotomy through the socket under copious irrigation with sterile saline (0.9% sodium chloride); final osteotomy [Prompt:\"TDC Final Osteotomy\"]. Implant placed: [Prompt:\"TDC Implant\"]. Insertion torque [Prompt:\"TDC Torque\"] N·cm.\r\nSinus: [Prompt:\"TDC Sinus\"]. Gap graft: [Prompt:\"TDC Graft\"]; [Prompt:\"TDC Membrane\"].\r\nCustom healing abutment on a Ti-base placed. Sutures: 4-0 chromic gut as needed.",
    "codes": [
     "D6010"
    ],
@@ -1634,7 +1642,7 @@
    "key": "implant_delayed",
    "AutoNoteName": "TDC 3 Implant - Delayed",
    "folder": "Smart Notes",
-   "MainText": "DELAYED IMPLANT #[Prompt:\"TDC Tooth\"] (healed site)\r\nDx: missing tooth; [Prompt:\"TDC Tooth Loss\"]. Written implant consent signed.\r\nRisks discussed: pain, swelling, infection, nerve injury with numbness (lower), sinus involvement (upper), implant failure.\r\nPreop antibiotic: [Prompt:\"TDC Preop ABX\"]. Guide: [Prompt:\"TDC Guide\"].\r\nFlap: [Prompt:\"TDC Delayed Flap\"]. Osteotomy to final drill; implant placed: [Prompt:\"TDC Implant\"]. Insertion torque [Prompt:\"TDC Torque\"] N·cm.\r\nSinus: [Prompt:\"TDC Sinus\"]. Graft: [Prompt:\"TDC Graft\"]; [Prompt:\"TDC Membrane\"].\r\nCover: [Prompt:\"TDC Delayed Cover\"]. Sutures: 4-0 chromic gut.",
+   "MainText": "DELAYED IMPLANT #[Prompt:\"TDC Tooth\"] (healed site)\r\nDx: missing tooth; [Prompt:\"TDC Tooth Loss\"]. Written implant consent signed.\r\nRisks discussed: pain, swelling, infection, nerve injury with numbness (lower), sinus involvement (upper), implant failure.\r\nPreop antibiotic: [Prompt:\"TDC Preop ABX\"]. Guide: [Prompt:\"TDC Guide\"].\r\nFlap: [Prompt:\"TDC Delayed Flap\"]. Osteotomy under copious irrigation with sterile saline (0.9% sodium chloride); final osteotomy [Prompt:\"TDC Final Osteotomy\"]. Implant placed: [Prompt:\"TDC Implant\"]. Insertion torque [Prompt:\"TDC Torque\"] N·cm.\r\nSinus: [Prompt:\"TDC Sinus\"]. Graft: [Prompt:\"TDC Graft\"]; [Prompt:\"TDC Membrane\"].\r\nCover: [Prompt:\"TDC Delayed Cover\"]. Sutures: 4-0 chromic gut.",
    "codes": [
     "D6010"
    ],

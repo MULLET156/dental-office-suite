@@ -2,7 +2,7 @@
 const { MIC_CHOICES, MODELS } = require('./whisper');
 const { GROUPS: WORD_GROUPS } = require('./words');
 const { NOTE_STARTS, NOTE_START_NAMES, SOURCE_NAMES, noteBlanks } = require('./templates');
-const { RULES: CHECK_RULES, MAX_CUSTOM: MAX_CHECKS } = require('./checks');
+const { RULES: CHECK_RULES, MAX_CUSTOM: MAX_CHECKS, groupOf } = require('./checks');
 // HTML for every page. Shared look only (CONTRACT §6, DESIGN.md): /shared/tdc.css,
 // /shared/shell.js, data-module="notes" (magenta accent), .tdc-* classes.
 // No inline scripts; every value is escaped.
@@ -98,6 +98,24 @@ ${callout('alert', 'Not showing patient information right now', `${esc(reason)} 
 }
 
 /** Open in Flex (DESIGN §5, CONTRACT §8 FLEX_URL, #335/#375): only when the address is set; PatNum is the only patient detail. */
+/** What still stops Confirm, at the Confirm button (Ryan, 2026-12-17). Shown after a Confirm that
+ *  couldn't write; public/notes.js keeps it up to date while the note is edited. */
+function confirmWhy(blanks, checks, tried) {
+  const list = Array.isArray(checks) ? checks : [];
+  const rows = [
+    ...list.filter((c) => c.group === 'hold').map((c) => ({ kind: 'hold', chip: 'Fix', status: 'alert', text: c.text })),
+    ...list.filter((c) => c.group === 'insurance').map((c) => ({ kind: 'insurance', chip: 'Insurance', status: 'warn', text: c.text })),
+    ...list.filter((c) => c.group === 'board').map((c) => ({ kind: 'board', chip: 'Board reminder', status: 'info', text: c.text })),
+  ];
+  const stops = blanks.length + rows.filter((r) => r.kind !== 'board').length;
+  const blankRow = blanks.length ? `<li class="tdc-cw-item" data-kind="blank"><span class="tdc-chip" data-status="alert">Fill in</span> <span class="tdc-cw-blanks">${blanks.map((l) => `<button class="tdc-btn tdc-btn-sm" type="button" data-goto-blank="${esc(l)}" title="Show it in the note">${esc(l)}</button>`).join(' ')}</span></li>` : '';
+  const li = (x) => `<li class="tdc-cw-item" data-kind="${x.kind}"><span class="tdc-chip" data-status="${x.status}">${x.chip}</span> <span class="tdc-cw-text">${esc(x.text)}</span></li>`;
+  return `<section class="tdc-card tdc-confirmwhy" id="confirm-why" aria-labelledby="cw-h"${tried && stops ? ' data-state="stop"' : ' hidden'}>
+  <h3 id="cw-h"><span data-icon="alert"></span> Before you can Confirm <span class="tdc-muted" id="cw-count">${stops} to do</span></h3>
+  <ul class="tdc-cw-list" id="cw-list" role="list">${blankRow}${rows.map(li).join('')}</ul>
+</section>`;
+}
+
 /** Group notes already in Open Dental for this visit (Ryan, 2026-12-16). */
 function existingCard(b, patNum, existing, { day = '' } = {}) {
   if (existing === null) return callout('warn', 'Couldn\'t check Open Dental for a group note', 'Look in the Chart before you Confirm, so the visit doesn\'t get two notes.');
@@ -446,6 +464,7 @@ ${!canConfirm ? callout('info', 'Waiting for Confirm', 'A doctor, hygienist or o
 <form method="post" action="${b}/draft/${esc(d.id)}" id="draft-form" autocomplete="off">
 <input type="hidden" name="version" value="${esc(d.version)}">
 ${body}
+${!n.written && canConfirm ? confirmWhy(blanks, checks, !!d.confirmTried) : ''}
 <div class="tdc-btn-row tdc-draft-actions">
   ${confirmBlock}
   <button class="tdc-btn" type="submit" name="action" value="save">Save changes</button>
@@ -640,23 +659,34 @@ const KEY_NAMES = { MODULE_SECRET: 'Module secret', GATEWAY_KEY: 'Gateway key', 
 
 function checksCard(b, checks) {
   const off = new Set(checks.off);
-  const groupChip = (g) => `<span class="tdc-chip" data-status="${g === 'board' ? 'warn' : 'info'}">${g === 'board' ? 'Board' : 'Insurance'}</span>`;
-  const rows = [...checks.custom, ...Array.from({ length: Math.min(3, MAX_CHECKS - checks.custom.length) }, () => null)];
+  // One empty row for a new check (Ryan, 2026-12-17: not three); Save, and a new empty row comes back.
+  const rows = [...checks.custom, ...(checks.custom.length < MAX_CHECKS ? [null] : [])];
   const row = (r, i) => `<tr>
-  <td><input name="c${i}.codes" value="${esc(r ? r.codes.join(', ') : '')}" maxlength="200" class="tdc-mono" autocapitalize="characters" spellcheck="false" aria-label="Row ${i + 1}: procedure codes" placeholder="${i === 0 && !r ? 'D2740, D27*' : ''}"></td>
-  <td><input name="c${i}.words" value="${esc(r ? r.words.join(', ') : '')}" maxlength="400" spellcheck="false" aria-label="Row ${i + 1}: words that count" placeholder="${i === 0 && !r ? 'fracture, cracked cusp, RCT' : ''}"></td>
-  <td><input name="c${i}.text" value="${esc(r ? r.text : '')}" maxlength="160" aria-label="Row ${i + 1}: reminder" placeholder="${i === 0 && !r ? 'Crown: why a crown' : ''}"></td>
-  <td><select name="c${i}.group" aria-label="Row ${i + 1}: kind"><option value="insurance"${!r || r.group !== 'board' ? ' selected' : ''}>Insurance</option><option value="board"${r && r.group === 'board' ? ' selected' : ''}>Board</option></select></td>
+  <td><input name="c${i}.codes" value="${esc(r ? r.codes.join(', ') : '')}" maxlength="200" class="tdc-mono" autocapitalize="characters" spellcheck="false" aria-label="${r ? `Check ${i + 1}` : 'New check'}: procedure codes" placeholder="${!r ? 'D2740, D27*' : ''}"></td>
+  <td><input name="c${i}.words" value="${esc(r ? r.words.join(', ') : '')}" maxlength="400" spellcheck="false" aria-label="${r ? `Check ${i + 1}` : 'New check'}: words that count" placeholder="${!r ? 'fracture, cracked cusp, RCT' : ''}"></td>
+  <td><input name="c${i}.text" value="${esc(r ? r.text : '')}" maxlength="160" aria-label="${r ? `Check ${i + 1}` : 'New check'}: reminder" placeholder="${!r ? 'Crown: why a crown' : ''}"></td>
+  <td><select name="c${i}.group" aria-label="${r ? `Check ${i + 1}` : 'New check'}: kind"><option value="insurance"${!r || r.group !== 'board' ? ' selected' : ''}>Insurance</option><option value="board"${r && r.group === 'board' ? ' selected' : ''}>Board</option></select></td>
 </tr>`;
+  const cfg = { off: checks.off, kind: checks.kind || {}, custom: checks.custom };
+  const kindSel = (r) => `<select name="kind.${esc(r.id)}" aria-label="Kind of check: ${esc(r.text)}"><option value="insurance"${groupOf(r, cfg) === 'insurance' ? ' selected' : ''}>Insurance: holds Confirm</option><option value="board"${groupOf(r, cfg) === 'board' ? ' selected' : ''}>Board: reminder</option></select>`;
+  const ruleRow = (r) => setRow(esc(r.text), `For: ${esc(r.when)}`, `<span class="tdc-checkctl">${kindSel(r)}${toggle(`on.${esc(r.id)}`, !off.has(r.id), esc(r.text))}</span>`);
+  const group = (g, title, help) => {
+    const list = CHECK_RULES.filter((r) => groupOf(r, cfg) === g);
+    return `<h4 class="tdc-checkgroup"><span class="tdc-chip" data-status="${g === 'board' ? 'warn' : 'info'}">${title}</span> <span class="tdc-muted">${help} · ${list.length}</span></h4>
+  <div class="tdc-setrows">
+${list.map(ruleRow).join('\n')}
+  </div>`;
+  };
   return `<h3 class="tdc-gh"><span>Checks before Confirm</span></h3>
 <form class="tdc-card tdc-form" method="post" action="${b}/settings" id="checks">
-  <p class="tdc-help">Before Confirm, Smart Notes points out what the Oregon Board of Dentistry (OAR 818-012-0070) or insurers expect but the note doesn't have yet. They are reminders: they never stop Confirm.</p>
-  <div class="tdc-setrows">
-${CHECK_RULES.map((r) => setRow(`${groupChip(r.group)} ${esc(r.text)}`, `For: ${esc(r.when)}`, toggle(`on.${esc(r.id)}`, !off.has(r.id), esc(r.text)))).join('\n')}
-${setRow('The office\'s own checks', '<strong>Codes</strong>: the procedures it\'s for, separated by commas (D27* means every code starting D27). <strong>Words that count</strong>: if the note has any one of them, nothing is shown. <strong>Reminder</strong>: what to show when none is there. Empty a row to remove it; Save, and three empty rows come back.', `<div class="tdc-table-wrap" tabindex="0" role="region" aria-label="The office's own checks"><table class="tdc-table tdc-checks-table"><thead><tr><th scope="col">Codes</th><th scope="col">Words that count</th><th scope="col">Reminder</th><th scope="col">Kind</th></tr></thead><tbody>
+  <p class="tdc-help">Before Confirm, Smart Notes looks for what insurers and the Oregon Board of Dentistry (OAR 818-012-0070, 818-026) expect. <strong>Insurance</strong> checks hold Confirm until the note has it; <strong>Board</strong> checks only remind. Move a check to the other kind with its menu, or switch it off; Save to see it in its new group.</p>
+  ${group('insurance', 'Insurance', 'holds Confirm')}
+  ${group('board', 'Board', 'reminds')}
+  <h4 class="tdc-checkgroup"><span class="tdc-chip">The office's own</span> <span class="tdc-muted">${checks.custom.length} of ${MAX_CHECKS}</span></h4>
+  <p class="tdc-help"><strong>Codes</strong>: the procedures it's for, separated by commas (D27* means every code starting D27). <strong>Words that count</strong>: if the note has any one of them, nothing is shown. <strong>Reminder</strong>: what to show when none is there. Fill the empty row to add one; empty a row to remove it.</p>
+  <div class="tdc-table-wrap" tabindex="0" role="region" aria-label="The office's own checks"><table class="tdc-table tdc-checks-table"><thead><tr><th scope="col">Codes</th><th scope="col">Words that count</th><th scope="col">Reminder</th><th scope="col">Kind</th></tr></thead><tbody>
 ${rows.map(row).join('\n')}
-  </tbody></table></div>`, 'tdc-setrow-wide')}
-  </div>
+  </tbody></table></div>
   <div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="checks">Save checks</button></div>
 </form>`;
 }

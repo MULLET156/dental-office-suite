@@ -100,3 +100,8 @@ Version `2026-12-17-claims-2`.
 - TDC Tooth Loss: Smart Notes fills "extracted Mon YYYY (diagnosis)" from the chart for a delayed implant.
 - Check: a D7210 note with no flap, no sectioning and no bone removal holds Confirm (reads as a simple extraction, D7140).
 - Open questions for Ryan: TDC Hemostasis and TDC Screw Torque are "usual" prompts with no usual set (asked every time): gauze pressure and 35 N·cm as usuals?
+
+## Implants (2026-12-17, Ryan)
+Version `2026-12-17-implant`.
+- Immediate and delayed implants: "osteotomy under copious irrigation with sterile saline (0.9% sodium chloride); final osteotomy ___" (new prompt TDC Final Osteotomy: last drill, diameter x depth). Immediate: the socket is irrigated with sterile saline too.
+- Bone graft hydrated with sterile saline (0.9% sodium chloride): in the TDC Graft and TDC Socket Graft options (not "no graft") and the sinus lift option.

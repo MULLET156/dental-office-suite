@@ -201,6 +201,21 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   // words are set once in Dashboard → Settings and arrive in module.env. A line that isn't there yet means
   // what was saved here before (or the default), so nothing changes until the Dashboard's page is saved.
   const shared = (k) => (settings && typeof settings.get === 'function' ? String(settings.get(k) || '') : '');
+  // The office mic (CONTRACT §1, §8): the Dashboard picks the model (TDC_MIC) and the speech service
+  // keeps it; Smart Notes only follows the service's /health (every 30 s, and when a page finds it
+  // not ready) and shows the button when it's ready and the mic isn't switched off.
+  let micCheckedAt = 0;
+  const micCheck = () => {
+    if (!mic || typeof mic.refresh !== 'function' || Date.now() - micCheckedAt < 5000) return;
+    micCheckedAt = Date.now();
+    Promise.resolve(mic.refresh()).catch(() => {});
+  };
+  const micReady = () => {
+    if (!mic) return false;
+    if (shared('TDC_MIC').trim().toLowerCase() === 'off') return false;
+    if (mic.status().status !== 'ready') { micCheck(); return false; }
+    return true;
+  };
   function officeSettings() {
     const s = store.getSettings();
     const words = shared('TDC_OFFICE_WORDS');
@@ -485,13 +500,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
     const checks = draft.note.written ? [] : await draftChecks(draft, todayProcs);
     const existing = draft.note.written ? [] : await groupNotesOn(od, draft.patNum, visitDay(draft));
-    send(res, status, pages.draftPage(who, pageOpts(who), { existing, draft, patient, todayProcs, plannedProcs: todayProcs.length ? [] : ((await todaysVisit(od, draft.patNum, visitDay(draft)).catch(() => ({}))).planned_on_todays_appointment || []), recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: !!mic && mic.status().status === 'ready' }));
+    send(res, status, pages.draftPage(who, pageOpts(who), { existing, draft, patient, todayProcs, plannedProcs: todayProcs.length ? [] : ((await todaysVisit(od, draft.patNum, visitDay(draft)).catch(() => ({}))).planned_on_todays_appointment || []), recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: micReady() }));
   }
 
   async function homeData(who, url) {
     const drafts = visibleDrafts(who);
     await warmNames(drafts.map((d) => d.patNum)).catch(() => {});
-    return { drafts, nameOf, canConfirm: canConfirm(who), noteStart: cleanNoteStart(officeSettings().noteStart), micReady: !!mic && mic.status().status === 'ready' };
+    return { drafts, nameOf, canConfirm: canConfirm(who), noteStart: cleanNoteStart(officeSettings().noteStart), micReady: micReady() };
   }
 
   /** That day's appointments (everyone's), soonest first, with any note draft already started. */
@@ -997,15 +1012,23 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
 
       // ---- Confirm: the only path that writes to Open Dental.
       if (!canConfirm(who)) { flashes.set(flashKey, 'Only a doctor, hygienist or owner can Confirm.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      // What still stops Confirm is listed right at the Confirm button (#confirm-why), not at the top
+      // of the page (Ryan, 2026-12-17).
+      const notYet = () => {
+        draft.confirmTried = true;
+        store.saveDraft(draft);
+        flashes.set(flashKey, '');
+        return redirect(res, `${who.base}/draft/${draft.id}#confirm-why`);
+      };
       const pp = noteProblem(draft);
-      if (pp) { flashes.set(flashKey, pp); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      if (pp) return notYet();
       // Insurance reasons hold Confirm until they're in the note (Ryan, 2026-12-13); board items only remind.
       // A rule that doesn't fit the office can be switched off in Settings → Checks before Confirm.
       const all = await draftChecks(draft);
       const stop = all.filter((c) => c.group === 'hold');
-      if (stop.length) { flashes.set(flashKey, `Fix this first: ${stop.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      if (stop.length) return notYet();
       const held = all.filter((c) => c.group === 'insurance');
-      if (held.length) { flashes.set(flashKey, `Add the reason insurance asks for first: ${held.map((c) => c.text).join(' ')}`.slice(0, 600)); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      if (held.length) return notYet();
       // A group note already in Open Dental for this visit (Ryan, 2026-12-16): ask once; Confirm again adds another.
       if (!draft.note.written) {
         const existing = await groupNotesOn(od, draft.patNum, visitDay(draft));
@@ -1090,6 +1113,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
 
   let timer = null;
   let quick = null;
+  let micTimer = null;
   return {
     server,
     state,
@@ -1109,9 +1133,12 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       // While paused (e.g. the suite just started and the gateway isn't up yet), look again every 15 s.
       quick = setInterval(() => { if (state.paused) checkStage(); }, PAUSED_EVERY_MS);
       quick.unref();
+      micCheck();
+      micTimer = setInterval(() => { micCheckedAt = 0; micCheck(); }, 30000);
+      micTimer.unref();
       return checkStage();
     },
-    stop() { clearInterval(timer); clearInterval(quick); },
+    stop() { clearInterval(timer); clearInterval(quick); clearInterval(micTimer); },
   };
 }
 

@@ -174,6 +174,9 @@ const RULES = [
   },
 ];
 const RULE_IDS = new Set(RULES.map((r) => r.id));
+const MOVABLE = new Set(RULES.filter((r) => r.group === 'board' || r.group === 'insurance').map((r) => r.id));
+/** A built-in check's kind with the office's choice: 'insurance' holds Confirm, 'board' reminds. */
+const groupOf = (r, config) => (cleanConfig(config).kind[r.id] || r.group);
 
 const MAX_CUSTOM = 30;
 const CODE_RE = /^[A-Z0-9.\-]{1,15}\*?$/; // D2740, or D27* for every code starting D27
@@ -199,6 +202,12 @@ const codeMatches = (code, pattern) => (pattern.endsWith('*') ? code.startsWith(
  */
 function checksFromForm(form) {
   const off = RULES.filter((r) => form.get(`on.${r.id}`) !== '1').map((r) => r.id);
+  // A built-in check can move between Insurance (holds Confirm) and Board (a reminder) (Ryan, 2026-12-17).
+  const kind = {};
+  for (const r of RULES) {
+    const k = form.get(`kind.${r.id}`);
+    if ((k === 'board' || k === 'insurance') && k !== r.group) kind[r.id] = k;
+  }
   const custom = []; const problems = [];
   for (let i = 0; i < MAX_CUSTOM + 5; i++) {
     const codesText = form.get(`c${i}.codes`); const wordsText = form.get(`c${i}.words`); const text = String(form.get(`c${i}.text`) || '').trim().replace(/\s+/g, ' ');
@@ -214,7 +223,7 @@ function checksFromForm(form) {
     custom.push({ codes, words, text: text.slice(0, 160), group: form.get(`c${i}.group`) === 'board' ? 'board' : 'insurance' });
   }
   if (custom.length > MAX_CUSTOM) problems.push(`At most ${MAX_CUSTOM} of the office's own checks.`);
-  return { config: { off, custom: custom.slice(0, MAX_CUSTOM) }, problems };
+  return { config: { off, kind, custom: custom.slice(0, MAX_CUSTOM) }, problems };
 }
 
 /** A saved config, cleaned (settings.json could be old or hand-edited). */
@@ -222,6 +231,8 @@ function cleanConfig(config) {
   const c = config && typeof config === 'object' ? config : {};
   return {
     off: (Array.isArray(c.off) ? c.off : []).filter((id) => RULE_IDS.has(id)),
+    kind: Object.fromEntries(Object.entries(c.kind && typeof c.kind === 'object' ? c.kind : {})
+      .filter(([id, k]) => RULE_IDS.has(id) && (k === 'board' || k === 'insurance') && MOVABLE.has(id))),
     custom: (Array.isArray(c.custom) ? c.custom : []).slice(0, MAX_CUSTOM).map((r) => ({
       codes: (Array.isArray(r.codes) ? r.codes : []).map((x) => String(x).toUpperCase()).filter((x) => CODE_RE.test(x)),
       words: (Array.isArray(r.words) ? r.words : []).map((w) => String(w).toLowerCase()).filter(Boolean),
@@ -241,11 +252,11 @@ function checkNote(codes, note, config) {
   const text = String(note || '');
   const lower = text.toLowerCase();
   const c = [...new Set((codes || []).map((x) => String(x || '').toUpperCase()))];
-  const { off, custom } = cleanConfig(config);
+  const { off, kind, custom } = cleanConfig(config);
   const out = [];
   for (const r of RULES) {
     if (off.includes(r.id)) continue;
-    if (r.missing(c, text)) out.push({ id: r.id, group: r.group, text: r.text });
+    if (r.missing(c, text)) out.push({ id: r.id, group: kind[r.id] || r.group, text: r.text });
   }
   custom.forEach((r, i) => {
     if (c.some((code) => r.codes.some((p) => codeMatches(code, p))) && !r.words.some((w) => lower.includes(w))) {
@@ -255,4 +266,4 @@ function checkNote(codes, note, config) {
   return out;
 }
 
-module.exports = { checkNote, checksFromForm, cleanConfig, RULES, MAX_CUSTOM };
+module.exports = { checkNote, checksFromForm, cleanConfig, groupOf, RULES, MAX_CUSTOM };
