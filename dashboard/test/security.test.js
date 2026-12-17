@@ -82,7 +82,7 @@ test('there is always at least one owner; you cannot delete or turn off yourself
   const r1 = await ctx.post(`/settings/staff/${OWNER.username}`, { name: OWNER.name, roles: 'admin' }, { cookie: owner });
   assert.equal(r1.status, 303);
   assert.deepEqual(ctx.app.users.get(OWNER.username).roles, ['owner']);
-  await ctx.post(`/settings/staff/${OWNER.username}`, { name: OWNER.name, roles: 'owner', disabled: '1' }, { cookie: owner });
+  await ctx.post(`/settings/staff/${OWNER.username}/switch`, { on: '0' }, { cookie: owner });
   assert.equal(ctx.app.users.get(OWNER.username).disabled, false);
   await ctx.post(`/settings/staff/${OWNER.username}/delete`, {}, { cookie: owner });
   assert.ok(ctx.app.users.get(OWNER.username));

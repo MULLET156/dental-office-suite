@@ -406,10 +406,13 @@ ${providers.length || cur ? `<select name="prov"><option value="">Pick…</optio
   const rows = users.map((u) => {
     const editable = meIsOwner || !u.roles.includes('owner');
     const locked = lockouts.find((l) => l.key === `user:${u.username}`);
-    return `<details class="tdc-card">
+    // On/off switch beside the name (Ryan, 2026-12-17); turned-off people stay listed, greyed out.
+    const canSwitch = editable && u.username !== me.username;
+    const sw = canSwitch ? `<form class="tdc-staff-switch" method="post" action="/settings/staff/${esc(u.username)}/switch"><input type="hidden" name="on" value="${u.disabled ? '1' : '0'}"><button class="tdc-switch" type="submit" role="switch" aria-checked="${u.disabled ? 'false' : 'true'}" aria-label="${u.disabled ? 'Turn on' : 'Turn off'} ${esc(u.name)}'s login"><span></span></button></form>` : '';
+    return `<div class="tdc-staff-item${u.disabled ? ' is-off' : ''}">${sw}<details class="tdc-card">
 <summary>${esc(u.name)} <span class="tdc-muted">(${esc(u.username)})</span>
 ${u.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' ')}
-${u.disabled ? '<span class="tdc-badge-alert">Turned off</span>' : ''}
+${u.disabled ? '<span class="tdc-badge">Off: can\'t log in</span>' : ''}
 ${u.pinHash ? '<span class="tdc-badge-ok">PIN</span>' : ''}
 ${Number.isInteger(u.prov) ? `<span class="tdc-badge">Provider ${esc(provName(u.prov))}</span>` : ''}
 ${Array.isArray(u.modules) && !u.roles.includes('owner') && apps.length ? `<span class="tdc-badge">${u.modules.filter((m) => apps.some((a) => a.id === m)).length} of ${apps.length} apps</span>` : ''}
@@ -420,26 +423,27 @@ ${editable ? `
 ${rolesChecks(u.roles, { allowOwner: meIsOwner })}
 ${provPick(u)}
 ${appChecks(u)}
-<label class="tdc-check"><input type="checkbox" name="disabled" value="1"${u.disabled ? ' checked' : ''}> Turned off (can't log in)</label>
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
 </form>
 <hr>
-<form class="tdc-form tdc-inline" method="post" action="/settings/staff/${esc(u.username)}/password">
-<label>New password <span class="tdc-hint">Give it to them; they can change it under My account</span><input type="password" name="password" required autocomplete="new-password"></label>
+<div class="tdc-staff-secrets">
+<form class="tdc-form" method="post" action="/settings/staff/${esc(u.username)}/password">
+<label>New password <input type="password" name="password" required autocomplete="new-password"></label>
 <button class="tdc-btn" type="submit">Set password</button>
 </form>
-<form class="tdc-form tdc-inline" method="post" action="/settings/staff/${esc(u.username)}/pin">
-<label>New PIN <span class="tdc-hint">4–6 digits; empty removes it</span><input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
+<form class="tdc-form" method="post" action="/settings/staff/${esc(u.username)}/pin">
+<label>New PIN <span class="tdc-hint">4–6 digits; empty removes</span><input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
 <button class="tdc-btn" type="submit">Set PIN</button>
 </form>
+</div>
 <div class="tdc-btn-row" style="margin-top:12px">
 ${locked ? `<form method="post" action="/settings/staff/${esc(u.username)}/unblock"><button class="tdc-btn" type="submit">Clear lockout</button></form>` : ''}
 ${u.username !== me.username ? `<form method="post" action="/settings/staff/${esc(u.username)}/delete"><button class="tdc-btn tdc-btn-danger" type="submit">Delete account</button></form>` : ''}
 </div>` : '<p class="tdc-muted">Only an owner can change an owner account.</p>'}
-</details>`;
+</details></div>`;
   }).join('\n');
 
-  return settingsLayout('staff', `<p class="tdc-muted">Tap a name to change roles, password or PIN, or to turn a login off. A person can have several roles.</p>
+  return settingsLayout('staff', `<p class="tdc-muted">Tap a name to change roles, apps, password or PIN. The switch turns a login on or off. A person can have several roles.</p>
 <div class="tdc-staff-list">
 ${rows}
 </div>
