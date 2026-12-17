@@ -336,12 +336,12 @@ function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o
     }
 
     if (p === '/lists') {
-      return send(res, 200, R.listsPage({ base: who.base, lists: lists.all(), today, flash: flashFrom(q) }));
+      return send(res, 200, R.listsPage({ base: who.base, lists: lists.all(today), today, flash: flashFrom(q) }));
     }
 
     const m = p.match(/^\/lists\/([0-9a-f]{12})(\/export\.csv)?$/);
     if (m) {
-      const list = lists.get(m[1]);
+      const list = lists.get(m[1], today);
       if (!list) return send(res, 404, R.page({ base: who.base, title: 'Not found', current: 'lists', body: '<div class="tdc-empty"><p>List not found</p>It may have been deleted.</div>' }));
       if (m[2] && !canExport) return send(res, 403, 'Your role can’t export lists.', 'text/plain; charset=utf-8');
       return guarded(res, who, 'lists', async () => {
@@ -350,9 +350,9 @@ function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o
         // list was made (finder_patients NextVisitBooked; an older gateway marks nothing).
         const madeOn = officeToday(new Date(list.createdAt), office.tz);
         const bookedSince = d.rows.filter((r) => r.nextBooked && r.nextBooked >= madeOn).map((r) => r.patNum);
-        const autoN = bookedSince.length ? lists.autoScheduled(list.id, bookedSince) : 0;
+        const autoN = bookedSince.length ? lists.autoScheduled(list.id, bookedSince, today) : 0;
         if (autoN) {
-          const fresh = lists.get(list.id);
+          const fresh = lists.get(list.id, today);
           list.patients = fresh.patients; list.counts = fresh.counts;
           log({ time: new Date().toISOString(), event: 'auto_scheduled', count: autoN });
         }
@@ -459,7 +459,7 @@ function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o
       }, { asJson: wantsJson(req) });
     }
 
-    const m = p.match(/^\/lists\/([0-9a-f]{12})\/(status|delete)$/);
+    const m = p.match(/^\/lists\/([0-9a-f]{12})\/(status|delete|again)$/);
     if (m) {
       const list = lists.get(m[1]);
       if (!list) return wantsJson(req) ? json(res, 404, { error: 'List not found' }) : redirect(res, '/lists');
@@ -470,13 +470,23 @@ function createApp({ secret, data, lists, searches, flexUrl = () => '', log = (o
         log({ time: new Date().toISOString(), event: 'list_deleted', user: who.user, list: list.id });
         return redirect(res, '/lists?deleted=1');
       }
+      const show = ['tocall', 'called', 'scheduled', 'declined'].includes(body.get('show')) ? body.get('show') : '';
+      if (m[2] === 'again') {
+        const pat = Number(body.get('patient'));
+        let r;
+        try { r = Number.isSafeInteger(pat) ? lists.setAgain(list.id, pat, body.get('days'), today) : null; } catch (e) {
+          return wantsJson(req) ? json(res, 400, { error: e.message }) : send(res, 400, e.message, 'text/plain; charset=utf-8');
+        }
+        if (!r) return wantsJson(req) ? json(res, 404, { error: 'Not on this list' }) : redirect(res, `/lists/${list.id}`);
+        if (wantsJson(req)) return json(res, 200, { patient: pat, again: r.again || '', againText: R.againText(r.again, today) });
+        return redirect(res, `/lists/${list.id}${show ? '?show=' + show : ''}`);
+      }
       const status = body.get('status') || '';
       const pat = Number(body.get('patient'));
       if (!Object.prototype.hasOwnProperty.call(STATUS_LABEL, status) || !Number.isSafeInteger(pat)) return send(res, 400, 'Bad request', 'text/plain; charset=utf-8');
-      const r = lists.setStatus(list.id, pat, status, who.user);
+      const r = lists.setStatus(list.id, pat, status, who.user, today);
       if (!r) return wantsJson(req) ? json(res, 404, { error: 'Not on this list' }) : redirect(res, `/lists/${list.id}`);
-      if (wantsJson(req)) return json(res, 200, { patient: pat, status: r.status, label: STATUS_LABEL[r.status] });
-      const show = ['tocall', 'called', 'scheduled', 'declined'].includes(body.get('show')) ? body.get('show') : '';
+      if (wantsJson(req)) return json(res, 200, { patient: pat, status: r.status, label: STATUS_LABEL[r.status], again: r.again || '', againText: R.againText(r.again, today) });
       return redirect(res, `/lists/${list.id}${show ? '?show=' + show : ''}`);
     }
     return send(res, 404, 'Not found', 'text/plain; charset=utf-8');

@@ -88,7 +88,7 @@ test('saved lists: save, mark, export, delete; only PatNums and statuses on disk
   assert.match(page.text, /A\. Testerson/);
 
   const mark = await call(port, 'POST', `/lists/${id}/status`, { form: { patient: '9001', status: 'called' }, headers: { accept: 'application/json' } });
-  assert.deepEqual(mark.json, { patient: 9001, status: 'called', label: 'Called' });
+  assert.deepEqual(mark.json, { patient: 9001, status: 'called', label: 'Called', again: '2026-11-23', againText: 'Call again Mon, Nov 23' }, 'Called: call again in a week by default');
   assert.equal((await call(port, 'POST', `/lists/${id}/status`, { form: { patient: '9001', status: 'bogus' } })).status, 400);
   assert.equal((await call(port, 'POST', `/lists/${id}/status`, { form: { patient: '1234', status: 'called' }, headers: { accept: 'application/json' } })).status, 404);
 
@@ -332,3 +332,39 @@ test('Back inside a module (DESIGN 2026-12-16): a call list and the note confirm
   assert.doesNotMatch(list.text.match(/<nav class="tdc-actions"[\s\S]*?<\/nav>/)[0], /aria-current/, 'no current header button, or the shell treats it as a main page');
   for (const p of ['/', '/lists', '/searches']) assert.match((await call(port, 'GET', p)).text.match(/<nav class="tdc-actions"[\s\S]*?<\/nav>/)[0], /aria-current="page"/, `${p} stays a main page`);
 }));
+
+test('call again: Called and Declined come back to the top of To call on their date', async () => {
+  const { TODAY } = require('./helpers');
+  const shift = (n) => { const d = new Date(`${TODAY}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const listsDir = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'finder-again-'));
+  let id;
+  await withModule(async ({ port }) => {
+    const save = await call(port, 'POST', '/lists', { form: { q: 'planned=1', name: 'Again test' } });
+    id = save.headers.location.match(/\/lists\/([0-9a-f]{12})/)[1];
+    const dec = await call(port, 'POST', `/lists/${id}/status`, { form: { patient: '9002', status: 'declined' }, headers: { accept: 'application/json' } });
+    assert.equal(dec.json.again, shift(90), 'Declined: in 3 months by default');
+    const set = await call(port, 'POST', `/lists/${id}/again`, { form: { patient: '9002', days: '30' }, headers: { accept: 'application/json' } });
+    assert.equal(set.json.again, shift(30));
+    assert.equal((await call(port, 'POST', `/lists/${id}/again`, { form: { patient: '9002', days: '12' } })).status, 400, 'only the menu choices');
+    assert.equal((await call(port, 'POST', `/lists/${id}/again`, { form: { patient: '9001', days: '30' } })).status, 400, 'still to call: no date');
+    const off = await call(port, 'POST', `/lists/${id}/again`, { form: { patient: '9002', days: '0' }, headers: { accept: 'application/json' } });
+    assert.equal(off.json.again, '', 'Don\u2019t call again clears it');
+    await call(port, 'POST', `/lists/${id}/again`, { form: { patient: '9002', days: '7' } });
+    const page = await call(port, 'GET', `/lists/${id}?show=declined`);
+    assert.match(page.text, /B\. Sampleton/, 'not due yet: still under Declined');
+    assert.match(page.text, /Call again Mon, Nov 23/);
+    const sched = await call(port, 'POST', `/lists/${id}/status`, { form: { patient: '9001', status: 'scheduled' }, headers: { accept: 'application/json' } });
+    assert.equal(sched.json.again, '', 'Scheduled: no date');
+  }, { module: { listsDir } });
+  // A week later: the declined patient is back, first in To call.
+  await withModule(async ({ port }) => {
+    const page = await call(port, 'GET', `/lists/${id}?show=tocall`);
+    assert.match(page.text, /Call again · was Declined/);
+    const all = await call(port, 'GET', `/lists/${id}`);
+    const order = [...all.text.matchAll(/<div class="tdc-row" data-status="(\w+)" data-row="(\d+)"/g)].map((x) => x[2]);
+    assert.deepEqual(order, ['9002', '9001'], 'due patients first');
+    assert.doesNotMatch((await call(port, 'GET', `/lists/${id}?show=declined`)).text, /data-row="9002"/);
+    const lists = await call(port, 'GET', '/lists');
+    assert.match(lists.text, /\d+ to call/);
+  }, { module: { listsDir, today: shift(7) } });
+});

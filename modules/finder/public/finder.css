@@ -80,3 +80,10 @@
 .fi-results { padding: 10px 14px; margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
 .fi-phone-only { display: none; }
 @media (max-width: 640px) { .fi-common .fi-wide-only { display: none; } .fi-common .fi-phone-only { display: inline-flex; } }
+
+/* Call again (Ryan, 2026-12-16): menu + date under the status buttons. */
+.fi-again { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.fi-again[hidden] { display: none; }
+.fi-again.fi-js .fi-again-set { display: none; }
+.fi-again select { min-height: 44px; }
+.fi-again-date { font-size: 13px; }

@@ -6,7 +6,7 @@
 
 const { shortDate } = require('./dates');
 const F = require('./finder');
-const { STATUS_LABEL } = require('./lists');
+const { STATUS_LABEL, AGAIN_CHOICES } = require('./lists');
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,6 +45,9 @@ function benefits(r, low, { compact = true } = {}) {
 const QUICK_PHRASES = ['Left voicemail', 'No answer', 'Wants a call back', 'Will call to schedule', 'Scheduled', 'Not interested for now', 'Wrong number'];
 
 const STATUS_STRIPE = { '': 'new', called: 'info', scheduled: 'ok', declined: 'warn' };
+/** "Call again Jan 23" / "Call again today" for a Called or Declined patient, '' when not set. */
+const againText = (day, today) => (day ? `Call again ${day <= today ? 'today' : shortDate(day, today)}` : '');
+const AGAIN_LABEL = { 7: 'In 1 week', 30: 'In 1 month', 90: 'In 3 months', 180: 'In 6 months' };
 
 // ---------- Page frame ----------
 
@@ -224,9 +227,10 @@ ${F.PRESETS.map((p) => statLink({ href: `${b}/?${p.query}`, status: 'info', icon
   const help = 'Pick filters, then Find. Every filter that’s on must match. Tap a patient’s Phone button to see their number. Save search keeps the filters to run again any day; Save as call list keeps today’s patients to mark who you called. Benefits left: estimate from Open Dental’s claims and the plan’s annual maximum, not a live check with the insurer.';
   const savedRow = searches.length ? `<nav class="fi-saved" aria-label="Saved searches"><span class="tdc-muted">Saved:</span>${searches.slice(0, 12).map((x) => `<a class="tdc-btn" href="${b}/?${esc(x.query)}"${saved && saved.id === x.id ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')}${searches.length > 12 ? `<a class="tdc-btn" href="${b}/searches">All ${searches.length}</a>` : ''}</nav>` : '';
   const qSorted = F.toQuery(f);
-  const commonNow = !saved ? F.COMMON.find((c) => F.toQuery(F.parseFilters(new URLSearchParams(c.query))) === qSorted) : null;
+  const COMMON = F.commonFor(today);
+  const commonNow = !saved ? COMMON.find((c) => F.toQuery(F.parseFilters(new URLSearchParams(c.query))) === qSorted) : null;
   // Phones show the first 4 (and the one open now) plus "All", so the results stay near the top.
-  const commonRow = `<nav class="fi-saved fi-common" aria-label="Common searches"><span class="tdc-muted">Common:</span>${F.COMMON.map((c, i) => `<a class="tdc-btn${i >= 4 && !(commonNow && commonNow.id === c.id) ? ' fi-wide-only' : ''}" href="${b}/?${esc(c.query)}" title="${esc(c.hint)}"${commonNow && commonNow.id === c.id ? ' aria-current="page"' : ''}>${esc(c.label)}</a>`).join('')}<a class="tdc-btn fi-phone-only" href="${b}/searches">All ${F.COMMON.length}</a></nav>`;
+  const commonRow = `<nav class="fi-saved fi-common" aria-label="Common searches"><span class="tdc-muted">Common:</span>${COMMON.map((c, i) => `<a class="tdc-btn${i >= 4 && !(commonNow && commonNow.id === c.id) ? ' fi-wide-only' : ''}" href="${b}/?${esc(c.query)}" title="${esc(c.hint)}"${commonNow && commonNow.id === c.id ? ' aria-current="page"' : ''}>${esc(c.label)}</a>`).join('')}<a class="tdc-btn fi-phone-only" href="${b}/searches">All ${COMMON.length}</a></nav>`;
   const title = saved ? saved.name : commonNow ? commonNow.label : presetInfo ? presetInfo.label : 'Find patients';
   const q = F.toQuery(f);
   const exportHref = canExport && result && result.total ? `/export.csv?${q}` : '';
@@ -308,11 +312,20 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
   const id = esc(list.id);
   const byNum = new Map(rows.map((r) => [r.patNum, r]));
   const items = list.patients.map((p) => ({ ...p, r: byNum.get(p.patNum) || { patNum: p.patNum, name: {}, planned: 0, plannedCodes: [], benefits: null, benefitsMax: null, insured: false, lastVisit: null, nextVisit: null, xrayDue: [], recallDue: null, age: null } }));
-  const filtered = show === 'all' ? items : items.filter((p) => p.status === (show === 'tocall' ? '' : show));
+  // Due to call again (Called or Declined, date come): back in To call, at the top.
+  const view = show === 'all' ? items : items.filter((p) => (show === 'tocall' ? p.status === '' || p.due : p.status === show && !p.due));
+  const filtered = (show === 'all' || show === 'tocall') ? [...view.filter((p) => p.due), ...view.filter((p) => !p.due)] : view;
   const tabs = [['all', 'accent', 'list', 'All', items.length], ['tocall', 'new', 'user', 'To call', list.counts['']], ['called', 'info', 'check', 'Called', list.counts.called], ['scheduled', 'ok', 'calendar', 'Scheduled', list.counts.scheduled], ['declined', 'warn', 'x', 'Declined', list.counts.declined]];
   const statusForm = (p) => `<form class="fi-status" method="post" action="${b}/lists/${id}/status" data-patnum="${esc(p.patNum)}">
 <input type="hidden" name="patient" value="${esc(p.patNum)}"><input type="hidden" name="show" value="${esc(show)}">
 <div class="tdc-seg" role="group" aria-label="Call status">${['', 'called', 'scheduled', 'declined'].map((s) => `<button type="submit" name="status" value="${s}" aria-pressed="${p.status === s ? 'true' : 'false'}">${esc(STATUS_LABEL[s])}</button>`).join('')}</div>
+</form>`;
+  const againForm = (p) => `<form class="fi-again" method="post" action="${b}/lists/${id}/again" data-patnum="${esc(p.patNum)}"${p.status === 'called' || p.status === 'declined' ? '' : ' hidden'}>
+<input type="hidden" name="patient" value="${esc(p.patNum)}"><input type="hidden" name="show" value="${esc(show)}">
+<label class="tdc-visually-hidden" for="fi-again-${esc(p.patNum)}">Call again</label>
+<select id="fi-again-${esc(p.patNum)}" name="days"><option value="" selected>Call again…</option>${AGAIN_CHOICES.map((d) => `<option value="${d}">${AGAIN_LABEL[d]}</option>`).join('')}<option value="0">Don’t call again</option></select>
+<button class="tdc-btn fi-again-set" type="submit">Set</button>
+<span class="fi-again-date tdc-muted">${esc(p.due ? 'Call again today' : againText(p.again, today))}</span>
 </form>`;
   const noteBox = (p) => `<details class="fi-note" data-patnum="${esc(p.patNum)}">
 <summary class="tdc-btn">Call notes${p.notes && p.notes.length ? ` <span class="tdc-mono">· ${p.notes.length}</span>` : ''}</summary>
@@ -327,14 +340,14 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
   </form>
 </div>
 </details>`;
-  const rowHtml = (p) => `<div class="tdc-row" data-status="${STATUS_STRIPE[p.status || '']}" data-row="${esc(p.patNum)}">
+  const rowHtml = (p) => `<div class="tdc-row" data-status="${p.due ? 'new' : STATUS_STRIPE[p.status || '']}" data-row="${esc(p.patNum)}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(shortName(p.r.name))} <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">#${esc(p.patNum)}</span></p>
-    <div class="tdc-row-chips">${p.r.planned ? chip(`${money(p.r.planned)} planned`, 'info') : ''}${p.r.lastVisit ? chip(`Last ${shortDate(p.r.lastVisit, today)}`) : ''}${p.r.nextVisit === 'none' ? chip('No future appt', 'warn') : p.r.nextVisit && p.r.nextVisit !== 'booked' ? chip(`Next ${shortDate(p.r.nextVisit, today)}`, 'ok') : p.r.nextVisit === 'booked' ? chip('Appt scheduled', 'ok') : ''}${p.status && p.by ? chip(`${STATUS_LABEL[p.status]} by ${p.by}`) : ''}</div>
+    <div class="tdc-row-chips">${p.r.planned ? chip(`${money(p.r.planned)} planned`, 'info') : ''}${p.r.lastVisit ? chip(`Last ${shortDate(p.r.lastVisit, today)}`) : ''}${p.r.nextVisit === 'none' ? chip('No future appt', 'warn') : p.r.nextVisit && p.r.nextVisit !== 'booked' ? chip(`Next ${shortDate(p.r.nextVisit, today)}`, 'ok') : p.r.nextVisit === 'booked' ? chip('Appt scheduled', 'ok') : ''}${p.due ? chip(`Call again · was ${STATUS_LABEL[p.status]}`, 'new') : ''}${p.status && p.by ? chip(`${STATUS_LABEL[p.status]} by ${p.by}`) : ''}</div>
     ${p.r.insured ? `<div class="fi-row-benefits">${benefits(p.r, low)}</div>` : ''}
     ${noteBox(p)}
   </div>
-  <div class="tdc-row-side fi-row-side">${phoneButton(p.r)}${flexButton(flex, p.patNum)}${statusForm(p)}</div>
+  <div class="tdc-row-side fi-row-side">${phoneButton(p.r)}${flexButton(flex, p.patNum)}${statusForm(p)}${againForm(p)}</div>
 </div>`;
   const done = list.counts.called + list.counts.scheduled + list.counts.declined;
   return page({
@@ -418,9 +431,9 @@ function searchesPage({ base, items, today, flash }) {
     body: `${banner('filter', 'Saved searches', plural(items.length, 'search', 'searches'), 'Filters kept to run again. Opening one always finds who matches today, so the list stays up to date. The counts are as of now.')}
 ${flash ? callout(flash.status, flash.status === 'ok' ? 'check' : 'alert', flash.heading, flash.text || '') : ''}
 ${items.length ? `<section class="tdc-list" aria-label="Saved searches">\n${rows}\n</section>` : `<div class="tdc-empty"><p>No saved searches yet</p>Pick filters on Find patients, tap Find, then Save search. <a href="${b}/">Find patients</a></div>`}
-<h2 class="tdc-gh" data-gk="common"><span>Common searches</span><span class="tdc-gcount">${F.COMMON.length}</span></h2>
+<h2 class="tdc-gh" data-gk="common"><span>Common searches</span><span class="tdc-gcount">${F.commonFor(today).length}</span></h2>
 <section class="tdc-list" aria-label="Common searches">
-${F.COMMON.map((c) => `<div class="tdc-row" data-status="info">
+${F.commonFor(today).map((c) => `<div class="tdc-row" data-status="info">
   <div class="tdc-row-main">
     <p class="tdc-row-title"><a href="${b}/?${esc(c.query)}">${esc(c.label)}</a></p>
     <p class="tdc-muted" style="font-size:13px;margin:2px 0 0">${esc(c.hint)}</p>
@@ -457,4 +470,4 @@ function csv(rows, { statuses = null } = {}) {
   return '﻿' + lines.join('\r\n') + '\r\n'; // BOM so Excel on Windows reads the names right
 }
 
-module.exports = { esc, money, page, problemPage, findPage, listsPage, listPage, searchesPage, noteConfirmPage, csv, csvCell, fullName, shortName };
+module.exports = { esc, money, againText, page, problemPage, findPage, listsPage, listPage, searchesPage, noteConfirmPage, csv, csvCell, fullName, shortName };
