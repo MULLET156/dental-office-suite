@@ -3,7 +3,7 @@
 // call the module the way the Dashboard does (signed). Fake data only.
 const http = require('node:http');
 const crypto = require('node:crypto');
-const { tdcSignature } = require('../lib/tdc-verify');
+const { tdcSignature, tdcSignature2 } = require('../lib/tdc-verify');
 const { createApp } = require('../lib/app');
 const { createData, settingsFrom } = require('../lib/data');
 const { createClient } = require('../vendor/opendental-core/odclient');
@@ -18,10 +18,10 @@ function fakeRows(name, params) {
   switch (name) {
     case 'daysheet':
       return [
-        { AptNum: 501, AptDateTime: `${d} 08:00:00`, Time: '08:00', Minutes: 60, Status: 'Complete', PatNum: 9001, LName: 'Testerson', FName: 'Alex', Preferred: '', Provider: 'DOC1', Hygienist: 'HYG1', OpName: 'Hyg 1', IsHygiene: true, IsNewPatient: false, Confirmed: 'Confirmed', Procedures: 'D1110, D0120', ScheduledFee: 180, Age: 41, ProcDescript: 'PerEx, Pro' },
-        { AptNum: 502, AptDateTime: `${d} 09:30:00`, Time: '09:30', Minutes: 90, Status: 'Scheduled', PatNum: 9002, LName: 'Sampleton', FName: 'Bea', Preferred: 'B', Provider: 'DOC1', Hygienist: null, OpName: 'Op 1', IsHygiene: false, IsNewPatient: false, Confirmed: 'Texted', Procedures: 'D2740 #30', ScheduledFee: 1350, Age: 58, ProcDescript: 'Seat crown #30' },
-        { AptNum: 503, AptDateTime: `${d} 13:00:00`, Time: '13:00', Minutes: 60, Status: 'Scheduled', PatNum: 9003, LName: 'Mockford', FName: 'Cy', Preferred: '', Provider: 'DOC2', Hygienist: null, OpName: 'Op 2', IsHygiene: false, IsNewPatient: true, Confirmed: 'Unconfirmed', Procedures: 'D0150, D0210', ScheduledFee: 290, Age: null },
-        ...(params.include_broken === 'true' ? [{ AptNum: 504, AptDateTime: `${d} 15:00:00`, Time: '15:00', Minutes: 30, Status: 'Broken', PatNum: 9004, LName: 'Fakely', FName: 'Dee', Preferred: '', Provider: 'DOC1', Hygienist: null, OpName: 'Op 1', IsHygiene: false, IsNewPatient: false, Confirmed: '', Procedures: 'D2391', ScheduledFee: 210, Age: 33 }] : []),
+        { AptNum: 501, AptDateTime: `${d} 08:00:00`, Time: '08:00', Minutes: 60, Status: 'Complete', PatNum: 9001, LName: 'Testerson', FName: 'Alex', Preferred: '', ProvNum: 1, ProvHyg: 3, Provider: 'DOC1', Hygienist: 'HYG1', OpName: 'Hyg 1', IsHygiene: true, IsNewPatient: false, Confirmed: 'Confirmed', Procedures: 'D1110, D0120', ScheduledFee: 180, Age: 41, ProcDescript: 'PerEx, Pro' },
+        { AptNum: 502, AptDateTime: `${d} 09:30:00`, Time: '09:30', Minutes: 90, Status: 'Scheduled', PatNum: 9002, LName: 'Sampleton', FName: 'Bea', Preferred: 'B', ProvNum: 1, ProvHyg: 0, Provider: 'DOC1', Hygienist: null, OpName: 'Op 1', IsHygiene: false, IsNewPatient: false, Confirmed: 'Texted', Procedures: 'D2740 #30', ScheduledFee: 1350, Age: 58, ProcDescript: 'Seat crown #30' },
+        { AptNum: 503, AptDateTime: `${d} 13:00:00`, Time: '13:00', Minutes: 60, Status: 'Scheduled', PatNum: 9003, LName: 'Mockford', FName: 'Cy', Preferred: '', ProvNum: 2, ProvHyg: 0, Provider: 'DOC2', Hygienist: null, OpName: 'Op 2', IsHygiene: false, IsNewPatient: true, Confirmed: 'Unconfirmed', Procedures: 'D0150, D0210', ScheduledFee: 290, Age: null },
+        ...(params.include_broken === 'true' ? [{ AptNum: 504, AptDateTime: `${d} 15:00:00`, Time: '15:00', Minutes: 30, Status: 'Broken', PatNum: 9004, LName: 'Fakely', FName: 'Dee', Preferred: '', ProvNum: 1, ProvHyg: 0, Provider: 'DOC1', Hygienist: null, OpName: 'Op 1', IsHygiene: false, IsNewPatient: false, Confirmed: '', Procedures: 'D2391', ScheduledFee: 210, Age: 33 }] : []),
       ];
     case 'xray_history':
       return [
@@ -150,7 +150,7 @@ async function startModule({ gateway, gatewayUrl, demoOnly = true, today = TODAY
   return { app, data, logs, port: app.address().port };
 }
 
-function call(port, method, pathAndQuery, { user = 'jtester', name = 'Jo Tester', roles = 'front', base = '/m/daysheet', sign = true, time = Date.now(), headers: extra = {}, form = null } = {}) {
+function call(port, method, pathAndQuery, { user = 'jtester', name = 'Jo Tester', roles = 'front', base = '/m/daysheet', sign = true, time = Date.now(), headers: extra = {}, form = null, prov = null } = {}) {
   const headers = { ...extra };
   const body = form ? new URLSearchParams(form).toString() : null;
   if (body) { headers['content-type'] = 'application/x-www-form-urlencoded'; headers['content-length'] = Buffer.byteLength(body); }
@@ -158,6 +158,10 @@ function call(port, method, pathAndQuery, { user = 'jtester', name = 'Jo Tester'
     headers['x-tdc-user'] = user; headers['x-tdc-name'] = name; headers['x-tdc-roles'] = roles; headers['x-tdc-base'] = base;
     headers['x-tdc-time'] = String(time);
     headers['x-tdc-sig'] = tdcSignature(SECRET, String(time), method, pathAndQuery, user, roles, base);
+    if (prov !== null) { // the login's provider (CONTRACT §3, #210), signed with X-TDC-Sig2
+      headers['x-tdc-prov'] = String(prov);
+      headers['x-tdc-sig2'] = tdcSignature2(SECRET, String(time), method, pathAndQuery, user, roles, base, String(prov));
+    }
   }
   return new Promise((resolve, reject) => {
     const req = http.request({ host: '127.0.0.1', port, method, path: pathAndQuery, headers }, (res) => {

@@ -13,7 +13,7 @@ const { verifyTdcRequest, hasRole } = require('./tdc-verify');
 const { officeToday, parseDate, compact, shortDate, clock, daysBetween, addDays } = require('./dates');
 const { clockText } = require('./huddle');
 const { ROLES: TODO_ROLES, defaultRole, buildTodo, createTicks } = require('./todo');
-const { labState, shortName } = require('./data');
+const { labState, shortName, mineOf } = require('./data');
 const { officeFromHeaders, isClinicDay } = require('./office');
 const R = require('./render');
 
@@ -186,6 +186,7 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       label: `of ${R.money(m.goal)} projected`,
       status: m.pct >= 100 ? 'ok' : 'warn',
       items: [
+        ...(m.perDay ? [{ text: cut(`${R.money(m.perDay)} a clinic day to reach goal (${m.daysLeft} ${m.daysLeft === 1 ? 'day' : 'days'} left)`), href: '/' }] : []),
         ...(m.projected < m.goal ? [{ text: `${R.money(m.goal - m.projected)} still to schedule`, href: '/' }] : []),
         ...(m.produced !== null ? [{ text: `Produced so far ${R.money(m.produced)}`, href: '/' }] : []),
         { text: `Scheduled from today ${R.money(m.scheduled)}`, href: '/' },
@@ -329,9 +330,15 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       const current = isHome ? 'today' : 'day';
       return guarded(res, who, current, async () => {
         const showBroken = q.get('broken') === '1';
-        const d = await data.day(date, { includeBroken: showBroken });
+        const full = await data.day(date, { includeBroken: showBroken });
+        // My day (Ryan, 2026-12-16): a provider sees their own patients and goal first; Everyone is one tap.
+        // A provider with nobody that day sees everyone, with the switch showing Mine 0.
+        const mine = who.prov ? mineOf(full, who.prov) : null;
+        const useMine = !!(mine && q.get('all') !== '1' && mine.rows.length);
+        const d = useMine ? mine : full;
         const summary = await summaryOf(d, t);
-        return send(res, 200, R.dayPage(d, { base: who.base, today: t, current, showBroken, settings, isHome, closed: closedNote(date), prov: office.prov, summary, canPlan: planTest(), notice: R.planNotice(q) }));
+        const mySwitch = mine ? { mine: useMine, n: mine.counts.all, all: full.counts.all } : null;
+        return send(res, 200, R.dayPage(d, { base: who.base, today: t, current, showBroken, settings, isHome, closed: closedNote(date), prov: office.prov, summary, canPlan: planTest(), notice: R.planNotice(q), mySwitch }));
       });
     }
 
@@ -340,7 +347,8 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
       const date = parseDate(q.get('date')) || data.clinicDay(t, office);
       return guarded(res, who, 'book', async () => {
         const [d, ops] = await Promise.all([data.day(date), data.operatories()]);
-        return send(res, 200, R.bookPage(d, ops, { base: who.base, today: t, prov: office.prov }));
+        const summary = await summaryOf(d, t); // who could fit each open box (optional)
+        return send(res, 200, R.bookPage(d, ops, { base: who.base, today: t, prov: office.prov, summary }));
       });
     }
 
@@ -436,7 +444,8 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     }
     const key = secretNow();
     if (!key) { req.resume(); return send(res, 503, 'The Daysheet is waiting for its settings from the Dashboard (Settings → Modules).', 'text/plain; charset=utf-8'); }
-    const who = verifyTdcRequest(key, req);
+    // withProv: the login's own Open Dental provider, only when X-TDC-Sig2 checks out (CONTRACT §3, #210).
+    const who = verifyTdcRequest(key, req, Date.now(), { withProv: true });
     if (!who) { req.resume(); return send(res, 401, 'Unauthorized', 'text/plain; charset=utf-8'); }
     user = who.user;
     req.resume(); // read only: ignore any body

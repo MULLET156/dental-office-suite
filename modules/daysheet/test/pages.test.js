@@ -367,3 +367,53 @@ test('Back inside a module (#410): the patient page has the usual title with our
   const c = (await call(mod.port, 'POST', '/plan-xray', { form: { patient: '9003', apt: '503', date: TODAY, code: 'D0210', back: `/day?date=${TODAY}` } }));
   if (c.status === 200) assert.match(c.text, /<header class="tdc-pagehead"><h2><a class="tdc-back" href="\/m\/daysheet\/day\?date=2026-11-16">‹ Back<\/a>Plan D0210\?<\/h2>/);
 });
+
+test('My day (Ryan, 2026-12-16): a provider sees their own patients and goal first, Everyone one tap away', async () => {
+  // DOC2 (ProvNum 2) has one patient today; the office has more.
+  const m = (await call(mod.port, 'GET', '/', { roles: 'doctor', prov: '2' })).text;
+  assert.match(m, /<div class="tdc-seg" role="group" aria-label="Whose patients"><button type="submit" name="all" value="0" aria-pressed="true">Mine <span class="tdc-mono">1<\/span><\/button><button type="submit" name="all" value="1" aria-pressed="false">Everyone <span class="tdc-mono">3<\/span>/);
+  assert.match(m, /Mockford|C\. Mockford/);
+  assert.doesNotMatch(m, /B\. Sampleton<\/a>/, 'not another provider\'s patient');
+  const e = (await call(mod.port, 'GET', '/?all=1', { roles: 'doctor', prov: '2' })).text;
+  assert.match(e, /value="1" aria-pressed="true">Everyone/);
+  assert.match(e, /B\. Sampleton<\/a>/);
+  const next = (await call(mod.port, 'GET', `/day?date=${TODAY}&all=1`, { roles: 'doctor', prov: '2' })).text;
+  assert.match(next, /href="\/m\/daysheet\/day\?date=2026-11-17&amp;all=1" aria-label="Next day"/, 'Everyone is kept on Next');
+  // A provider with a goal: the headline is their own goal.
+  const d1 = (await call(mod.port, 'GET', '/', { roles: 'doctor', prov: '1' })).text;
+  assert.match(d1, /aria-label="Goal"[\s\S]*?Today · DOC1/);
+  assert.match(d1, /of \$3,600 scheduled/);
+  // Not a provider, a forged provider header, or no Sig2: everyone, no switch.
+  for (const opts of [{}, { prov: '' }, { headers: { 'x-tdc-prov': '2' } }]) {
+    const t = (await call(mod.port, 'GET', '/', { roles: 'front', ...opts })).text;
+    assert.doesNotMatch(t, /Whose patients/, JSON.stringify(opts));
+  }
+});
+
+test('huddle starts with Yesterday: produced against goal and its wins; no separate Wins card there', async () => {
+  const h = (await call(mod.port, 'GET', `/huddle?date=${TODAY}`)).text;
+  assert.match(h, /<section class="tdc-card" aria-label="(Yesterday|Last clinic day, [^"]+)" data-status="\w+"[^>]*>\n<p[^>]*><strong>(Yesterday|Last clinic day, [^<]+):<\/strong> produced <span class="tdc-mono"[^>]*>\$[\d,]+<\/span>/);
+  assert.ok(h.indexOf('produced <span') < h.indexOf('aria-label="Goal"'), 'Yesterday comes before today\'s goal');
+  assert.doesNotMatch(h, /Wins · /, 'said once, in the Yesterday line');
+  assert.match((await call(mod.port, 'GET', `/day?date=${TODAY}`)).text, /Wins · /, 'Today keeps its Wins card');
+});
+
+test('production per clinic day: what each remaining goal day must produce to reach the month goal', async () => {
+  const t = (await call(mod.port, 'GET', '/tiles/month')).json;
+  assert.strictEqual(t.items[0].text, '$5,528 a clinic day to reach goal (11 days left)', '($100,800 − $40,000) ÷ 11');
+  assert.match((await call(mod.port, 'GET', `/day?date=${TODAY}`)).text, /\$5,528<\/span> a clinic day to reach it \(11 left\)/);
+});
+
+test('chairs view: each open box says who here could fit it (planned production or filling), closest first', async () => {
+  const b = (await call(mod.port, 'GET', `/book?date=${TODAY}`)).text;
+  assert.match(b, /class="ds-open" title="Could fit: B\. Sampleton \(D2740, D2950\)"[^>]*>Open[^<]* · \d+ min<br><span style="color:var\(--tdc-ink\)">Could fit B\. Sampleton<\/span> <span class="tdc-mono">D2740<\/span><\/a>/);
+});
+
+test('no "could fit" in a hygiene chair', async () => {
+  const b = (await call(mod.port, 'GET', `/book?date=${TODAY}`)).text;
+  const cols = b.split('<div style="position:relative;height:').slice(2); // the time column first, then one per chair in header order
+  const names = [...b.matchAll(/>(Op 1|Op 2|Hyg 1)<\/div>/g)].map((m) => m[1]);
+  assert.deepStrictEqual(names, ['Op 1', 'Op 2', 'Hyg 1']);
+  assert.match(cols[1], /Could fit/, 'Op 2 does');
+  assert.doesNotMatch(cols[2], /Could fit/, 'Hyg 1 does not');
+});

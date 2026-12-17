@@ -507,12 +507,19 @@ function assembleDay(date, appts, xrays, labs, unsched, ins, goals, settings = s
   });
   rows.sort((x, y) => String(x.appt.AptDateTime).localeCompare(String(y.appt.AptDateTime)) || String(x.appt.OpName).localeCompare(String(y.appt.OpName)));
   const live = rows.filter((r) => !r.broken);
-  const hasFees = live.some((r) => r.appt.ScheduledFee !== undefined && r.appt.ScheduledFee !== null);
   return {
     date,
     rows,
     provNums: provNums(appts, goals),
     goals: goalCards(goals, rows),
+    ...countsOf(rows),
+  };
+}
+
+function countsOf(rows) {
+  const live = rows.filter((r) => !r.broken);
+  const hasFees = live.some((r) => r.appt.ScheduledFee !== undefined && r.appt.ScheduledFee !== null);
+  return {
     counts: {
       all: live.length,
       xray: live.filter((r) => r.xrayAdd).length,
@@ -525,4 +532,26 @@ function assembleDay(date, appts, xrays, labs, unsched, ins, goals, settings = s
   };
 }
 
-module.exports = { createData, settingsFrom, assembleDay, provNums, buildPanel, groupTreatment, xrayDue, xrayState, labState, normLab, shortName, insurance, dow };
+/**
+ * My day (Ryan, 2026-12-16): the day for one provider (signed X-TDC-Prov, CONTRACT §3 #210):
+ * their own patients, as doctor or hygienist, and their own goal from the goals report.
+ * mine = { prov, name, scheduled, goal } for the headline. null when prov isn't a number.
+ */
+function mineOf(d, prov) {
+  const n = Number(prov);
+  if (!Number.isSafeInteger(n) || n <= 0) return null;
+  const rows = d.rows.filter((r) => Number(r.appt.ProvNum) === n || Number(r.appt.ProvHyg) === n);
+  const name = Object.keys(d.provNums || {}).find((k) => d.provNums[k] === n) || null;
+  const c = countsOf(rows);
+  const pg = name ? d.goals.providers.find((p) => p.name === name) : null;
+  const scheduled = pg ? pg.scheduled : c.production;
+  return {
+    ...d,
+    rows,
+    ...c,
+    goals: { available: Boolean(pg), office: { name: name || 'You', scheduled, goal: pg ? pg.goal : null }, providers: [] },
+    mine: { prov: n, name, scheduled, goal: pg ? pg.goal : null },
+  };
+}
+
+module.exports = { createData, settingsFrom, assembleDay, mineOf, provNums, buildPanel, groupTreatment, xrayDue, xrayState, labState, normLab, shortName, insurance, dow };
