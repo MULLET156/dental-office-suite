@@ -481,19 +481,23 @@
     if (!mod || cur === 'dashboard' || mod.external) return;
     var path = location.pathname, base = String(mod.home || '').replace(/[?#].*$/, '');
     if (path.indexOf('/m/' + cur + '/settings') === 0) return; // Settings pages have their own Back
-    var main = samePath(base, path) || mod.nav.some(function (x) { return samePath(x.href, path); }) ||
-      !!document.querySelector('.tdc-actions [aria-current="page"]');
-    if (main) { ss('main:' + cur, path); return; } // paths only, never a query string
     var head = document.querySelector('.tdc-pagehead');
+    // A main page opened on one patient (?pat=, e.g. Smart Notes, Treatment Planner: Ryan 2026-12-17) is a
+    // drill-down too, and so is any page whose banner says so with data-tdc-back.
+    var onePatient = /^\d{1,9}$/.test(new URLSearchParams(location.search).get('pat') || '');
+    var forced = !!(head && head.hasAttribute('data-tdc-back'));
+    var main = !onePatient && !forced && (samePath(base, path) || mod.nav.some(function (x) { return samePath(x.href, path); }) ||
+      !!document.querySelector('.tdc-actions [aria-current="page"]'));
+    if (main) { ss('main:' + cur, path); return; } // paths only, never a query string
     if (!head || head.hasAttribute('data-tdc-noback') || head.querySelector('.tdc-back')) return;
     var h = head.querySelector('h1, h2') || head;
-    var fallback = ss('main:' + cur) || base || '/';
+    var fallback = (forced && head.getAttribute('data-tdc-back')) || ss('main:' + cur) || base || '/';
     var a = el('a', { 'class': 'tdc-back', href: fallback, text: '‹ Back' });
     a.setAttribute('aria-label', 'Back');
     a.addEventListener('click', function (e) {
       var ref = '';
       try { ref = document.referrer ? new URL(document.referrer) : ''; } catch (x) { ref = ''; }
-      if (!ref || ref.origin !== location.origin || ref.pathname === path) return;
+      if (!ref || ref.origin !== location.origin || (ref.pathname === path && ref.search === location.search)) return;
       if (ref.pathname.indexOf('/m/' + cur + '/') !== 0 && !samePath(ref.pathname, base)) return;
       if (window.history.length < 2) return;
       e.preventDefault();
