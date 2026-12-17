@@ -4,7 +4,7 @@
 const crypto = require('node:crypto');
 const http = require('node:http');
 const { createApp } = require('../lib/app');
-const { tdcSignature } = require('../lib/tdc-verify');
+const { tdcSignature, unlockSignature } = require('../lib/tdc-verify');
 
 const SECRET = 'a1'.repeat(32);
 const NAMES = [['Testerson', 'Zorbelle'], ['Samplefield', 'Quixley']];
@@ -90,11 +90,13 @@ async function start(opts = {}) {
   const app = createApp({ secret: SECRET, ...(opts.demoOnly !== undefined ? { demoOnly: opts.demoOnly } : { stage: opts.appStage || 'design' }), client, lists: opts.lists !== false, countCodes: ['D2740'], log: (l) => logs.push(l), tileTimeoutMs: opts.tileTimeoutMs, targetsFile: opts.targetsFile || null, ...(opts.firstPaintMs !== undefined ? { firstPaintMs: opts.firstPaintMs } : {}), ...(opts.now ? { now: opts.now } : {}), ...(opts.quickRetryMs ? { quickRetryMs: opts.quickRetryMs } : {}), warmDelayMs: opts.warmDelayMs || 0, ...(opts.qbo ? { getSetting: (k) => opts.qbo.settings[k], qboFile: opts.qbo.file || null, qboFetch: opts.qbo.fetch, qboUrls: opts.qbo.urls } : {}) });
   await new Promise((r) => app.server.listen(0, '127.0.0.1', r));
   const port = app.server.address().port;
-  function req(p, { roles = 'owner', sign = true, method = 'GET', time = Date.now(), body = null, headers: extra = {} } = {}) {
+  // unlock: the Dashboard's owner unlock (CONTRACT §3, #441): '0' or Unix seconds; badUnlockSig signs it wrongly.
+  function req(p, { roles = 'owner', sign = true, method = 'GET', time = Date.now(), body = null, headers: extra = {}, unlock, badUnlockSig = false } = {}) {
     const headers = { ...extra };
     if (sign) {
       const t = String(time);
       Object.assign(headers, { 'x-tdc-user': 'tester', 'x-tdc-name': 'Test Owner', 'x-tdc-roles': roles, 'x-tdc-base': '/m/numbers', 'x-tdc-time': t, 'x-tdc-sig': tdcSignature(SECRET, t, method, p, 'tester', roles, '/m/numbers') });
+      if (unlock !== undefined) Object.assign(headers, { 'x-tdc-unlock': String(unlock), 'x-tdc-sig3': unlockSignature(badUnlockSig ? 'wrong-secret' : SECRET, t, 'tester', String(unlock)) });
     }
     return new Promise((resolve, reject) => {
       const r = http.request({ host: '127.0.0.1', port, path: p, method, headers, agent: false }, (res) => {

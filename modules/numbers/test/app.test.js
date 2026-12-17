@@ -599,3 +599,40 @@ test('Warm cache: the pages are worked out in the background, so the first look 
     }
   } finally { await s.close(); }
 });
+
+test('owner numbers behind the password pop-up (CONTRACT §3 owner unlock, #441; Ryan, 2026-12-17)', async () => {
+  const s = await start();
+  try {
+    const later = Math.floor(Date.now() / 1000) + 600;
+    // An older Dashboard sends no X-TDC-Unlock: owners see everything, as before.
+    let t = (await s.req('/')).text;
+    assert.match(t, /Staff cost/);
+    assert.doesNotMatch(t, /data-tdc-unlock/);
+    // Locked: no owner numbers, one "Show owner numbers" button.
+    t = (await s.req('/', { unlock: 0 })).text;
+    assert.match(t, /<button[^>]*data-tdc-unlock[^>]*>Show owner numbers<\/button>/);
+    assert.doesNotMatch(t, /owner only/);
+    assert.doesNotMatch(t, /Staff cost ÷ collections/);
+    const h = (await s.req('/hygiene', { unlock: 0 })).text;
+    assert.match(h, /data-tdc-unlock/);
+    assert.doesNotMatch(h, /Hygienist cost/);
+    for (const p of ['/settings', '/settings/staff']) {
+      const r = await s.req(p, { unlock: 0 });
+      assert.equal(r.status, 200);
+      assert.match(r.text, /Show owner numbers/);
+      assert.doesNotMatch(r.text, /name="pay_|name="rate_/);
+    }
+    // A save while locked is refused like any non-owner.
+    assert.equal((await s.req('/settings', { method: 'POST', body: 'rate_front=40', unlock: 0 })).status, 200);
+    // Unlocked (a signed time in the future): everything back.
+    t = (await s.req('/', { unlock: later })).text;
+    assert.match(t, /Staff cost/);
+    assert.doesNotMatch(t, /data-tdc-unlock/);
+    assert.match((await s.req('/settings/staff', { unlock: later })).text, /name="pay_/);
+    // Past the time, or a wrong signature: locked.
+    assert.match((await s.req('/', { unlock: Math.floor(Date.now() / 1000) - 5 })).text, /data-tdc-unlock/);
+    assert.match((await s.req('/', { unlock: later, badUnlockSig: true })).text, /data-tdc-unlock/);
+    // Admins never get the button.
+    assert.doesNotMatch((await s.req('/', { roles: 'admin', unlock: 0 })).text, /data-tdc-unlock/);
+  } finally { await s.close(); }
+});
