@@ -864,7 +864,10 @@ function createApp(opts) {
     if (!user) {
       limitIp.fail(ip);
       limitUser.fail(`user:${username}`);
-      log(JSON.stringify({ time: new Date().toISOString(), event: 'login-failed', ip }));
+      // Why, never which name (Ryan, 2026-12-17: new staff "password is wrong" was an unknown login name).
+      const known = users.get(username);
+      const reason = !known ? 'unknown-login-name' : known.disabled ? 'turned-off' : 'wrong-password';
+      log(JSON.stringify({ time: new Date().toISOString(), event: 'login-failed', reason, ip }));
       fail('Login name or password is wrong.');
       return;
     }
