@@ -30,13 +30,11 @@ const MANIFEST = {
   description: "Today's patients with unscheduled treatment, x-ray status and lab cases",
   icon: 'calendar',
   roles: PAGE_ROLES,
+  // Three views (Ryan, 2026-12-17). Chairs is a switch on Day, To do a tab of the Huddle.
   nav: [
-    { label: 'Today', path: '/' },
-    { label: 'This week', path: '/week' },
-    { label: 'Appointment book', path: '/book' },
-    { label: 'Unscheduled treatment', path: '/unscheduled' },
-    { label: 'Morning huddle', path: '/huddle' },
-    { label: 'To do', path: '/todo' },
+    { label: 'Day', path: '/' },
+    { label: 'Week', path: '/week' },
+    { label: 'Huddle', path: '/huddle' },
   ],
   // Lists and opens patients: gets the practice's Flex address for Open in Flex (CONTRACT §4/§8, #335).
   uses: ['flex'],
@@ -47,7 +45,7 @@ const MANIFEST = {
     // Morning huddle at a glance (Ryan, 2026-12-05): today's clinic day until 2 pm, then the next one.
     { id: 'huddle', title: 'Morning huddle', path: '/tiles/huddle', roles: ALL_ROLES, refreshSeconds: 300 },
     // The month's goal and projection: production numbers, so not for every role.
-    { id: 'month', title: 'Month goal', path: '/tiles/month', roles: ['owner', 'admin', 'doctor', 'front'], refreshSeconds: 600 },
+    // The Month goal tile moved to Practice Numbers (Ryan, 2026-12-17).
   ],
   opendental: 'write', // CONTRACT §4 (#285): reads Open Dental; its one write is Plan BWX/FMX on the day's appointment
 };
@@ -173,29 +171,6 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     };
   }
 
-  /** Month goal tile: the daily provider goals added up, and produced so far + scheduled. Never red. */
-  async function tileMonth(office) {
-    const t = today();
-    const d = await data.day(t);
-    const s = await data.summary(d, { today: t, office });
-    const m = s.month;
-    if (!m || !m.goal) return { title: 'Month goal', value: '–', label: 'no goals on file', status: 'warn', items: [{ text: 'Set provider goals in Open Dental', href: '/' }], link: '/', updated: new Date().toISOString() };
-    return {
-      title: `${m.label} goal`,
-      value: `${m.pct}%`,
-      label: `of ${R.money(m.goal)} projected`,
-      status: m.pct >= 100 ? 'ok' : 'warn',
-      items: [
-        ...(m.perDay ? [{ text: cut(`${R.money(m.perDay)} a clinic day to reach goal (${m.daysLeft} ${m.daysLeft === 1 ? 'day' : 'days'} left)`), href: '/' }] : []),
-        ...(m.projected < m.goal ? [{ text: `${R.money(m.goal - m.projected)} still to schedule`, href: '/' }] : []),
-        ...(m.produced !== null ? [{ text: `Produced so far ${R.money(m.produced)}`, href: '/' }] : []),
-        { text: `Scheduled from today ${R.money(m.scheduled)}`, href: '/' },
-      ],
-      link: '/',
-      updated: new Date().toISOString(),
-    };
-  }
-
   async function tile(res, id, build) {
     if (data.isOff && data.isOff()) {
       lastTile.clear();
@@ -314,7 +289,6 @@ function createApp({ secret, data, log = (o) => console.log(JSON.stringify(o)), 
     if (p === '/tiles/today') return tile(res, 'today', () => tileToday(office));
     if (p === '/tiles/lab-due') return tile(res, 'lab-due', () => tileLabDue(office));
     if (p === '/tiles/huddle') return tile(res, 'huddle', () => tileHuddle(office));
-    if (p === '/tiles/month') return tile(res, 'month', () => tileMonth(office));
 
     // flexUrl (CONTRACT §8, #335): read on each request, so a new Flex address shows within 30 s.
     const settings = { ...data.settings, flexUrl: flexUrl() };
