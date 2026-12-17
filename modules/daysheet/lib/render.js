@@ -229,7 +229,8 @@ ${p.items.map((x) => `<div class="tdc-row" data-status="${x.priority ? 'info' : 
 
   // Insurance this year
   const ok = insVerified(p.ins, today);
-  const insFact = p.ins.none ? 'none on file' : p.ins.left === null ? 'no max on file' : `${mono(money(p.ins.left))}${p.ins.max ? ' of ' + esc(money(p.ins.max)) : ''} left`;
+  // Whole dollars on the line (Ryan, 2026-12-17); the exact amount is in the details.
+  const insFact = p.ins.none ? 'none on file' : p.ins.left === null ? 'no max on file' : `${mono(money(Math.round(p.ins.left)))}${p.ins.max ? ' of ' + esc(money(Math.round(p.ins.max))) : ''} left`;
   const insChip = p.ins.none ? '' : p.ins.verified === undefined ? '' : ok ? chip('Verified ' + shortDate(p.ins.verified, today), 'ok') : chip('Verify', 'warn');
   const ins = fold(ok ? 'shield-check' : 'shield', 'Insurance', insFact, {
     label: 'Insurance this year',
