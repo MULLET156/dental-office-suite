@@ -80,8 +80,8 @@ function saidPriority(dictation, priorities) {
   return found.size === 1 ? [...found.values()][0] : null;
 }
 
-// The shared Open Dental code (vendor/opendental-core) can't send an arch or quadrant yet.
-const AREA_WRITES = false;
+// The shared Open Dental code (vendor/opendental-core) sends an arch, quadrant or sextant since 0.49.0.
+const AREA_WRITES = true; // core 0.49.0 (opendental-claude #151)
 
 function lineProblems(line, codeInfo, priorities, system = 'universal') {
   if (line.optional && line.off) return []; // unticked extra: not written, nothing to fix

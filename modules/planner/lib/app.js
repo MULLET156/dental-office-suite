@@ -165,18 +165,19 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       ...s,
       model: shared('TDC_AI_MODEL') || s.model,
       words: words ? words.split('\\n').join('\n').slice(0, 3000) : s.words,
-      numbering: ['match', 'universal', 'fdi'].includes(shared('TDC_TEETH')) ? shared('TDC_TEETH') : s.numbering,
+      // Tooth numbers come from Open Dental (#436, Ryan 2026-12-16): the Dashboard writes TDC_TEETH
+      // (universal | fdi); there's no choice here. Anything else: read Open Dental ourselves.
+      numbering: ['universal', 'fdi'].includes(shared('TDC_TEETH')) ? shared('TDC_TEETH') : 'match',
     };
   }
 
   // ------------------------------------------------------------ tooth numbering
-  // Settings → Tooth numbers: "match" Open Dental (default), "universal" or "fdi".
-  // Open Dental's own setting comes from the gateway report "tooth_numbering"
-  // (requested from the Connector agent); until it exists, Universal is used.
+  // TDC_TEETH from the Dashboard (Open Dental's own numbering, #436); until it's sent, Open Dental's
+  // setting through the gateway report "tooth_numbering"; if that can't be read, Universal.
   let odNumbering = { at: 0, value: null };
   async function numbering() {
     const pref = officeSettings().numbering || 'match';
-    if (pref === 'universal' || pref === 'fdi') return { system: pref, source: 'setting' };
+    if (pref === 'universal' || pref === 'fdi') return { system: pref, source: 'opendental' };
     if (!odNumbering.at || now() - odNumbering.at > 10 * 60 * 1000) {
       let value = null;
       try {
@@ -188,7 +189,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       odNumbering = { at: now(), value };
     }
     if (odNumbering.value) return { ...odNumbering.value, source: 'opendental' };
-    return { system: 'universal', source: 'fallback', note: 'Open Dental\'s tooth-numbering setting can\'t be read yet, so Universal is used. Choose FDI here if the office uses FDI.' };
+    return { system: 'universal', source: 'fallback', note: 'Open Dental\'s tooth-numbering setting can\'t be read right now, so Universal is used.' };
   }
 
   const nameOf = (patNum) => od.cachedName(patNum) || `Patient #${patNum}`;
@@ -662,7 +663,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     });
     if (req.method === 'GET' && req.url === '/health') return json(res, 200, { ok: true, version: VERSION, contract: 1 });
     const key = currentSecret();
-    const who = key ? verifyTdcRequest(key, req) : null;
+    const who = key ? verifyTdcRequest(key, req, Date.now(), { withProv: true }) : null;
     if (!who) { req.resume(); return send(res, 401, 'Unauthorized', 'text/plain'); }
     user = who.user;
     // CONTRACT §3: the office time zone from Dashboard → Settings → Office.

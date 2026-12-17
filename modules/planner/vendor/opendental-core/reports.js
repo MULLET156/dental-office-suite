@@ -627,15 +627,16 @@ WHERE c.ClaimStatus IN ('U', 'W', 'H') ORDER BY c.DateService LIMIT 1000`,
 
   recall_overdue: {
     category: "patients",
-    description: "Active patients whose recall is past due and not scheduled.",
-    params: { limit: { type: "int", default: 200 } },
+    description: "Active patients whose recall is past due and not scheduled. patients (ids, up to 500) limits it to those patients, for a complete answer about a short list.",
+    // #132: patients, like finder_patients and insurance_remaining.
+    params: { limit: { type: "int", default: 200 }, patients: { type: "ids" } },
     sql: (p) => `SELECT r.PatNum, p.LName, p.FName, rt.Description AS RecallType, r.DateDue,
   p.HmPhone, p.WirelessPhone, p.Email
 FROM recall r
 JOIN recalltype rt ON rt.RecallTypeNum = r.RecallTypeNum
 JOIN patient p ON p.PatNum = r.PatNum
 WHERE r.DateDue < CURDATE() AND r.DateDue > '0001-01-01' AND r.DateScheduled = '0001-01-01'
-  AND r.IsDisabled = 0 AND p.PatStatus = 0
+  AND r.IsDisabled = 0 AND p.PatStatus = 0${and(p.patients && `r.PatNum IN (${p.patients})`)}
 ORDER BY r.DateDue LIMIT ${Math.min(Math.max(Number(p.limit), 1), 5000)}`,
   },
 
@@ -994,6 +995,37 @@ HAVING 1 = 1${and(p.min_age !== undefined && `Age >= ${p.min_age}`)}${and(p.max_
 ORDER BY p.LName, p.FName, p.PatNum LIMIT ${cap(p.limit)}`,
     post: (rows) =>
       rows.map((r) => ({ ...r, Age: r.Age === null || r.Age === undefined ? null : Number(r.Age), PriProv: Number(r.PriProv), LastVisit: dateOnly(r.LastVisit), NextVisit: dateOnly(r.NextVisit), NextVisitBooked: dateOnly(r.NextVisitBooked), AsOf: dateOnly(r.AsOf) })),
+  },
+
+  // #130 (Practice Numbers): the doctor's exams on hygiene visits, for the hygiene department's
+  // share of production counted the industry way. Office totals per provider; no patient details.
+  hygiene_exams: {
+    category: "production",
+    description:
+      "Completed exams (exam_codes, default D0120, D0140, D0145, D0150, D0160, D0170, D0180) charted to a provider who is not a hygienist, on the same patient and day as a completed hygiene procedure (hygiene_procs, default cleanings, scaling, perio maintenance and debridement: D1110, D1120, D4341, D4342, D4346, D4355, D4910). Per provider (and per Month with by=month): ExamCount and ExamFees (fee x units, as production_by_provider). Totals only.",
+    params: {
+      from: { type: "date", required: true },
+      to: { type: "date", required: true },
+      by: { type: enumType("total", "month"), default: "total" },
+      exam_codes: { type: "codes", default: ["D0120", "D0140", "D0145", "D0150", "D0160", "D0170", "D0180"] },
+      hygiene_procs: { type: "codes", default: ["D1110", "D1120", "D4341", "D4342", "D4346", "D4355", "D4910"] },
+    },
+    columns: ["ProvNum", "ExamCount", "ExamFees"],
+    columnsFor: (p) => (p.by === "month" ? ["Month", "ProvNum", "ExamCount", "ExamFees"] : null),
+    sql: (p) => {
+      const m = p.by === "month";
+      return `SELECT ${m ? "DATE_FORMAT(e.ProcDate, '%Y-%m') AS Month, " : ""}e.ProvNum, COUNT(*) AS ExamCount, ROUND(SUM(e.ProcFee * (e.UnitQty + e.BaseUnits)), 2) AS ExamFees
+FROM procedurelog e
+JOIN procedurecode ec ON ec.CodeNum = e.CodeNum
+JOIN provider pv ON pv.ProvNum = e.ProvNum AND pv.IsSecondary = 0
+WHERE e.ProcStatus = 2 AND e.ProcDate BETWEEN ${p.from} AND ${p.to} AND ec.ProcCode IN (${p.exam_codes})
+  AND EXISTS (SELECT 1 FROM procedurelog h JOIN procedurecode hc ON hc.CodeNum = h.CodeNum
+    WHERE h.PatNum = e.PatNum AND h.ProcDate = e.ProcDate AND h.ProcStatus = 2 AND hc.ProcCode IN (${p.hygiene_procs}))
+GROUP BY ${m ? "DATE_FORMAT(e.ProcDate, '%Y-%m'), " : ""}e.ProvNum
+ORDER BY ${m ? "Month, " : ""}e.ProvNum`;
+    },
+    post: (rows, p) =>
+      rows.map((r) => ({ ...(p && p.by === "month" ? { Month: String(r.Month) } : {}), ProvNum: Number(r.ProvNum), ExamCount: Number(r.ExamCount), ExamFees: round2(Number(r.ExamFees || 0)) })),
   },
 
   // #122: "back on hygiene" call list.

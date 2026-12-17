@@ -41,7 +41,7 @@ test('the draft fills in what it can and marks it; Looks right and edits take th
     const partial = d.plan.items.find((l) => l.procCode === 'D5225');
     assert.equal(partial.area, 'U');
     assert.equal(partial.tooth, '');
-    assert.ok(partial.problems.some((p) => /arch or quadrant/.test(p)), 'can\'t be written yet: said before Confirm');
+    assert.deepEqual(partial.problems.filter((p) => !/diagnosis/i.test(p)), [], 'Max/Mand can be written (core 0.49.0)');
 
     let page = await t.request('GET', `/draft/${id}`, t.as.doctor);
     assert.match(page.text, /class="tdc-ed is-guess tdc-ed-bubbles"/, 'surfaces marked as filled in');
@@ -82,4 +82,25 @@ test('a missing diagnosis offers one-tap chips; changing a filled-in value makes
     assert.equal(again.surfaces, 'MO'.length && 'OD', 'surfaces in Open Dental order');
     assert.ok(!again.guessed.surfaces, 'changed by someone: not a guess any more');
   } finally { await t.close(); }
+});
+
+test('Confirm writes the partial on Max, and planned work under the signed provider only (#151, #210)', async () => {
+  const H = require('./helpers');
+  const claude = H.fakeClaude(() => ({ draft: { items: [
+    { proc_code: 'D5225', tooth: '3', priority: '3', diagnosis: 'Caries' },
+    { proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' },
+  ], findings: [], warnings: [] } }));
+  for (const [prov, badSig2, want] of [['7', false, 7], ['7', true, 1], [undefined, false, 1]]) {
+    const t = await startApp({ claude });
+    try {
+      const id = await makeDraft(t, { who: t.as.doctor });
+      const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+      const done = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, prov, badSig2, body: H.editForm(page.text, { action: 'confirm' }) });
+      assert.match(done.location || '', /done/, `confirmed (prov ${prov}, badSig2 ${badSig2})`);
+      const mine = t.gateway.procs.filter((p) => p.PatNum === 8133 && p.ProcStatus === 'TP' && [16, 2].includes(p.CodeNum) || (p.PatNum === 8133 && p.ProcStatus === 'TP' && p.Surf === 'U'));
+      const partial = t.gateway.procs.find((p) => p.PatNum === 8133 && p.ProcStatus === 'TP' && p.Surf === 'U');
+      assert.ok(partial, 'partial written on Max (Surf U)');
+      assert.ok(mine.every((p) => p.ProvNum === want), `ProvNum ${want} when prov ${prov} / bad Sig2 ${badSig2}`);
+    } finally { await t.close(); }
+  }
 });

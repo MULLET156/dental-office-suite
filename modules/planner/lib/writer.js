@@ -5,6 +5,11 @@
 // for the person who confirmed. Progress is saved after every step so a retry
 // never writes the same line twice.
 const { normalizeLines, sameSurfaces, apiSurf, planNote, PLAN, NOTE, FINDING } = require('./drafting');
+
+// What goes in Open Dental's Surf: tooth surfaces in the API's letters, or the arch, quadrant or
+// sextant for codes charted that way (U/L, UR…, 1-6; core 0.49.0, opendental-claude #151).
+const surfArg = (line) => line.area || (line.surfaces ? apiSurf(line.surfaces) : '');
+const sameArea = (got, line) => (line.area ? String(got || '').toUpperCase() === line.area : sameSurfaces(got, line.surfaces));
 const examNote = require('../public/examnote');
 const crypto = require('node:crypto');
 const NOTE_MAX = 5000; // Open Dental's plan note limit in the core tool
@@ -71,7 +76,10 @@ async function plannedAndFindings(od, patNum) {
   return out;
 }
 
-async function confirmPlan({ od, draft, save, today, numbering = 'universal', requireDx = true }) {
+async function confirmPlan({ od, draft, save, today, numbering = 'universal', requireDx = true, provNum = 0 }) {
+  // Planned work goes under the confirming doctor's Open Dental provider when the Dashboard sends
+  // it signed (X-TDC-Prov + X-TDC-Sig2, #210); otherwise Open Dental's default (the patient's provider).
+  const prov = Number(provNum) > 0 ? Number(provNum) : 0;
   const patNum = draft.patNum;
   const priorities = await od.priorities();
   // Check everything again against Open Dental before writing anything.
@@ -114,8 +122,9 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     if (line.trying && await adopt(line)) continue;
     const args = { pat_num: patNum, proc_code: line.procCode };
     if (line.tooth) args.tooth = line.tooth;
-    if (line.surfaces) args.surfaces = apiSurf(line.surfaces);
+    if (surfArg(line)) args.surfaces = surfArg(line);
     if (line.toothRange) args.tooth_range = line.toothRange;
+    if (prov) args.prov_num = prov;
     if (line.note) args.note = line.note;
     line.trying = true;
     await save(draft);
@@ -163,7 +172,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
       && p.ProcStatus === want
       && String(p.procCode || p.ProcCode || '').toUpperCase() === line.procCode
       && String(p.ToothNum || '').toUpperCase() === (line.tooth || '')
-      && sameSurfaces(p.Surf, line.surfaces));
+      && sameArea(p.Surf, line));
     if (!hit) return false;
     line.written = { procNum: Number(hit.ProcNum) };
     line.trying = false;
@@ -198,8 +207,9 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
         if (line.trying && await adopt(line, ob.tempPlanNum)) continue;
         const args = { pat_num: patNum, proc_code: line.procCode, treat_plan_num: ob.tempPlanNum };
         if (line.tooth) args.tooth = line.tooth;
-        if (line.surfaces) args.surfaces = apiSurf(line.surfaces);
+        if (surfArg(line)) args.surfaces = surfArg(line);
         if (line.toothRange) args.tooth_range = line.toothRange;
+        if (prov) args.prov_num = prov;
         const d = line.priorityDefNum && priorities.find((x) => x.defNum === line.priorityDefNum);
         if (d) args.priority = d.name;
         if (line.dxDefNum) {
@@ -314,7 +324,7 @@ async function confirmPlan({ od, draft, save, today, numbering = 'universal', re
     const ok = !!p && String(p.procCode || p.ProcCode).toUpperCase() === line.procCode
       && p.ProcStatus === (finding ? 'Cn' : 'TP')
       && (!line.tooth || String(p.ToothNum).toUpperCase() === line.tooth)
-      && (!line.surfaces || sameSurfaces(p.Surf, line.surfaces))
+      && (!(line.surfaces || line.area) || sameArea(p.Surf, line))
       && (finding || !line.priorityDefNum || Number(p.Priority) === line.priorityDefNum)
       && (finding || !line.dxDefNum || Number(p.Dx) === line.dxDefNum)
       && (finding || !attached || attached.has(line.written.procNum));
@@ -377,7 +387,7 @@ async function confirmDraft({ od, draft, who, policy, save, today, numbering = '
   if (!who.roles.some((r) => CONFIRM_ROLES.includes(r))) throw new ConfirmError('Only a doctor, hygienist or owner can Confirm. The draft is waiting for them.');
   const allowed = writeAllowed(policy, draft.patNum);
   if (!allowed.ok) throw new ConfirmError(allowed.why);
-  if (draft.kind === PLAN) return confirmPlan({ od, draft, save, today, numbering, requireDx });
+  if (draft.kind === PLAN) return confirmPlan({ od, draft, save, today, numbering, requireDx, provNum: who && who.prov });
   // Notes are written in Smart Notes (2026-12-13); a note draft saved before then can't be confirmed here.
   if (draft.kind === NOTE) throw new ConfirmError('Notes are written in Smart Notes now. Nothing was written. Discard this draft and dictate the note in Smart Notes.');
   throw new ConfirmError('Unknown draft type.');
