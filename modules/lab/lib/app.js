@@ -345,7 +345,7 @@ function detailsCard(who, c, e, settings, inHouse) {
 <form class="tdc-form lab-details" method="post" action="${b}/case/${c.labCaseNum}/details">
 <div class="lab-grid">
 <div class="tdc-field"><label for="lab-type">Case type</label><select id="lab-type" name="type"><option value="">Not set</option>${groups}</select></div>
-<div class="tdc-field"><label for="lab-teeth">Teeth</label><input id="lab-teeth" name="teeth" value="${esc(e.teeth.join(', '))}" placeholder="e.g. 3, 14-15" maxlength="120" autocomplete="off"></div>
+<div class="tdc-field"><label for="lab-teeth">Teeth</label><input id="lab-teeth" name="teeth" value="${esc(X.teethInput(e.teeth))}" placeholder="${X.teethHint()}" maxlength="120" autocomplete="off"></div>
 ${fieldHtml}
 ${inHouse ? '' : `<div class="tdc-field"><label for="lab-labno">Lab case #</label><input id="lab-labno" name="labNo" value="${esc(e.labNo || '')}" maxlength="60" autocomplete="off"></div>
 <div class="tdc-field"><label for="lab-track">Tracking #</label><input id="lab-track" name="tracking" value="${esc(e.tracking || '')}" maxlength="80" autocomplete="off"></div>`}
@@ -629,7 +629,7 @@ function newFormPage(who, pat, labs, docs, appts, settings, values, today, probl
 </section>
 <section class="tdc-card"><h3>In the tracker</h3><div class="lab-grid">
 <div class="tdc-field"><label for="lab-type">Case type</label><select id="lab-type" name="type"><option value="">Not set</option>${typeOpts}</select></div>
-<div class="tdc-field"><label for="lab-teeth">Teeth</label><input id="lab-teeth" name="teeth" value="${esc(v.teeth || '')}" placeholder="e.g. 3, 14-15" maxlength="120" autocomplete="off"></div>
+<div class="tdc-field"><label for="lab-teeth">Teeth</label><input id="lab-teeth" name="teeth" value="${esc(v.teeth || '')}" placeholder="${X.teethHint()}" maxlength="120" autocomplete="off"></div>
 </div>
 <label class="tdc-check"><input type="checkbox" name="rush"${v.rush ? ' checked' : ''}> Rush</label>
 <p class="tdc-help">Shade, material and the other details go on the case page after it's made.</p>
@@ -770,7 +770,7 @@ function readForm(req, max = 4096) {
   });
 }
 
-function createApp({ secret, data, store, photos, log = (l) => console.log(l), now = () => new Date(), practice = () => '', flex = () => '' }) {
+function createApp({ secret, data, store, photos, log = (l) => console.log(l), now = () => new Date(), practice = () => '', flex = () => '', teeth = () => '' }) {
   if (!store) throw new Error('createApp needs a store (lib/store.js).');
   if (!photos) throw new Error('createApp needs photos (lib/photos.js).');
   // Marked delivered in the tracker (a checked case with no seat appointment to complete): off the board.
@@ -1361,6 +1361,7 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
   }
 
   return http.createServer((req, res) => {
+    X.setNumbering(teeth()); // Dashboard → Settings → Office → Tooth numbers (TDC_TEETH), re-read each request
     const start = Date.now();
     let user = '-';
     res.on('finish', () => {

@@ -31,8 +31,47 @@ const typeOf = (settings, id) => types(settings).find((t) => t.id === id) || nul
 
 const clean = (v, max = 200) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
 
+// Tooth numbers (Ryan, 2026-12-16): teeth are kept as Universal (1-32, primary A-T) and shown and
+// typed in the office's numbering from Dashboard → Settings → Office → Tooth numbers (CONTRACT §8
+// TDC_TEETH): "fdi" shows FDI (ISO) two-digit numbers; "universal" and "match" (Open Dental's own,
+// Universal at TDC; it can't be read yet) show Universal. server.js sets it from module.env.
+let NUMBERING = 'universal';
+const setNumbering = (v) => { NUMBERING = v === 'fdi' ? 'fdi' : 'universal'; };
+const numbering = () => NUMBERING;
+const PRIMARY = 'ABCDEFGHIJKLMNOPQRST';
+/** Universal → FDI: 1→18 … 8→11, 9→21 … 16→28, 17→38 … 24→31, 25→41 … 32→48; A→55 … E→51, F→61 … J→65, K→75 … O→71, P→81 … T→85. */
+function toFdi(t) {
+  if (typeof t === 'number') return t <= 8 ? 19 - t : t <= 16 ? 12 + t : t <= 24 ? 55 - t : 16 + t;
+  const i = PRIMARY.indexOf(t);
+  return i < 5 ? 55 - i : i < 10 ? 56 + i : i < 15 ? 85 - i : 66 + i;
+}
+const FROM_FDI = new Map();
+for (let n = 1; n <= 32; n++) FROM_FDI.set(toFdi(n), n);
+for (const c of PRIMARY) FROM_FDI.set(toFdi(c), c);
+
+/** FDI "16, 26, 31-33" → Universal [3, 14, 24, 25, 26]; a range stays in one quadrant. */
+function parseFdi(text) {
+  const out = [];
+  for (const part of String(text || '').split(/[\s,;#]+/).filter(Boolean)) {
+    const r = /^(\d)(\d)-(\d)?(\d)$/.exec(part);
+    if (r) {
+      const q = r[1]; const a = Number(r[2]); const b = Number(r[4]);
+      if ((r[3] && r[3] !== q) || a > b) return null;
+      for (let n = a; n <= b; n++) { const u = FROM_FDI.get(Number(q + n)); if (u === undefined) return null; out.push(u); }
+    } else if (/^\d\d$/.test(part) && FROM_FDI.has(Number(part))) out.push(FROM_FDI.get(Number(part)));
+    else return null;
+  }
+  return [...new Set(out)].slice(0, 32);
+}
+
+/** Teeth typed in the office's numbering → Universal; null when something isn't a tooth. */
+function parseTeeth(text, system = NUMBERING) {
+  if (system === 'fdi') return parseFdi(text);
+  return parseUniversal(text);
+}
+
 /** "3, 14-15, A" → [3, 14, 15, "A"]; Universal numbers 1–32 and primary A–T only. */
-function parseTeeth(text) {
+function parseUniversal(text) {
   const out = [];
   for (const part of String(text || '').split(/[\s,;#]+/).filter(Boolean)) {
     const r = /^(\d{1,2})-(\d{1,2})$/.exec(part);
@@ -46,7 +85,11 @@ function parseTeeth(text) {
   }
   return [...new Set(out)].slice(0, 32);
 }
-const teethLabel = (teeth) => (Array.isArray(teeth) ? teeth.map((t) => (typeof t === 'number' ? `#${t}` : t)).join(', ') : '');
+/** For showing: "#3, #14" in Universal, "16, 26" in FDI. */
+const teethLabel = (teeth, system = NUMBERING) => (Array.isArray(teeth) ? teeth.map((t) => (system === 'fdi' ? String(toFdi(t)) : typeof t === 'number' ? `#${t}` : t)).join(', ') : '');
+/** For a Teeth field: "3, 14" in Universal, "16, 26" in FDI. */
+const teethInput = (teeth, system = NUMBERING) => (Array.isArray(teeth) ? teeth.map((t) => (system === 'fdi' ? String(toFdi(t)) : String(t))).join(', ') : '');
+const teethHint = (system = NUMBERING) => (system === 'fdi' ? 'e.g. 16, 21-23 (FDI)' : 'e.g. 3, 14-15');
 
 /** The checklist a case should have: its type's steps in-house, the outside list otherwise. Done steps are kept by name. */
 function stepsFor(extras, settings, inHouse) {
@@ -155,4 +198,4 @@ function addComm(extras, text, { by, at }) {
   return { ...extras, comms: [...(extras.comms || []), { at, by, text: t }].slice(-200) };
 }
 
-module.exports = { caseState, IN_HOUSE, types, typeOf, outSteps, isInHouse, parseTeeth, teethLabel, stepsFor, view, applyDetails, setChecked, setSteps, addComm, OUT_DEFAULT };
+module.exports = { caseState, IN_HOUSE, types, typeOf, outSteps, isInHouse, parseTeeth, teethLabel, teethInput, teethHint, setNumbering, numbering, toFdi, stepsFor, view, applyDetails, setChecked, setSteps, addComm, OUT_DEFAULT };
