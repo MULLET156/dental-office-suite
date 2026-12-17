@@ -81,7 +81,7 @@ test('no buildup: holds while the chart still has D2950 on that tooth (completed
 test('quick picks: filled rows hide, Show all choices brings them back, No buildup needed on the buildup row', () => {
   const { assemble } = require('../lib/blocks');
   const r = assemble([{ code: 'D2740', tooth: '30' }, { code: 'D2950', tooth: '30' }], { age: 40, who: { name: 'Dee Octor', roles: ['doctor'] } });
-  const card = require('../lib/pages').picksCard(r.fields, r.text);
+  const card = require('../lib/pages').picksCard(r.fields, r.text, { removeUrl: '/x' });
   assert.match(card, /id="picks-all"/);
   assert.match(card, /data-nobuildup="30"/);
   // A blank still in the note shows; one gone from it is hidden and marked done.

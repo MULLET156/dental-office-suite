@@ -27,7 +27,7 @@ function usualDefaults() {
   return out;
 }
 const { checkNote, checksFromForm, cleanConfig } = require('./checks');
-const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES } = require('./writer');
+const { confirmDraft, writeAllowed, todaysCompleted, ConfirmError, CONFIRM_ROLES, WRITE_ROLES } = require('./writer');
 const WORDS = require('./words');
 const { MAX_AUDIO_BYTES } = require('./whisper');
 const { shortName } = require('./od');
@@ -269,6 +269,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   };
   const pageOpts = (who) => ({ canSettings: hasRole(who, ['owner']), flexUrl: flexBase() });
   const canConfirm = (who) => hasRole(who, CONFIRM_ROLES);
+  // Confirm (write the unsigned note): assistants too (Ryan, 2026-12-17). Everything else that
+  // canConfirm guards (others' drafts, chart changes, editing and signing written notes) stays theirs.
+  const canWrite = (who) => hasRole(who, WRITE_ROLES);
   const visibleDrafts = (who) => store.listDrafts().filter((d) => canConfirm(who) || d.dictatedBy.user === who.user);
   function writeNote(patNum) {
     const a = writeAllowed(policy(), patNum);
@@ -430,10 +433,23 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     draft.note.type = form.get('noteType') === 'addendum' ? 'addendum' : 'group';
     draft.note.procNums = form.getAll('proc').map(Number).filter((n) => Number.isInteger(n) && n > 0);
     draft.note.procNum = Number(form.get('addendumProc')) || null;
+    // 0 = the patient's primary provider, chosen on purpose; empty = not chosen yet.
+    if (form.has('provNum') && form.get('provNum') !== '') draft.note.provNum = Math.max(0, Number(form.get('provNum')) || 0);
     draft.version += 1;
     draft.updatedAt = new Date(now()).toISOString();
     draft.editedBy = { user: who.user, name: who.name };
     return draft;
+  }
+
+  /** Whose name the group note goes under: the one picked on the draft; else the confirmer's own
+   *  provider; else, for an assistant, the office's assistants' provider (Settings); else '' (Open
+   *  Dental uses the patient's primary provider). */
+  function noteProvider(draft, who) {
+    if (draft.note.provNum != null) return Number(draft.note.provNum) || null;
+    const mine = myProvs(who);
+    if (mine.length) return mine[0];
+    if (hasRole(who, ['assistant'])) return Number(officeSettings().assistantProv) || null;
+    return null;
   }
 
   /** A note with blanks left from its template can't be confirmed. */
@@ -500,7 +516,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const recentProcs = (r.results || []).filter((p) => String(p.procCode || p.ProcCode) !== '~GRP~').sort((a, b) => String(b.ProcDate).localeCompare(String(a.ProcDate))).slice(0, 30);
     const checks = draft.note.written ? [] : await draftChecks(draft, todayProcs);
     const existing = draft.note.written ? [] : await groupNotesOn(od, draft.patNum, visitDay(draft));
-    send(res, status, pages.draftPage(who, pageOpts(who), { existing, draft, patient, todayProcs, plannedProcs: todayProcs.length ? [] : ((await todaysVisit(od, draft.patNum, visitDay(draft)).catch(() => ({}))).planned_on_todays_appointment || []), recentProcs, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: micReady() }));
+    const provOptions = draft.note.written ? [] : await providers().catch(() => []);
+    send(res, status, pages.draftPage(who, pageOpts(who), { existing, draft, patient, todayProcs, plannedProcs: todayProcs.length ? [] : ((await todaysVisit(od, draft.patNum, visitDay(draft)).catch(() => ({}))).planned_on_todays_appointment || []), recentProcs, canConfirm: canWrite(who), canChart: canConfirm(who), provOptions, provDefault: noteProvider(draft, who), error, writeNote: writeNote(draft.patNum), checks, earlierDay: visitDay(draft) !== today() ? visitDay(draft) : '', micReady: micReady() }));
   }
 
   async function homeData(who, url) {
@@ -631,7 +648,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         if (await ensureStage()) {
           const { links, problems } = linksFromForm(form, await providers());
           if (problems.length) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Providers not saved', text: `${problems.join(' ')} Nothing was saved; go back and fix it.` }));
-          store.saveSettings({ providerLogins: links });
+          // The provider an assistant's note goes under (Ryan, 2026-12-17: Dr. Millet at TDC; each office picks).
+          const ap = Number(form.get('assistantProv')) || null;
+          const assistantProv = ap && (await providers()).some((x) => x.provNum === ap) ? ap : null;
+          store.saveSettings({ providerLogins: links, assistantProv });
           tileCache.clear();
           log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'provider-links-saved', user: who.user, providers: Object.keys(links).length }));
           saved = true;
@@ -644,7 +664,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (M !== 'GET' && M !== 'POST') return send(res, 405, 'Method not allowed', 'text/plain');
       let provList = null;
       if (!state.paused) { try { provList = await withTimeout(providers(), 5000); } catch { provList = null; } }
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: officeSettings(), saved, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), providers: provList, providerLogins: officeSettings().providerLogins || {}, checks: cleanConfig(officeSettings().checks), autoNotes, isOwner: hasRole(who, ['owner']) }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: officeSettings(), saved, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), providers: provList, providerLogins: officeSettings().providerLogins || {}, assistantProv: officeSettings().assistantProv || null, checks: cleanConfig(officeSettings().checks), autoNotes, isOwner: hasRole(who, ['owner']) }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Smart Notes is for doctors, hygienists, assistants and the owner.' }));
@@ -1011,7 +1031,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (action !== 'confirm') return redirect(res, `${who.base}/draft/${draft.id}`);
 
       // ---- Confirm: the only path that writes to Open Dental.
-      if (!canConfirm(who)) { flashes.set(flashKey, 'Only a doctor, hygienist or owner can Confirm.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      if (!canWrite(who)) { flashes.set(flashKey, 'Only a doctor, hygienist, assistant or owner can Confirm.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
       // What still stops Confirm is listed right at the Confirm button (#confirm-why), not at the top
       // of the page (Ryan, 2026-12-17).
       const notYet = () => {
@@ -1055,7 +1075,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       writing.add(draft.id);
       try {
         const save = async (d) => { store.saveDraft(d); };
-        const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: visitDay(draft) });
+        // The note's provider, only one Open Dental lists (else Open Dental's default, the patient's primary).
+        const pv = noteProvider(draft, who);
+        const provNum = pv && (await providers().catch(() => [])).some((x) => x.provNum === pv) ? pv : null;
+        const result = await confirmDraft({ od, draft, who, policy: policy(), save, today: visitDay(draft), provNum });
         store.deleteDraft(draft.id);
         store.addHistory(historyEntry(draft, 'written', { confirmedBy: { user: who.user, name: who.name }, readBackOk: result.allOk }));
         // Learning usuals: which option of each usual pick is in the note (counts only).

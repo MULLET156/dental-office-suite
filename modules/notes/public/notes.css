@@ -234,3 +234,4 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 .tdc-cw-item[data-kind="board"] { opacity: .85; }
 .tdc-cw-item { align-items: flex-start; }
 .tdc-cw-blanks { flex: 1 1 16rem; display: flex; flex-wrap: wrap; gap: .35rem; }
+.tdc-notetype-prov { display: inline-flex; align-items: center; gap: .5rem; margin-left: auto; }
