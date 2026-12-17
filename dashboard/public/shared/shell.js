@@ -783,10 +783,10 @@
     parts.userBtn.addEventListener('click', function (e) { e.stopPropagation(); toggle(parts.userBtn, sheet, scrim); });
   }
 
-  // Search rows: add a "Filters" button for phones when there are dropdowns.
+  // Search rows: add a "Filters" button for phones when there are dropdowns or a Group by switch (#453).
   function prepareFind() {
     document.querySelectorAll('.tdc-find').forEach(function (f) {
-      if (!f.querySelector('select') || f.querySelector('.tdc-filters-btn')) return;
+      if (!f.querySelector('select, .tdc-seg, .tdc-groupby') || f.querySelector('.tdc-filters-btn')) return;
       var b = el('button', { type: 'button', 'class': 'tdc-filters-btn', 'aria-expanded': 'false', text: 'Filters' });
       b.addEventListener('click', function () {
         var open = f.classList.toggle('tdc-open');

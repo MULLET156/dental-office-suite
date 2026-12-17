@@ -292,6 +292,11 @@ A row of 4–6 tiles, one per status of the thing the page lists (Today / Overdu
 - A small **corner badge** (red, mono) can flag urgent items inside a tile, for example `2 911`. Use an icon or text, never emoji.
 - Phone: the tiles become the **bottom tab bar** (icon over a short label, count as a badge) plus a **More** tab at the end.
 
+**Compact tiles (Ryan, 2026-12-17, #453).** A list page may use the smaller row, `.tdc-stats.tdc-stats-compact`: the same tiles (count, label, colours, selected state, badge) at 40px tall, sized to their text instead of sharing the width. The row may sit **on its own line** or **inside the search row** (`.tdc-find`, after the search box), where it reads as filters.
+- **Zero tiles may be left out:** a tile whose count is 0 can be dropped, but never the "all" tile (first) or the selected one. Tiles don't reorder when counts change; a tile that comes back takes its usual place.
+- Phones are unchanged: the tiles still become the bottom tab bar.
+- **Group by inside the search row** (`.tdc-seg` or `.tdc-groupby` in `.tdc-find`) folds behind **Filters** on phones, like the dropdowns; `shell.js` adds the Filters button when either is there.
+
 ### Page banner
 
 Under the tiles: a soft band in the page colour with a 6px edge in the page colour on the left. Icon and title (Archivo 24px) on the left, a mono count on the right ("18 cases", "24 need attention").
@@ -665,6 +670,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-17: **Compact status tiles** (`.tdc-stats-compact`, may sit in the search row; zero tiles may be left out) and **Group by folds behind Filters** on phones (Ryan, #453; Dashboard 0.52.1).
 - 2026-12-17: **Slim header** (Ryan): one short line (name + date | practice logo in the true middle | Lock, initials) and a tab row with the page buttons; the suite mark moved to the top of the side rail (Dashboard 0.49.3).
 - 2026-12-16: **Back closes an open dialog or sheet** (Ryan), in `tdc-shared.js` for every app and module.
 - 2026-12-16: **Open in Flex on patient rows** too, at the end of the row after its own buttons (Ryan, #335; CONTRACT §8; #383).
