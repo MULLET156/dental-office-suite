@@ -161,7 +161,7 @@ The **Supply Room** and **Office Tasks** are working PHP apps on Hostinger, alre
 
 ## Insurance module (Ryan, 2026-12-01: kickoff ready, agent starts later)
 
-Module id `insurance`, port **3108**, repo `modules/insurance/` (Ryan creates it, public). It reads and **writes** Open Dental, so it follows Voice Charting's safety design: Claude only drafts, staff check every field, **Confirm** writes, every write is read back, nothing is signed, and on real data writes go to PatNum 8133 only until Ryan says otherwise. Claude is reached with the practice's Anthropic key (BAA in place).
+Module id `insurance`, port **3108**, repo `modules/insurance/` (Ryan creates it, public). It reads and **writes** Open Dental, so it follows Treatment Planner's safety design (it was Voice Charting): Claude only drafts, staff check every field, **Confirm** writes, every write is read back, nothing is signed, and on real data writes go to PatNum 8133 only until Ryan says otherwise. Claude is reached with the practice's Anthropic key (BAA in place).
 
 **Phase 1: no outside service**
 - **Card reader:** a photo (tablet or phone camera) or scan of the insurance card. Claude pulls out carrier, subscriber, member ID, group number, payer ID, phone and claims address; staff check them beside the photo; Confirm adds or updates the patient's coverage (and the plan, if it's new). **The photo is never stored.**
@@ -225,11 +225,11 @@ All three must be true. The planning agent checks them on each sync and tells Ry
 1. **The open fixes are done:**
    - [x] Settings and Connections redesign, with the AI and Web page services groups (Dashboard #52, #54; contract #273) — Dashboard 0.20–0.21
    - [x] **Update all** on Settings → Updates (Dashboard #55) — Dashboard 0.23.0
-   - [x] Claude drafts and reading in about 5–8 s (Voice Charting #18 in 0.4.0; Insurance #12 in 0.5.0)
+   - [x] Claude drafts and reading in about 5–8 s (Voice Charting, now Treatment Planner, #18 in 0.4.0; Insurance #12 in 0.5.0)
    - [x] Treatment Finder per-patient searches, under 5 s on TDC's data (Treatment Finder #13; opendental-claude #73) — timed live on 0.4.2
    - [x] Insurance: basic/major compared, no duplicate commlog on retry (Insurance #10) — Insurance 0.4.0/0.4.1
    - [x] No open bug issues in any suite repo (2026-12-05 night sweep: 5 bugs found and fixed; only feature issues open)
-2. **About two weeks in the office with no urgent bugs:** staff use it every clinic day, and Voice Charting and Insurance are trusted beyond PatNum 8133 (Ryan widens `WRITE_PATNUMS`).
+2. **About two weeks in the office with no urgent bugs:** staff use it every clinic day. (Treatment Planner, Insurance and the Daysheet already write to every patient: Ryan widened `WRITE_PATNUMS` on 2026-12-02/04.)
 3. **The contract has stopped changing:** no new contract change for one to two weeks.
 
 **Then the switch-over** (one agent, in a fresh session):

@@ -37,6 +37,6 @@ Turn the Supply Room into a **TDC Office module**. Read "Standalone apps become 
 - Never connect to Hostinger's database directly.
 - Test the import on a copy, then tell Ryan when he can switch staff over.
 
-**The Claude connector** (the MCP tools `search_items`, `set_count`, `record_price` and so on) moves into the module too. In the office, Claude can reach it only through the Cloudflare Tunnel, and Cloudflare Access would block Claude's connector servers. Work out how Claude signs in, and propose it as a `Contract change:` issue, **before** the Hostinger Supply Room is turned off. Until then, the Hostinger copy and its connector stay.
+**The Supply Room stays a standalone Hostinger app through 2026** (Ryan, 2026-12-13), and so does its Claude connector (the MCP tools `search_items`, `set_count`, `record_price` and so on). If it ever moves into the office, Claude's connector servers can't reach it there (outside access is Tailscale, signed-in devices only; CONTRACT §1), so work out how Claude reaches it and propose that as a `Contract change:` issue first.
 
 Start from the Dashboard's sample module (examples/hello-module). Run `scripts/check-module.js` before each merge.

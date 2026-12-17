@@ -24,7 +24,7 @@ You own **the install**: the one file that puts the whole suite on a practice's 
 **1. `tdc-office.yaml`.** One Docker Compose file that runs the gateway, the Dental Dashboard and every module that has an image, using the images and data layout in CONTRACT §10.
 - At the top: the data folder (`TDC_DATA`), the Dashboard's port and the time zone. Nothing else to edit.
 - It must work pasted into TrueNAS (**Apps → Discover Apps → ⋮ → Install via YAML**) and with `docker compose up -d` on any Linux machine.
-- Start **now** with what exists (gateway, Dashboard, Daysheet, Practice Numbers), and add Treatment Finder and Voice Charting when their images exist.
+- Start **now** with what exists (gateway, Dashboard, Daysheet, Practice Numbers), then every module as its image exists (today: Treatment Finder, Treatment Planner, Smart Notes, the speech service, Insurance, Lab Tracker, Office Tasks).
 - Outside use is **Tailscale**, its own TrueNAS app next to the suite (CONTRACT §1, Ryan 2026-12-08), not a part of this file. INSTALL.md has the Tailscale steps; there is no tunnel container.
 
 **2. The first-run experience.** Read "Setup in the Dashboard" in PLAN.md and issue #70 (every key and setting entered in the Dashboard; Open Dental keys go only to the gateway). Work out with the Dashboard and Connector agents, through issues in their repos, what the install needs from them, then check they've built it:

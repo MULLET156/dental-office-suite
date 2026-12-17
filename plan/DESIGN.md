@@ -539,9 +539,9 @@ Anything that can be put in order is **dragged up and down by its grip (⠿)**, 
   - Changing or removing a key asks for the password **once**, in a `.tdc-dialog`.
   - A blue info callout explains what a switch does ("Switching takes about a minute…").
 - **One Settings door** (Ryan, 2026-12-12). There is one **Settings** button, the Dashboard's gear. Suite settings and each app's own settings are both reached from it, so nobody has to guess which "Settings" they're in:
-  - An app's settings are a tile in the **Apps** group. The tile has the app's icon and name, its manifest `description`, and an `info` badge with the app's accent dot ("Voice Charting settings").
+  - An app's settings are a tile in the **Apps** group. The tile has the app's icon and name, its manifest `description`, and an `info` badge with the app's accent dot ("Treatment Planner settings").
   - Modules have **no Settings button** of their own (header, nav or phone sheet). A link inside a page may point to the module's settings page when it helps right there (for example "Change targets").
-  - The module's settings page opens with a "← Settings" back link to `/settings` (the Dashboard's, so `/settings` at the site root, not the module's) and the title **"Settings › Voice Charting"** (app name after the arrow). It stays the module's page, in the module's accent, with the module chip in the bar.
+  - The module's settings page opens with a "← Settings" back link to `/settings` (the Dashboard's, so `/settings` at the site root, not the module's) and the title **"Settings › Treatment Planner"** (app name after the arrow). It stays the module's page, in the module's accent, with the module chip in the bar.
   - If a person can open an app's settings but not the suite's (none today), the gear shows only the Apps group.
 - **Any page with more than 6 tabs** uses the same tiles (a page of tiles with status badges), not a row of more than 6 pills.
 

@@ -20,7 +20,9 @@ This repo is the **plan**, not code. Every agent working on any part reads it fi
 | Speech (office mic) | [`services/speech/`](https://github.com/MULLET156/dental-office-suite/tree/main/services/speech) | 3110 (inside the server only) | Speech to text on the office server for Treatment Planner and Smart Notes; audio never stored |
 | Practice Numbers | [`modules/numbers/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/numbers) | 3104 | Production, collections, A/R, per doctor day (owner and admin) |
 | Insurance | [`modules/insurance/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/insurance) | 3108 | Read cards, booklets and EOBs; compare with Open Dental; save after Confirm; patient sheet |
-| Supply Room, Office Tasks | TDC-Supply-Room, TDC-Office-Tasks | — | Standalone apps on Hostinger with Dashboard tiles; become modules at the switch-over (phase 6). The Lab Tracker is already the `lab` module (`modules/lab/`); its Hostinger app is retired. |
+| Office Tasks | [`modules/tasks/`](https://github.com/MULLET156/dental-office-suite/tree/main/modules/tasks) | 3107 | The office checklist (daily to yearly tasks, Downtime chores, the log) as a module; the Hostinger app (TDC-Office-Tasks) is still in use too |
+| Supply Room | TDC-Supply-Room | — | Standalone app on Hostinger through 2026 (Ryan, 2026-12-13), with Dashboard tiles |
+| Flex | outside service | — | Patient texting, forms and insurance verification. An add-on app: Open in Flex on patients and in the side rail (PLAN › Flex is an add-on app) |
 
 ## The files
 

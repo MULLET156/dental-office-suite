@@ -20,7 +20,7 @@ The **Insurance** module of the Dental Office Suite (TDC Office). The front desk
 
 ## Safety
 
-Copied from Voice Charting's design, and in places stricter:
+Copied from Treatment Planner's design (it was Voice Charting), and in places stricter:
 - **Claude never touches Open Dental.** It only reads the photo or document and fills in a form. The module compares that form with Open Dental itself, so the "before" values you see are exactly what Open Dental holds.
 - **Nothing is written before Confirm.** Every change is shown before and after. A plan shared by several patients says "This plan is used by N patients", and you must tick "Change it for all N patients".
 - **Every write is read back** and shown with ✓ or "Doesn't match".

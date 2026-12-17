@@ -5,7 +5,7 @@
 The Dental Dashboard is the **front door** of TDC Office in the office: staff open it in Chrome or Edge, log in, and reach every module through it. It runs on the TrueNAS box next to the gateway and the modules, and it updates itself from GitHub releases, just like the gateway ([opendental-claude docs/truenas.md](https://github.com/MULLET156/opendental-claude/blob/main/docs/truenas.md)).
 
 ```
-Office browsers ──► Dashboard  https://<NAS address>:3443   ◄── Cloudflare Tunnel + Access (later)
+Office browsers ──► Dashboard  https://<NAS address>:3443   ◄── Tailscale from home (Dashboard port only)
                         │ 127.0.0.1 only
                    modules  daysheet :3101, numbers :3104 (finder :3102, planner :3103, notes :3109)
                         │ 127.0.0.1:8787
