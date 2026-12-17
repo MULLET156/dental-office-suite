@@ -1120,16 +1120,16 @@ ${old.length ? `<section class="tdc-card"><p>Marking them <strong>delivered</str
           const f = e.fields || {};
           const inHouse = X.isInHouse(c.lab, settings);
           const fmt = (d) => (d ? new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) + (d.length > 10 ? ', ' + timeLabel(d) : '') : '');
-          const rows = [
-            ['Patient', `${c.patient}, Pt #${c.patNum}`], ['Case type', t ? t.name : ''], ['Teeth', X.teethLabel(e.teeth)], ['Made by', c.lab + (c.labPhone ? ', ' + c.labPhone : '')],
-            ...((t && t.fields) || Object.keys(f)).filter((k) => FIELDS[k] && f[k]).map((k) => [FIELDS[k].label, f[k]]),
-            [inHouse ? 'Ready by' : 'Due back', fmt(c.due)], ['Delivery appointment', fmt(c.seat)], ['Doctor', c.doctor], ...(inHouse ? [] : [["Lab's case #", e.labNo], ['Tracking #', e.tracking]]),
-            ['Rush', e.rush ? 'YES' : ''], ['Remake', e.remake ? 'Yes' + (e.remakeReason ? ` (${e.remakeReason})` : '') : ''], ['Instructions', c.instructions], ['Notes', e.notes],
+          const sections = [
+            { title: 'Patient', rows: [['Patient', `${c.patient}, Pt #${c.patNum}`], ['Doctor', c.doctor], ['Delivery appointment', fmt(c.seat)]] },
+            { title: 'Case', rows: [['Case type', t ? t.name : ''], ['Teeth', X.teethLabel(e.teeth)], ...((t && t.fields) || Object.keys(f)).filter((k) => FIELDS[k] && f[k]).map((k) => [FIELDS[k].label, f[k]]), ['Remake', e.remake ? 'Yes' + (e.remakeReason ? ` (${e.remakeReason})` : '') : '']] },
+            { title: 'Lab', rows: [['Made by', c.lab + (c.labPhone ? ', ' + c.labPhone : '')], [inHouse ? 'Ready by' : 'Due back', fmt(c.due)], ...(inHouse ? [] : [["Lab's case #", e.labNo], ['Tracking #', e.tracking]])] },
+            { title: 'Instructions', rows: [['Instructions', INS.notesOf(c.instructions)], ['Notes', e.notes]] }, // what staff typed, not the tracker's own block
           ];
           const steps = e.steps.map((x) => ({ l: x.l, done: x.done, by: x.by, when: x.at ? fmtStamp(x.at, tz) : '' }));
           // The practice name from Dashboard → Settings → Office (TDC_PRACTICE); the old Lab setting until then.
           const office = practice() || settings.officeName || '';
-          const pdf = slipPDF({ title: `${office ? office + ' - ' : ''}Lab slip`, printed: fmtStamp(now().getTime(), tz), rows, steps });
+          const pdf = slipPDF({ title: `${office ? office + ' - ' : ''}Lab slip`, printed: fmtStamp(now().getTime(), tz), sections, steps, rush: !!e.rush });
           log(JSON.stringify({ time: new Date().toISOString(), event: 'slip', case: num }));
           res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length, 'Content-Disposition': `inline; filename="Lab slip ${num} ${today}.pdf"`, 'Cache-Control': 'no-store' });
           return res.end(pdf);

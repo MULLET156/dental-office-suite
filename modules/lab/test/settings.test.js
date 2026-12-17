@@ -97,7 +97,10 @@ test('lab slip PDF with the office name, the case and its steps', async () => {
   assert.strictEqual(r.headers['content-type'], 'application/pdf');
   assert.match(r.headers['content-disposition'], /filename="Lab slip 703 2026-11-16\.pdf"/); // no patient name in the file name
   assert.match(r.text, /^%PDF-1\.4/);
-  assert.match(r.text, /\(Example Dental - Lab slip\)/);
+  assert.match(r.text, /\(Example Dental\) Tj/); // calm header: the office, then "Lab slip - Printed ..." in gray
+  assert.match(r.text, /\(Lab slip  -  Printed /);
+  assert.match(r.text, /\(RUSH\) Tj/);
+  assert.doesNotMatch(r.text, / re S\n[^\n]*\(Patient\)/); // no boxes around the rows
   assert.match(r.text, /\(Cy Mockford, Pt #9003\)/);
   assert.match(r.text, /\(Crown \\\(CEREC\\\)\)/);
   assert.match(r.text, /\(Scan \/ prep scan\)/);
@@ -175,7 +178,7 @@ test('lab slip: the practice name from Dashboard → Settings → Office wins (T
   try {
     await c(m.port, 'POST', '/case/703/details', { form: { type: 'crown', teeth: '3' } });
     const r = await c(m.port, 'GET', '/case/703/slip');
-    assert.match(r.text, /\(Toledo Test Dental - Lab slip\)/);
+    assert.match(r.text, /\(Toledo Test Dental\) Tj/);
     assert.doesNotMatch((await c(m.port, 'GET', '/settings', { roles: 'owner' })).text, /name="officeName"/, 'no slip name setting of its own');
   } finally { await close(m.app); await close(gw); }
 });
