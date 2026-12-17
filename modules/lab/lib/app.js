@@ -234,7 +234,7 @@ const TILES = [
   { id: 'hold', label: 'On hold', short: 'On hold', icon: 'pause', status: 'warn' },
 ];
 
-function boardPage(who, all, today, store, query = {}) {
+function boardPage(who, all, today, store, query = {}, flex = '') {
   const b = esc(who.base);
   const settings = store.settings();
   const groupBy = GROUP_BY.some(([k]) => k === query.group) ? query.group : 'status';
@@ -291,10 +291,11 @@ function boardPage(who, all, today, store, query = {}) {
     const names = [...new Set(cases.map(key))].sort((a, c) => (a === 'No case type') - (c === 'No case type') || a.localeCompare(c));
     groups = names.map((name) => ({ name, status: '', list: cases.filter((c) => key(c) === name) }));
   }
-  const row = (c) => `<a class="tdc-row" data-status="${statusOf(c)}" data-find="${esc(haystack(c))}" href="${b}/case/${c.labCaseNum}">
+  // A row is the link to the case, then Open in Flex after it (CONTRACT §8 "on patient rows", #376, #383).
+  const row = (c) => `<div class="tdc-row lab-row" data-status="${statusOf(c)}" data-find="${esc(haystack(c))}"><a class="lab-rowlink" href="${b}/case/${c.labCaseNum}">
 <div class="tdc-row-main"><p class="tdc-row-title">${esc(c.patient)}</p>
 <div class="tdc-row-chips">${rowChips(c, ex(c), settings, today)}</div>${rowNext(c, ex(c), st(c))}</div>
-${rowSide(c, ex(c), today, st(c))}</a>`;
+${rowSide(c, ex(c), today, st(c))}</a>${flexBtn(flex, c.patNum)}</div>`;
   const body = groups.filter((g) => g.list.length).map((g) => `<h3 class="tdc-gh"${g.status ? ` data-status="${g.status}"` : ''}><span>${esc(g.name)}</span><span class="tdc-gcount">${g.list.length}</span></h3><section class="tdc-list" aria-label="${esc(g.name)}">${g.list.map(row).join('')}</section>`).join('');
   const title = !tile ? 'Open cases' : tile.id === 'active' ? 'Being made here' : tile.label;
   const hidden = (names) => names.map(([k, v]) => (v ? `<input type="hidden" name="${k}" value="${esc(v)}">` : '')).join('');
@@ -542,7 +543,7 @@ function labelPage(who, c, e, settings, L, today) {
   // The label alone on the paper when printing; size from the chosen printer.
   const head = `<script src="${b}/static/qr.js" defer></script>
 <style>@media print{@page{size:${L.w}in ${L.h}in;margin:0}body *{visibility:hidden!important}.lab-label,.lab-label *{visibility:visible!important}.lab-label{position:fixed;left:0;top:0;box-shadow:none!important;border:0!important;border-radius:0!important}}</style>`;
-  return page(who, 'Case label', `<header class="tdc-pagehead"><h2><span data-icon="grid"></span>Case label</h2><p class="tdc-help"><a href="${b}/case/${c.labCaseNum}">Back to the case</a></p></header>
+  return page(who, 'Case label', `<header class="tdc-pagehead"><h2><span data-icon="grid"></span>Case label</h2></header>
 <section class="tdc-card">
 <form class="tdc-form lab-label-size" method="get" action="${b}/case/${c.labCaseNum}/label"><div class="tdc-field"><label for="lab-lsize">Label printer and size</label><select id="lab-lsize" name="size">${LABELS.map((l) => `<option value="${l.id}"${l === L ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div><noscript><button class="tdc-btn" type="submit">Show</button></noscript></form>
 <div class="lab-label-preview" tabindex="0" role="region" aria-label="Label preview">${labelHtml(b, c, e, settings, L, today)}</div>
@@ -908,7 +909,7 @@ function createApp({ secret, data, store, photos, log = (l) => console.log(l), n
         const open = notDelivered(await data.openCases());
         sortUnread(open);
         formatStarted(open, today);
-        return send(res, 200, boardPage(who, open, today, store, Object.fromEntries(url.searchParams)));
+        return send(res, 200, boardPage(who, open, today, store, Object.fromEntries(url.searchParams), flex()));
       }
       catch (e) { if (e && (e.code === 'off' || e.code === 'paused')) return send(res, 200, pausedPage(who, e)); throw e; }
     }

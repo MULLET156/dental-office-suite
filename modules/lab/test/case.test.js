@@ -363,7 +363,7 @@ test('#142: the case page title has the patient number, never the name; no "No c
   assert.ok(photo);
 });
 
-test('Open in Flex (DESIGN §5, #335): Flex\'s mark on the case page only when FLEX_URL is set; the manifest asks for it', async () => {
+test('Open in Flex (DESIGN §5, #335): Flex\'s mark on the case page and board rows only when FLEX_URL is set; the manifest asks for it', async () => {
   const { flexUrl } = require('../lib/settings');
   assert.strictEqual(flexUrl('https://toledo.myflex.app/'), 'https://toledo.myflex.app');
   assert.strictEqual(flexUrl('https://evil.example.com'), '');
@@ -378,7 +378,8 @@ test('Open in Flex (DESIGN §5, #335): Flex\'s mark on the case page only when F
   try {
     const r = await call(mod.port, 'GET', '/case/701');
     assert.match(r.text, /<a class="tdc-btn tdc-flex" href="https:\/\/toledo\.myflex\.app\/#\/pats\/details\/\d+" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex \(opens in a new tab\)"[^>]*><img src="\/shared\/flex-mark\.png" alt="" width="22" height="22"><\/a>/);
-    assert.doesNotMatch((await call(mod.port, 'GET', '/')).text, /tdc-flex/); // never on the list of many patients
+    const board = (await call(mod.port, 'GET', '/')).text; // on each row too (CONTRACT §8, #376)
+    assert.match(board, /<div class="tdc-row lab-row"[^>]*><a class="lab-rowlink" href="\/m\/lab\/case\/\d+">[\s\S]*?<\/a><a class="tdc-btn tdc-flex" href="https:\/\/toledo\.myflex\.app\/#\/pats\/details\/\d+"/);
   } finally { await close(mod.app); await close(gw); }
 });
 
