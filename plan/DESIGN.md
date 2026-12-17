@@ -391,6 +391,7 @@ One format in every module, on every screen:
 
 Any module page **below its main pages** (a patient, a case, a note, a claim, a form you reached from a list) shows **‹ Back** at the start of its page title. `shell.js` adds it; modules write nothing.
 - **Main pages** (no Back): the module's home, the pages in its manifest `nav`, and any page its header marks `aria-current="page"`. Everything else in `/m/<id>/` gets Back, except Settings pages, which have their own (§ Module Settings).
+- **One patient open on a main page** (`?pat=<PatNum>`, as Smart Notes and the Treatment Planner do; Ryan 2026-12-17) counts as a drill-down: Back returns to that main page without the patient. Any other in-page drill-down marks its banner `data-tdc-back` (optionally `data-tdc-back="<parent href>"`).
 - **Where it goes:** back to the page you came from in this module (your list, filter and scroll as you left them), else to the main page you last used in that module in this tab, else the module's home. Never out of the module, never to another site.
 - **Looks** exactly like the Settings Back: the small pill `a.tdc-back` in `.tdc-pagehead h2`, 44px on touch screens.
 - **Needs:** a `header.tdc-pagehead` with an `h2` (every page has one, §5). A page that wants a different parent writes its own `<a class="tdc-back" href="…">` there and the shell keeps it; `data-tdc-noback` on the `.tdc-pagehead` turns it off.
@@ -670,6 +671,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-17: **Back on a patient opened inside a main page** (`?pat=`, Smart Notes and Planner; `data-tdc-back` for others) (Ryan; Dashboard 0.52.2).
 - 2026-12-17: **Compact status tiles** (`.tdc-stats-compact`, may sit in the search row; zero tiles may be left out) and **Group by folds behind Filters** on phones (Ryan, #453; Dashboard 0.52.1).
 - 2026-12-17: **Slim header** (Ryan): one short line (name + date | practice logo in the true middle | Lock, initials) and a tab row with the page buttons; the suite mark moved to the top of the side rail (Dashboard 0.49.3).
 - 2026-12-16: **Back closes an open dialog or sheet** (Ryan), in `tdc-shared.js` for every app and module.
