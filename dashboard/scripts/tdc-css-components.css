@@ -391,6 +391,9 @@ details.tdc-card > summary { cursor: pointer; font-weight: 650; min-height: var(
   .tdc-find { flex-wrap: wrap; }
   .tdc-find select { display: none; flex: 1 1 100%; min-height: var(--tdc-touch); }
   .tdc-find.tdc-open select { display: block; }
+  /* Group by inside the search row folds behind Filters too (#453). */
+  .tdc-find .tdc-seg, .tdc-find .tdc-groupby { display: none; flex: 1 1 100%; }
+  .tdc-find.tdc-open .tdc-seg, .tdc-find.tdc-open .tdc-groupby { display: flex; }
   .tdc-find input[type="search"], .tdc-find .tdc-search { min-height: var(--tdc-touch); }
   .tdc-filters-btn { display: inline-flex; align-items: center; min-height: var(--tdc-touch); padding: 0 16px; font: inherit; font-weight: 700; color: var(--tdc-ink); background: var(--tdc-surface); border: 1px solid var(--tdc-line); border-radius: var(--tdc-radius); cursor: pointer; }
   .tdc-seg-label { display: none; }
@@ -1017,3 +1020,14 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
 .tdc-loginpick-text span { color: var(--tdc-muted); font-size: 13px; }
 .tdc-loginpick-who { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; font-size: 18px; }
 .tdc-loginpick-other { margin: 14px 0 0; text-align: center; }
+
+/* Compact status tiles (DESIGN.md §5, #453, Ryan 2026-12-17): small filter tiles that size to their text,
+   on their own line or beside the search box (inside .tdc-find). Same tile, same colours and states;
+   phones still turn them into the bottom tab bar. */
+.tdc-stats.tdc-stats-compact { gap: 8px; margin: 0 0 12px; padding: 0; flex-wrap: wrap; }
+.tdc-stats-compact .tdc-stat { flex: 0 0 auto; min-height: 40px; padding: 0 12px; border-width: 1.5px; gap: 6px; }
+.tdc-stats-compact .tdc-stat-count { font-size: 15px; }
+.tdc-stats-compact .tdc-stat .tdc-icon { width: 16px; height: 16px; }
+.tdc-stats-compact .tdc-stat-badge { top: -9px; right: 8px; }
+.tdc-find .tdc-stats-compact { margin: 0; flex-wrap: nowrap; }
+@media (pointer: coarse) { .tdc-stats-compact .tdc-stat { min-height: var(--tdc-touch); } }
