@@ -341,6 +341,8 @@
   var form = document.getElementById('draft-form');
   if (!form) return;
   function shown(ed) {
+    var bub = ed.querySelector('.tdc-bubbles + input[type="hidden"]');
+    if (bub) return bub.value.trim();
     var c = ed.querySelector('input:not([type="hidden"]):not([type="checkbox"]), select');
     if (!c) return '';
     if (c.tagName === 'SELECT') return c.value && c.value !== '0' ? c.options[c.selectedIndex].text : '';
@@ -349,6 +351,8 @@
   function label(ed) {
     var name = (ed.querySelector('.tdc-ed-name') || {}).textContent || '';
     var v = shown(ed);
+    if (!v && (name === 'surfaces')) return { need: 'Pick surfaces' };
+    if (!v && (name === 'arch' || name === 'quadrant' || name === 'sextant')) return { need: name === 'arch' ? 'Max or Mand?' : 'Which?' };
     if (!v) return { add: '+ ' + (name === 'plan or Option B' ? 'Option B' : name) };
     if (name === 'priority') return { text: 'Priority ' + v };
     if (name === 'tooth') return { text: '#' + v.toUpperCase() };
@@ -356,7 +360,10 @@
     if (name === 'visit') return { text: 'visit ' + v };
     if (name === 'plan or Option B') return v === 'Plan' ? { add: '+ Option B' } : { text: 'Option B' };
     if (name === 'code') return { code: v.toUpperCase() };
-    if (name === 'surfaces') return { text: v.toUpperCase() };
+    if (name === 'surfaces') return v ? { text: v.toUpperCase() } : { need: 'Pick surfaces' };
+    if (name === 'arch') return { text: { U: 'Max', L: 'Mand' }[v] || v };
+    if (name === 'sextant') return { text: 'Sextant ' + v };
+    if (name === 'quadrant') return { text: v };
     return { text: v.length > 50 ? v.slice(0, 49) + '…' : v };
   }
   function close(ed) {
@@ -365,12 +372,61 @@
     if (!btn || !ctl) return;
     var l = label(ed);
     btn.textContent = '';
-    if (l.add) { var s = document.createElement('span'); s.className = 'tdc-ed-add'; s.textContent = l.add; btn.appendChild(s); }
+    if (l.need) { var nd = document.createElement('span'); nd.className = 'tdc-ed-need'; nd.textContent = l.need; btn.appendChild(nd); }
+    else if (l.add) { var s = document.createElement('span'); s.className = 'tdc-ed-add'; s.textContent = l.add; btn.appendChild(s); }
     else if (l.code) { var b = document.createElement('b'); b.className = 'tdc-mono'; b.textContent = l.code; btn.appendChild(b); }
     else btn.textContent = l.text;
     ctl.hidden = true; btn.hidden = false;
   }
+  // Bubbles (Ryan, 2026-12-16): surfaces toggle (several), arch or quadrant pick one; the code
+  // follows the surfaces like Open Dental's auto codes. Diagnosis chips set the diagnosis in one tap.
+  function changed(ed) {
+    ed.classList.remove('is-guess', 'is-check');
+    var h = ed.querySelector('.tdc-bubbles + input[type="hidden"], select');
+    if (h) h.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function followCode(ln) {
+    var P = window.TDCPredict;
+    if (!P || !ln) return;
+    var code = ln.querySelector('input[name$=".procCode"]');
+    var surf = ln.querySelector('input[name$=".surfaces"]');
+    var tooth = ln.querySelector('input[name$=".tooth"]');
+    if (!code || !surf || !tooth) return;
+    var want = P.autoCode(code.value, surf.value, tooth.value);
+    if (want === code.value.toUpperCase()) return;
+    code.value = want;
+    var ced = code.closest('.tdc-ed');
+    if (ced) { close(ced); ced.classList.add('is-guess'); }
+    var nm = ln.querySelector('.tdc-ln-name');
+    if (nm) nm.textContent = 'name shows after Save';
+  }
   form.addEventListener('click', function (e) {
+    var bubble = e.target.closest('.tdc-bubble[data-v]');
+    if (bubble) {
+      var box = bubble.closest('.tdc-bubbles');
+      var input = box.nextElementSibling;
+      var multi = box.getAttribute('data-bubbles') === 'multi';
+      var on = bubble.getAttribute('aria-pressed') !== 'true';
+      if (!multi) box.querySelectorAll('.tdc-bubble').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+      bubble.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var v = '';
+      box.querySelectorAll('.tdc-bubble').forEach(function (b) { if (b.getAttribute('aria-pressed') === 'true') v += b.getAttribute('data-v'); });
+      input.value = v;
+      var bed = box.closest('.tdc-ed');
+      changed(bed);
+      if (multi) followCode(box.closest('.tdc-ln'));
+      else close(bed);
+      return;
+    }
+    var chip = e.target.closest('.tdc-bubble[data-dx]');
+    if (chip) {
+      var ded = chip.closest('.tdc-ed');
+      var sel = ded.querySelector('select');
+      if (sel) sel.value = chip.getAttribute('data-dx');
+      changed(ded);
+      close(ded);
+      return;
+    }
     var val = e.target.closest('.tdc-ed-val');
     if (val) {
       var ed = val.closest('.tdc-ed');
@@ -391,13 +447,26 @@
   // Leaving a field shows it as text again (unless it still needs checking and is empty).
   form.addEventListener('focusout', function (e) {
     var ed = e.target.closest && e.target.closest('.tdc-ed');
-    if (!ed || !e.target.matches('input, select')) return;
+    if (!ed || !e.target.matches('input, select, button.tdc-bubble')) return;
     setTimeout(function () {
       if (ed.contains(document.activeElement)) return;
       if (ed.classList.contains('is-check') && !shown(ed)) return;
       ed.classList.remove('is-check');
       close(ed);
     }, 0);
+  });
+  // A value someone changed is theirs now, not a guess. Fixing a line by tapping lets Confirm be
+  // tried at once: the server checks every line again and says what's still missing.
+  form.addEventListener('change', function (e) {
+    var ed = e.target.closest && e.target.closest('.tdc-ed');
+    if (ed && e.isTrusted) ed.classList.remove('is-guess');
+    var ln = e.target.closest && e.target.closest('.tdc-ln');
+    if (ln && !ln.querySelector('.tdc-ed.is-check')) {
+      var pr = ln.querySelector('.tdc-ln-problems'); if (pr) pr.hidden = true;
+      var fl = ln.querySelector('.tdc-ln-flag'); if (fl) fl.hidden = true;
+    }
+    var cb = document.getElementById('confirm-btn');
+    if (cb && cb.disabled && !form.querySelector('.tdc-ed.is-check')) cb.disabled = false;
   });
   form.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.closest && e.target.closest('.tdc-ed') && e.target.tagName === 'INPUT') {

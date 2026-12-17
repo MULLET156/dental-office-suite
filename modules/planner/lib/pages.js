@@ -17,6 +17,7 @@ const getTimeZone = () => TZ;
 // Teeth are kept in Universal, as Open Dental stores them; T() shows them the office's way.
 const teeth = require('./teeth');
 const examNote = require('../public/examnote');
+const predict = require('../public/predict');
 // The version in the stylesheet and script addresses, so a browser never keeps last version's copy.
 const ASSET_V = require('../package.json').version;
 let NB = 'universal';
@@ -63,6 +64,7 @@ function layout(who, { title, current = '', canSettings = false, patNum = null }
 <link rel="stylesheet" href="${b}/static/planner.css?v=${ASSET_V}">
 <script src="/shared/shell.js" defer></script>
 <script src="${b}/static/examnote.js?v=${ASSET_V}" defer></script>
+<script src="${b}/static/predict.js?v=${ASSET_V}" defer></script>
 <script src="${b}/static/planner.js?v=${ASSET_V}" defer></script>
 </head>
 <body data-module="planner">
@@ -257,8 +259,8 @@ function noteAttrs(m) {
  * The field sits beside it, hidden, so the form always sends it. A value with a problem
  * opens by itself, outlined, so the doctor sees what needs checking.
  */
-function ed(label, shown, control, { check = false, more = false, empty = false, cls = '' } = {}) {
-  return `<span class="tdc-ed${check ? ' is-check' : ''}${empty ? ' is-empty' : ''}${cls ? ` ${cls}` : ''}"${more ? ' data-more hidden' : ''}><button type="button" class="tdc-ed-val" aria-label="Change ${esc(label)}"${check ? ' hidden' : ''}>${shown}</button><span class="tdc-ed-ctl"${check ? '' : ' hidden'}><span class="tdc-ed-name">${esc(label)}</span>${control}</span></span>`;
+function ed(label, shown, control, { check = false, more = false, empty = false, cls = '', guess = false } = {}) {
+  return `<span class="tdc-ed${check ? ' is-check' : ''}${empty ? ' is-empty' : ''}${guess ? ' is-guess' : ''}${cls ? ` ${cls}` : ''}"${more ? ' data-more hidden' : ''}><button type="button" class="tdc-ed-val" aria-label="Change ${esc(label)}${guess ? ' (filled in for you)' : ''}"${guess ? ' title="Filled in by Treatment Planner. Tap to change."' : ''}${check ? ' hidden' : ''}>${shown}</button><span class="tdc-ed-ctl"${check ? '' : ' hidden'}><span class="tdc-ed-name">${esc(label)}</span>${control}</span></span>`;
 }
 
 /** Which values a line's problems point at (lib/drafting.js lineProblems). */
@@ -283,7 +285,19 @@ const shortName = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim()
  * plain words. The tooth is the block's own number, so it isn't asked for again (Ryan, 2026-12-15).
  * `inGroup` is true when the block already names the tooth or teeth.
  */
-function planLine(line, i, priorities, diagnoses = [], inGroup = true) {
+/** Tappable choices (bubbles) that set one hidden field: surfaces (several), arch or quadrant (one). */
+function bubbles(name, value, options, { multi = false } = {}) {
+  const on = (o) => (multi ? String(value || '').includes(o.v) : value === o.v);
+  return `<span class="tdc-bubbles" data-bubbles="${multi ? 'multi' : 'one'}" data-field="${esc(name)}">${options.map((o) => `<button type="button" class="tdc-bubble" data-v="${esc(o.v)}" aria-pressed="${on(o) ? 'true' : 'false'}"${o.t ? ` title="${esc(o.t)}"` : ''}>${esc(o.l || o.v)}</button>`).join('')}</span><input type="hidden" name="${esc(name)}" value="${esc(value || '')}">`;
+}
+const AREA_OPTIONS = {
+  arch: [{ v: 'U', l: 'Max', t: 'Maxillary (upper)' }, { v: 'L', l: 'Mand', t: 'Mandibular (lower)' }],
+  quad: [{ v: 'UR' }, { v: 'UL' }, { v: 'LL' }, { v: 'LR' }],
+  sextant: ['1', '2', '3', '4', '5', '6'].map((v) => ({ v, t: `Sextant ${v}` })),
+};
+const areaShown = (v) => ({ U: 'Max', L: 'Mand' }[v] || (/^[1-6]$/.test(v) ? `Sextant ${v}` : v));
+
+function planLine(line, i, priorities, diagnoses = [], inGroup = true, findingNames = []) {
   const nm = noteModel(line, priorities, diagnoses);
   const finding = line.kind === 'finding';
   if (line.written) {
@@ -299,16 +313,26 @@ function planLine(line, i, priorities, diagnoses = [], inGroup = true) {
   // What: the code and its short name; surfaces right after.
   parts.push(ed('code', line.procCode ? `<b class="tdc-mono">${esc(line.procCode)}</b>` : muted('+ code'),
     `<input name="l${i}.procCode" value="${esc(line.procCode)}" class="tdc-mono" maxlength="15" autocapitalize="characters" size="8">`,
-    { check: pf.has('code'), empty: !line.procCode }));
+    { check: pf.has('code'), empty: !line.procCode, guess: !!(line.guessed && line.guessed.code) }));
   if (!line.optional) parts.push(`<span class="tdc-ln-name">${line.descript ? esc(shortName(line.descript)) : line.procCode ? '<span class="tdc-muted">unknown code</span>' : ''}</span>`);
   const showTooth = pf.has('tooth') || (!inGroup && (line.tooth || area === 'tooth' || area === 'surf'));
   parts.push(ed('tooth', line.tooth || line.toothBad ? `#${esc(line.toothBad || T(line.tooth))}` : muted('+ tooth'),
     `<input name="l${i}.tooth" value="${esc(line.toothBad || T(line.tooth))}" class="tdc-mono" maxlength="4" autocapitalize="characters" size="4">`,
     { check: pf.has('tooth'), more: !showTooth }));
-  const showSurf = !!line.surfaces || area === 'surf' || pf.has('surfaces');
-  parts.push(ed('surfaces', line.surfaces ? esc(line.surfaces) : muted('+ surfaces'),
-    `<input name="l${i}.surfaces" value="${esc(line.surfaces)}" class="tdc-mono" maxlength="8" autocapitalize="characters" size="6">`,
-    { check: pf.has('surfaces'), more: !showSurf }));
+  // Surfaces only for codes that take them (Ryan, 2026-12-16): tap the bubbles; the code follows.
+  const g = line.guessed || {};
+  if (area === 'surf' || (!area && (line.surfaces || pf.has('surfaces')))) {
+    const opts = predict.surfacesFor(line.tooth).map((v) => ({ v, t: { M: 'Mesial', O: 'Occlusal', I: 'Incisal', D: 'Distal', B: 'Buccal', F: 'Facial', L: 'Lingual', V: 'Class V' }[v] }));
+    parts.push(ed('surfaces', line.surfaces ? esc(line.surfaces) : '<span class="tdc-ed-need">Pick surfaces</span>',
+      bubbles(`l${i}.surfaces`, line.surfaces, opts, { multi: true }),
+      { check: pf.has('surfaces') || (!line.surfaces && area === 'surf'), guess: !!g.surfaces, cls: 'tdc-ed-bubbles' }));
+  } else parts.push(`<input type="hidden" name="l${i}.surfaces" value="">`);
+  // Arch, quadrant or sextant: two to six bubbles.
+  if (AREA_OPTIONS[area]) {
+    parts.push(ed(area === 'arch' ? 'arch' : area === 'quad' ? 'quadrant' : 'sextant', line.area ? esc(areaShown(line.area)) : `<span class="tdc-ed-need">${area === 'arch' ? 'Max or Mand?' : 'Which?'}</span>`,
+      bubbles(`l${i}.area`, line.area, AREA_OPTIONS[area]),
+      { check: !line.area, guess: !!g.area, cls: 'tdc-ed-bubbles' }));
+  } else parts.push(`<input type="hidden" name="l${i}.area" value="">`);
   const isRange = !!(line.toothRange || line.rangeBad || area === 'toothrange');
   if (isRange) {
     parts.push(ed('teeth', line.toothRange || line.rangeBad ? `#${esc(line.rangeBad || TR(line.toothRange))}` : muted('+ teeth'),
@@ -326,7 +350,10 @@ function planLine(line, i, priorities, diagnoses = [], inGroup = true) {
       // Missing and needed: says so in amber, so it's easy to spot (Ryan, 2026-12-16).
       const dx = diagnoses.find((d) => d.defNum === line.dxDefNum);
       const need = !dx && line.needsDx !== false;
-      meta.push(ed('diagnosis', dx ? esc(dx.name) : need ? '<span class="tdc-ed-need">Needs diagnosis</span>' : muted('+ diagnosis'), dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses), { check: pf.has('dx'), empty: !dx }));
+      // One-tap likely diagnoses from the finding on the tooth and the kind of code (Ryan, 2026-12-16).
+      const sug = predict.suggestDx(line.procCode, findingNames, diagnoses, 3).list.filter((d) => d.defNum !== line.dxDefNum);
+      const chips = sug.length ? `<span class="tdc-dx-chips">${sug.map((d) => `<button type="button" class="tdc-bubble" data-dx="${esc(d.defNum)}">${esc(d.name)}</button>`).join('')}</span><span class="tdc-ed-name">or</span>` : '';
+      meta.push(ed('diagnosis', dx ? esc(dx.name) : need ? '<span class="tdc-ed-need">Needs diagnosis</span>' : muted('+ diagnosis'), `${chips}${dxSelect(`l${i}.dxDefNum`, line.dxDefNum, diagnoses)}`, { check: pf.has('dx'), empty: !dx, guess: !!g.dx, cls: 'tdc-ed-dx' }));
     } else meta.push(`<input type="hidden" name="l${i}.dxDefNum" value="${esc(line.dxDefNum || 0)}">`);
     meta.push(ed('visit', line.visit ? `visit ${esc(line.visit)}` : muted('+ visit'), `<input name="l${i}.visit" type="number" min="0" max="20" inputmode="numeric" value="${esc(line.visit || '')}" class="tdc-ed-num">`, { more: !line.visit }));
     meta.push(ed('why', line.reason ? esc(line.reason) : muted('+ why'), `<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" size="24" placeholder="e.g. fractured MO cusp">`, { more: !line.reason, cls: 'tdc-ed-text' }));
@@ -407,9 +434,12 @@ function byTooth(items, priorities, diagnoses, existing) {
     const plan = g.lines.filter(([l]) => l.kind !== 'finding');
     const bad = g.lines.some(([l]) => !l.written && l.problems && l.problems.length && !(l.optional && l.off));
     const done = g.lines.every(([l]) => l.written);
-    const rows = (list) => list.map(([l, i]) => planLine(l, i, priorities, diagnoses, inGroup)).join('\n');
+    const fNames = findings.map(([l]) => l.descript || l.procCode);
+    const rows = (list) => list.map(([l, i]) => planLine(l, i, priorities, diagnoses, inGroup, fNames)).join('\n');
+    // Values filled in for you on this tooth: one tap says they're right (Ryan, 2026-12-16).
+    const guesses = g.lines.filter(([l]) => !l.written && l.guessed && Object.keys(l.guessed).length).length;
     return `<div class="tdc-tooth"${bad ? ' data-check' : ''}${done ? ' data-done' : ''}>
-  <div class="tdc-tooth-num">${esc(label)}</div>
+  <div class="tdc-tooth-num">${esc(label)}${guesses ? `<button class="tdc-btn tdc-looks-right" type="submit" name="action" value="accept:${esc(g.key)}" formnovalidate title="The underlined values on this tooth were filled in for you. Tap if they're right.">Looks right</button>` : ''}</div>
   <div class="tdc-tooth-body">
     ${ex && ex.length ? `<div class="tdc-tx tdc-tx-existing"><span class="tdc-tx-h">Existing</span><div class="tdc-tx-list">${ex.map((p) => esc(name(p))).join(' · ')}</div></div>` : ''}
     ${findings.length ? `<div class="tdc-tx tdc-tx-finding"><span class="tdc-tx-h">Findings</span><div class="tdc-tx-list">${rows(findings)}</div></div>` : ''}

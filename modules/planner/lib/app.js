@@ -52,6 +52,7 @@ const STATIC = {
   '/static/planner.js': ['planner.js', 'text/javascript; charset=utf-8'],
   '/static/planner.css': ['planner.css', 'text/css; charset=utf-8'],
   '/static/examnote.js': ['examnote.js', 'text/javascript; charset=utf-8'],
+  '/static/predict.js': ['predict.js', 'text/javascript; charset=utf-8'],
 };
 
 function officeToday(now = new Date()) {
@@ -288,6 +289,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   async function applyEdits(draft, form, who, system = 'universal') {
     if (draft.kind === PLAN) {
       const byId = new Map(draft.plan.items.map((l) => [l.id, l]));
+      // "Looks right" on a tooth: what was filled in there is now taken as checked (Ryan, 2026-12-16).
+      const act = String(form.get('action') || '');
+      const accept = act.startsWith('accept:') ? act.slice(7) : '';
+      const lineKey = (l) => (l.toothRange ? `r:${l.toothRange}` : l.tooth ? `t:${l.tooth}` : 'mouth');
       const raw = [];
       for (let i = 0; i < 40; i++) {
         const id = form.get(`l${i}.id`);
@@ -295,7 +300,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const prev = byId.get(id);
         if (prev && prev.written) { raw.push(prev); continue; }
         // Kind, bundle and "was being written" come from the stored line, never from the form.
-        raw.push({ id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, dxDefNum: form.get(`l${i}.dxDefNum`) || 0, visit: form.get(`l${i}.visit`) || 0, reason: form.get(`l${i}.reason`) || '', option: form.get(`l${i}.option`) || '', note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', optional: prev ? prev.optional === true : false, off: prev && prev.optional ? form.get(`l${i}.on`) !== '1' : false, trying: prev ? prev.trying : false });
+        raw.push({ _prev: prev, guessed: prev ? prev.guessed : undefined, declined: prev ? prev.declined : undefined, accepted: !!(prev && accept && accept === lineKey(prev)), area: form.get(`l${i}.area`) || '', id, procCode: form.get(`l${i}.procCode`) || '', tooth: form.get(`l${i}.tooth`) || '', surfaces: form.get(`l${i}.surfaces`) || '', toothRange: form.get(`l${i}.toothRange`) || '', priorityDefNum: form.get(`l${i}.priorityDefNum`) || 0, dxDefNum: form.get(`l${i}.dxDefNum`) || 0, visit: form.get(`l${i}.visit`) || 0, reason: form.get(`l${i}.reason`) || '', option: form.get(`l${i}.option`) || '', note: form.get(`l${i}.note`) || '', kind: prev ? prev.kind : undefined, bundleOf: prev ? prev.bundleOf : '', optional: prev ? prev.optional === true : false, off: prev && prev.optional ? form.get(`l${i}.on`) !== '1' : false, trying: prev ? prev.trying : false });
       }
       // Written lines are never dropped, even if the form lost them.
       for (const l of draft.plan.items) if (l.written && !raw.some((r) => r.id === l.id)) raw.push(l);

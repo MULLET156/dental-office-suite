@@ -7,6 +7,7 @@
 // or logged. Only the structured draft is kept, until Confirm or Discard.
 
 const teeth = require('./teeth');
+const predict = require('../public/predict');
 const { parseBundles, bundlesFromButtons, mergeBundles, buttonsText, optionalText } = require('./bundles');
 
 const PLAN = 'plan';
@@ -79,6 +80,9 @@ function saidPriority(dictation, priorities) {
   return found.size === 1 ? [...found.values()][0] : null;
 }
 
+// The shared Open Dental code (vendor/opendental-core) can't send an arch or quadrant yet.
+const AREA_WRITES = false;
+
 function lineProblems(line, codeInfo, priorities, system = 'universal') {
   if (line.optional && line.off) return []; // unticked extra: not written, nothing to fix
   const p = [];
@@ -94,6 +98,10 @@ function lineProblems(line, codeInfo, priorities, system = 'universal') {
   if ((area === 'tooth' || area === 'surf') && !line.tooth && !line.toothBad) p.push('Needs a tooth.');
   if (area === 'surf' && !line.surfaces) p.push('Needs surfaces.');
   if (area === 'toothrange' && !line.toothRange && !line.tooth && !line.rangeBad) p.push('Needs the teeth (range).');
+  if (area === 'arch' && !/^[UL]$/.test(line.area || '')) p.push('Needs the arch: Max or Mand.');
+  if (area === 'quad' && !/^(UR|UL|LL|LR)$/.test(line.area || '')) p.push('Needs the quadrant.');
+  if (area === 'sextant' && !/^[1-6]$/.test(line.area || '')) p.push('Needs the sextant.');
+  if (['arch', 'quad', 'sextant'].includes(area) && line.area && !line.written && !AREA_WRITES) p.push('Open Dental can\'t take the arch or quadrant from Treatment Planner yet (asked in opendental-claude #151). Chart this one in Open Dental for now.');
   if (line.kind !== FINDING && line.priorityDefNum && !priorities.some((d) => d.defNum === line.priorityDefNum)) p.push('Priority is not one of the office priorities.');
   if (line.kind !== FINDING && line.needsDx && !line.dxDefNum && !line.written) p.push('Needs a diagnosis.');
   if (line.note && line.note.length > 2000) p.push('Note is too long.');
@@ -172,13 +180,82 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
       // Seat and other office N-codes carry no diagnosis; the crown has it (Ryan, 2026-12-16).
       if (/^N/i.test(line.procCode || '')) { line.needsDx = false; line.dxDefNum = 0; }
     }
-    const info = line.procCode ? await od.lookupCode(line.procCode) : null;
+    // Arch, quadrant or sextant for codes done on an area (Max/Mand, UR…); never surfaces.
+    line.area = /^(U|L|UR|UL|LL|LR|[1-6])$/.test(String(raw.area || '').trim().toUpperCase()) ? String(raw.area).trim().toUpperCase() : '';
+    // What Treatment Planner (or Claude) filled in rather than heard (Ryan, 2026-12-16). A value
+    // stays "guessed" until someone changes it or taps Looks right; a guess someone cleared isn't made again.
+    const prev = raw._prev || raw;
+    const pg = prev.guessed && typeof prev.guessed === 'object' ? prev.guessed : {};
+    const FIELDS = { surfaces: 'surfaces', dx: 'dxDefNum', code: 'procCode', area: 'area', tooth: 'tooth' };
+    line.guessed = {};
+    line.declined = Array.isArray(prev.declined) ? prev.declined.filter((f) => f in FIELDS) : [];
+    for (const [f, key] of Object.entries(FIELDS)) {
+      if (!pg[f]) continue;
+      if (raw._prev ? line[key] === raw._prev[key] : true) line.guessed[f] = true;
+      else if (raw._prev && raw._prev[key] && !line[key] && !line.declined.includes(f)) line.declined.push(f);
+    }
+    // Claude says which values it inferred rather than heard.
+    for (const g of Array.isArray(raw.guessed) ? raw.guessed : []) {
+      const f = { surfaces: 'surfaces', diagnosis: 'dx', proc_code: 'code', code: 'code', tooth: 'tooth' }[String(g)];
+      if (f) line.guessed[f] = true;
+    }
+    if (raw.accepted === true) line.guessed = {};
+    out.push(line);
+  }
+  // Fill in what can be predicted, then check every line (Ryan, 2026-12-16).
+  const dxList = typeof od.diagnoses === 'function' ? await od.diagnoses().catch(() => []) : [];
+  for (const line of out) {
+    let info = line.procCode ? await od.lookupCode(line.procCode) : null;
+    if (!line.written && line.kind !== FINDING && !line.bundleOf) {
+      const changed = await predictLine(od, line, info, out, dxList);
+      if (changed) info = line.procCode ? await od.lookupCode(line.procCode) : null;
+    }
     line.descript = info ? info.Descript : '';
     line.treatArea = info ? info.TreatArea : '';
     line.problems = lineProblems(line, info, priorities, system);
-    out.push(line);
   }
   return out;
+}
+
+/** Findings' names (and surfaces) on the same tooth as `line`. */
+function findingsOn(line, lines) {
+  return lines.filter((f) => f.kind === FINDING && f.tooth && f.tooth === line.tooth);
+}
+
+/**
+ * Predictions for one plan line (Ryan, 2026-12-16): what the code needs and nothing more; surfaces
+ * from the finding on the tooth; the composite code that fits the surfaces; the arch or quadrant
+ * from the tooth; the diagnosis the finding points to. Returns true when the code changed.
+ */
+async function predictLine(od, line, info, all, dxList) {
+  const area = info ? String(info.TreatArea || '').toLowerCase() : '';
+  const no = (f) => line.declined.includes(f);
+  // Whole-tooth codes (root canals, crowns, seats, implants, extractions): no surfaces.
+  if (area && area !== 'surf' && line.surfaces) line.surfaces = '';
+  // Area codes: arch, quadrant or sextant from the tooth that was said.
+  if (['arch', 'quad', 'sextant'].includes(area) && !line.area && !no('area')) {
+    const t = line.tooth || (line.toothRange || '').split(',')[0];
+    const v = area === 'arch' ? predict.archOf(t) : area === 'quad' ? predict.quadOf(t) : predict.sextantOf(t);
+    if (v) { line.area = v; line.guessed.area = true; if (line.tooth) line.tooth = ''; }
+  }
+  if (!['arch', 'quad', 'sextant'].includes(area)) line.area = '';
+  // Fillings: surfaces from the finding on the same tooth.
+  if (area === 'surf' && !line.surfaces && line.tooth && !no('surfaces')) {
+    const f = findingsOn(line, all).find((x) => x.surfaces);
+    if (f) { line.surfaces = f.surfaces; line.guessed.surfaces = true; }
+  }
+  // The code follows the surfaces and front/back (like Open Dental's auto codes).
+  let changed = false;
+  if (area === 'surf' && line.surfaces && line.tooth) {
+    const want = predict.autoCode(line.procCode, line.surfaces, line.tooth);
+    if (want !== line.procCode && await od.lookupCode(want)) { line.procCode = want; line.guessed.code = true; changed = true; }
+  }
+  // Diagnosis: filled in only when a finding on the tooth points to it; else offered as chips.
+  if (!line.dxDefNum && line.needsDx !== false && !/^N/i.test(line.procCode) && !no('dx')) {
+    const s = predict.suggestDx(line.procCode, findingsOn(line, all).map((f) => f.descript || f.procCode), dxList, 3);
+    if (s.sure) { line.dxDefNum = s.sure.defNum; line.guessed.dx = true; }
+  }
+  return changed;
 }
 
 // ---------------------------------------------------------------- Claude
@@ -266,6 +343,8 @@ function claudeTools(kind) {
             reason: { type: 'string', description: 'Why this procedure, in a few words, from the findings said (e.g. "fractured MO cusp"). Empty if not said.' },
             without: { type: 'array', items: { type: 'string' }, description: 'Extras the dictation left out for this line (e.g. ["D2950"] for "crown only"). Usually empty.' },
             option: { type: 'string', description: '"B" only for a line of the alternative (Option B) the patient has not chosen; empty otherwise.' },
+            area: { type: 'string', description: 'Only for codes done on an arch or quadrant (dentures, partials, quadrant SRP): "U" (Max) or "L" (Mand), or UR, UL, LL, LR. Empty otherwise.' },
+            guessed: { type: 'array', items: { type: 'string', enum: ['surfaces', 'diagnosis', 'proc_code', 'tooth'] }, description: 'The values you filled in yourself rather than heard (e.g. surfaces taken from the finding). Empty if all were said.' },
             note: { type: 'string' },
           }, ['proc_code', 'priority', 'diagnosis']),
         },
@@ -503,6 +582,9 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
       optionB: { heading: String(answer.option_b_heading || '').trim().slice(0, 200) },
       items: [...findingLines, ...await applyBundles(od, items, bundles, priorities, store.newId, draft.warnings)].slice(0, 40),
     };
+    // Once more with the findings beside the plan lines, so fillings take the surfaces and the
+    // diagnosis from what was found on the same tooth (Ryan, 2026-12-16).
+    draft.plan.items = await normalizeLines(od, draft.plan.items, priorities, store.newId, { from: 'stored', system: numbering, requireDx });
     if (!draft.plan.items.length) draft.warnings.push('Claude found no procedures in the dictation. Add lines below, or discard.');
   }
   return draft;
