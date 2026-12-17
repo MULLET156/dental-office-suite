@@ -106,17 +106,36 @@ ${gateway ? '<li>The gateway is restoring its own settings and the Open Dental k
 </div>`);
 }
 
-function loginPage({ flash, next, username = '' }) {
+// Login (Ryan, 2026-12-17 "can the user select a user?"): with the list on, tap your name, then type your
+// password; "Someone else" types a login name. Plain links and forms, no script.
+function loginPage({ flash, next, username = '', people = null, chosen = null, typed = false }) {
+  const nextQ = next && next !== '/' ? `&next=${encodeURIComponent(next)}` : '';
+  const first = (n) => String(n || '').trim().split(/\s+/)[0] || n;
+  if (people && people.length && !chosen && !typed && !username) {
+    return narrow('Log in', `${logoBlock('Office Dashboard')}
+<div class="tdc-card">
+<h1>Who's logging in?</h1>
+${msg(flash)}
+<ul class="tdc-loginpick" role="list">
+${people.map((p) => `<li><a class="tdc-loginpick-btn" href="/login?as=${encodeURIComponent(p.username)}${nextQ}"><span class="tdc-loginpick-av" aria-hidden="true">${esc(first(p.name).slice(0, 1).toUpperCase())}</span><span class="tdc-loginpick-text"><b>${esc(first(p.name))}</b><span>${esc(p.role)}</span></span></a></li>`).join('\n')}
+</ul>
+<p class="tdc-loginpick-other"><a href="/login?as=-${nextQ}">Someone else</a></p>
+</div>`);
+  }
+  const who = chosen ? `<p class="tdc-loginpick-who"><span class="tdc-loginpick-av" aria-hidden="true">${esc(first(chosen.name).slice(0, 1).toUpperCase())}</span><b>${esc(chosen.name)}</b></p>` : '';
   return narrow('Log in', `${logoBlock('Office Dashboard')}
 <div class="tdc-card">
 <h1>Log in</h1>
+${who}
 ${msg(flash)}
 <form class="tdc-form" method="post" action="/login">
 <input type="hidden" name="next" value="${esc(next)}">
-<label>Login name<input name="username" required autocapitalize="none" autocomplete="username" value="${esc(username)}" autofocus></label>
-<label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+${chosen ? `<input type="hidden" name="username" value="${esc(chosen.username)}"><input type="hidden" name="picked" value="1">`
+    : `<label>Login name<input name="username" required autocapitalize="none" autocomplete="username" value="${esc(username)}" autofocus></label>`}
+<label>Password<input type="password" name="password" required autocomplete="current-password"${chosen ? ' autofocus' : ''}></label>
 <button class="tdc-btn tdc-btn-primary" type="submit">Log in</button>
 </form>
+${people && people.length ? `<p class="tdc-loginpick-other"><a href="/login${nextQ ? `?${nextQ.slice(1)}` : ''}">${chosen ? `Not ${esc(first(chosen.name))}? ` : ''}Pick from the list</a></p>` : ''}
 </div>`);
 }
 
@@ -665,7 +684,7 @@ ${rows}
 ${removeForms}`);
 }
 
-function officePage({ office, header, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash, pageWidth = 'standard', teeth = '' }) {
+function officePage({ office, header, loginList = true, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash, pageWidth = 'standard', teeth = '' }) {
   const o = office || { tz: 'America/Los_Angeles', days: [1, 2, 3, 4, 5], closed: [] };
   return settingsLayout('office', `<p class="tdc-muted">Set once here, used by every module: the Daysheet, Treatment Finder and the others take the office's time zone, clinic days and closed dates from this page.${office ? '' : ' <strong>Not saved yet:</strong> until you save, each module uses its own defaults.'}</p>
 <form class="tdc-form tdc-office-form" method="post" action="/settings/office">
@@ -677,6 +696,9 @@ ${foldCard('days', 'Clinic days', [dayRange(o.days), 'info'], `<fieldset><legend
 `)}
 ${foldCard('closed', 'Closed dates', [`${o.closed.length} date${o.closed.length === 1 ? '' : 's'}`, 'info'], `<label>Closed dates <span class="tdc-hint">Holidays and other days the office is closed, one per line, like 2026-12-25. Past dates are ignored.</span>
 <textarea name="closed" rows="6" spellcheck="false">${esc(o.closed.join('\n'))}</textarea></label>`)}
+${isOwner ? foldCard('login', 'Login page', [loginList ? 'Names to tap' : 'Type a login name', 'info'], `<input type="hidden" name="loginListSeen" value="1">
+<label class="tdc-check"><input type="checkbox" name="loginList" value="1"${loginList ? ' checked' : ''}> Show everyone's names on the login page</label>
+<p class="tdc-muted">Tap your name, then type your password. Turned-off logins aren't shown. Turn this off if the Dashboard is ever reachable from the internet.</p>`) : ''}
 ${foldCard('teeth', 'Tooth numbers', [({ match: 'Match Open Dental', universal: 'Universal', fdi: 'FDI' })[teeth || 'match'], 'info'], `<fieldset class="tdc-choices"><legend class="tdc-sr">Tooth numbers</legend>
 <label class="tdc-choice" data-choice="match"><input type="radio" name="teeth" value="match"${!teeth || teeth === 'match' ? ' checked' : ''}><span class="tdc-choice-text"><b>Match Open Dental</b><span>Use the numbering set in Open Dental (Universal unless Open Dental says otherwise).</span></span></label>
 <label class="tdc-choice" data-choice="universal"><input type="radio" name="teeth" value="universal"${teeth === 'universal' ? ' checked' : ''}><span class="tdc-choice-text"><b>Universal</b><span>1–32 for adult teeth, A–T for baby teeth.</span></span></label>

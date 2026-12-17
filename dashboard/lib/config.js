@@ -331,6 +331,10 @@ class Config {
   // DESIGN.md §5 Page width (Ryan, 2026-12-14): 'standard' (up to 1600px) or 'full'.
   // Shared office settings (CONTRACT §8, Ryan 2026-12-15): set once here, written into every module's
   // module.env as TDC_TEETH, TDC_AI_MODEL and TDC_OFFICE_WORDS. '' = not set (the module's default).
+  // Names to tap on the login page (Ryan, 2026-12-17). On unless an owner turns it off.
+  loginList() { return this.data.loginList !== false; }
+  setLoginList(on) { this.data.loginList = !!on; this.save(); }
+
   teeth() { return ['match', 'universal', 'fdi'].includes(this.data.teeth) ? this.data.teeth : ''; }
   setTeeth(t) { this.data.teeth = ['match', 'universal', 'fdi'].includes(t) ? t : ''; this.save(); }
   aiModel() { return typeof this.data.aiModel === 'string' ? this.data.aiModel : ''; }

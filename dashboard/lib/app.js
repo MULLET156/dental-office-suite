@@ -828,12 +828,24 @@ function createApp(opts) {
     H.send(res, 200, P.restoredPage({ staff: users.count(), gateway: !!gatewayId, shared: !!shared, gatewayIncluded: !!opened.gatewayPart, odDiffers }));
   }
 
+  // Names on the login page (Ryan, 2026-12-17): everyone who can log in, by name; null when turned off.
+  function loginPeople() {
+    if (!config.loginList()) return null;
+    const ROLE = { owner: 'Owner', admin: 'Admin', doctor: 'Doctor', hygienist: 'Hygienist', assistant: 'Assistant', front: 'Front desk' };
+    return users.list().filter((u) => !u.disabled)
+      .map((u) => ({ username: u.username, name: u.name || u.username, role: (u.roles || []).filter((r) => r !== 'admin' || u.roles.length === 1).map((r) => ROLE[r] || r)[0] || '' }))
+      .sort((x, y) => x.name.localeCompare(y.name));
+  }
+
   async function loginRoute(req, res) {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET') {
       const a = auth(req);
       if (a.state === 'ok') { H.redirect(res, H.safeNext(url.searchParams.get('next')), 302); return; }
-      H.send(res, 200, P.loginPage({ next: H.safeNext(url.searchParams.get('next')) }));
+      const as = url.searchParams.get('as') || '';
+      const people = loginPeople();
+      const chosen = people && as && as !== '-' ? people.find((p) => p.username === as) || null : null;
+      H.send(res, 200, P.loginPage({ next: H.safeNext(url.searchParams.get('next')), people, chosen, typed: as === '-' }));
       return;
     }
     if (req.method !== 'POST') { H.send(res, 405, 'Method not allowed', 'text/plain'); return; }
@@ -841,7 +853,9 @@ function createApp(opts) {
     const username = String(f.username || '').trim().toLowerCase().slice(0, 64);
     const next = H.safeNext(f.next);
     const ip = clientIp(req);
-    const fail = (text, status = 401) => H.send(res, status, P.loginPage({ next, username, flash: { kind: 'error', text } }));
+    const people = loginPeople();
+    const chosen = f.picked === '1' && people ? people.find((p) => p.username === username) || null : null;
+    const fail = (text, status = 401) => H.send(res, status, P.loginPage({ next, username: chosen ? '' : username, typed: !chosen, people, chosen, flash: { kind: 'error', text } }));
 
     const blocked = Math.max(limitIp.blockedFor(ip), limitUser.blockedFor(`user:${username}`));
     if (blocked) { fail(`Too many wrong tries. Please wait ${Math.ceil(blocked / 60000)} minutes, or ask an owner or admin to clear the lockout.`, 429); return; }
@@ -1208,7 +1222,7 @@ function createApp(opts) {
       if (tab === 'dictation') {
         H.send(res, 200, P.dictationPage({ health: await speechCall('GET', '/health'), words: config.officeWords(), canEdit: meOwner || me.roles.includes('admin'), flash })); return;
       }
-      if (tab === 'office') { H.send(res, 200, P.officePage({ office: config.data.office, homeNames: config.data.homeNames, isOwner: me.roles.includes('owner'), header: officeHeaderNow(), practiceName: config.data.practiceName || '', logos: branding.state(), slots: LOGO_SLOTS, flash, pageWidth: config.pageWidth(), teeth: config.teeth() })); return; }
+      if (tab === 'office') { H.send(res, 200, P.officePage({ office: config.data.office, loginList: config.loginList(), homeNames: config.data.homeNames, isOwner: me.roles.includes('owner'), header: officeHeaderNow(), practiceName: config.data.practiceName || '', logos: branding.state(), slots: LOGO_SLOTS, flash, pageWidth: config.pageWidth(), teeth: config.teeth() })); return; }
       if (tab === 'history') { H.send(res, 200, P.historyPage({ entries: history.recent(200), names: Object.fromEntries(users.list().map((u) => [u.username, u.name])), tz: config.data.office?.tz || '', flash })); return; }
       errorOut(req, res, a, 404, 'Not found', 'There is no such page.');
       return;
@@ -1771,6 +1785,7 @@ function createApp(opts) {
         }
         config.setOffice({ tz: f.tz, days: list(f.days), closed: f.closed });
         if (meOwner && f.namesSeen === '1') config.setHomeNames(f.homeNames === '1');
+        if (meOwner && f.loginListSeen === '1') config.setLoginList(f.loginList === '1');
         const widthBefore = config.pageWidth();
         if (f.pageWidth === 'full' || f.pageWidth === 'standard') config.setPageWidth(f.pageWidth);
         if (['match', 'universal', 'fdi'].includes(f.teeth)) config.setTeeth(f.teeth); // CONTRACT §8 TDC_TEETH
