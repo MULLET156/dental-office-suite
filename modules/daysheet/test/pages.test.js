@@ -55,6 +55,10 @@ test('panel: grouped treatment, insurance left bar, x-ray flags and plan limits,
   assert.match(r.text, /D2950/);
   assert.match(r.text, /\$932<\/span> of \$2,000 left/);
   assert.match(r.text, /aria-label="Lab cases for this visit"/);
+  const { renderPanel } = require('../lib/render');
+  const odd = renderPanel({ name: 'Fake, A', patNum: 1, appt: null, items: [], total: 0, ins: { none: false, left: 1429.76, max: 2000, carrier: 'Pretend' }, due: { flags: [], fmxLast: null, bwxLast: null }, xrays: [], labsHere: [], labsOther: [] }, { today: '2026-11-16', settings: { lowInsurance: 500, fmxMonths: 60, bwxMonths: 12 } });
+  assert.match(odd, /<span class="tdc-mono">\$1,430<\/span> of \$2,000 left/, 'whole dollars on the line');
+  assert.match(odd, /\$1,429\.76/, 'exact amount in the details');
   assert.match(r.text, /Pretend Lab/);
   // Calm panel (Ryan, 2026-12-17): one folded line each, the fact on the line, details on tap.
   assert.match(r.text, /<details class="tdc-card tdc-fold"[^>]*>\s*<summary aria-label="Planned, not scheduled"><span data-icon="dollar"><\/span><span class="tdc-fold-t"><strong>Planned<\/strong> <span class="tdc-muted" style="font-weight:400">· <span class="tdc-mono">\$[\d,]+<\/span> · \d+ items?/);
