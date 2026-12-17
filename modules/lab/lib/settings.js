@@ -31,7 +31,7 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
 
   function compute(text) {
     if (text === null) {
-      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), practice: String(env.TDC_PRACTICE || '').trim(), flexUrl: flexUrl(env.FLEX_URL), fromFile: false };
+      return { secret: String(env.MODULE_SECRET || '').trim(), gatewayKey: String(env.GATEWAY_KEY || '').trim(), practice: String(env.TDC_PRACTICE || '').trim(), flexUrl: flexUrl(env.FLEX_URL), teeth: String(env.TDC_TEETH || '').trim(), fromFile: false };
     }
     const f = parseEnv(text);
     return {
@@ -41,6 +41,8 @@ function createModuleSettings({ env = process.env, file = null, everyMs = 30000,
       practice: String(f.TDC_PRACTICE || env.TDC_PRACTICE || '').trim(),
       // The practice's Flex address, set once in Dashboard → Settings → Connections (CONTRACT §8 FLEX_URL, #335).
       flexUrl: flexUrl(f.FLEX_URL || env.FLEX_URL),
+      // Tooth numbers, set once in Dashboard → Settings → Office (CONTRACT §8 TDC_TEETH: match, universal or fdi).
+      teeth: String(f.TDC_TEETH || env.TDC_TEETH || '').trim(),
       fromFile: true,
     };
   }

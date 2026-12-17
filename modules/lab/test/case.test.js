@@ -402,3 +402,32 @@ test('cases made here have no Lab case # or Tracking # (Ryan, 2026-12-16); savin
     assert.ok(made, 'case 701 should show as made here when its lab is in-house');
   } finally { mod.store.setSettings((s) => ({ ...s, inHouseLabs: inHouse })); }
 });
+
+test('tooth numbers follow Dashboard → Settings → Office (TDC_TEETH): Universal or FDI (Ryan, 2026-12-16)', async () => {
+  const X = require('../lib/extras');
+  // the whole mouth, both ways
+  const fdi = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28, 38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+  for (let n = 1; n <= 32; n++) assert.strictEqual(X.toFdi(n), fdi[n - 1], `#${n}`);
+  assert.deepStrictEqual('ABCDEFGHIJKLMNOPQRST'.split('').map(X.toFdi), [55, 54, 53, 52, 51, 61, 62, 63, 64, 65, 75, 74, 73, 72, 71, 81, 82, 83, 84, 85]);
+  assert.deepStrictEqual(X.parseTeeth('16, 26, 31-33, 55', 'fdi'), [3, 14, 24, 23, 22, 'A']);
+  assert.strictEqual(X.parseTeeth('13-23', 'fdi'), null); // a range stays in one quadrant
+  assert.strictEqual(X.parseTeeth('19', 'fdi'), null);
+  assert.strictEqual(X.teethLabel([3, 14, 'A'], 'fdi'), '16, 26, 55');
+  assert.strictEqual(X.teethLabel([3, 14, 'A'], 'universal'), '#3, #14, A');
+  // a module with FDI shows and takes FDI; the case keeps Universal inside
+  const gw = await startFakeGateway();
+  const m2 = await startModule({ gateway: gw, teeth: 'fdi' });
+  try {
+    m2.store.updateCase(701, (x) => ({ ...x, teeth: [3] }));
+    let page = await call(m2.port, 'GET', '/case/701');
+    assert.match(page.text, /<input id="lab-teeth" name="teeth" value="16" placeholder="e\.g\. 16, 21-23 \(FDI\)"/);
+    assert.match(page.text, /<span class="tdc-chip">16<\/span>/);
+    await call(m2.port, 'POST', '/case/701/details', { form: { teeth: '36, 37' } });
+    assert.deepStrictEqual(m2.store.getCase(701).teeth, [19, 18]);
+    page = await call(m2.port, 'GET', '/');
+    assert.match(page.text, /<span class="tdc-chip">36, 37<\/span>/);
+  } finally { await close(m2.app); await close(gw); require('../lib/extras').setNumbering('universal'); }
+  // back to Universal for everything else
+  const p = await call(mod.port, 'GET', '/case/701');
+  assert.match(p.text, /placeholder="e\.g\. 3, 14-15"/);
+});
