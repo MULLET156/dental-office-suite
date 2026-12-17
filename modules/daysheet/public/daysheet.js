@@ -166,6 +166,8 @@
   var opener = null;
   function show(html) {
     body.innerHTML = html;
+    // The panel arrives after the shell filled icons on the page: fill the panel's too.
+    if (window.TDC && window.TDC.hydrateIcons) window.TDC.hydrateIcons(body);
     scrim.hidden = false;
     document.documentElement.style.overflow = 'hidden';
     var dlg = scrim.querySelector('.tdc-dialog');

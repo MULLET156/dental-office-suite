@@ -164,7 +164,7 @@ const PLAN_CODES = { FMX: [['D0210', 'FMX']], BWX: [['D0274', '4 BWX'], ['D0272'
  * appointment. Posts to /plan-xray, which asks to confirm first (daysheet.js confirms in place).
  * plan: { base, back, today, can } ; only for a scheduled appointment today or later.
  */
-function planXrayForm(appt, flag, plan) {
+function planXrayForm(appt, flag, plan, margin = '6px 8px 0 0') {
   // plan.can: true/false, or a test per PatNum (WRITE_PATNUMS: any patient unless a list is set).
   if (!plan || !appt || !PLAN_CODES[flag] || !(typeof plan.can === 'function' ? plan.can(appt.PatNum) : plan.can)) return '';
   const date = String(appt.AptDateTime || '').slice(0, 10);
@@ -174,7 +174,7 @@ function planXrayForm(appt, flag, plan) {
   const t = clock(appt.Time || appt.AptDateTime);
   const ask = `Plan ${flag} for ${shortName(appt)} on the ${t ? t.text + ' ' + t.ap : ''} appointment (${shortDate(date, plan.today)})? It goes on the chart as treatment planned, attached to that appointment.`;
   const hidden = (n, v) => `<input type="hidden" name="${n}" value="${esc(v)}">`;
-  return `<form method="post" action="${esc(plan.base)}/plan-xray" class="tdc-noprint" data-confirm="${esc(ask)}" style="display:inline-flex;gap:6px;align-items:center;margin:6px 8px 0 0">
+  return `<form method="post" action="${esc(plan.base)}/plan-xray" class="tdc-noprint" data-confirm="${esc(ask)}" style="display:inline-flex;gap:6px;align-items:center;margin:${margin}">
 ${hidden('patient', appt.PatNum)}${hidden('apt', appt.AptNum)}${hidden('date', date)}${hidden('back', plan.back)}
 ${codes.length > 1 ? `<select name="code" aria-label="Which ${flag}" style="font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--tdc-line);background:var(--tdc-card);color:var(--tdc-ink)">${codes.map(([c, l]) => `<option value="${c}">${esc(l)} (${c})</option>`).join('')}</select>` : hidden('code', codes[0][0])}
 <button class="tdc-btn" type="submit" data-icon="plus">Plan ${esc(flag)}</button></form>`;
@@ -190,78 +190,107 @@ function planNotice(q) {
   return '';
 }
 
+/**
+ * One folded line in the panel (Ryan, 2026-12-17: calmer, succinct, no scrolling): the shared
+ * Connections fold (`details.tdc-card.tdc-fold`, tdc.css): icon, what it is, the one fact, a chip
+ * when it needs someone; tap for the details.
+ */
+function fold(icon, title, fact, { status = '', body = '', open = false, label = title } = {}) {
+  return `<details class="tdc-card tdc-fold" style="margin:0 0 8px"${open ? ' open' : ''}>
+<summary aria-label="${esc(label)}"><span data-icon="${icon}"></span><span class="tdc-fold-t"><strong>${title}</strong> <span class="tdc-muted" style="font-weight:400">· ${fact}</span></span>${status}</summary>
+<div class="tdc-fold-body">${body}</div>
+</details>`;
+}
+
 function renderPanel(p, { today, settings, showFinder = false, plan = null }) {
   const a = p.appt;
   const t = a ? clock(a.Time || a.AptDateTime) : null;
+  // Head: who, when, what. One line each; the codes are in Planned and Open Dental.
+  const when = a ? [t ? `<span class="tdc-mono">${esc(t.text + ' ' + t.ap)}</span>` : '', esc(a.OpName || ''), esc(a.Provider || '') + (a.Hygienist ? ' / ' + esc(a.Hygienist) : ''), a.Minutes ? esc(a.Minutes) + ' min' : '', a.ScheduledFee ? mono(money(a.ScheduledFee)) : ''].filter(Boolean).join(' · ') : '';
+  const what = a ? (a.ProcDescript || String(a.Procedures || '').split(/,\s*/).filter(Boolean).join(', ')) : '';
   const head = `<button class="tdc-btn" type="button" data-close style="float:right;margin:0 0 8px 12px">Close</button>
-<h2 id="ds-panel-title" tabindex="-1" style="outline:none">${esc(shortName(p.name))} <span class="tdc-id tdc-mono" style="font-weight:400;font-size:14px;color:var(--tdc-muted)">#${esc(p.patNum)}</span>${a && a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-size:15px;font-weight:400">· age ${esc(a.Age)}</span>` : ''}</h2>
-${a ? `<p class="tdc-muted" style="margin:0 0 4px"><span class="tdc-mono">${esc(t ? t.text + ' ' + t.ap : '')}</span> · ${esc(a.OpName || '')} · ${esc(a.Provider || '')}${a.Hygienist ? ' / ' + esc(a.Hygienist) : ''}${a.Minutes ? ' · ' + esc(a.Minutes) + ' min' : ''}${a.ScheduledFee ? ' · ' + mono(money(a.ScheduledFee)) : ''}</p>
-${a.ProcDescript ? `<p style="margin:0 0 4px">${esc(a.ProcDescript)}</p>` : ''}
-<div class="tdc-row-chips">${String(a.Procedures || '').split(/,\s*/).filter(Boolean).map((x) => chip(x)).join('')}${a.IsNewPatient ? chip('New patient', 'info') : ''}${a.Confirmed ? chip(a.Confirmed) : ''}</div>` : ''}`;
+<h2 id="ds-panel-title" tabindex="-1" style="outline:none;margin-bottom:2px">${esc(shortName(p.name))} <span class="tdc-id tdc-mono" style="font-weight:400;font-size:14px;color:var(--tdc-muted)">#${esc(p.patNum)}</span>${a && a.Age !== undefined && a.Age !== null ? ` <span class="tdc-muted" style="font-size:15px;font-weight:400">· age ${esc(a.Age)}</span>` : ''}</h2>
+${a ? `<p class="tdc-muted" style="margin:0 0 2px;font-size:14px">${when}</p>
+<p style="margin:0 0 4px;font-size:15px">${esc(what)}${a.IsNewPatient ? ' ' + chip('New patient', 'info') : ''}${a.Confirmed && !/^confirmed$/i.test(a.Confirmed) ? ' ' + chip(a.Confirmed) : ''}</p>` : ''}`;
 
-  const planned = p.items.length
-    ? `<section class="tdc-list" aria-label="Planned, not scheduled">
-${p.items.map((x) => `<div class="tdc-row" data-status="${x.priority ? 'info' : 'new'}">
+  // Planned, not scheduled
+  const planned = fold('dollar', 'Planned', p.items.length ? `${mono(money(p.total))} · ${p.items.length} item${p.items.length === 1 ? '' : 's'}` : 'nothing waiting', {
+    label: 'Planned, not scheduled',
+    body: p.items.length ? `<section class="tdc-list" aria-label="Planned, not scheduled">
+${p.items.map((x) => `<div class="tdc-row" data-status="${x.priority ? 'info' : 'new'}" style="padding:8px 12px">
   <div class="tdc-row-main">
-    <p class="tdc-row-title">${esc(x.label)}</p>
+    <p class="tdc-row-title" style="font-size:15px">${esc(x.label)}</p>
     <div class="tdc-row-chips">${x.codes.map((c) => `<span class="tdc-chip tdc-mono">${esc(c)}</span>`).join('')}${!x.grouped && x.tooth ? chip('#' + x.tooth + (x.surf ? ' ' + x.surf : '')) : !x.grouped && x.surf ? chip(x.surf) : ''}${x.priority ? chip(prioText(x.priority), 'info') : ''}${x.dateTP ? chip('Planned ' + shortDate(x.dateTP, today)) : ''}</div>
   </div>
   <div class="tdc-row-side" style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(x.fee))}</div>
 </div>`).join('\n')}
-</section>`
-    : `<div class="tdc-empty"><p>Nothing waiting</p>No planned treatment that isn't already scheduled (hygiene isn't counted).</div>`;
+</section>` : '<p class="tdc-muted" style="margin:0;font-size:14px">No planned treatment that isn\'t already scheduled (hygiene isn\'t counted).</p>',
+  });
 
-  const ins = `${h3(`<span data-icon="${insVerified(p.ins, today) ? 'shield-check' : 'shield'}"></span>Insurance this year`)}${!p.ins.none && p.ins.verified !== undefined ? `<p style="margin:0 0 6px;font-size:13px">${insVerified(p.ins, today) ? `Benefits verified ${esc(shortDate(p.ins.verified, today))}` : p.ins.verified ? `<span class="tdc-muted">Last verified ${esc(shortDate(p.ins.verified, today))}</span>` : '<span class="tdc-muted">Not verified in Open Dental</span>'}</p>` : ''}${insuranceBlock(p.ins, { low: settings.lowInsurance })}
-<p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer.</p>${p.ins.none ? '' : `<p style="margin:8px 0 0"><a class="tdc-btn" data-tdc-needs="insurance" href="/m/insurance/patient/${esc(p.patNum)}">${insVerified(p.ins, today) ? 'Open in Insurance' : 'Verify in Insurance'}</a></p>`}`;
+  // Insurance this year
+  const ok = insVerified(p.ins, today);
+  const insFact = p.ins.none ? 'none on file' : p.ins.left === null ? 'no max on file' : `${mono(money(p.ins.left))}${p.ins.max ? ' of ' + esc(money(p.ins.max)) : ''} left`;
+  const insChip = p.ins.none ? '' : p.ins.verified === undefined ? '' : ok ? chip('Verified ' + shortDate(p.ins.verified, today), 'ok') : chip('Verify', 'warn');
+  const ins = fold(ok ? 'shield-check' : 'shield', 'Insurance', insFact, {
+    label: 'Insurance this year',
+    status: insChip,
+    body: `${!p.ins.none && p.ins.verified !== undefined ? `<p style="margin:0 0 6px;font-size:13px">${ok ? `Benefits verified ${esc(shortDate(p.ins.verified, today))}` : p.ins.verified ? `<span class="tdc-muted">Last verified ${esc(shortDate(p.ins.verified, today))}</span>` : '<span class="tdc-muted">Not verified in Open Dental</span>'}</p>` : ''}${insuranceBlock(p.ins, { low: settings.lowInsurance })}
+<p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Estimate from Open Dental's claims and the plan's annual maximum, not a live check with the insurer.</p>${p.ins.none ? '' : `<p style="margin:8px 0 0"><a class="tdc-btn" data-tdc-needs="insurance" href="/m/insurance/patient/${esc(p.patNum)}">${ok ? 'Open in Insurance' : 'Verify in Insurance'}</a></p>`}`,
+  });
 
-  const flags = p.due.flags.map((f) => chip(f.state === 'add' ? `Add ${f.name}` : `${f.name} on appt`, f.state === 'add' ? 'warn' : 'ok')).join('');
+  // X-rays: the one thing to do here (Plan BWX/FMX) opens the fold by itself.
+  const adds = p.due.flags.filter((f) => f.state === 'add');
+  const onAppt = p.due.flags.filter((f) => f.state !== 'add');
   const fmxEvery = settings.fmxMonths % 12 === 0 ? `${settings.fmxMonths / 12} years` : `${settings.fmxMonths} months`;
-  const planBtns = p.due.flags.filter((f) => f.state === 'add').map((f) => planXrayForm(p.appt, f.name, plan)).join('');
-  const xrays = `${planBtns ? `<div style="margin:0 0 8px">${planBtns}</div>` : ''}<div class="tdc-row-chips" style="margin-bottom:8px">${flags || chip('No x-rays due', 'ok')}${chip('Last FMX ' + (p.due.fmxLast ? shortDate(p.due.fmxLast, today) : 'Never'))}${chip('Last BWX ' + (p.due.bwxLast ? shortDate(p.due.bwxLast, today) : 'Never'))}</div>
+  const planBtns = adds.map((f) => planXrayForm(p.appt, f.name, plan, '0')).join('');
+  const xrFact = [adds.length ? `add ${adds.map((f) => f.name).join(' + ')}` : '', onAppt.length ? `${onAppt.map((f) => f.name).join(' + ')} on the appointment` : ''].filter(Boolean).join(' · ') || 'none due';
+  const xrays = fold('xray', 'X-rays', esc(xrFact), {
+    status: adds.length ? chip('Due', 'warn') : '',
+    body: `<div class="tdc-row-chips" style="margin-bottom:8px">${chip('Last FMX ' + (p.due.fmxLast ? shortDate(p.due.fmxLast, today) : 'Never'))}${chip('Last BWX ' + (p.due.bwxLast ? shortDate(p.due.bwxLast, today) : 'Never'))}</div>
 ${p.xrays.length ? `<section class="tdc-list" aria-label="X-ray insurance limits">
-${p.xrays.map((x) => `<div class="tdc-row" data-status="${x.status}">
+${p.xrays.map((x) => `<div class="tdc-row" data-status="${x.status}" style="padding:8px 12px">
   <div class="tdc-row-main">
-    <p class="tdc-row-title">${esc(x.name)}</p>
+    <p class="tdc-row-title" style="font-size:15px">${esc(x.name)}</p>
     <div class="tdc-row-chips">${chip(x.label, x.status)}${x.limit && x.limit !== 'No insurance on file' ? chip(x.limit) : ''}</div>
-    <div class="tdc-row-sub">Last taken: <span class="tdc-mono">${x.last ? esc(shortDate(x.last, today)) : 'never'}</span></div>
   </div>
   <div class="tdc-row-side">${x.next ? `<div>Next covered</div><div style="color:var(--tdc-ink)">${esc(shortDate(x.next, today))}</div>` : '<div>—</div>'}</div>
 </div>`).join('\n')}
 </section>` : ''}
-<p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Due: FMX every ${esc(fmxEvery)}; BWX every ${esc(settings.bwxMonths)} months unless an FMX was taken in that time. Coverage comes from the primary plan's frequency limits.</p>`;
+<p class="tdc-muted" style="font-size:13px;margin:6px 0 0">Due: FMX every ${esc(fmxEvery)}; BWX every ${esc(settings.bwxMonths)} months unless an FMX was taken in that time. Coverage comes from the primary plan's frequency limits.</p>`,
+  });
 
-  const lab = (l) => `<div class="tdc-row" data-status="${l.status}">
+  // Lab cases: only when there are any.
+  const lab = (l) => `<div class="tdc-row" data-status="${l.status}" style="padding:8px 12px">
   <div class="tdc-row-main">
-    <p class="tdc-row-title">${esc(l.lab)} <span class="tdc-id">#${esc(l.id)}</span></p>
+    <p class="tdc-row-title" style="font-size:15px">${esc(l.lab)} <span class="tdc-id">#${esc(l.id)}</span></p>
     <div class="tdc-row-chips">${chip(l.label, l.status)}${l.sent ? chip('Sent ' + shortDate(l.sent, today)) : ''} <a data-tdc-needs="lab" href="${labHref(l)}">Open in Lab Tracker</a></div>
     ${l.instructions ? `<div class="tdc-row-sub">${esc(l.instructions)}</div>` : ''}
   </div>
   <div class="tdc-row-side">${l.due ? `<div${l.status === 'alert' ? ' class="tdc-urgent"' : ''}>Due ${esc(shortDate(l.due, today))}</div>` : '<div>No due date</div>'}${l.seat ? `<div>Seat ${esc(shortDate(l.seat, today))}</div>` : ''}</div>
 </div>`;
-  const labs = a
-    ? `${h3('Lab cases for this visit')}${p.labsHere.length ? `<section class="tdc-list">${p.labsHere.map(lab).join('')}</section>` : '<div class="tdc-empty"><p>No lab case</p>No open lab case is tied to this appointment.</div>'}${p.labsOther.length ? `${h3('Other open lab cases')}<section class="tdc-list">${p.labsOther.map(lab).join('')}</section>` : ''}`
-    : p.labsOther.length ? `${h3('Open lab cases')}<section class="tdc-list">${p.labsOther.map(lab).join('')}</section>` : '';
+  const allLabs = [...p.labsHere, ...p.labsOther];
+  const worst = allLabs.find((l) => l.status === 'alert') || allLabs.find((l) => l.status === 'warn') || allLabs[0];
+  const labs = allLabs.length ? fold('flask', 'Lab', `${p.labsHere.length ? `${p.labsHere.length} for this visit` : 'none for this visit'}${p.labsOther.length ? ` · ${p.labsOther.length} other open` : ''}`, {
+    label: 'Lab cases',
+    status: worst && worst.status !== 'ok' ? chip(worst.label, worst.status) : '',
+    body: `${p.labsHere.length ? `<section class="tdc-list" aria-label="Lab cases for this visit">${p.labsHere.map(lab).join('')}</section>` : ''}${p.labsOther.length ? `<p class="tdc-muted" style="margin:8px 0 4px;font-size:13px">Other open lab cases</p><section class="tdc-list" aria-label="Other open lab cases">${p.labsOther.map(lab).join('')}</section>` : ''}`,
+  }) : '';
 
   // Patient-first links (Ryan, 2026-12-13): straight to this patient in Smart Notes and the
   // Treatment Planner. The Dashboard's shell hides a link when that module is off or not allowed.
   // Open in Flex (DESIGN §5, #335) last in the row, only when the office set its Flex address.
-  const go = `<div class="tdc-btn-row tdc-patlinks" style="margin:10px 0 0">
+  const go = `<div class="tdc-btn-row tdc-patlinks" style="margin:8px 0 12px">
 <a class="tdc-btn" data-tdc-needs="notes" data-icon="note" href="/m/notes/?pat=${esc(p.patNum)}">Start note</a>
-<a class="tdc-btn" data-tdc-needs="planner" data-icon="clipboard" href="/m/planner/?pat=${esc(p.patNum)}">Plan treatment</a>${settings.flexUrl ? `
-<a class="tdc-btn tdc-flex" href="${esc(settings.flexUrl)}/#/pats/details/${encodeURIComponent(p.patNum)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>` : ''}
+<a class="tdc-btn" data-tdc-needs="planner" data-icon="clipboard" href="/m/planner/?pat=${esc(p.patNum)}">Plan treatment</a>${planBtns}${settings.flexUrl ? `
+<a class="tdc-btn tdc-flex" href="${esc(settings.flexUrl)}/#/pats/details/${encodeURIComponent(p.patNum)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>` : ''}${showFinder ? `
+<a class="tdc-btn" data-tdc-needs="finder" href="/m/finder/">Treatment Finder</a>` : ''}
 </div>`;
   return `${head}
 ${go}
-${h3(`Planned, not scheduled <span class="tdc-mono" style="margin-left:auto;font-size:16px">${esc(money(p.total))}</span>`, ';display:flex;gap:10px;align-items:baseline')}
 ${planned}
 ${ins}
-${h3('X-rays')}
 ${xrays}
-${labs}
-<div class="tdc-btn-row" style="margin-top:18px">
-${showFinder ? '<a class="tdc-btn" data-tdc-needs="finder" href="/m/finder/">Open the Treatment Finder</a>' : ''}
-<button class="tdc-btn tdc-btn-primary" type="button" data-close>Close</button>
-</div>`;
+${labs}`;
 }
 
 const panelShell = `<div class="tdc-scrim" id="ds-panel" hidden>

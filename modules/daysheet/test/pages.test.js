@@ -54,10 +54,17 @@ test('panel: grouped treatment, insurance left bar, x-ray flags and plan limits,
   assert.match(r.text, /Crown \+ buildup #19/);
   assert.match(r.text, /D2950/);
   assert.match(r.text, /\$932<\/span> of \$2,000 left/);
-  assert.match(r.text, /Lab cases for this visit/);
+  assert.match(r.text, /aria-label="Lab cases for this visit"/);
   assert.match(r.text, /Pretend Lab/);
+  // Calm panel (Ryan, 2026-12-17): one folded line each, the fact on the line, details on tap.
+  assert.match(r.text, /<details class="tdc-card tdc-fold"[^>]*>\s*<summary aria-label="Planned, not scheduled"><span data-icon="dollar"><\/span><span class="tdc-fold-t"><strong>Planned<\/strong> <span class="tdc-muted" style="font-weight:400">· <span class="tdc-mono">\$[\d,]+<\/span> · \d+ items?/);
+  assert.match(r.text, /<strong>Insurance<\/strong> <span class="tdc-muted" style="font-weight:400">· <span class="tdc-mono">\$932<\/span> of \$2,000 left/);
+  assert.match(r.text, /<summary aria-label="Lab cases">/);
+  assert.strictEqual((r.text.match(/<details /g) || []).length, 4, 'Planned, Insurance, X-rays, Lab');
+  assert.strictEqual((r.text.match(/data-close/g) || []).length, 1, 'one Close');
   const c = await call(mod.port, 'GET', '/patient?patient=9003&apt=503&date=2026-11-16&fragment=1');
-  assert.match(c.text, /FMX on appt/, 'D0210 is already on the appointment');
+  assert.match(c.text, /<strong>X-rays<\/strong> <span class="tdc-muted" style="font-weight:400">· (add \w+ · )?FMX on the appointment/, 'D0210 is already on the appointment');
+  assert.doesNotMatch(c.text, /<summary aria-label="Lab cases">/, 'no lab line without lab cases');
   assert.match(c.text, /No ins max on file/);
 });
 
@@ -158,10 +165,11 @@ test('morning huddle: x-rays, lab not back, unscheduled treatment and goal for o
 test('insurance shield: shield-check with words when verified in the last 30 days, plain shield otherwise (#224, od #60)', async () => {
   const v = await call(mod.port, 'GET', '/patient?patient=9001&apt=501&date=2026-11-16&fragment=1');
   assert.strictEqual(v.status, 200);
-  assert.match(v.text, /data-icon="shield-check"><\/span>Insurance this year/);
+  assert.match(v.text, /aria-label="Insurance this year"><span data-icon="shield-check"><\/span>/);
+  assert.match(v.text, /tdc-chip" data-status="ok">Verified /);
   assert.match(v.text, /Benefits verified/);
   const n = await call(mod.port, 'GET', '/patient?patient=9002&apt=502&date=2026-11-16&fragment=1');
-  assert.match(n.text, /data-icon="shield"><\/span>Insurance this year/);
+  assert.match(n.text, /aria-label="Insurance this year"><span data-icon="shield"><\/span>/);
   assert.doesNotMatch(n.text, /shield-check/);
   const d = await call(mod.port, 'GET', '/day?date=2026-11-16');
   assert.doesNotMatch(d.text, /Pretend Mutual · verified</, 'carrier and verified live in the panel now (compact rows, idea A)');
