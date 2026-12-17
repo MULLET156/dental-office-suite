@@ -177,7 +177,11 @@ function histFor(name, tooth, patient) {
   if (name === 'TDC Shade') return tooth.Shade || null;
   if (name === 'TDC Implant') return tooth.Implant || null;
   if (name === 'TDC Abutment' && tooth.Abutment) return { value: `screw-retained Cercon 4D abutment crown on a ${tooth.Abutment.value}`, from: tooth.Abutment.from };
+  if (name === 'TDC Dx Crown') return tooth.DxCrown || tooth.Dx || null;
   if (/^TDC Dx\b/.test(name)) return tooth.Dx || null;
+  if (name === 'TDC Implant Placed') return tooth.ImplantPlaced || null;
+  if (name === 'TDC Crown Findings') return tooth.CrownFindings || null;
+  if (name === 'TDC SRP Date') return patient.SrpDate || null;
   if (name === 'TDC Anesthetic') return patient.Anesthetic || null;
   if (name === 'TDC Topical') return patient.Topical || null;
   return null;
@@ -212,6 +216,8 @@ function assemble(procs, facts = {}, data = load()) {
     const ctx = { proc: b.proc, laProcs: b.procs, age: Number.isFinite(facts.age) ? facts.age : null, who: facts.who || {}, sinus, hygiene, perio };
     let text = String(note.MainText).replace(/\r\n/g, '\n');
     if (b.proc && /^ext_|^implant_/.test(b.key)) text = trimRisks(text, b.proc.tooth);
+    // Nitrous with oral sedation: one "Vitals after" line (in the sedation block).
+    if (b.key === 'n2o' && blocks.some((x) => x.key === 'sedation')) text = text.replace(/ Vitals after: \[Prompt:"TDC Postop Vitals"\]\./, '');
     if (b.proc && isPrimary(b.proc.tooth)) text = text.replace(/#\[Prompt:"TDC Tooth"\]/g, 'primary tooth #[Prompt:"TDC Tooth"]');
     const where = b.proc && b.proc.tooth ? `#${b.proc.tooth}` : '';
     const toothHist = (b.proc && hist.byTooth instanceof Map && hist.byTooth.get(String(b.proc.tooth).trim())) || {};

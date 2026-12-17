@@ -91,7 +91,7 @@ const RULES = [
     id: 'crown-replace', group: 'insurance', when: 'Crowns (D27xx) replacing an old crown',
     text: 'Replacement crown: about when the old crown was placed, and why it failed.',
     missing: (c, t) => c.some(isCrown) && /replac\w*\s+(of\s+)?(a |the |an )?(failing |old |existing |previous )?crown|re-?crown|existing crown|old crown|previous crown/i.test(t)
-      && !/\b(19|20)\d{2}\b|\d+\+?\s*(years?|yrs?)\b|unknown (date|age)|placed elsewhere/i.test(t),
+      && !/\b(19|20)\d{2}\b|\d+\+?\s*(years?|yrs?)\b|unknown (date|age)|placed elsewhere|before (our|the office.s) records|another office/i.test(t),
   },
   {
     id: 'buildup-reason', group: 'insurance', when: 'Buildups (D2950)',

@@ -80,3 +80,14 @@ Smart Notes picks these defaults from the procedure and the chart (`rules` in th
 - Folders: SORT renamed ARCHIVE and every other folder moved inside it (subfolders kept); the old TDC folder renamed **Smart Notes**, empty, for these templates.
 
 **Review done.** Next: load into Open Dental (import file or the gateway), hand test on PatNum 8133, then the visit-blocks note start in Smart Notes.
+
+## Claims and board update (2026-12-17, Ryan: "update blocks")
+From payer claim guides (Delta Dental 2026, Aetna claim documentation guidelines, ADA/DentistryIQ on buildups) and Oregon's rules (OAR 818-012-0070, 818-026-0040/0050). Version `2026-12-17-claims`.
+- Nitrous: "Vitals after: ___" (board: vital signs before and after).
+- Oral sedation: "[sedative] by mouth at ___" and "Vitals after: ___" (board: dose, time, route; vitals). With nitrous too, one "Vitals after" (in the sedation block).
+- Implant crown: "(implant placed ___, integrated)"; Smart Notes fills the date from the chart (completed D6010 on the tooth).
+- Crowns (CEREC and lab): "Findings: ___" (pain on biting / Tooth Slooth, crack seen with magnification or transillumination, into dentin, fracture line, cusp missing, recurrent caries at the margin, open margin, pre-op photo). An older crown on the tooth in the chart fills "replacing the crown placed about YYYY" and the reason "replacement of a failing crown"; Treatment Planner's exam diagnosis for the tooth fills the reason (cracked tooth, fractured cusp, recurrent caries...).
+- Buildup: "Missing: ___" (cusps, walls, about half / more than half).
+- Perio maintenance: "(history of periodontal therapy: ___)"; Smart Notes fills the last SRP or perio surgery from the chart.
+- Surgical extraction: "Surgical approach needed: ___" (curved roots, fractured at the gumline, decay below bone, dense bone, brittle RCT tooth, near sinus or nerve, root fractured).
+- New prompts: TDC Postop Vitals, TDC Sedative Time, TDC Implant Placed, TDC Crown Findings, TDC Buildup Missing, TDC SRP Date, TDC Surg Reason.

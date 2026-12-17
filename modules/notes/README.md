@@ -25,6 +25,14 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 - *Insurance* (hold Confirm): crowns need a reason other than wear; a **cracked** tooth needs how it was confirmed (biting pain, Tooth Slooth, crack seen); a **replacement** crown needs about when the old one was placed; buildups say what's missing (cusps, walls or %); SRP has bone or attachment loss; perio maintenance has the SRP/perio history; D4346 says inflammation; D4355 says deposits blocked the exam; D7210 says flap, bone removal or sectioning; grafts and sinus lifts name the planned implant or prosthesis; implant crowns say when the implant was placed; night guards give signs of bruxism; limited exams and palliative visits give the complaint.
 - *Board* (reminders): nitrous has vital signs before **and after**; oral sedation has the drug, dose, route and time given.
 
+**Visit blocks with the claim details** (0.28.0, Ryan 2026-12-17): the TDC visit blocks now ask for what the checks look for, and fill it from the chart where they can:
+- **Crowns:** a *Findings* line (pain on biting, Tooth Slooth, crack seen, fracture line, recurrent decay, pre-op photo). If the chart has an older crown on the tooth, it says "replacing the crown placed about 2014" and the reason "replacement of a failing crown". If Treatment Planner's exam diagnosed the tooth (cracked tooth, fractured cusp...), that is the reason.
+- **Implant crowns:** "implant placed Jun 2026" from the implant in the chart.
+- **Perio maintenance:** the last SRP from the chart.
+- **Buildups:** *Missing* (cusps, walls, how much). **Surgical extractions:** why the surgical approach.
+- **Nitrous and oral sedation:** *Vitals after*, and the time the sedative was taken by mouth.
+These are in Smart Notes' drafts at once. Open Dental's own copies of the Auto Notes get the 7 new prompts from Settings → Auto Notes → Add; updating the changed Auto Notes there needs a gateway change (asked).
+
 **TDC visit blocks** (0.8.0, test): in Settings → Smart Notes → *Notes start from*, choose **TDC visit blocks (test)**. Smart Notes then builds the note itself from the office's reviewed blocks (opening, anesthesia once, one block per procedure, closing), with the office's usual materials and the rules by tooth and surface (matrix, injection, risks by jaw, consent under 18, front-tooth crowns). Nothing dictated: the note is ready in about a second, with blanks ___(X) to fill. Dictated: one Claude call fills the blanks. Confirm works as before. These blocks don't need anything in Open Dental yet.
 
 **Hygiene restorative** (0.8.2): with *TDC visit blocks*, a filling note started by a hygienist uses the restorative hygienist wording from the office's own Allie_Restorative note (verbal consent for a restorative hygienist, caries removed and prep refined by Dr. Millet, Dr. Millet checks margins, contacts and occlusion) and ends with both names.
