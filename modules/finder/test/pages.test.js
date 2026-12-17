@@ -323,3 +323,12 @@ test('Flex address: only https://<practice>.myflex.app[:port] is used', () => {
   assert.equal(flexAddress('https://example-practice.myflex.app:8443'), 'https://example-practice.myflex.app:8443');
   for (const bad of ['', 'http://example-practice.myflex.app', 'https://evil.example.com', 'https://a.myflex.app.evil.com', 'javascript:alert(1)', 'https://x.myflex.app/"><script>']) assert.equal(flexAddress(bad), '', bad);
 });
+
+test('Back inside a module (DESIGN 2026-12-16): a call list and the note confirm page are drill-down pages', () => withModule(async ({ port }) => {
+  const save = await call(port, 'POST', '/lists', { form: { q: 'planned=1', name: 'Back test' } });
+  const id = save.headers.location.match(/\/lists\/([0-9a-f]{12})/)[1];
+  const list = await call(port, 'GET', `/lists/${id}`);
+  assert.match(list.text, /<header class="tdc-pagehead">\s*<h2>/, 'the shell puts ‹ Back in this h2');
+  assert.doesNotMatch(list.text.match(/<nav class="tdc-actions"[\s\S]*?<\/nav>/)[0], /aria-current/, 'no current header button, or the shell treats it as a main page');
+  for (const p of ['/', '/lists', '/searches']) assert.match((await call(port, 'GET', p)).text.match(/<nav class="tdc-actions"[\s\S]*?<\/nav>/)[0], /aria-current="page"/, `${p} stays a main page`);
+}));
