@@ -35,9 +35,17 @@ function cleanSurf(v) {
   const rank = (c) => { const i = SURF_ORDER.indexOf(c); return i < 0 ? 99 : i; };
   return letters.sort((a, b) => rank(a) - rank(b)).join('');
 }
-/** Same surfaces in any order ("DO" and "OD"). */
+/**
+ * Surfaces as Open Dental's API takes them (Ryan, 2026-12-16): its POST /procedurelogs accepts
+ * only B, V, M, O, D, L for teeth ("B/F", "O/I": the chart shows F and I on front teeth, but
+ * the API rejects them, 400 "requires a Surf with at least one of …"). F → B, I → O, 5 → V.
+ */
+function apiSurf(v) {
+  return cleanSurf(String(v ?? '').toUpperCase().replace(/F/g, 'B').replace(/I/g, 'O').replace(/5/g, 'V'));
+}
+/** Same surfaces in any order ("DO" and "OD"), F the same as B and I as O. */
 function sameSurfaces(a, b) {
-  return cleanSurf(a) === cleanSurf(b);
+  return apiSurf(a) === apiSurf(b);
 }
 function cleanRange(v) {
   if (Array.isArray(v)) v = v.join(',');
@@ -521,4 +529,4 @@ function planNote(plan, describe = (l) => l.procCode) {
   return parts.join('\n\n').slice(0, 5000);
 }
 
-module.exports = { readLists, saidPriority, matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
+module.exports = { apiSurf, readLists, saidPriority, matchPriority, planNote, applyBundles, sameSurfaces, FINDING, SURF_ORDER, makeDraft, normalizeLines, lineProblems, systemPrompt, claudeTools, runClaudeTool, askClaude, cleanSurf, cleanTooth, cleanRange, PLAN, NOTE, MAX_DICTATION, TOOTH_RE, SURF_RE };
