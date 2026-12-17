@@ -49,6 +49,8 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 - **Open in Flex** (0.25.0): when the Flex address is set in Dashboard → Settings → Connections → Flex, an open patient (the patient you picked, the note draft, Review note and Edit note) shows Flex's small mark. Tap it to open that patient in Flex in a new tab. No Flex address means no button. Lists of many patients don't show it.
 
+- **Already a group note in Open Dental?** (0.26.0): if the patient already has a group note for that visit day in Open Dental (for example someone wrote it straight in Open Dental), the patient and the note draft show a yellow card **Already a group note in Open Dental** with the first words, Signed or Unsigned, and **Open it** (to add to that note instead). Confirm asks once: tap Confirm again to add a second note anyway. If Open Dental can't be checked, the card says so.
+
 **Safety holds and learning** (0.11.0):
 - **Kids' anesthetic maximum.** For a patient under 18 with local anesthetic in the note, the note asks for the weight (*Weight: ___ lb*). If the carpules are over the maximum for that weight and anesthetic (two anesthetics add up), Confirm waits with a red **Fix first** item that shows the numbers.
 - **Note vs chart.** If the note says a tooth or surfaces that today's chart doesn't have (for example the note says *#31 O* and the chart has *#30 O*), Confirm waits and shows both, until the note or the chart is fixed.

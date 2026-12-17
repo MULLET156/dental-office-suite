@@ -214,3 +214,8 @@ html .tdc-form .tdc-hlwrap textarea#note-text { overflow-y: hidden; resize: none
 /* Open in Flex at the right end of the patient's title row (DESIGN §5; the button itself is tdc.css's). */
 .tdc-ptflex { margin-left: auto; display: inline-flex; }
 .tdc-pt-name, .tdc-card > .tdc-row-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Group note already in Open Dental (Ryan, 2026-12-16) */
+.tdc-existing-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.tdc-existing-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.tdc-existing-text { flex: 1 1 16rem; min-width: 0; }
