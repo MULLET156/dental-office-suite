@@ -24,6 +24,7 @@ const STAGE_EVERY_MS = 5 * 60 * 1000;
 const RETRY_MS = 5 * 1000;
 const RETRY_WINDOW_MS = 2 * 60 * 1000;
 const VERIFY_DAYS = 30;
+const READY_DAYS = 3; // ready for the visit: the next 3 clinic days (roadmap #487)
 const MAX_UPLOAD = 25 * 1024 * 1024; // CONTRACT §2 pass-through limit
 
 const MANIFEST = {
@@ -221,9 +222,28 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
   async function breakdown(patNum) { return fromOpenDental(await od.insuranceRows(patNum), { today: today() }); }
 
   // ------------------------------------------------------------ "to verify" (tile and home)
+  // Ready for the visit (roadmap #487 item 2): the next few clinic days, each patient with the
+  // reasons a check is needed. A full breakdown (not just "still active") is due for new patients
+  // and treatment visits (crowns, implants, SRP, surgery, dentures...). Not checked since the plan
+  // year started counts as not checked.
+  const FULL_BREAKDOWN = /\bD(27|29|3|43[34]|5|6|7)\d*/;
+  function nextClinicDays(office, n) {
+    const out = []; let d = today();
+    for (let i = 0; i < n; i++) { d = nextClinicDay(d, office); if (!d) break; out.push(d); }
+    return out;
+  }
   async function toVerify(office) {
     const date = nextClinicDay(today(), office);
     if (!date) return { date: null, rows: [] };
+    return dayRows(date);
+  }
+  async function readyDays(office) {
+    const days = nextClinicDays(office, READY_DAYS);
+    const out = [];
+    for (const date of days) out.push(await dayRows(date)); // one day at a time: the gateway's rate limit
+    return out;
+  }
+  async function dayRows(date) {
     const hit = tileCache.get(`verify:${date}`);
     if (hit && now() - hit.at < 120 * 1000) return hit.value;
     const sched = (await od.report('daysheet', { date })).rows;
@@ -237,11 +257,17 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     ]) : [null, null];
     // Who has insurance, and with which carriers (insurance_remaining has a row per plan).
     const carriersOf = fromInsVerify ? new Map() : null;
+    const yearStart = new Map();
     for (const r of fromInsVerify || []) {
       const n = Number(r.PatNum);
       if (!carriersOf.has(n)) carriersOf.set(n, []);
       if (r.Carrier) carriersOf.get(n).push(String(r.Carrier));
+      const ys = String(r.BenefitYearStart || '').slice(0, 10);
+      if (ys && (!yearStart.has(n) || ys > yearStart.get(n))) yearStart.set(n, ys);
     }
+    // Every visit of the day per patient (a patient can have two appointments).
+    const visitsOf = new Map();
+    for (const r of sched) { const n = Number(r.PatNum); visitsOf.set(n, [...(visitsOf.get(n) || []), r]); }
     const odLast = new Map();
     for (const r of [...(fromCommlog || []), ...(fromInsVerify || [])]) {
       const n = Number(r.PatNum); const d = String(r.LastVerified || '').slice(0, 10);
@@ -257,10 +283,21 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       const kind = carriersOf ? planKind(carriersOf.get(n)) : 'verify';
       if (kind === 'prepay') continue; // patient prepays and is reimbursed: nothing to verify
       const last = [odLast.get(n) || '', String(ours[n] || '').slice(0, 10)].sort().pop() || '';
-      if (last && last >= cut) continue;
+      const ys = yearStart.get(n) || '';
+      const sinceYear = !!(last && ys && last < ys);
+      if (last && last >= cut && !sinceYear) continue;
+      const visits = visitsOf.get(n) || [r];
+      const isNew = visits.some((v) => v.IsNewPatient === true || v.IsNewPatient === 1 || v.IsNewPatient === '1');
+      const treatment = visits.some((v) => FULL_BREAKDOWN.test(String(v.Procedures || '')));
+      const reasons = [
+        ...(isNew ? ['new patient'] : []),
+        ...(treatment ? ['treatment visit'] : []),
+        ...(kind === 'call' ? ['call the insurer'] : []),
+        sinceYear ? 'not checked since the plan year started' : last ? `last checked ${last}` : 'never checked',
+      ];
       const name = shortName({ LName: r.LName, FName: r.FName, Preferred: r.Preferred });
       od.remember && od.remember({ PatNum: n, LName: r.LName, FName: r.FName, Preferred: r.Preferred });
-      rows.push({ PatNum: n, name, time: r.Time || '', last, kind });
+      rows.push({ PatNum: n, name, time: r.Time || '', last, kind, reasons, full: isNew || treatment });
     }
     const value = { date, rows };
     tileCache.set(`verify:${date}`, { at: now(), value });
@@ -469,8 +506,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       const results2 = q ? await od.searchPatients(q) : null;
       const drafts = store.listDrafts().filter(() => canConfirm(who));
       await warmNames(drafts.map((d) => d.patNum)).catch(() => {});
-      const verify = await withTimeout(toVerify(officeFromHeaders(req)), 4000).catch(() => null);
-      return send(res, 200, pages.homePage(who, { current: '/', ...pageOpts(who) }, { search: q, results: results2, error: '', verify, drafts: drafts.map((d) => ({ ...d, name: nameOf(d.patNum) })) }));
+      const ready = await withTimeout(readyDays(officeFromHeaders(req)), 8000).catch(() => null);
+      return send(res, 200, pages.homePage(who, { current: '/', ...pageOpts(who) }, { search: q, results: results2, error: '', ready, drafts: drafts.map((d) => ({ ...d, name: nameOf(d.patNum) })) }));
     }
 
     let m;
