@@ -25,7 +25,7 @@ test('the draft fills in what it can and marks it; Looks right and edits take th
     { proc_code: 'D2391', tooth: '3', priority: '2', diagnosis: '' },          // surfaces from the finding, code follows
     { proc_code: 'D2740', tooth: '30', surfaces: 'MO', priority: '2', diagnosis: 'Cracked Tooth' }, // whole-tooth: no surfaces
     { proc_code: 'D2393', tooth: '8', surfaces: 'MI', priority: '2', diagnosis: 'Caries' },        // front tooth: anterior code
-    { proc_code: 'D5225', tooth: '3', priority: '3', diagnosis: '' },          // partial: Max from the tooth
+    { proc_code: 'D5110', tooth: '3', priority: '3', diagnosis: '' },          // denture: Max from the tooth
   ], findings: [{ proc_code: '15105', tooth: '3', surfaces: 'MO' }], warnings: [] } }));
   const t = await startApp({ claude });
   try {
@@ -38,7 +38,7 @@ test('the draft fills in what it can and marks it; Looks right and edits take th
     assert.equal(fill.dxDefNum, 601, 'Caries, from the decay found on #3');
     assert.equal(d.plan.items.find((l) => l.procCode === 'D2740').surfaces, '', 'crowns take no surfaces');
     assert.equal(d.plan.items.find((l) => l.tooth === '8').procCode, 'D2331');
-    const partial = d.plan.items.find((l) => l.procCode === 'D5225');
+    const partial = d.plan.items.find((l) => l.procCode === 'D5110');
     assert.equal(partial.area, 'U');
     assert.equal(partial.tooth, '');
     assert.deepEqual(partial.problems.filter((p) => !/diagnosis/i.test(p)), [], 'Max/Mand can be written (core 0.49.0)');
@@ -87,7 +87,7 @@ test('a missing diagnosis offers one-tap chips; changing a filled-in value makes
 test('Confirm writes the partial on Max, and planned work under the signed provider only (#151, #210)', async () => {
   const H = require('./helpers');
   const claude = H.fakeClaude(() => ({ draft: { items: [
-    { proc_code: 'D5225', tooth: '3', priority: '3', diagnosis: 'Caries' },
+    { proc_code: 'D5110', tooth: '3', priority: '3', diagnosis: 'Caries' },
     { proc_code: 'D2740', tooth: '30', priority: '2', diagnosis: 'Cracked Tooth' },
   ], findings: [], warnings: [] } }));
   for (const [prov, badSig2, want] of [['7', false, 7], ['7', true, 1], [undefined, false, 1]]) {
@@ -103,4 +103,35 @@ test('Confirm writes the partial on Max, and planned work under the signed provi
       assert.ok(mine.every((p) => p.ProvNum === want), `ProvNum ${want} when prov ${prov} / bad Sig2 ${badSig2}`);
     } finally { await t.close(); }
   }
+});
+
+test('a partial takes the teeth it replaces: missing in the chart plus teeth this plan takes out, no wisdom teeth (Ryan, 2026-12-18)', async () => {
+  const H = require('./helpers');
+  const gateway = H.fakeGateway();
+  gateway.toothInitials = [1, 4, 5].map((t) => ({ PatNum: 8133, ToothNum: String(t), InitialType: 'Missing' }))
+    .concat([{ PatNum: 8133, ToothNum: '20', InitialType: 'Missing' }]); // lower: not for an upper partial
+  const claude = H.fakeClaude(() => ({ draft: { items: [
+    { proc_code: 'D7140', tooth: '13', priority: '1', diagnosis: 'Caries' },
+    { proc_code: 'D5225', priority: '2', diagnosis: '' },
+  ], findings: [], warnings: [] } }));
+  const t = await startApp({ claude, gateway });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const d = t.store.getDraft(id);
+    const partial = d.plan.items.find((l) => l.procCode === 'D5225');
+    assert.equal(partial.toothRange, '4,5,13');
+    assert.ok(partial.guessed.range);
+    assert.equal(partial.dxDefNum, 605, 'Missing (tooth struct), from the missing teeth');
+    assert.deepEqual(partial.problems.filter((p) => !/diagnosis/i.test(p)), []);
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /data-sep="," data-field="l\d+\.toothRange"><button type="button" class="tdc-bubble" data-v="2" aria-pressed="false"/);
+    assert.match(page.text, /data-v="4" aria-pressed="true"/);
+    assert.match(page.text, /data-v="13" aria-pressed="true"/);
+    // Tap off #13 (the extraction stays): the partial keeps 4,5 and it's no longer a guess.
+    const idx = d.plan.items.indexOf(partial);
+    await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: editForm(page.text, { [`l${idx}.toothRange`]: '4,5' }) });
+    const after = t.store.getDraft(id).plan.items.find((l) => l.procCode === 'D5225');
+    assert.equal(after.toothRange, '4,5');
+    assert.ok(!after.guessed.range);
+  } finally { await t.close(); }
 });

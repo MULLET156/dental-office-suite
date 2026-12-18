@@ -352,6 +352,7 @@
     var name = (ed.querySelector('.tdc-ed-name') || {}).textContent || '';
     var v = shown(ed);
     if (!v && (name === 'surfaces')) return { need: 'Pick surfaces' };
+    if (!v && name === 'teeth') return { need: 'Which teeth?' };
     if (!v && (name === 'arch' || name === 'quadrant' || name === 'sextant')) return { need: name === 'arch' ? 'Max or Mand?' : 'Which?' };
     if (!v) return { add: '+ ' + (name === 'plan or Option B' ? 'Option B' : name) };
     if (name === 'priority') return { text: 'Priority ' + v };
@@ -364,6 +365,7 @@
     if (name === 'arch') return { text: { U: 'Max', L: 'Mand' }[v] || v };
     if (name === 'sextant') return { text: 'Sextant ' + v };
     if (name === 'quadrant') return { text: v };
+    if (name === 'teeth') return v ? { text: '#' + v } : { need: 'Which teeth?' };
     return { text: v.length > 50 ? v.slice(0, 49) + '…' : v };
   }
   function close(ed) {
@@ -409,9 +411,11 @@
       var on = bubble.getAttribute('aria-pressed') !== 'true';
       if (!multi) box.querySelectorAll('.tdc-bubble').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
       bubble.setAttribute('aria-pressed', on ? 'true' : 'false');
-      var v = '';
-      box.querySelectorAll('.tdc-bubble').forEach(function (b) { if (b.getAttribute('aria-pressed') === 'true') v += b.getAttribute('data-v'); });
-      input.value = v;
+      var picked = [];
+      box.querySelectorAll('.tdc-bubble').forEach(function (b) { if (b.getAttribute('aria-pressed') === 'true') picked.push(b.getAttribute('data-v')); });
+      var sep = box.getAttribute('data-sep');
+      if (sep) picked.sort(function (a, b) { return Number(a) - Number(b) || (a < b ? -1 : 1); });
+      input.value = picked.join(sep || '');
       var bed = box.closest('.tdc-ed');
       changed(bed);
       if (multi) followCode(box.closest('.tdc-ln'));

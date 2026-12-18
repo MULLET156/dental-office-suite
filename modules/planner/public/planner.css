@@ -176,3 +176,4 @@
 .tdc-ord-item { border-top: 1px solid var(--tdc-line); padding-left: 24px !important; font-size: 15px; }
 .tdc-ord-tooth { font-weight: 700; min-width: 3.5rem; }
 .tdc-ord-what { color: var(--tdc-alert); }
+.tdc-ed-teeth .tdc-bubble { min-width: 34px; padding: 0 6px; }

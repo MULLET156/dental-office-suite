@@ -114,7 +114,7 @@ function lineProblems(line, codeInfo, priorities, system = 'universal') {
  * numbering the teeth were typed or said in ('universal' | 'fdi'). Lines
  * already written are always 'stored'. system: the office's numbering, for messages.
  */
-async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored', system = 'universal', requireDx = true } = {}) {
+async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored', system = 'universal', requireDx = true, missing = null } = {}) {
   const out = [];
   for (const raw of (Array.isArray(rawLines) ? rawLines : []).slice(0, 40)) {
     if (!raw || typeof raw !== 'object') continue;
@@ -186,7 +186,7 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
     // stays "guessed" until someone changes it or taps Looks right; a guess someone cleared isn't made again.
     const prev = raw._prev || raw;
     const pg = prev.guessed && typeof prev.guessed === 'object' ? prev.guessed : {};
-    const FIELDS = { surfaces: 'surfaces', dx: 'dxDefNum', code: 'procCode', area: 'area', tooth: 'tooth' };
+    const FIELDS = { surfaces: 'surfaces', dx: 'dxDefNum', code: 'procCode', area: 'area', tooth: 'tooth', range: 'toothRange' };
     line.guessed = {};
     line.declined = Array.isArray(prev.declined) ? prev.declined.filter((f) => f in FIELDS) : [];
     for (const [f, key] of Object.entries(FIELDS)) {
@@ -206,8 +206,13 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
   const dxList = typeof od.diagnoses === 'function' ? await od.diagnoses().catch(() => []) : [];
   for (const line of out) {
     let info = line.procCode ? await od.lookupCode(line.procCode) : null;
+    // A seat or delivery code goes where its main code goes (the partial's teeth, the arch).
+    if (!line.written && line.bundleOf && !line.toothRange && !line.area) {
+      const main = out.slice(0, out.indexOf(line)).reverse().find((l) => l.procCode === line.bundleOf);
+      if (main && (main.toothRange || main.area)) { line.toothRange = main.toothRange; line.area = main.area; if (main.toothRange) line.tooth = ''; }
+    }
     if (!line.written && line.kind !== FINDING && !line.bundleOf) {
-      const changed = await predictLine(od, line, info, out, dxList);
+      const changed = await predictLine(od, line, info, out, dxList, { missing });
       if (changed) info = line.procCode ? await od.lookupCode(line.procCode) : null;
     }
     line.descript = info ? info.Descript : '';
@@ -215,6 +220,30 @@ async function normalizeLines(od, rawLines, priorities, newId, { from = 'stored'
     line.problems = lineProblems(line, info, priorities, system);
   }
   return out;
+}
+
+/**
+ * Teeth already missing (Universal), for partials (Ryan, 2026-12-18): the tooth chart's missing
+ * teeth and charted "missing tooth" conditions or extractions done. Empty if nothing can be read.
+ */
+async function missingTeeth(od, patNum) {
+  const out = new Set();
+  try {
+    const r = await od.read('od_get_tooth_chart', { pat_num: patNum });
+    const m = r && (r.missing || (r.results && r.results.missing));
+    for (const t of m || []) if (/^\d+$/.test(String(t))) out.add(String(Number(t)));
+  } catch { /* the gateway may not allow it: use the procedures */ }
+  try {
+    const r = await od.read('od_get_procedures', { pat_num: patNum, max_rows: 1000 });
+    for (const p of r.results || []) {
+      const code = String(p.procCode || p.ProcCode || '');
+      const st = String(p.ProcStatus);
+      const t = String(p.ToothNum || '');
+      if (!/^\d+$/.test(t)) continue;
+      if ((st === 'Cn' && /missing/i.test(String(p.descript || ''))) || (['C', 'EC', 'EO'].includes(st) && /^D7(1|2)\d\d$/.test(code))) out.add(String(Number(t)));
+    }
+  } catch { /* none */ }
+  return [...out].sort((a, b) => a - b);
 }
 
 /** Findings' names (and surfaces) on the same tooth as `line`. */
@@ -227,7 +256,10 @@ function findingsOn(line, lines) {
  * from the finding on the tooth; the composite code that fits the surfaces; the arch or quadrant
  * from the tooth; the diagnosis the finding points to. Returns true when the code changed.
  */
-async function predictLine(od, line, info, all, dxList) {
+const isPartial = (line, info) => /partial|flipper|interim/i.test(String((info && info.Descript) || '')) || /^D5(2[1-9]|8[2-3])\d$/.test(line.procCode);
+const archOfCode = (info) => (/maxill/i.test(String((info && info.Descript) || '')) ? 'U' : /mandib/i.test(String((info && info.Descript) || '')) ? 'L' : '');
+
+async function predictLine(od, line, info, all, dxList, ctx = {}) {
   const area = info ? String(info.TreatArea || '').toLowerCase() : '';
   const no = (f) => line.declined.includes(f);
   // Whole-tooth codes (root canals, crowns, seats, implants, extractions): no surfaces.
@@ -239,6 +271,15 @@ async function predictLine(od, line, info, all, dxList) {
     if (v) { line.area = v; line.guessed.area = true; if (line.tooth) line.tooth = ''; }
   }
   if (!['arch', 'quad', 'sextant'].includes(area)) line.area = '';
+  // Partials charted by the teeth they replace: the missing teeth in that arch (chart, plus teeth
+  // this plan takes out), without wisdom teeth (Ryan, 2026-12-18).
+  // (Only once the missing teeth have been read: ctx.missing is a list.)
+  if (area === 'toothrange' && Array.isArray(ctx.missing) && !line.toothRange && !no('range') && isPartial(line, info)) {
+    const arch = archOfCode(info) || predict.archOf(line.tooth);
+    const out = all.filter((l) => l !== line && /^D7(1|2)\d\d$/.test(l.procCode) && l.tooth).map((l) => l.tooth);
+    const teethNow = [...new Set([...ctx.missing, ...out])].filter((t) => /^\d+$/.test(t) && !['1', '16', '17', '32'].includes(t) && predict.archOf(t) === arch);
+    if (arch && teethNow.length) { line.toothRange = teethNow.sort((a, b) => a - b).join(','); line.guessed.range = true; if (line.tooth) line.tooth = ''; }
+  }
   // Fillings: surfaces from the finding on the same tooth.
   if (area === 'surf' && !line.surfaces && line.tooth && !no('surfaces')) {
     const f = findingsOn(line, all).find((x) => x.surfaces);
@@ -252,7 +293,9 @@ async function predictLine(od, line, info, all, dxList) {
   }
   // Diagnosis: filled in only when a finding on the tooth points to it; else offered as chips.
   if (!line.dxDefNum && line.needsDx !== false && !/^N/i.test(line.procCode) && !no('dx')) {
-    const s = predict.suggestDx(line.procCode, findingsOn(line, all).map((f) => f.descript || f.procCode), dxList, 3);
+    // A partial over teeth that are missing: that's the finding (so "Missing" is filled in).
+    const found = findingsOn(line, all).map((f) => f.descript || f.procCode).concat(line.toothRange && isPartial(line, info) && Array.isArray(ctx.missing) ? ['missing tooth'] : []);
+    const s = predict.suggestDx(line.procCode, found, dxList, 3);
     if (s.sure) { line.dxDefNum = s.sure.defNum; line.guessed.dx = true; }
   }
   return changed;
@@ -588,7 +631,8 @@ async function makeDraft({ claude, od, store, kind, patNum, dictation, who, toda
     };
     // Once more with the findings beside the plan lines, so fillings take the surfaces and the
     // diagnosis from what was found on the same tooth (Ryan, 2026-12-16).
-    draft.plan.items = await normalizeLines(od, draft.plan.items, priorities, store.newId, { from: 'stored', system: numbering, requireDx });
+    draft.plan.missingTeeth = await missingTeeth(od, patNum);
+    draft.plan.items = await normalizeLines(od, draft.plan.items, priorities, store.newId, { from: 'stored', system: numbering, requireDx, missing: draft.plan.missingTeeth });
     // No visits said: take them from the numbered priorities, so the order list matches.
     require('./order').fillVisits(draft.plan.items, priorities);
     if (!draft.plan.items.length) draft.warnings.push('Claude found no procedures in the dictation. Add lines below, or discard.');

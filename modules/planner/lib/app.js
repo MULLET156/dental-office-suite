@@ -307,7 +307,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       // Written lines are never dropped, even if the form lost them.
       for (const l of draft.plan.items) if (l.written && !raw.some((r) => r.id === l.id)) raw.push(l);
       // Typed teeth are in the office's numbering; lines already written stay as stored.
-      draft.plan.items = await normalizeLines(od, raw, await od.priorities(), store.newId, { from: system, system, requireDx: officeSettings().requireDx !== false });
+      draft.plan.items = await normalizeLines(od, raw, await od.priorities(), store.newId, { from: system, system, requireDx: officeSettings().requireDx !== false, missing: draft.plan.missingTeeth || [] });
       const target = String(form.get('target') || 'none');
       if (!draft.plan.writtenPlanNum) {
         if (target === 'new') draft.plan.target = { type: 'new', heading: String(form.get('heading') || '').trim().slice(0, 200) };
