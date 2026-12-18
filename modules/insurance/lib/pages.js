@@ -182,7 +182,10 @@ function planCard(plan, { canConfirm, base, patNum }) {
 </section>`;
 }
 
-function breakdownPage(who, opts, { patient, bd, canConfirm, canWrite, drafts, notice, error, flex = '', planKind = '' }) {
+// "Dec 12, 2026": verified dates always with the year.
+const shortDate = (ymd) => new Date(`${String(ymd).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+function breakdownPage(who, opts, { patient, bd, canConfirm, canWrite, drafts, notice, error, flex = '', planKind = '', verified = null }) {
   const b = esc(who.base);
   const n = patient.PatNum;
   const plans = bd.plans.length ? bd.plans.map((p) => planCard(p, { canConfirm, base: who.base, patNum: n })).join('') : '<div class="ins-empty"><strong>No insurance on file.</strong> Read the patient\'s card to add it.</div>';
@@ -212,7 +215,11 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
   <div class="ins-tools"><button class="tdc-btn" type="submit">Mark benefits verified</button></div>
   <p class="tdc-muted">Adds a commlog "Benefits verified" to the chart${canWrite ? '' : ' once the Connector\'s insurance tools are installed'}.</p>
 </form>` : '';
-  return layout(who, { title: `Pt #${n}`, ...opts }, `${pagehead({ icon: 'shield', title: patientName(patient), count: `#${n}`, chips: !bd.plans.length ? [['No insurance on file', 'warn']] : planKind === 'prepay' ? [['Prepay plan']] : planKind === 'call' ? [['Verify by phone']] : [], end: flex ? `<span class="ins-end">${flexMark(flex)}</span>` : '', help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
+  return layout(who, { title: `Pt #${n}`, ...opts }, `${pagehead({ icon: 'shield', title: patientName(patient), count: `#${n}`, chips: !bd.plans.length ? [['No insurance on file', 'warn']] : planKind === 'prepay' ? [['Prepay plan']] : [
+    ...(planKind === 'call' ? [['Verify by phone']] : []),
+    // #359: "Verified by Flex on <date>" from Open Dental's verified date (Flex stamps it).
+    ...(verified ? [verified.date ? [`Verified${verified.by === 'flex' ? ' by Flex' : ''} ${shortDate(verified.date)}`, verified.current ? 'ok' : 'warn'] : ['Never verified', 'warn']] : []),
+  ], end: flex ? `<span class="ins-end">${flexMark(flex)}</span>` : '', help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
 ${notice ? callout('ok', notice) : ''}${error ? callout('alert', error) : ''}
 ${bd.notes.map((x) => callout('info', 'Partial breakdown', `<p>${esc(x)}</p>`)).join('')}
 ${waiting}
@@ -482,7 +489,8 @@ ${saved ? callout('ok', 'Saved.') : ''}
 <section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings"><input type="hidden" name="part" value="flex"><div class="tdc-setrows">
 ${setRow('Flex', `${flexSet ? '<strong>Open in Flex</strong> shows on each patient.' : 'Not set: no Open in Flex links.'} The Flex address is in Settings → Connections.`, `<a class="tdc-btn" href="/settings/connections#flex">Open</a>`)}
 ${setRow('Insurers to call', 'Plans Flex can\'t verify online. One insurer per line (part of the name is enough). Their patients show "call the insurer" on the to-verify list.', `<textarea name="callCarriers" aria-label="Insurers to call" rows="3" maxlength="3000">${esc(settings.callCarriers || '')}</textarea>`, 'tdc-setrow-wide')}
-${setRow('Prepay plans', 'Plans where the patient pays and is reimbursed, e.g. Devoted. One per line. These patients are left off the to-verify list.', `<textarea name="prepayCarriers" aria-label="Prepay plans" rows="3" maxlength="3000" placeholder="Devoted">${esc(settings.prepayCarriers || '')}</textarea>`, 'tdc-setrow-wide')}
+${setRow('Re-verify after', 'How long a verification counts (Flex\'s or ours). After that, or once the plan year restarts, the patient needs a look again.', `<span class="ins-inline"><input name="reverifyMonths" aria-label="Re-verify after, months" type="number" min="1" max="24" step="1" inputmode="numeric" value="${Number(settings.reverifyMonths) || 6}"> months</span>`)}
+${setRow('Prepay plans', 'Plans where the patient pays and is reimbursed, e.g. Devoted. One per line. They show as "prepay plan" on the need-a-look list.', `<textarea name="prepayCarriers" aria-label="Prepay plans" rows="3" maxlength="3000" placeholder="Devoted">${esc(settings.prepayCarriers || '')}</textarea>`, 'tdc-setrow-wide')}
 </div><div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>
 </form></section>
 <h3 class="tdc-gh"><span>Saving to Open Dental</span></h3>

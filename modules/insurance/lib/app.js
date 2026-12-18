@@ -23,7 +23,9 @@ const STAGE_EVERY_MS = 5 * 60 * 1000;
 // 2 minutes, and only log it if the gateway is still down after that (TDC-Insurance#21).
 const RETRY_MS = 5 * 1000;
 const RETRY_WINDOW_MS = 2 * 60 * 1000;
-const VERIFY_DAYS = 30;
+// How long a verification counts (#433: the office's re-verify window, 6 months at TDC, the same
+// as Flex's). Owners can change it in Settings (1-24 months).
+const REVERIFY_MONTHS = 6;
 const READY_DAYS = 3; // ready for the visit: the next 3 clinic days (roadmap #487)
 const MAX_UPLOAD = 25 * 1024 * 1024; // CONTRACT §2 pass-through limit
 
@@ -213,6 +215,22 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       return { pictures: [], error: imagingError(e) };
     }
   }
+  function reverifyCutoff() {
+    const m = Math.min(24, Math.max(1, Number(store.getSettings().reverifyMonths) || REVERIFY_MONTHS));
+    const d = new Date(`${today()}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - m);
+    return d.toISOString().slice(0, 10);
+  }
+  // "Verified by Flex on …" (#359): Open Dental's verified date, set by Flex unless Insurance set it
+  // the same day (Mark benefits verified, a card, a booklet), then it was staff here.
+  async function verifiedInfo(patNum) {
+    const rows = await od.report('insurance_remaining', { patients: String(Number(patNum)) }).then((r) => r.rows).catch(() => null);
+    if (!rows) return null;
+    const odDate = rows.map((r) => String(r.LastVerified || '').slice(0, 10)).filter(Boolean).sort().pop() || '';
+    const oursDate = String(store.lastWritten([CARD, BOOKLET, VERIFY])[Number(patNum)] || '').slice(0, 10);
+    const date = [odDate, oursDate].sort().pop() || '';
+    const ys = rows.map((r) => String(r.BenefitYearStart || '').slice(0, 10)).filter(Boolean).sort().pop() || '';
+    return { date, by: date && date === odDate && date !== oursDate ? 'flex' : date ? 'here' : '', current: !!(date && date >= reverifyCutoff() && !(ys && date < ys)) };
+  }
   const flexLink = (patNum) => { const u = flexBase(); return u ? `${u}/#/pats/details/${Number(patNum)}` : ''; };
   const canConfirm = (who) => hasRole(who, CONFIRM_ROLES);
   function writeNote(patNum) {
@@ -274,22 +292,20 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       if (d && (!odLast.has(n) || d > odLast.get(n))) odLast.set(n, d);
     }
     const ours = store.lastWritten([CARD, BOOKLET, VERIFY]);
-    const cutoff = new Date(`${today()}T12:00:00Z`); cutoff.setUTCDate(cutoff.getUTCDate() - VERIFY_DAYS);
-    const cut = cutoff.toISOString().slice(0, 10);
-    const rows = [];
+    const cut = reverifyCutoff();
+    const rows = []; let verified = 0;
     for (const r of pats) {
       const n = Number(r.PatNum);
-      if (carriersOf && !carriersOf.has(n)) continue; // no insurance: nothing to verify
-      const kind = carriersOf ? planKind(carriersOf.get(n)) : 'verify';
-      if (kind === 'prepay') continue; // patient prepays and is reimbursed: nothing to verify
+      // #433: no insurance on file and prepay plans (e.g. Devoted) are "need a look": Flex can't verify them.
+      const kind = carriersOf && !carriersOf.has(n) ? 'none' : carriersOf ? planKind(carriersOf.get(n)) : 'verify';
       const last = [odLast.get(n) || '', String(ours[n] || '').slice(0, 10)].sort().pop() || '';
       const ys = yearStart.get(n) || '';
       const sinceYear = !!(last && ys && last < ys);
-      if (last && last >= cut && !sinceYear) continue;
+      if (kind !== 'none' && kind !== 'prepay' && last && last >= cut && !sinceYear) { verified++; continue; }
       const visits = visitsOf.get(n) || [r];
       const isNew = visits.some((v) => v.IsNewPatient === true || v.IsNewPatient === 1 || v.IsNewPatient === '1');
       const treatment = visits.some((v) => FULL_BREAKDOWN.test(String(v.Procedures || '')));
-      const reasons = [
+      const reasons = kind === 'none' ? ['no insurance on file'] : kind === 'prepay' ? ['prepay plan: patient pays, then is reimbursed'] : [
         ...(isNew ? ['new patient'] : []),
         ...(treatment ? ['treatment visit'] : []),
         ...(kind === 'call' ? ['call the insurer'] : []),
@@ -297,9 +313,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       ];
       const name = shortName({ LName: r.LName, FName: r.FName, Preferred: r.Preferred });
       od.remember && od.remember({ PatNum: n, LName: r.LName, FName: r.FName, Preferred: r.Preferred });
-      rows.push({ PatNum: n, name, time: r.Time || '', last, kind, reasons, full: isNew || treatment });
+      rows.push({ PatNum: n, name, time: r.Time || '', last, kind, reasons, full: (isNew || treatment) && kind !== 'none' && kind !== 'prepay' });
     }
-    const value = { date, rows };
+    const value = { date, rows, total: pats.length, verified };
     tileCache.set(`verify:${date}`, { at: now(), value });
     return value;
   }
@@ -313,16 +329,20 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       const v = await withTimeout(toVerify(office), 2500);
       if (!v.date) return { ...base, value: '0', label: 'no clinic day ahead', status: 'ok', items: [] };
       const day = new Date(`${v.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
-      // Flex's misses first (it should have checked these), then plans to phone; never verified, then oldest.
-      const rows = [...v.rows].sort((x, y) => (x.kind === 'call') - (y.kind === 'call') || (x.last || '').localeCompare(y.last || '') || String(x.time).localeCompare(String(y.time)));
+      // #433 (Ryan 2026-12-16): "Tomorrow: 14 of 16 verified by Flex · 2 need a look". Flex's misses
+      // first (it should have checked these), then plans to phone, then no insurance and prepay plans.
+      const order = { verify: 0, call: 1, none: 2, prepay: 3 };
+      const rows = [...v.rows].sort((x, y) => (order[x.kind] - order[y.kind]) || (x.last || '').localeCompare(y.last || '') || String(x.time).localeCompare(String(y.time)));
       const month = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+      const why = (r) => (r.kind === 'none' ? 'no insurance on file' : r.kind === 'prepay' ? 'prepay plan' : [r.kind === 'call' ? 'call the insurer' : '', r.last ? `last ${month(r.last)}` : 'never verified'].filter(Boolean).join(' · '));
       return {
         ...base,
+        title: `Insurance for ${day}`,
         value: String(rows.length),
-        label: `to verify for ${day}`,
+        label: rows.length ? `need a look · ${v.verified} of ${v.total} verified by Flex` : `all ${v.total} verified by Flex`,
         status: rows.length ? 'warn' : 'ok', // worth a look, never red (DESIGN.md tile colours)
         items: rows.slice(0, 8).map((r) => ({
-          text: [r.time, showNames ? r.name : '', r.kind === 'call' ? 'call the insurer' : '', r.last ? `last ${month(r.last)}` : 'never verified'].filter(Boolean).join(' · '),
+          text: [r.time, showNames ? r.name : '', why(r)].filter(Boolean).join(' · '),
           href: `/patient/${r.PatNum}`,
         })),
       };
@@ -483,7 +503,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         const part = String(form.get('part') || 'flex');
         if (part === 'flex') {
           const clean = (k) => String(form.get(k) || '').split(/\r?\n/).map((x) => x.trim().slice(0, 60)).filter(Boolean).slice(0, 100).join('\n');
-          store.saveSettings({ callCarriers: clean('callCarriers'), prepayCarriers: clean('prepayCarriers') }); // flexUrl kept as the fallback
+          const months = form.get('reverifyMonths') === null ? undefined : Number(form.get('reverifyMonths'));
+          if (months !== undefined && !(Number.isInteger(months) && months >= 1 && months <= 24)) return notSaved('Re-verify after: a whole number of months, 1 to 24.');
+          store.saveSettings({ callCarriers: clean('callCarriers'), prepayCarriers: clean('prepayCarriers'), ...(months !== undefined ? { reverifyMonths: months } : {}) }); // flexUrl kept as the fallback
           tileCache.clear();
         }
         saved = true;
@@ -521,7 +543,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         const bd = await breakdown(patNum);
         const drafts = canConfirm(who) ? store.listDrafts().filter((d) => d.patNum === patNum) : [];
         const notice = url.searchParams.get('discarded') ? 'Discarded. Nothing was written.' : '';
-        return send(res, 200, pages.breakdownPage(who, pageOpts(who), { patient, bd, canConfirm: canConfirm(who), canWrite: od.canWrite(), drafts, notice, error: '', flex: flexLink(patNum), planKind: bd.plans.length ? planKind(bd.plans.map((p) => p.carrier).filter(Boolean)) : '' }));
+        const verified = bd.plans.length ? await withTimeout(verifiedInfo(patNum), 4000).catch(() => null) : null;
+        return send(res, 200, pages.breakdownPage(who, pageOpts(who), { patient, bd, canConfirm: canConfirm(who), canWrite: od.canWrite(), drafts, notice, error: '', flex: flexLink(patNum), verified, planKind: bd.plans.length ? planKind(bd.plans.map((p) => p.carrier).filter(Boolean)) : '' }));
       }
       if (sub === '/print' && M === 'GET') {
         return send(res, 200, pages.printPage(who, pageOpts(who), { patient, bd: await breakdown(patNum), today: today() }));

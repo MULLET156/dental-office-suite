@@ -52,7 +52,7 @@ function get(p, roles = 'front') {
   const tile = await get('/tiles/verify');
   let t = {};
   try { t = JSON.parse(tile.body); } catch { /* */ }
-  check('tile answers', tile.status === 200 && t.title === 'Insurance to verify' && ['ok', 'warn'].includes(t.status));
+  check('tile answers', tile.status === 200 && /^Insurance (for [A-Z][a-z]+day|to verify)$/.test(String(t.title)) && (t.value === '—' || /need a look|verified by Flex|clinic day/.test(String(t.label))) && ['ok', 'warn'].includes(t.status));
   check('history', (await get('/history')).status === 200);
   process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e.message); process.exit(1); });
