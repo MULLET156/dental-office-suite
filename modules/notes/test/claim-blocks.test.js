@@ -124,3 +124,12 @@ test('diagnosis: only this tooth\'s part of a note, the same kind of work, the l
   const b = assemble([{ code: 'D2740', tooth: '5' }, { code: 'D2950', tooth: '5' }], { who, history: h });
   assert.match(b.text, /CORE BUILDUP #5: ___\(Dx Buildup\)/, 'the buildup asks instead of borrowing another diagnosis');
 });
+
+test('usuals (Ryan, 2026-12-18): extraction hemostasis with gauze pressure; implant crown screw 35 N·cm', () => {
+  const ext = assemble([{ code: 'D7140', tooth: '30', surfaces: '' }], { age: 50, who });
+  assert.match(ext.note || ext.text || JSON.stringify(ext), /Hemostasis achieved with gauze pressure/);
+  const imp = assemble([{ code: 'D6058', tooth: '30', surfaces: '' }], { age: 50, who });
+  const t = imp.note || imp.text || JSON.stringify(imp);
+  assert.match(t, /Screw torqued to 35 N·cm/);
+  assert.doesNotMatch(t, /___\(Screw Torque\)/);
+});

@@ -64,6 +64,8 @@ These are in Smart Notes' drafts at once. Open Dental's own copies of the Auto N
 
 - **Already a group note in Open Dental?** (0.26.0): if the patient already has a group note for that visit day in Open Dental (for example someone wrote it straight in Open Dental), the patient and the note draft show a yellow card **Already a group note in Open Dental** with the first words, Signed or Unsigned, and **Open it** (to add to that note instead). Confirm asks once: tap Confirm again to add a second note anyway. If Open Dental can't be checked, the card says so.
 
+**0.32.1** (Ryan, 2026-12-18): extractions fill **Hemostasis achieved with gauze pressure** and implant crowns **35 N·cm** screw torque as the usual (tap to change).
+
 **0.32.0** (sync, 2026-12-17):
 - **Auto Notes: Update.** Settings → *Auto Notes in Open Dental* → **Check** now also lists "TDC …" Auto Notes and prompts whose text in Open Dental is older than Smart Notes' (for example the 8 visit blocks changed in 0.28.0). The owner's **Update in Open Dental** brings them up to date and reads them back (gateway 0.51.0, #449). Nothing is deleted, and Auto Notes not starting with "TDC" are never touched.
 - **Who is which provider** comes from Dashboard → Settings → People (*This is a provider*, #210). Smart Notes' own login boxes are gone from its Settings; the **Provider for assistants' notes** stays.

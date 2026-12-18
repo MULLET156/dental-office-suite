@@ -1,5 +1,5 @@
 {
- "version": "2026-12-17-implant",
+ "version": "2026-12-18-usuals",
  "office": "Toledo Dental Care",
  "rule": "One visit note = Open (doctor or hygiene) + Local anesthesia once if any procedure needs it (+ nitrous / sedation) + one block per completed procedure (one per tooth for fillings and crowns, one per quadrant for SRP) + Close.",
  "prompts": [
@@ -391,7 +391,8 @@
    "ControlType": "OneResponse",
    "ControlLabel": "Hemostasis",
    "ControlOptions": "Hemostasis achieved with gauze pressure\r\nHemostasis achieved with gauze pressure and a hemostatic agent",
-   "fill": "usual"
+   "fill": "usual",
+   "usual": "Hemostasis achieved with gauze pressure"
   },
   {
    "Descript": "TDC Preop ABX",
@@ -451,7 +452,8 @@
    "ControlType": "Text",
    "ControlLabel": "Screw torque (N·cm)",
    "ControlOptions": "35",
-   "fill": "usual"
+   "fill": "usual",
+   "usual": "35"
   },
   {
    "Descript": "TDC Xrays",
