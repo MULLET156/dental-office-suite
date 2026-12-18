@@ -407,6 +407,7 @@ Where one patient is open, a module that has the Flex address (`FLEX_URL`, CONTR
 - **Markup, exactly:**
   `<a class="tdc-btn tdc-flex" href="…" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>`
   The Dashboard's `tdc.css` sizes it (44px square-ish target, quiet grey border) and puts a small white backing behind the mark in dark mode, where the navy X would vanish. Don't restyle it.
+- **"Verify in Flex" (Insurance only; Ryan, 2026-12-16, #359 option 1, #493):** on Insurance's patient title row and its Ready-for-the-visit rows, the same button carries words after the mark: add `tdc-flex-label`, put `<span>Verify in Flex</span>` after the `img`, and use `aria-label="Verify in Flex (opens in a new tab)"`. Same link. Everywhere else the button is the plain mark.
 - **The mark** is Flex Dental Solutions' own, taken from flex.dental, kept in `brand/partners/flex-mark.png` and served as `/shared/flex-mark.png`. Use it only for this link to Flex, at this size, never recoloured or stretched.
 - **Only when set:** no Flex address means no button. Never a greyed-out button and never a "set up Flex" hint on a patient page; that belongs in Settings → Connections.
 - **Address:** `FLEX_URL` + `/#/pats/details/<PatNum>`. The patient number is the only patient detail in it (§5 Names).
@@ -671,6 +672,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-18: **"Verify in Flex"** label on Insurance screens only (`.tdc-flex-label`; Ryan, #359/#493; Dashboard 0.54.1).
 - 2026-12-17: **Back on a patient opened inside a main page** (`?pat=`, Smart Notes and Planner; `data-tdc-back` for others) (Ryan; Dashboard 0.52.2).
 - 2026-12-17: **Compact status tiles** (`.tdc-stats-compact`, may sit in the search row; zero tiles may be left out) and **Group by folds behind Filters** on phones (Ryan, #453; Dashboard 0.52.1).
 - 2026-12-17: **Slim header** (Ryan): one short line (name + date | practice logo in the true middle | Lock, initials) and a tab row with the page buttons; the suite mark moved to the top of the side rail (Dashboard 0.49.3).
