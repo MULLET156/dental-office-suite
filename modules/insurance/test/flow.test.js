@@ -725,3 +725,18 @@ test('ready for the visit: next 3 clinic days, with why a check (or a full break
   const h2 = await a2.request('GET', '/');
   assert.ok(/not checked since the plan year started|never checked/.test(h2.text));
 });
+
+test('patient sheet: split across two plan years when this year\'s maximum runs short (#487 item 3)', async (t) => {
+  const g = fakeGateway();
+  const a = await startApp(t, { gateway: g });
+  const plenty = await a.request('GET', '/patient/101/print');
+  assert.doesNotMatch(plenty.text, /split it across two plan years/); // enough left: nothing to split
+  g.o.used[11] = 1300; // little left this year
+  const b = await startApp(t, { gateway: g });
+  const r = await b.request('GET', '/patient/101/print');
+  assert.match(r.text, /If you split it across two plan years/);
+  assert.match(r.text, /renews on <strong>January 1, 2027<\/strong>/);
+  assert.match(r.text, /This plan year<\/th><\/tr><tr><td>prophylaxis - adult[\s\S]*After January 1, 2027<\/th><\/tr><tr><td>crown - porcelain\/ceramic, tooth 30/);
+  assert.match(r.text, /lower your part by about <strong>\$[\d,]+\.\d\d<\/strong>/);
+  assert.match(r.text, /ask the doctor/);
+});
