@@ -103,11 +103,20 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     // folder rule is set by o.autonoteFolderError (until opendental-claude#138 accepts "Smart Notes").
     if (u.pathname === '/v1/actions/autonotes_install' && method === 'POST') {
       if (o.autonoteFolderError) return jsonResponse(400, { error: { message: o.autonoteFolderError, code: 'bad_input' } });
-      o.autonoteCalls = [...(o.autonoteCalls || []), { install: body.install === true, prompts: body.prompts.length, autonotes: body.autonotes.length, folders: [...new Set(body.autonotes.map((a) => a.folder))] }];
+      o.autonoteCalls = [...(o.autonoteCalls || []), { install: body.install === true, update: body.update === true, prompts: body.prompts.length, autonotes: body.autonotes.length, folders: [...new Set(body.autonotes.map((a) => a.folder))] }];
       const have = new Set(o.installedAutoNotes || []);
+      // o.olderAutoNotes: names whose text in Open Dental is older; o.oldGateway: before update (0.51.0).
+      const older = (o.olderAutoNotes || []).filter((n) => have.has(n));
       const add = body.autonotes.filter((a) => !have.has(a.AutoNoteName)).map((a) => a.AutoNoteName);
-      if (body.install === true) o.installedAutoNotes = [...have, ...add];
-      return jsonResponse(200, { autonotes: { mode: body.install === true ? 'install' : 'dry_run', counts: { folders: 0, prompts: add.length ? body.prompts.length : 0, autonotes: add.length }, prompts: { same: add.length ? [] : body.prompts.map((x) => x.Descript), differs: [] }, autonotes: { same: [...have], differs: [] }, folders: { create: [], existing: [{ name: 'Smart Notes', DefNum: 504 }] } } });
+      const doUpdate = body.update === true && !o.oldGateway;
+      const out = { mode: body.install === true ? 'install' : 'dry_run', counts: { folders: 0, prompts: add.length ? body.prompts.length : 0, autonotes: add.length }, prompts: { same: add.length ? [] : body.prompts.map((x) => x.Descript), differs: [] }, autonotes: { same: [...have].filter((n) => !older.includes(n)), differs: older.map((name, i) => ({ name, fields: ['MainText'], num: 900 + i })) }, folders: { create: [], existing: [{ name: 'Smart Notes', DefNum: 504 }] } };
+      if (!o.oldGateway) { out.update = body.update === true; out.updateCounts = { prompts: 0, autonotes: older.length }; }
+      if (body.install === true) {
+        o.installedAutoNotes = [...have, ...add];
+        out.created = { folders: [], prompts: [], autonotes: add };
+        if (doUpdate) { out.updated = { prompts: [], autonotes: older }; o.olderAutoNotes = []; }
+      }
+      return jsonResponse(200, { autonotes: out });
     }
     // plan_change (gateway 0.45.0): planned procedures only, this patient's; remove or surfaces/code.
     if (u.pathname === '/v1/actions/plan_change' && method === 'POST') {
@@ -282,11 +291,16 @@ async function startApp({ gateway = fakeGateway(), claude = fakeClaude(() => PLA
   await app.checkStage();
   const port = app.server.address().port;
 
-  async function request(method, pathAndQuery, { user = 'drsmith', name = 'Dr Smith', roles = 'doctor', body, raw, type, sign = true, time = Date.now(), headers = {} } = {}) {
+  async function request(method, pathAndQuery, { user = 'drsmith', name = 'Dr Smith', roles = 'doctor', body, raw, type, sign = true, time = Date.now(), headers = {}, prov } = {}) {
     const h = { ...headers };
     if (sign) {
       Object.assign(h, { 'X-TDC-User': user, 'X-TDC-Name': name, 'X-TDC-Roles': roles, 'X-TDC-Base': '/m/notes', 'X-TDC-Time': String(time) });
       h['X-TDC-Sig'] = tdcSignature(SECRET, String(time), method, pathAndQuery, user, roles, '/m/notes');
+      // prov: the Dashboard's signed X-TDC-Prov (CONTRACT §3, #210); '' = this login isn't a provider.
+      if (prov !== undefined) {
+        h['X-TDC-Prov'] = String(prov);
+        h['X-TDC-Sig2'] = require('node:crypto').createHmac('sha256', SECRET).update([String(time), method, pathAndQuery, user, roles, '/m/notes', String(prov)].join('\n')).digest('hex');
+      }
     }
     let payload;
     if (raw !== undefined) { payload = raw; h['Content-Type'] = type || 'application/octet-stream'; } else if (body !== undefined) {

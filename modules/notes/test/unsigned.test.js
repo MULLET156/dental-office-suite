@@ -91,3 +91,23 @@ test('Who is which provider leaves out providers hidden in Open Dental (Ryan, 20
   const list = providerList([{ ProvNum: 1, Abbr: 'DOC', IsHidden: false }, { ProvNum: 3, Abbr: 'OLD', IsHidden: true }, { ProvNum: 4, Abbr: 'GONE', IsHidden: 'true' }, { ProvNum: 5, Abbr: 'X', IsHidden: 1 }]);
   assert.deepEqual(list.map((p) => p.abbr), ['DOC']);
 });
+
+test('with the Dashboard\'s provider link (#210) the login list is gone; saving keeps old links and sets the assistants\' provider', async () => {
+  const t = await startApp();
+  try {
+    await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'providers', 'prov.1': 'drsmith' } });
+    const owner = { ...t.as.owner, prov: '' };
+    let s = await t.request('GET', '/settings', owner);
+    assert.match(s.text, /Dashboard → Settings → People/);
+    assert.doesNotMatch(s.text, /name="prov\.1"/);
+    assert.match(s.text, /name="assistantProv"/);
+    s = await t.request('POST', '/settings', { ...owner, body: { action: 'providers', assistantProv: '1' } });
+    assert.equal(s.status, 200);
+    s = await t.request('GET', '/settings', t.as.owner); // an older Dashboard: the saved list is still there
+    assert.match(s.text, /name="prov\.1" value="drsmith"/);
+    assert.match(s.text, /<option value="1" selected>/);
+    // The doctor's own provider comes from the header.
+    const r = await t.request('GET', '/unsigned', { ...t.as.doctor, prov: '2' });
+    assert.doesNotMatch(r.text, /isn't linked to an Open Dental provider/);
+  } finally { await t.close(); }
+});

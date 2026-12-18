@@ -6,7 +6,7 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 2. The note is **already drafted** from today's work: the procedures completed today (or, if nothing is marked complete yet, the work planned on today's appointment), the office's Auto Notes or procedure default notes, and clean professional wording.
 3. Anything that changes from visit to visit is left as a blank, for example `___(Anesthetic: name, carpules, strength)` or `___(Shade)`. It's never filled in from habit.
 4. **Add or correct** by speaking (Wispr Flow, or the office mic) or typing in plain words, for example *"two carps articaine 4% with epi, shade A2, tolerated well, PARQ given"*, then tap **Update the note**. Claude puts each piece in the right place and fills the matching blanks.
-5. **Before you Confirm** shows what the Oregon Board of Dentistry and insurers expect but the note doesn't have yet: anesthetic name, amount and strength; consent; reasons for a crown, buildup or extraction; pocket depths for SRP. Board items are reminders; insurance reasons, blanks and safety items (**Fix first**) hold Confirm until the note has them. **The owner can change the checks** (new in 0.3.0): see below.
+5. **Before you Confirm** shows what the Oregon Board of Dentistry and insurers expect but the note doesn't have yet: anesthetic name, amount and strength; consent; reasons for a crown, buildup or extraction; pocket depths for SRP. Board items, blanks and safety items (**Fix first**) hold Confirm until the note has them; insurance items are reminders (since 0.30.0). **The owner can change the checks** (new in 0.3.0): see below.
 6. A doctor, hygienist or owner taps **Confirm**: the note is written as the visit's **group note** in Open Dental and read back.
 
 7. **Unsigned notes** (new in 0.2.0): each doctor and hygienist sees their own unsigned notes in Open Dental, oldest first, on the **Unsigned notes** page and on their Home tile. The owner can also look at everyone's. Sign them right there (below).
@@ -19,7 +19,7 @@ Part of the Dental Office Suite for Toledo Dental Care. Smart Notes writes **eve
 
 **Page titles** (0.6.1): a page about one patient shows *Pt #1234 · Smart Notes* in the browser tab and its history, never the patient's name.
 
-**Insurance reasons hold Confirm** (0.7.0): the *Insurance* items under *Before you Confirm* (why a crown, why a buildup, SRP pocket depths, why an extraction, when the tooth was lost for an implant, and the office's own insurance checks) must be in the note before Confirm writes it. *Board* reminders still only remind. A check that doesn't fit the office can be switched off in Settings → Smart Notes → Checks before Confirm.
+**Insurance reasons hold Confirm** (0.7.0; turned round in 0.30.0: now *Board* items hold Confirm and *Insurance* items remind): the *Insurance* items under *Before you Confirm* (why a crown, why a buildup, SRP pocket depths, why an extraction, when the tooth was lost for an implant, and the office's own insurance checks) must be in the note before Confirm writes it. *Board* reminders still only remind. A check that doesn't fit the office can be switched off in Settings → Smart Notes → Checks before Confirm.
 
 **More claim and board checks** (0.27.0, from Delta Dental's and Aetna's claim documentation guides and Oregon's record rules, OAR 818-012-0070 and 818-026):
 - *Insurance* (hold Confirm): crowns need a reason other than wear; a **cracked** tooth needs how it was confirmed (biting pain, Tooth Slooth, crack seen); a **replacement** crown needs about when the old one was placed; buildups say what's missing (cusps, walls or %); SRP has bone or attachment loss; perio maintenance has the SRP/perio history; D4346 says inflammation; D4355 says deposits blocked the exam; D7210 says flap, bone removal or sectioning; grafts and sinus lifts name the planned implant or prosthesis; implant crowns say when the implant was placed; night guards give signs of bruxism; limited exams and palliative visits give the complaint.
@@ -64,6 +64,10 @@ These are in Smart Notes' drafts at once. Open Dental's own copies of the Auto N
 
 - **Already a group note in Open Dental?** (0.26.0): if the patient already has a group note for that visit day in Open Dental (for example someone wrote it straight in Open Dental), the patient and the note draft show a yellow card **Already a group note in Open Dental** with the first words, Signed or Unsigned, and **Open it** (to add to that note instead). Confirm asks once: tap Confirm again to add a second note anyway. If Open Dental can't be checked, the card says so.
 
+**0.32.0** (sync, 2026-12-17):
+- **Auto Notes: Update.** Settings → *Auto Notes in Open Dental* → **Check** now also lists "TDC …" Auto Notes and prompts whose text in Open Dental is older than Smart Notes' (for example the 8 visit blocks changed in 0.28.0). The owner's **Update in Open Dental** brings them up to date and reads them back (gateway 0.51.0, #449). Nothing is deleted, and Auto Notes not starting with "TDC" are never touched.
+- **Who is which provider** comes from Dashboard → Settings → People (*This is a provider*, #210). Smart Notes' own login boxes are gone from its Settings; the **Provider for assistants' notes** stays.
+
 **0.31.1** (Ryan, 2026-12-17: a wrong diagnosis showed for a #5): a diagnosis offered from earlier notes now comes only from the part of the note about **that tooth** (a group note covering several teeth was giving another tooth's Dx), only from the **same kind of work** (a filling's Dx is no longer offered for a crown or buildup), and only from the last 2 years; Treatment Planner exams count for 12 months. A crown and a buildup on the same tooth each keep their own. When nothing fits, the note asks.
 
 **0.31.0** (Ryan, 2026-12-17): **Assistants can Confirm.** The note goes into Open Dental unsigned and the doctor checks it when he signs. A **Provider** list by *Where it goes* says whose name the group note goes under: the confirmer's own provider, or for an assistant the office's choice in **Settings → Who is which provider → Provider for assistants' notes** (Dr. Millet at TDC), or the patient's primary provider. Changing a plan (surfaces, No buildup needed), editing a written note and signing stay with doctors, hygienists and the owner.
@@ -80,39 +84,36 @@ These are in Smart Notes' drafts at once. Open Dental's own copies of the Auto N
 - **Kids' anesthetic maximum.** For a patient under 18 with local anesthetic in the note, the note asks for the weight (*Weight: ___ lb*). If the carpules are over the maximum for that weight and anesthetic (two anesthetics add up), Confirm waits with a red **Fix first** item that shows the numbers.
 - **Note vs chart.** If the note says a tooth or surfaces that today's chart doesn't have (for example the note says *#31 O* and the chart has *#30 O*), Confirm waits and shows both, until the note or the chart is fixed.
 - **Your usual picks learn.** Smart Notes counts which option of each usual pick ends up in your confirmed notes (counts only: no patients, no note text). When another option wins most of your last month (at least 5 notes), the Smart Notes home page asks: *Make it my usual* or *Keep*. Nothing changes until you tap, and it's only for your own notes.
-- **Auto Notes into Open Dental.** Dashboard → Settings → Apps → Smart Notes → *Auto Notes in Open Dental*: **Check** shows what would be added to the "Smart Notes" folder (it writes nothing). Then the owner taps **Add them to Open Dental**. It only adds what's missing; it never changes or deletes an Auto Note or prompt. Installed in the office on 2026-12-14 (50 Auto Notes, 114 prompts; gateway 0.44.1 or later). Prompt names may only use letters, numbers, underscores and spaces.
+- **Auto Notes into Open Dental.** Dashboard → Settings → Apps → Smart Notes → *Auto Notes in Open Dental*: **Check** shows what would be added to the "Smart Notes" folder (it writes nothing). Then the owner taps **Add** (or **Update**). It adds what's missing and brings "TDC …" Auto Notes and prompts whose text changed in Smart Notes up to date (gateway 0.51.0 or later; older gateways only add). It never deletes, and never touches Auto Notes that don't start with "TDC". First installed in the office on 2026-12-14. Prompt names may only use letters, numbers, underscores and spaces.
 
-**Coming next:** the office's own Auto Notes (draft in `docs/tdc-autonotes/`, waiting for Ryan's review).
+**Maybe later** (Ryan, 2026-12-17): Auto Notes picked from today's procedure codes.
 
 ## Change the checks before Confirm
 
 Dashboard → Settings (gear) → Apps → **Smart Notes** → **Checks before Confirm**:
 
-- **Built-in checks** (board and insurance): untick one to stop showing it, then **Save checks**.
+- **Built-in checks**, grouped **Board** (required: they hold Confirm) and **Insurance** (reminders). Each has a menu to move it to the other group and a switch to turn it off; then **Save checks**.
 - **The office's own checks**: one row each.
   - **Codes**: the procedures it's for, for example `D2740, D2750`. `D27*` means every code starting with D27.
   - **Words that count**: if the note has any one of these, the reminder isn't shown, for example `stump shade, ND`.
   - **Reminder**: what to show when none of the words is there, for example `Crown: note the stump shade.`
-  - **Kind**: Board or Insurance (only the label).
-  - To remove a row, empty it and save. Three empty rows are always there for new ones.
+  - **Kind**: Board (holds Confirm) or Insurance (reminds).
+  - To remove a row, empty it and save. One empty row is always there for a new one.
 
 ## Set up once: who is which provider
 
-Smart Notes needs to know which Open Dental provider each person is, because the Dashboard only tells it their login name.
+Which Open Dental provider each person is, is set in the Dashboard: **Settings → People**, open a person, tick **This is a provider** and pick their provider. It decides whose unsigned notes each person sees and who may sign which notes. Only the owner or an admin can change it.
 
-1. In the Dashboard, open **Settings** (the gear) → **Apps** → **Smart Notes**.
-2. Find **Who is which provider**. Each Open Dental provider has a box.
-3. Type that person's **login name** from Dashboard → Settings → Staff (for example `rmillet`) next to their provider. Leave a box empty for anyone who doesn't use Smart Notes.
-4. Tap **Save providers**.
+In **Settings → Apps → Smart Notes → Who is which provider**, pick the **Provider for assistants' notes** (Dr. Millet at TDC): a note an assistant confirms goes under that provider, who reviews and signs it. On each note it can be changed.
 
-Only the owner or an admin can change this, so nobody can make themselves someone else's provider. A login can belong to one provider only.
+(With a Dashboard older than 0.49.0, this card instead has a login-name box per provider.)
 
 ## Safety
 
-- Claude only **reads** Open Dental. Only Confirm writes, and Smart Notes can write **notes only** (the visit's group note, a line added to an earlier procedure's note, or a new version of a note when you tap Edit note). It can't plan or chart procedures.
+- Claude only **reads** Open Dental. Smart Notes writes only when someone taps: **Confirm** (the visit's group note, or a line added to an earlier procedure's note), **Edit note** (a new version of a note), **Sign** (the note's own provider), **Change surfaces** / **No buildup needed** (today's filling or buildup), and the owner's **Auto Notes** Add/Update. It can't add or chart procedures.
 - Every write is read back. A failed Confirm never writes the same note twice.
 - What you say or type is sent to Claude and dropped. It's never stored or logged. The draft note waits in Smart Notes until Confirm or Discard.
-- Assistants can start and edit notes; a doctor, hygienist or owner confirms.
+- Assistants can start, edit and Confirm notes (unsigned, under the provider for assistants' notes); only the note's own provider signs.
 
 ## How to test (Windows)
 
@@ -124,4 +125,4 @@ Only the owner or an admin can change this, so nobody can make themselves someon
 
 ## The office mic
 
-Smart Notes uses the suite's shared speech service on the office server (`127.0.0.1:3110`). It is its own part of the suite (`services/speech/`). The owner picks Off, Fast or Accurate once for the suite in **Dashboard → Settings → Dictation**, with the office words. Tooth numbers (Settings → Office) and the Claude model (Settings → Connections) are shared with Treatment Planner too (CONTRACT §8); Smart Notes' own Settings page keeps only where notes start, the checks before Confirm and who is which provider. Audio and text are never stored or logged. Never the browser's built-in speech (it sends audio to Google).
+Smart Notes uses the suite's shared speech service on the office server (`127.0.0.1:3110`). It is its own part of the suite (`services/speech/`). The owner picks Off, Fast or Accurate once for the suite in **Dashboard → Settings → Dictation**, with the office words. Tooth numbers follow Open Dental's own setting (Universal or FDI; there's no switch) and the Claude model (Settings → Connections) is shared with Treatment Planner too (CONTRACT §8); Smart Notes' own Settings page keeps only where notes start, the checks before Confirm and who is which provider. Audio and text are never stored or logged. Never the browser's built-in speech (it sends audio to Google).

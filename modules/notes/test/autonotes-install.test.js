@@ -41,7 +41,7 @@ test('Check is a dry run; Add only by the owner with the checked version; then n
     assert.equal(t.gateway.autonoteCalls.filter((c) => c.install).length, 0);
 
     page = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'autonotes-install', checked: version } });
-    assert.match(page.text, /Added to Open Dental/);
+    assert.match(page.text, /Done in Open Dental/);
     page = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'autonotes-check' } });
     assert.match(page.text, /Already in Open Dental/);
   } finally { await t.close(); }
@@ -54,5 +54,38 @@ test('the gateway\'s refusal is shown in plain words', async () => {
     const page = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'autonotes-check' } });
     assert.match(page.text, /Not done/);
     assert.match(page.text, /folder must start with &quot;TDC&quot;/);
+  } finally { await t.close(); }
+});
+
+test('TDC Auto Notes with an older text in Open Dental are brought up to date (gateway 0.51.0, #449)', async () => {
+  const t = await startApp();
+  try {
+    const { autonotes } = installSet();
+    t.gateway.installedAutoNotes = autonotes.map((a) => a.AutoNoteName);
+    t.gateway.olderAutoNotes = [autonotes[0].AutoNoteName, autonotes[1].AutoNoteName];
+    let page = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'autonotes-check' } });
+    assert.equal(t.gateway.autonoteCalls.at(-1).update, true);
+    assert.equal(t.gateway.autonoteCalls.at(-1).install, false);
+    assert.match(page.text, /To bring up to date/);
+    assert.match(page.text, />Update in Open Dental</);
+    const version = page.text.match(/name="checked" value="([^"]+)"/)[1];
+    page = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'autonotes-install', checked: version } });
+    assert.match(page.text, /brought 2 Auto Notes and 0 prompts up to date/);
+    page = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'autonotes-check' } });
+    assert.match(page.text, /Already in Open Dental, the same/);
+  } finally { await t.close(); }
+});
+
+test('an older gateway leaves changed Auto Notes as they are and says so', async () => {
+  const t = await startApp();
+  try {
+    const { autonotes } = installSet();
+    t.gateway.installedAutoNotes = autonotes.map((a) => a.AutoNoteName);
+    t.gateway.olderAutoNotes = [autonotes[0].AutoNoteName];
+    t.gateway.oldGateway = true;
+    const page = await t.request('POST', '/settings', { ...t.as.owner, body: { action: 'autonotes-check' } });
+    assert.match(page.text, /left as they are until the gateway is updated/);
+    assert.match(page.text, /Nothing to add/);
+    assert.doesNotMatch(page.text, /Update in Open Dental/);
   } finally { await t.close(); }
 });
