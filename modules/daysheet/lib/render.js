@@ -202,6 +202,20 @@ function fold(icon, title, fact, { status = '', body = '', open = false, label =
 </details>`;
 }
 
+/**
+ * A tooth in the office's numbering (CONTRACT §8 TDC_TEETH, #431/#436): Open Dental keeps Universal
+ * (1–32, A–T); FDI shows two digits (11–48, primary 51–85). Anything else is shown as it is.
+ */
+const PRIMARY = 'ABCDEFGHIJKLMNOPQRST';
+function toothText(t, teeth) {
+  const v = String(t || '').trim();
+  if (teeth !== 'fdi') return v;
+  if (/^\d+$/.test(v) && +v >= 1 && +v <= 32) { const n = +v; return String(n <= 8 ? 19 - n : n <= 16 ? 12 + n : n <= 24 ? 55 - n : 16 + n); }
+  const i = PRIMARY.indexOf(v.toUpperCase());
+  if (v.length === 1 && i >= 0) return String(i < 5 ? 55 - i : i < 10 ? 56 + i : i < 15 ? 85 - i : 66 + i);
+  return v;
+}
+
 function renderPanel(p, { today, settings, showFinder = false, plan = null }) {
   const a = p.appt;
   const t = a ? clock(a.Time || a.AptDateTime) : null;
@@ -219,8 +233,8 @@ ${a ? `<p class="tdc-muted" style="margin:0 0 2px;font-size:14px">${when}</p>
     body: p.items.length ? `<section class="tdc-list" aria-label="Planned, not scheduled">
 ${p.items.map((x) => `<div class="tdc-row" data-status="${x.priority ? 'info' : 'new'}" style="padding:8px 12px">
   <div class="tdc-row-main">
-    <p class="tdc-row-title" style="font-size:15px">${esc(x.label)}</p>
-    <div class="tdc-row-chips">${x.codes.map((c) => `<span class="tdc-chip tdc-mono">${esc(c)}</span>`).join('')}${!x.grouped && x.tooth ? chip('#' + x.tooth + (x.surf ? ' ' + x.surf : '')) : !x.grouped && x.surf ? chip(x.surf) : ''}${x.priority ? chip(prioText(x.priority), 'info') : ''}${x.dateTP ? chip('Planned ' + shortDate(x.dateTP, today)) : ''}</div>
+    <p class="tdc-row-title" style="font-size:15px">${esc(x.label)}${x.grouped && x.tooth ? ' #' + esc(toothText(x.tooth, settings.teeth)) : ''}</p>
+    <div class="tdc-row-chips">${x.codes.map((c) => `<span class="tdc-chip tdc-mono">${esc(c)}</span>`).join('')}${!x.grouped && x.tooth ? chip('#' + toothText(x.tooth, settings.teeth) + (x.surf ? ' ' + x.surf : '')) : !x.grouped && x.surf ? chip(x.surf) : ''}${x.priority ? chip(prioText(x.priority), 'info') : ''}${x.dateTP ? chip('Planned ' + shortDate(x.dateTP, today)) : ''}</div>
   </div>
   <div class="tdc-row-side" style="color:var(--tdc-ink);font-weight:700;font-size:15px">${esc(money(x.fee))}</div>
 </div>`).join('\n')}
@@ -568,22 +582,23 @@ function dayPage(d, { base, today, current, showBroken, settings, isHome, closed
   const dayWord = isToday ? 'today' : daysBetween(today, d.date) === 1 ? 'tomorrow' : 'on this day';
   const verifyN = rows.filter((r) => needsVerify(r, today)).length;
 
+  // Compact tiles sit in the search row (Ryan, #453, DESIGN §5): Patients (show all) and only the
+  // ones with something in them.
   return page({
     base, title: isToday ? 'Today' : shortDate(d.date, today), current, date: d.date, notice,
-    // Fewer tiles (Ryan, 2026-12-17): Patients (show all) and only the ones with something in them.
-    body: `<div class="tdc-stats" role="tablist" aria-label="Show">
-${statTile('all', 'accent', 'calendar', 'Patients', '', c.all, true)}
-${c.xray ? statTile('xray', 'warn', 'tooth', 'X-rays to add', 'X-rays', c.xray, false) : ''}
-${c.planned ? statTile('planned', 'info', 'dollar', 'Unsched Tx', 'Tx', c.planned, false, c.plannedIns ? `${c.plannedIns} ins` : '') : ''}
-${c.lab ? statTile('lab', 'alert', 'flask', 'Lab not back', 'Lab', c.lab, false) : ''}
-${verifyN ? statTile('verify', 'warn', 'shield', 'Verify ins', 'Ins', verifyN, false) : ''}
-</div>
-${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for the details.`).replace('<header class="tdc-pagehead">', '<header class="tdc-pagehead" data-tdc-noback>')}
+    body: `${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for the details.`).replace('<header class="tdc-pagehead">', '<header class="tdc-pagehead" data-tdc-noback>')}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
 ${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/', keepAll: !!(mySwitch && !mySwitch.mine), extra: `\n  ${pageSwitch(b, 'View', d.date, [['List', '/day', true], ['Chairs', '/book', false]])}${mySwitch ? mineSwitch(b, isHome ? '/' : '/day', d.date, isHome, mySwitch) : ''}` })}
 ${goalLine(summary, { base, today, mine: d.mine || null, date: d.date })}
-<div class="tdc-find">
-  <input type="search" id="ds-search" placeholder="Search name, patient #, procedure, carrier…" aria-label="Search">
+<div class="tdc-find" style="flex-wrap:wrap">
+  <input type="search" id="ds-search" placeholder="Search name, patient #, procedure, carrier…" aria-label="Search" style="flex:1 1 220px;min-width:0">
+  <div class="tdc-stats tdc-stats-compact" role="tablist" aria-label="Show">
+  ${statTile('all', 'accent', 'calendar', 'Patients', '', c.all, true)}
+  ${c.xray ? statTile('xray', 'warn', 'tooth', 'X-rays to add', 'X-rays', c.xray, false) : ''}
+  ${c.planned ? statTile('planned', 'info', 'dollar', 'Unsched Tx', 'Tx', c.planned, false, c.plannedIns ? `${c.plannedIns} ins` : '') : ''}
+  ${c.lab ? statTile('lab', 'alert', 'flask', 'Lab not back', 'Lab', c.lab, false) : ''}
+  ${verifyN ? statTile('verify', 'warn', 'shield', 'Verify ins', 'Ins', verifyN, false) : ''}
+  </div>
   <select id="ds-prov" aria-label="Provider"><option value="">All providers</option>${provs.map((p) => `<option>${esc(p)}</option>`).join('')}</select>
   <select id="ds-op" aria-label="Chair"><option value="">All chairs</option>${ops.map((p) => `<option>${esc(p)}</option>`).join('')}</select>
   <select id="ds-broken" aria-label="Broken appointments" data-href-0="${b}/day?date=${d.date}" data-href-1="${b}/day?date=${d.date}&amp;broken=1"><option value="0"${showBroken ? '' : ' selected'}>Without broken</option><option value="1"${showBroken ? ' selected' : ''}>With broken</option></select>
@@ -879,4 +894,5 @@ ${lists}`,
   });
 }
 
-module.exports = { todoPage, needsVerify, withoutFinder, esc, money, page, summaryCards, planXrayForm, planNotice, confirmPlanPage, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };
+module.exports = {
+  toothText, todoPage, needsVerify, withoutFinder, esc, money, page, summaryCards, planXrayForm, planNotice, confirmPlanPage, problemPage, renderPanel, dayPage, bookPage, weekPage, patientPage, huddlePage };

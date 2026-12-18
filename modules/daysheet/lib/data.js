@@ -388,8 +388,8 @@ function groupTreatment(rows) {
       });
     });
   };
-  pair((c) => CROWN.test(c), (c) => !!BUILDUP[c], (a, b) => `Crown + ${BUILDUP[b.codes[0]]} #${a.tooth}`);
-  pair((c) => IMPLANT_CROWN.test(c), (c) => ABUTMENT.test(c), (a) => `Custom abutment + crown #${a.tooth}`);
+  pair((c) => CROWN.test(c), (c) => !!BUILDUP[c], (a, b) => `Crown + ${BUILDUP[b.codes[0]]}`);
+  pair((c) => IMPLANT_CROWN.test(c), (c) => ABUTMENT.test(c), () => 'Custom abutment + crown');
   items.forEach((it, i) => { if (!used.has(i)) out.push(it); });
   return out.sort((a, b) => prioRank(a.priority) - prioRank(b.priority) || b.fee - a.fee);
 }
