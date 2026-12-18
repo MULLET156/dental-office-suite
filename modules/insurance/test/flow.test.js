@@ -245,16 +245,21 @@ test('Mark benefits verified: commlog, and the tile stops listing the patient', 
   const g = fakeGateway();
   const a = await startApp(t, { gateway: g });
   let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
-  assert.equal(tile.title, 'Insurance to verify');
+  // #433: "Tomorrow: 0 of 2 verified by Flex · 2 need a look" (103 has no insurance on file: also a look).
+  assert.equal(tile.title, 'Insurance for Tuesday');
   assert.equal(tile.status, 'warn');
-  assert.equal(tile.value, '1'); // Tue Nov 17: 101 (103 has no insurance, so nothing to verify)
-  assert.equal(tile.label, 'to verify for Tuesday');
+  assert.equal(tile.value, '2');
+  assert.equal(tile.label, 'need a look · 0 of 2 verified by Flex');
+  assert.match(tile.items[0].text, /never verified/);
+  assert.match(tile.items[1].text, /no insurance on file/);
   const c = await a.request('POST', '/patient/101/verify', { body: a.form({ note: 'Spoke to the plan' }) });
   assert.match(c.location, /\/done\//);
   assert.match(g.o.commlogs[0].Note, /^Benefits verified 11\/16\/2026 by Jo Front \(TDC Insurance\): Spoke to the plan/);
   tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
-  assert.equal(tile.value, '0');
-  assert.equal(tile.status, 'ok');
+  assert.equal(tile.value, '1'); // only 103, no insurance on file
+  assert.equal(tile.label, 'need a look · 1 of 2 verified by Flex');
+  const page = await a.request('GET', '/patient/101');
+  assert.match(page.text, /<span class="tdc-chip" data-status="ok">Verified [A-Z][a-z]{2} \d{1,2}, \d{4}<\/span>/); // set here, so not "by Flex"
 });
 
 test('a stale form (someone else saved) is refused', async (t) => {
@@ -603,12 +608,13 @@ test('working with Flex: FLEX_URL from Dashboard → Connections, call and prepa
   assert.match(p.text, /<a class="tdc-btn tdc-flex" href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex \(opens in a new tab\)" title="Open in Flex"><img src="\/shared\/flex-mark\.png" alt="" width="22" height="22"><\/a>/);
   assert.match(p.text, /Verify by phone/);
   let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
-  assert.equal(tile.value, '1'); // still to do, by phone
+  assert.equal(tile.value, '2'); // 101 by phone, 103 no insurance on file
   assert.match(tile.items[0].text, /call the insurer/);
-  // A prepay plan isn't on the list at all.
+  // A prepay plan is "need a look" (#433), after the call plans, never counted as verified.
   await save({ callCarriers: '', prepayCarriers: 'example dental ppo' });
   tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
-  assert.equal(tile.value, '0');
+  assert.equal(tile.value, '2');
+  assert.match(tile.items.map((i) => i.text).join('|'), /no insurance on file\|.*prepay plan/);
   p = await a.request('GET', '/patient/101');
   assert.match(p.text, /Prepay plan/);
   s = await a.request('GET', '/settings', { roles: 'owner' });
@@ -739,4 +745,30 @@ test('patient sheet: split across two plan years when this year\'s maximum runs 
   assert.match(r.text, /This plan year<\/th><\/tr><tr><td>prophylaxis - adult[\s\S]*After January 1, 2027<\/th><\/tr><tr><td>crown - porcelain\/ceramic, tooth 30/);
   assert.match(r.text, /lower your part by about <strong>\$[\d,]+\.\d\d<\/strong>/);
   assert.match(r.text, /ask the doctor/);
+});
+
+test('"Verified by Flex" when Open Dental\'s verified date was set outside Insurance (#359); 6-month window (#433)', async (t) => {
+  const g = fakeGateway();
+  const a = await startApp(t, { gateway: g });
+  const lv = (d) => { g.o.insverify.length = 0; g.o.insverify.push({ PatPlanNum: 21, kind: 'benefits', date: d }); };
+  lv('2026-09-01'); // 2.5 months ago: inside 6 months
+  let p = await a.request('GET', '/patient/101');
+  assert.match(p.text, /<span class="tdc-chip" data-status="ok">Verified by Flex Sep 1, 2026<\/span>/);
+  let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
+  assert.equal(tile.label, 'need a look · 1 of 2 verified by Flex');
+  lv('2026-01-02'); // over 6 months: due again
+  const b = await startApp(t, { gateway: g });
+  p = await b.request('GET', '/patient/101');
+  assert.match(p.text, /<span class="tdc-chip" data-status="warn">Verified by Flex Jan 2, 2026<\/span>/);
+  tile = JSON.parse((await b.request('GET', '/tiles/verify')).text);
+  assert.equal(tile.value, '2');
+});
+
+test('Settings: Re-verify after (months), 1-24, default 6 (#433)', async (t) => {
+  const a = await startApp(t);
+  const s = await a.request('GET', '/settings', { roles: 'owner' });
+  assert.match(s.text, /name="reverifyMonths"[^>]*value="6"/);
+  assert.equal((await a.request('POST', '/settings', { roles: 'owner', body: a.form({ part: 'flex', reverifyMonths: '0' }) })).status, 400);
+  assert.equal((await a.request('POST', '/settings', { roles: 'owner', body: a.form({ part: 'flex', reverifyMonths: '12' }) })).status, 200);
+  assert.equal(a.store.getSettings().reverifyMonths, 12);
 });

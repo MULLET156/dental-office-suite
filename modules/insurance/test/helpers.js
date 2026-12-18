@@ -104,7 +104,9 @@ function fakeGateway({ opendental = 'demo', level = 'full' } = {}) {
         return o.benefits.filter((b) => plans.includes(b.PlanNum)).map((b) => ({ ...b, CovCatName: (o.covcats.find((c) => c.CovCatNum === b.CovCatNum) || {}).Description || '' }));
       }
       case 'insurance_verified': return o.level === 'full' ? [] : null;
-      case 'insurance_remaining': return String(p.patients).split(',').map(Number).flatMap((pn) => coverageRows(pn).filter((r) => r.Ordinal === 1).map((r) => ({ PatNum: pn, LName: '', FName: '', Carrier: r.CarrierName, GroupName: r.GroupName, BenefitYearStart: r.BenefitYearStart, AnnualMax: r.AnnualMax, Used: r.Used, Remaining: r.AnnualMax === null ? null : r.AnnualMax - r.Used, IsEstimate: true, AsOf: TODAY })));
+      case 'insurance_remaining': return String(p.patients).split(',').map(Number).flatMap((pn) => coverageRows(pn).filter((r) => r.Ordinal === 1).map((r) => ({ PatNum: pn, LName: '', FName: '', Carrier: r.CarrierName, GroupName: r.GroupName, BenefitYearStart: r.BenefitYearStart, AnnualMax: r.AnnualMax, Used: r.Used, Remaining: r.AnnualMax === null ? null : r.AnnualMax - r.Used, IsEstimate: true, AsOf: TODAY,
+        // Like the real report: the newest Insurance Verification date of the patient's plan (benefits or enrollment).
+        LastVerified: o.insverify.filter((v) => v.PatPlanNum === r.PatPlanNum).map((v) => v.date).sort().pop() || null })));
       case 'xray_history': return [{ PatNum: Number(p.patients), Category: 'BWX', LastDate: '2026-02-01', Limit: '1 per calendar year', NextCovered: '2027-01-01', CoveredNow: false, AsOf: TODAY }];
       case 'patient_treatment_plan': return o.planned[Number(p.patient)] || [];
       case 'daysheet': return o.schedule[p.date] || [];
