@@ -414,3 +414,18 @@ test('tooth numbers follow the office (TDC_TEETH, #436): Universal from Open Den
   assert.equal(F.toothLabel('30', ''), '#30', 'Universal by default');
   assert.equal(F.toothLabel('', 'UR', 'fdi'), 'Upper right');
 });
+
+test('Implants to restore (opendental-claude #153): a common search with a chip per implant; hidden note when the gateway is older', async () => {
+  await withModule(async ({ port }) => {
+    const page = await call(port, 'GET', '/?implant_restore=1&sort=planned&dir=desc');
+    const rows = [...page.text.matchAll(/<tr data-row="(\d+)">/g)].map((x) => x[1]).sort();
+    assert.deepEqual(rows, ['9001', '9003']);
+    assert.match(page.text, /Implant #30 placed Jun 2026/);
+    assert.match(page.text, /data-status="warn">Implant #8 placed Mar 2026 · crown not planned/);
+    assert.match(page.text, /Implants to restore/);
+  }, { gateway: { restore: true } });
+  await withModule(async ({ port }) => {
+    const page = await call(port, 'GET', '/?implant_restore=1');
+    assert.match(page.text, /needs a newer Open Dental gateway \(report implants_to_restore/);
+  });
+});
