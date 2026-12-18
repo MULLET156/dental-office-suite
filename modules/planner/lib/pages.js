@@ -287,9 +287,10 @@ const shortName = (t) => { const x = String(t || '').replace(/\s+/g, ' ').trim()
  * `inGroup` is true when the block already names the tooth or teeth.
  */
 /** Tappable choices (bubbles) that set one hidden field: surfaces (several), arch or quadrant (one). */
-function bubbles(name, value, options, { multi = false } = {}) {
-  const on = (o) => (multi ? String(value || '').includes(o.v) : value === o.v);
-  return `<span class="tdc-bubbles" data-bubbles="${multi ? 'multi' : 'one'}" data-field="${esc(name)}">${options.map((o) => `<button type="button" class="tdc-bubble" data-v="${esc(o.v)}" aria-pressed="${on(o) ? 'true' : 'false'}"${o.t ? ` title="${esc(o.t)}"` : ''}>${esc(o.l || o.v)}</button>`).join('')}</span><input type="hidden" name="${esc(name)}" value="${esc(value || '')}">`;
+function bubbles(name, value, options, { multi = false, sep = '' } = {}) {
+  const parts = sep ? String(value || '').split(sep) : null;
+  const on = (o) => (parts ? parts.includes(o.v) : multi ? String(value || '').includes(o.v) : value === o.v);
+  return `<span class="tdc-bubbles" data-bubbles="${multi ? 'multi' : 'one'}"${sep ? ` data-sep="${esc(sep)}"` : ''} data-field="${esc(name)}">${options.map((o) => `<button type="button" class="tdc-bubble" data-v="${esc(o.v)}" aria-pressed="${on(o) ? 'true' : 'false'}"${o.t ? ` title="${esc(o.t)}"` : ''}>${esc(o.l || o.v)}</button>`).join('')}</span><input type="hidden" name="${esc(name)}" value="${esc(value || '')}">`;
 }
 const AREA_OPTIONS = {
   arch: [{ v: 'U', l: 'Max', t: 'Maxillary (upper)' }, { v: 'L', l: 'Mand', t: 'Mandibular (lower)' }],
@@ -335,7 +336,17 @@ function planLine(line, i, priorities, diagnoses = [], inGroup = true, findingNa
       { check: !line.area, guess: !!g.area, cls: 'tdc-ed-bubbles' }));
   } else parts.push(`<input type="hidden" name="l${i}.area" value="">`);
   const isRange = !!(line.toothRange || line.rangeBad || area === 'toothrange');
-  if (isRange) {
+  const partialArch = /partial|flipper|interim/i.test(line.descript || '') ? (/maxill/i.test(line.descript) ? 'U' : /mandib/i.test(line.descript) ? 'L' : predict.archOf((line.toothRange || '').split(',')[0])) : '';
+  if (isRange && partialArch) {
+    // A partial: tap the teeth it replaces (Ryan, 2026-12-18); filled in from the missing teeth.
+    const nums = partialArch === 'U' ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] : [31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18];
+    const have = String(line.toothRange || '').split(',');
+    const opts = nums.map((n) => ({ v: T(String(n)), t: `Tooth ${T(String(n))}` }));
+    const value = nums.filter((n) => have.includes(String(n))).map((n) => T(String(n))).join(',');
+    parts.push(ed('teeth', value ? `#${esc(value)}` : '<span class="tdc-ed-need">Which teeth?</span>',
+      bubbles(`l${i}.toothRange`, value, opts, { multi: true, sep: ',' }),
+      { check: pf.has('range') || !value, guess: !!(line.guessed && line.guessed.range), cls: 'tdc-ed-bubbles tdc-ed-teeth' }));
+  } else if (isRange) {
     parts.push(ed('teeth', line.toothRange || line.rangeBad ? `#${esc(line.rangeBad || TR(line.toothRange))}` : muted('+ teeth'),
       `<input name="l${i}.toothRange" value="${esc(line.rangeBad || TR(line.toothRange))}" class="tdc-mono" maxlength="120" size="14" placeholder="${NB === 'fdi' ? '15,14,13' : '3,4,5'}">`,
       { check: pf.has('range'), more: inGroup && !pf.has('range') && !!line.toothRange }));

@@ -50,14 +50,16 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       { CodeNum: 11, ProcCode: '15105', Descript: 'Caries/decay', TreatArea: 'Surf', Fee: 0 },
       { CodeNum: 12, ProcCode: 'D2392', Descript: 'resin-based composite - two surfaces, posterior', TreatArea: 'Surf', Fee: 200 },
       { CodeNum: 15, ProcCode: 'D2331', Descript: 'resin-based composite - two surfaces, anterior', TreatArea: 'Surf', Fee: 190 },
-      { CodeNum: 16, ProcCode: 'D5225', Descript: 'maxillary partial denture - flexible base', TreatArea: 'Arch', Fee: 1500 },
+      { CodeNum: 16, ProcCode: 'D5110', Descript: 'complete denture - maxillary', TreatArea: 'Arch', Fee: 2550 },
+      { CodeNum: 18, ProcCode: 'D5225', Descript: 'maxillary partial denture - flexible base', TreatArea: 'ToothRange', Fee: 1500 },
+      { CodeNum: 19, ProcCode: 'D7140', Descript: 'extraction, erupted tooth', TreatArea: 'Tooth', Fee: 250 },
       { CodeNum: 17, ProcCode: 'D3330', Descript: 'endodontic therapy, molar tooth', TreatArea: 'Tooth', Fee: 1100 },
     ],
     defs: [
       { DefNum: 501, Category: 20, ItemName: '1' }, { DefNum: 502, Category: 20, ItemName: '2' },
       { DefNum: 503, Category: 20, ItemName: '3' }, { DefNum: 504, Category: 20, ItemName: 'Urgent' },
       { DefNum: 600, Category: 16, ItemName: 'None' }, { DefNum: 601, Category: 16, ItemName: 'Caries' },
-      { DefNum: 602, Category: 16, ItemName: 'Cracked Tooth' },
+      { DefNum: 602, Category: 16, ItemName: 'Cracked Tooth' }, { DefNum: 605, Category: 16, ItemName: 'Missing (tooth struct)' },
     ],
     procs: [
       { ProcNum: 900, PatNum: 101, CodeNum: 5, ProcStatus: 'C', ProcDate: TODAY, ToothNum: '19', Surf: 'O', Priority: 0, ProcFee: 150 },
@@ -114,6 +116,8 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
     if (p === '/autonotes' && method === 'GET') return jsonResponse(200, o.autoNotes);
     if (p === '/autonotecontrols' && method === 'GET') return jsonResponse(200, o.autoNoteControls);
     if (p === '/definitions') return jsonResponse(200, o.defs.filter((d) => !q.Category || String(d.Category) === q.Category));
+    // The tooth chart's markings (od_get_tooth_chart): made-up missing teeth.
+    if (p === '/toothinitials' && method === 'GET') return jsonResponse(200, (o.toothInitials || []).filter((r) => String(r.PatNum) === String(u.searchParams.get('PatNum'))));
     if (p === '/procedurelogs' && method === 'GET') {
       return jsonResponse(200, o.procs.filter((x) => (!q.PatNum || String(x.PatNum) === q.PatNum) && (!q.ProcStatus || x.ProcStatus === q.ProcStatus)).map(procOut));
     }
