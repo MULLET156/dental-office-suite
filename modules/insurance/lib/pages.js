@@ -423,6 +423,17 @@ function freqPlain(f) {
   return `${f.category}: ${f.limit || 'no limit on file'}.`;
 }
 
+// Roadmap #487 item 3: "split across two plan years" on the patient sheet, only when it saves money.
+function splitSection(sp) {
+  if (!sp) return '';
+  const rows = (lines) => lines.map((l) => `<tr><td>${esc(l.descript || l.categoryWords)}${l.tooth ? `, tooth ${esc(l.tooth)}` : ''}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${money(l.insurance)}</td><td class="ins-mono">${money(l.patient)}</td></tr>`).join('');
+  return `<section class="ins-split"><h3>If you split it across two plan years</h3>
+<p>Your plan doesn't have enough left this year for all of it. Doing part now and the rest after your plan renews on <strong>${esc(longDate(sp.renews))}</strong> could lower your part by about <strong>${money(sp.saves)}</strong> (${money(sp.patientSplit)} instead of ${money(sp.allNowPatient)}).</p>
+<div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>Treatment</th><th>Fee</th><th>Insurance pays (estimate)</th><th>Your part (estimate)</th></tr></thead>
+<tbody><tr><th colspan="4" scope="rowgroup">This plan year</th></tr>${rows(sp.now)}<tr><th colspan="4" scope="rowgroup">After ${esc(longDate(sp.renews))}</th></tr>${rows(sp.later)}</tbody></table></div>
+<p class="tdc-muted">Only if waiting is safe for your teeth: ask the doctor. Next year's figures assume the same plan and a new deductible.</p></section>`;
+}
+
 function printPage(who, opts, { patient, bd, today }) {
   const p = bd.plans[0] || null;
   const t = plannedTotals(bd.planned);
@@ -441,6 +452,7 @@ function printPage(who, opts, { patient, bd, today }) {
   ${limits.length ? `<h3>How often it's covered</h3><ul class="ins-list">${limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
   ${bd.planned.length ? `<h3>Your planned treatment</h3><div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>Treatment</th><th>Fee</th><th>Insurance pays (estimate)</th><th>Your part (estimate)</th></tr></thead><tbody>${bd.planned.map((l) => `<tr><td>${esc(l.descript || l.categoryWords)}${l.tooth ? `, tooth ${esc(l.tooth)}` : ''}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.insurance)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.patient)}</td></tr>`).join('')}</tbody>
   <tfoot><tr><th>Total</th><td class="ins-mono">${money(t.fee)}</td><td class="ins-mono">${t.unknown === bd.planned.length ? 'ask us' : `${money(t.insurance)}${t.unknown ? ' + items to confirm' : ''}`}</td><td class="ins-mono">${t.unknown === bd.planned.length ? 'ask us' : `${money(t.patient)}${t.unknown ? ' + items to confirm' : ''}`}</td></tr></tfoot></table></div>` : ''}
+  ${splitSection(bd.split)}
   <p class="ins-notice"><strong>${esc(SHEET_NOTICE)}</strong></p>
 </article>`);
 }

@@ -161,6 +161,7 @@ function fromOpenDental(raw, { today } = {}) {
   }
 
   out.planned = estimate(raw.planned || [], out.plans[0] || null);
+  out.split = splitByYear(raw.planned || [], out.plans[0] || null);
   return out;
 }
 
@@ -200,6 +201,35 @@ function pickCoverage(plan, cat, code) {
   return null;
 }
 
+/**
+ * Roadmap #487 item 3: when the planned treatment needs more than the plan has left this year,
+ * what if part of it waits until the plan renews? Greedy, in plan order: a line stays this year
+ * if the plan can still pay its full share; the rest waits for next year's maximum (and a new
+ * deductible). Returns null when splitting changes nothing. Frequency limits aren't counted:
+ * it's an estimate, said so on the sheet.
+ */
+function splitByYear(planned, plan) {
+  if (!plan || plan.annualMax === null || plan.annualMax === undefined || plan.remaining === null || plan.remaining === undefined || !plan.benefitYearStart) return null;
+  const open = planned.filter((p) => !(Number(p.AptNum) > 0));
+  const full = estimate(open, { ...plan, remaining: null });
+  if (!full.length || full.some((l) => l.insurance === null)) return null;
+  const totalIns = full.reduce((s, l) => s + l.insurance, 0);
+  if (totalIns <= plan.remaining + 0.005) return null; // fits this year: nothing to split
+  let left = plan.remaining; const now = []; const later = [];
+  full.forEach((l, i) => { if (l.insurance <= left + 0.005) { now.push(open[i]); left -= l.insurance; } else later.push(open[i]); });
+  if (!now.length || !later.length) return null;
+  const y = /^(\d{4})-(\d{2})-(\d{2})/.exec(plan.benefitYearStart);
+  const renews = `${Number(y[1]) + 1}-${y[2]}-${y[3]}`;
+  const nowLines = estimate(now, plan);
+  const laterLines = estimate(later, { ...plan, remaining: plan.annualMax, deductibleMet: 0 });
+  const allNow = plannedTotals(estimate(open, plan));
+  const t1 = plannedTotals(nowLines); const t2 = plannedTotals(laterLines);
+  const patientSplit = round2(t1.patient + t2.patient);
+  const saves = round2(allNow.patient - patientSplit);
+  if (saves < 1) return null;
+  return { renews, now: nowLines, later: laterLines, nowTotals: t1, laterTotals: t2, allNowPatient: allNow.patient, patientSplit, saves };
+}
+
 /** Totals for the planned lines that have an estimate. */
 function plannedTotals(lines) {
   const known = lines.filter((l) => l.patient !== null);
@@ -230,4 +260,4 @@ function merge(base, live) {
   return out;
 }
 
-module.exports = { fromOpenDental, estimate, plannedTotals, merge, cdtCategory, covcatCategory, limitWords, CATEGORY_WORDS, RELATIONSHIP, ORDINAL, BENEFIT_TYPE, TIME_PERIOD, QUALIFIER };
+module.exports = { fromOpenDental, estimate, plannedTotals, splitByYear, merge, cdtCategory, covcatCategory, limitWords, CATEGORY_WORDS, RELATIONSHIP, ORDINAL, BENEFIT_TYPE, TIME_PERIOD, QUALIFIER };
