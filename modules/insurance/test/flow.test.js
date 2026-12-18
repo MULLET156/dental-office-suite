@@ -632,7 +632,7 @@ test('Flex button on every patient row once the Flex address is set (Ryan 2026-1
   home = await a.request('GET', '/?q=Applewood');
   assert.match(home.text, /class="tdc-btn tdc-flex" href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101"[^>]*><img src="\/shared\/flex-mark\.png"/);
   const list = await a.request('GET', '/');
-  assert.match(list.text, /TO VERIFY[\s\S]*aria-label="Open in Flex/);
+  assert.match(list.text, /Ready for the visit[\s\S]*aria-label="Open in Flex/);
 });
 
 // ---- Card from Open Dental Imaging (#361, opendental-claude#147)
@@ -704,4 +704,24 @@ test('card from Imaging: not connected yet, or an older gateway', async (t) => {
   assert.equal(p2.status, 200);
   assert.doesNotMatch(p2.text, /Imaging/);
   assert.match(p2.text, /Take a photo or choose a file/);
+});
+
+test('ready for the visit: next 3 clinic days, with why a check (or a full breakdown) is due (#487)', async (t) => {
+  const g = fakeGateway();
+  g.o.schedule = {
+    '2026-11-17': [{ PatNum: 101, LName: 'Applewood', FName: 'Dana', Time: '10:00', IsNewPatient: true, Procedures: 'D0150, D0210' }],
+    '2026-11-18': [{ PatNum: 101, LName: 'Applewood', FName: 'Dana', Time: '08:00', Procedures: 'D2740 #30' }],
+    '2026-11-19': [],
+  };
+  const a = await startApp(t, { gateway: g });
+  const home = await a.request('GET', '/');
+  assert.match(home.text, /Ready for the visit · next 3 clinic days/);
+  assert.match(home.text, /TUE, NOV 17[\s\S]*Full breakdown[\s\S]*new patient · never checked/i);
+  assert.match(home.text, /WED, NOV 18[\s\S]*Full breakdown[\s\S]*treatment visit · never checked/i);
+  assert.match(home.text, /THU, NOV 19[\s\S]*All caught up/i);
+  // Checked last plan year: due again, and says why.
+  g.o.insverify.push({ PatNum: 101, VerifyType: 1, DateLastVerified: '2025-12-20' });
+  const a2 = await startApp(t, { gateway: g, appOpts: { now: () => Date.parse('2026-11-16T18:00:00Z') } });
+  const h2 = await a2.request('GET', '/');
+  assert.ok(/not checked since the plan year started|never checked/.test(h2.text));
 });

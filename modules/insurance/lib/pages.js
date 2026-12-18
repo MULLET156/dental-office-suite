@@ -106,16 +106,20 @@ function patientRow(who, p, extra = '') {
 </div>`;
 }
 
-function homePage(who, opts, { search, results, error, verify, drafts }) {
+function homePage(who, opts, { search, results, error, ready, drafts }) {
   const b = esc(who.base);
   const res = results === null ? '' : results.length
     ? `<div class="tdc-list">${results.map((p) => patientRow(who, p)).join('')}</div>`
     : '<div class="ins-empty"><strong>No patients match.</strong> Try the last name, "Last, First", or a PatNum.</div>';
-  const verifyList = verify
-    ? verify.rows.length
-      ? `<div class="tdc-gh" data-nofold style="--gc:var(--tdc-warn)"><span>TO VERIFY · ${esc(ymdDate(verify.date).toUpperCase())}</span><span class="tdc-gcount">${verify.rows.length}</span></div>
-<div class="tdc-list">${verify.rows.map((r) => `<div class="tdc-row" data-status="warn"><a class="ins-grow ins-rowlink" href="${b}/patient/${r.PatNum}"><strong>${esc(r.name)}</strong><div class="tdc-muted">${esc(r.time)} · ${r.kind === 'call' ? 'call the insurer · ' : ''}${r.last ? `last verified ${esc(ymdDate(r.last))}` : 'not verified in 30 days'}</div></a>${flexBtn(who, r.PatNum)}<a class="tdc-btn" href="${b}/patient/${r.PatNum}">Check</a></div>`).join('')}</div>`
-      : `<div class="ins-empty"><strong>All caught up.</strong> Everyone on ${esc(ymdDate(verify.date))} was verified in the last 30 days.</div>`
+  // Ready for the visit (roadmap #487): the next 3 clinic days, each patient with why a check is due.
+  // "Full breakdown" (new patient, treatment visit) needs history and limits, not just "still active".
+  const reasonWords = (r) => r.reasons.map((x) => (/^last checked (\d{4}-\d{2}-\d{2})$/.test(x) ? `last checked ${ymdDate(x.slice(13))}` : x)).join(' · ');
+  const dayList = (d) => (d.rows.length
+    ? `<div class="tdc-gh" data-nofold style="--gc:var(--tdc-warn)"><span>${esc(ymdDate(d.date).toUpperCase())}</span><span class="tdc-gcount">${d.rows.length}</span></div>
+<div class="tdc-list">${[...d.rows].sort((x, y) => (y.full - x.full) || String(x.time).localeCompare(String(y.time))).map((r) => `<div class="tdc-row" data-status="warn"><a class="ins-grow ins-rowlink" href="${b}/patient/${r.PatNum}"><strong>${esc(r.name)}</strong>${r.full ? ' <span class="tdc-chip" data-status="warn">Full breakdown</span>' : ''}<div class="tdc-muted">${esc(r.time)} · ${esc(reasonWords(r))}</div></a>${flexBtn(who, r.PatNum)}<a class="tdc-btn" href="${b}/patient/${r.PatNum}">Check</a></div>`).join('')}</div>`
+    : `<div class="tdc-gh" data-nofold><span>${esc(ymdDate(d.date).toUpperCase())}</span><span class="tdc-gcount">0</span></div><div class="ins-empty"><strong>All caught up.</strong> Everyone was checked in the last 30 days and since their plan year started.</div>`);
+  const verifyList = ready && ready.length
+    ? `<h3 class="ins-section">Ready for the visit · next ${ready.length} clinic days</h3>${ready.map(dayList).join('')}`
     : '';
   const draftList = drafts.length
     ? `<div class="tdc-gh" data-nofold><span>WAITING FOR CONFIRM</span><span class="tdc-gcount">${drafts.length}</span></div>
