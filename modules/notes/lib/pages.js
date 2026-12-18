@@ -694,17 +694,17 @@ ${rows.map(row).join('\n')}
 }
 
 /** Settings: link each Open Dental provider to the Dashboard login(s) of that person. */
-function providersCard(b, providers, links, assistantProv = null) {
+function providersCard(b, providers, links, assistantProv = null, fromDashboard = false) {
   const body = providers === null
     ? '<p class="tdc-help">Open Dental\'s provider list can\'t be read right now. Try again once Smart Notes isn\'t paused.</p>'
     : providers.length
       ? `<div class="tdc-setrows">${setRow('Provider for assistants\' notes', 'A note an assistant confirms goes under this provider, who reviews and signs it. On each note it can be changed.', `<select name="assistantProv" aria-label="Provider for assistants' notes"><option value="">Patient's primary provider</option>${providers.map((p) => `<option value="${esc(p.provNum)}"${Number(assistantProv) === p.provNum ? ' selected' : ''}>${esc(p.abbr)} · ${esc(p.name)}</option>`).join('')}</select>`)}</div>
-  <div class="tdc-setrows">${providers.map((p) => setRow(`<span class="tdc-mono">${esc(p.abbr)}</span> ${esc(p.name)}`, '', `<input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}" placeholder="Login name(s)">`)).join('\n')}</div>
-  <div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="providers">Save providers</button></div>`
+  ${fromDashboard ? '' : `<div class="tdc-setrows">${providers.map((p) => setRow(`<span class="tdc-mono">${esc(p.abbr)}</span> ${esc(p.name)}`, '', `<input name="prov.${esc(p.provNum)}" value="${esc((links[String(p.provNum)] || []).join(', '))}" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Login name for ${esc(p.abbr || p.name)}" placeholder="Login name(s)">`)).join('\n')}</div>`}
+  <div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="providers">${fromDashboard ? 'Save' : 'Save providers'}</button></div>`
       : '<p class="tdc-help">Open Dental lists no providers.</p>';
   return `<h3 class="tdc-gh"><span>Who is which provider</span></h3>
 <form class="tdc-card tdc-form" method="post" action="${b}/settings" id="providers">
-  <p class="tdc-help">Each provider's login name from Settings → People. It decides whose unsigned notes each person sees, and who may sign which notes. Leave a provider empty if they don't use Smart Notes; separate several logins with commas.</p>
+  <p class="tdc-help">${fromDashboard ? 'Which Open Dental provider each login is, is set in Dashboard → Settings → People (<b>This is a provider</b>). It decides whose unsigned notes each person sees, and who may sign which notes.' : 'Each provider\'s login name from Settings → People. It decides whose unsigned notes each person sees, and who may sign which notes. Leave a provider empty if they don\'t use Smart Notes; separate several logins with commas.'}</p>
   ${body}
 </form>`;
 }
@@ -728,21 +728,25 @@ function speedCard(s) {
 function autoNotesCard(b, r, isOwner) {
   let body = '';
   if (r && !r.ok) body = callout('alert', 'Not done', `<p>${esc(r.text)}</p>`);
-  else if (r && r.mode === 'install') body = callout('ok', 'Added to Open Dental', `<p>${r.add.prompts} prompts and ${r.add.autonotes} Auto Notes added to the "Smart Notes" folder, and read back. Open Dental: Setup → Auto Notes to see them.</p>`);
-  else if (r) {
-    const nothing = !r.add.prompts && !r.add.autonotes && !r.add.folders;
-    body = callout(nothing ? 'ok' : 'info', nothing ? 'Already in Open Dental' : 'Check done: nothing written yet', `<ul>
+  else if (r && r.mode === 'install') {
+    const upd = r.updated.prompts + r.updated.autonotes;
+    body = callout('ok', 'Done in Open Dental', `<p>Added ${r.add.autonotes} Auto Notes and ${r.add.prompts} prompts${upd ? `; brought ${r.updated.autonotes} Auto Notes and ${r.updated.prompts} prompts up to date` : ''}. Read back and checked. Open Dental: Setup → Auto Notes to see them.</p>`);
+  } else if (r) {
+    const toAdd = r.add.prompts + r.add.autonotes + r.add.folders;
+    const toUpdate = r.canUpdate ? r.differs.length : 0;
+    const nothing = !toAdd && !toUpdate;
+    body = callout(nothing ? 'ok' : 'info', nothing ? (r.differs.length ? 'Nothing to add' : 'Already in Open Dental, the same') : 'Check done: nothing written yet', `<ul>
 <li>To add: ${r.add.autonotes} Auto Notes and ${r.add.prompts} prompts${r.add.folders ? `, ${r.add.folders} folder` : ''}.</li>
+${r.differs.length ? (r.canUpdate ? `<li>To bring up to date (an older text in Open Dental): ${esc(r.differs.join(', '))}.</li>` : `<li>Different in Open Dental (left as they are until the gateway is updated): ${esc(r.differs.join(', '))}.</li>`) : ''}
 <li>Already there, the same: ${r.same.autonotes} Auto Notes, ${r.same.prompts} prompts.</li>
-${r.differs.length ? `<li>Already there but different (left as they are): ${esc(r.differs.join(', '))}.</li>` : ''}
-</ul>${nothing ? '' : isOwner ? `<form method="post" action="${b}/settings"><input type="hidden" name="checked" value="${esc(r.version)}"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="autonotes-install">Add them to Open Dental</button></form>` : '<p class="tdc-muted">The owner taps Add.</p>'}`);
+</ul>${nothing ? '' : isOwner ? `<form method="post" action="${b}/settings"><input type="hidden" name="checked" value="${esc(r.version)}"><button class="tdc-btn tdc-btn-primary" type="submit" name="action" value="autonotes-install">${toUpdate ? (toAdd ? 'Add and update in Open Dental' : 'Update in Open Dental') : 'Add them to Open Dental'}</button></form>` : '<p class="tdc-muted">The owner taps Add.</p>'}`);
   }
   return `<h3 class="tdc-gh"><span>Auto Notes in Open Dental</span></h3>
-<section class="tdc-card"><div class="tdc-setrows"><form method="post" action="${b}/settings" class="tdc-an-check">${setRow('The office\'s "TDC …" Auto Notes', 'Puts them into Open Dental\'s "Smart Notes" folder. Check only reads and shows what would be added; Add only adds what\'s missing and never changes or deletes an Auto Note or prompt.', '<button class="tdc-btn" type="submit" name="action" value="autonotes-check" data-icon="search">Check</button>')}</form></div>
+<section class="tdc-card"><div class="tdc-setrows"><form method="post" action="${b}/settings" class="tdc-an-check">${setRow('The office\'s "TDC …" Auto Notes', 'Puts them into Open Dental\'s "Smart Notes" folder. Check only reads and shows what would change. Add adds what\'s missing and brings "TDC …" Auto Notes and prompts with an older text up to date. It never deletes, and never touches Auto Notes that don\'t start with "TDC".', '<button class="tdc-btn" type="submit" name="action" value="autonotes-check" data-icon="search">Check</button>')}</form></div>
 ${body}</section>`;
 }
 
-function settingsPage(who, opts, { speed = null, sourceStats = null, noteStats = {}, settings, saved, providers = null, providerLogins = {}, assistantProv = null, checks = { off: [], custom: [] }, autoNotes = null, isOwner = false }) {
+function settingsPage(who, opts, { speed = null, sourceStats = null, noteStats = {}, settings, saved, providers = null, providerLogins = {}, assistantProv = null, fromDashboard = false, checks = { off: [], custom: [] }, autoNotes = null, isOwner = false }) {
   const b = esc(who.base);
   // Only Smart Notes' own settings (Ryan, 2026-12-15): tooth numbers, the Claude model and dictation are
   // in Dashboard → Settings (CONTRACT §8).
@@ -755,7 +759,7 @@ ${setRow('Notes start from', 'The usual starting point for a dictated note. Clau
 </div>${saveRow}</section>
 </form>
 ${checksCard(b, checks)}
-${providersCard(b, providers, providerLogins, assistantProv)}
+${providersCard(b, providers, providerLogins, assistantProv, fromDashboard)}
 ${autoNotesCard(b, autoNotes, isOwner)}
 <h3 class="tdc-gh"><span>Which notes work better</span></h3>
 <section class="tdc-card">

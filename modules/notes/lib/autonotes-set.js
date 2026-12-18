@@ -27,6 +27,9 @@ function describe(r) {
     add: { folders: c.folders || 0, prompts: c.prompts || 0, autonotes: c.autonotes || 0 },
     same: { prompts: list(p.prompts && p.prompts.same).length, autonotes: list(p.autonotes && p.autonotes.same).length },
     differs: [...list(p.prompts && p.prompts.differs), ...list(p.autonotes && p.autonotes.differs)].slice(0, 30),
+    // An older gateway (before 0.51.0) ignores update: it says nothing about it, and leaves them as they are.
+    canUpdate: p.update === true,
+    updated: p.updated ? { prompts: list(p.updated.prompts).length, autonotes: list(p.updated.autonotes).length } : { prompts: 0, autonotes: 0 },
     created: p.created || null,
   };
 }

@@ -82,8 +82,9 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
 
   /**
    * The office's reviewed Auto Notes (lib/tdc-autonotes.json) into Open Dental through the gateway's
-   * autonotes_install (gateway 0.44.0, opendental-claude#138): a dry run unless install is true; the
-   * gateway only adds what is missing, never changes or deletes, and reads back. Owner's tap only.
+   * autonotes_install (gateway 0.44.0, opendental-claude#138): a dry run unless install is true; adds
+   * what is missing and (update, gateway 0.51.0) brings changed TDC ones up to date; never deletes;
+   * reads back. Owner's tap only.
    */
   /**
    * Planned procedures only (gateway 0.45.0 action plan_change, opendental-claude#142, Ryan 2026-12-14):
@@ -107,8 +108,10 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
     return writeClient.action('edit_note', { PatNum: patNum, ProcNum: procNum, note, shownNote });
   }
 
-  async function installAutoNotes(set, install = false) {
-    return writeClient.action('autonotes_install', { ...set, install: install === true });
+  // update (gateway 0.51.0, dental-office-suite#449): also replace the text of TDC prompts and Auto
+  // Notes already in Open Dental that differ from the set. Names and folders stay; nothing deleted.
+  async function installAutoNotes(set, install = false, update = true) {
+    return writeClient.action('autonotes_install', { ...set, install: install === true, update: update === true });
   }
 
   // Short memory-only cache for patient names (tiles and history must answer fast).

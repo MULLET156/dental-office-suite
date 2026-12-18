@@ -228,9 +228,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
   }
 
   // ------------------------------------------------------------ tooth numbering
-  // Settings → Tooth numbers: "match" Open Dental (default), "universal" or "fdi".
-  // Open Dental's own setting comes from the gateway report "tooth_numbering"
-  // (requested from the Connector agent); until it exists, Universal is used.
+  // Tooth numbers follow Open Dental (Ryan, #436; no switch anywhere): the Dashboard's TDC_TEETH
+  // (universal|fdi, read from Open Dental) when set, else the gateway report "tooth_numbering";
+  // Universal when neither answers.
   let odNumbering = { at: 0, value: null };
   async function numbering() {
     const pref = officeSettings().numbering || 'match';
@@ -245,7 +245,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       odNumbering = { at: now(), value };
     }
     if (odNumbering.value) return { ...odNumbering.value, source: 'opendental' };
-    return { system: 'universal', source: 'fallback', note: 'Open Dental\'s tooth-numbering setting can\'t be read yet, so Universal is used. Choose FDI here if the office uses FDI.' };
+    return { system: 'universal', source: 'fallback', note: 'Open Dental\'s tooth-numbering setting can\'t be read right now, so Universal is used until it can.' };
   }
 
   const nameOf = (patNum) => od.cachedName(patNum) || `Patient #${patNum}`;
@@ -621,7 +621,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       // (CONTRACT §8, Ryan 2026-12-15); this page keeps only Smart Notes' own settings.
       if (form && ['autonotes-check', 'autonotes-install'].includes(form.get('action'))) {
         // The reviewed TDC Auto Notes into Open Dental (opendental-claude#138): dry run first; Install
-        // only by the owner, only with the version they checked. Adds only; never changes or deletes.
+        // only by the owner, only with the version they checked. Adds what's missing and updates TDC
+        // ones whose text changed (gateway 0.51.0, #449); never deletes.
         const install = form.get('action') === 'autonotes-install';
         const set = installSet();
         if (install && !hasRole(who, ['owner'])) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Only the owner can add the Auto Notes to Open Dental.' }));
@@ -651,7 +652,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
           // The provider an assistant's note goes under (Ryan, 2026-12-17: Dr. Millet at TDC; each office picks).
           const ap = Number(form.get('assistantProv')) || null;
           const assistantProv = ap && (await providers()).some((x) => x.provNum === ap) ? ap : null;
-          store.saveSettings({ providerLogins: links, assistantProv });
+          // With the Dashboard's signed provider (Settings → People, #210) the old list isn't on the
+          // page any more: keep what was saved (an older Dashboard would still use it).
+          store.saveSettings({ providerLogins: who.provSigned ? (officeSettings().providerLogins || {}) : links, assistantProv });
           tileCache.clear();
           log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'provider-links-saved', user: who.user, providers: Object.keys(links).length }));
           saved = true;
@@ -664,7 +667,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
       if (M !== 'GET' && M !== 'POST') return send(res, 405, 'Method not allowed', 'text/plain');
       let provList = null;
       if (!state.paused) { try { provList = await withTimeout(providers(), 5000); } catch { provList = null; } }
-      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: officeSettings(), saved, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), providers: provList, providerLogins: officeSettings().providerLogins || {}, assistantProv: officeSettings().assistantProv || null, checks: cleanConfig(officeSettings().checks), autoNotes, isOwner: hasRole(who, ['owner']) }));
+      return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: officeSettings(), saved, noteStats: noteStats(), speed: speedStats(store.listHistory({ limit: 100000 }), now()), sourceStats: sourceStats(), providers: provList, providerLogins: officeSettings().providerLogins || {}, assistantProv: officeSettings().assistantProv || null, fromDashboard: !!who.provSigned, checks: cleanConfig(officeSettings().checks), autoNotes, isOwner: hasRole(who, ['owner']) }));
     }
 
     if (!hasRole(who, VIEW_ROLES)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'Smart Notes is for doctors, hygienists, assistants and the owner.' }));
