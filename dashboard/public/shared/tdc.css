@@ -1140,6 +1140,9 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
 /* Open in Flex (DESIGN.md §5, Ryan 2026-12-15, #335): Flex's small mark on a plain button; a white backing in dark. */
 .tdc-btn.tdc-flex { padding: 0 10px; border-color: var(--tdc-line); }
 .tdc-flex img { display: block; width: 22px; height: 22px; border-radius: 5px; }
+/* "Verify in Flex" on Insurance (#493): the mark, then the words. */
+.tdc-btn.tdc-flex.tdc-flex-label { gap: 8px; padding: 0 12px 0 10px; }
+.tdc-flex-label span { white-space: nowrap; }
 :root[data-theme="dark"] .tdc-flex img { background: #FFFFFF; padding: 2px; box-sizing: content-box; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tdc-flex img { background: #FFFFFF; padding: 2px; box-sizing: content-box; } }
 
