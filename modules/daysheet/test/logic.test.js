@@ -23,7 +23,7 @@ test('crown + buildup and abutment + implant crown group by tooth; priority then
     { ProcNum: 6, ProcCode: 'D2391', Descript: 'resin', ToothNum: '12', Fee: 200, Priority: '2' },
   ];
   const g = groupTreatment(rows);
-  assert.deepStrictEqual(g.map((x) => x.label), ['Crown + post & core #3', 'buildup', 'resin', 'Custom abutment + crown #19']);
+  assert.deepStrictEqual(g.map((x) => x.label), ['Crown + post & core', 'buildup', 'resin', 'Custom abutment + crown']);
   assert.strictEqual(g[0].fee, 1550);
   assert.strictEqual(g[0].priority, '1', 'the lower number of the two');
   assert.strictEqual(g[3].fee, 2100);
@@ -81,4 +81,27 @@ test('dates and money', () => {
   assert.strictEqual(money(1820), '$1,820');
   assert.strictEqual(money(12.5), '$12.50');
   assert.strictEqual(esc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
+});
+
+test('tooth numbers in the office numbering (TDC_TEETH, #431/#436)', () => {
+  const { toothText } = require('../lib/render');
+  const { teethFrom } = require('../lib/settings');
+  const fdi = { 1: '18', 8: '11', 9: '21', 16: '28', 17: '38', 24: '31', 25: '41', 32: '48', A: '55', E: '51', F: '61', J: '65', K: '75', O: '71', P: '81', T: '85' };
+  for (const [u, f] of Object.entries(fdi)) assert.strictEqual(toothText(u, 'fdi'), f, `#${u}`);
+  const all = new Set(); for (let n = 1; n <= 32; n++) all.add(toothText(String(n), 'fdi'));
+  assert.strictEqual(all.size, 32, 'every permanent tooth has its own FDI number');
+  assert.strictEqual(toothText('3', 'universal'), '3');
+  assert.strictEqual(toothText('3', undefined), '3', 'missing = Universal');
+  assert.strictEqual(teethFrom('FDI'), 'fdi');
+  for (const v of ['universal', 'match', '', undefined, 'palmer']) assert.strictEqual(teethFrom(v), 'universal');
+});
+
+test('the patient panel shows FDI when the office uses it', () => {
+  const { renderPanel } = require('../lib/render');
+  const p = { name: 'Fake, A', patNum: 1, appt: null, items: [{ codes: ['D2740', 'D2950'], label: 'Crown + buildup', tooth: '3', surf: '', fee: 1300, grouped: true }, { codes: ['D2391'], label: 'resin', tooth: 'K', surf: 'O', fee: 190 }], total: 1490, ins: { none: true }, due: { flags: [], fmxLast: null, bwxLast: null }, xrays: [], labsHere: [], labsOther: [] };
+  const fdi = renderPanel(p, { today: '2026-11-16', settings: { lowInsurance: 500, fmxMonths: 60, bwxMonths: 12, teeth: 'fdi' } });
+  assert.match(fdi, /Crown \+ buildup #16</);
+  assert.match(fdi, />#75 O</);
+  const uni = renderPanel(p, { today: '2026-11-16', settings: { lowInsurance: 500, fmxMonths: 60, bwxMonths: 12 } });
+  assert.match(uni, /Crown \+ buildup #3</);
 });

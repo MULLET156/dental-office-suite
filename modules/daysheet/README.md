@@ -22,8 +22,9 @@ The day at a glance for a dental office, built for Toledo Dental Care but meant 
   - the production and length on the right. Patient number, age, carrier and "verified" are in the panel; search still finds them.
   - **Chairs** (List / Chairs next to the date) switches to the appointment book.
 
-  Small tiles filter the list: *Patients* (always), and *X-rays to add*, *Unsched Tx* (the red corner badge counts those with insurance left), *Lab not back* and *Verify ins* only when there is at least one. On a day the office is closed, Today shows the next clinic day.
+  Small tiles beside the search box filter the list (DESIGN compact tiles, #453): *Patients* (always), and *X-rays to add*, *Unsched Tx* (the red corner badge counts those with insurance left), *Lab not back* and *Verify ins* only when there is at least one. On a phone they are the bottom tab bar, and the dropdowns and Group by fold behind **Filters**. On a day the office is closed, Today shows the next clinic day.
 - **Tap a patient** for a calm panel (Ryan, 2026-12-17: succinct, no scrolling): the name, time · chair · providers · length · fee, and what is being done; the buttons; then one line each for **Planned**, **Insurance**, **X-rays** and **Lab** (only when there are lab cases), each with its one fact ("$1,490 · 2 items", "$932 of $2,000 left", "add FMX") and a chip when it needs someone (*Verify*, *Due*, *Late at the lab*). Tap a line to open its details. **Plan FMX / BWX** sits with the buttons, so nothing has to open to do it. The details:
+  - Tooth numbers follow the office's Open Dental numbering (`TDC_TEETH` from the Dashboard): Universal (#3) or FDI (#16). Nothing to set in the Daysheet.
   - **Start note** (Smart Notes) and **Plan treatment** (Treatment Planner) for this patient, then **Open in Flex**: Flex's small mark, opening the patient in Flex in a new tab. It shows only when Dashboard → Settings → Connections → Flex has the practice's Flex address (`FLEX_URL`); the patient number is the only detail in the link. Each button hides when that app is off or the person can't open it;
   - planned treatment that isn't scheduled (hygiene left out; a crown and its buildup, or an implant crown and its abutment, show as one item), sorted by priority then fee;
   - insurance left this year ("$932 of $2,000 left");
@@ -211,7 +212,7 @@ It never runs on Hostinger. Outside the office it only ever sees invented patien
 | `lib/render.js` | The HTML, using the shared TDC look |
 | `public/daysheet.js` | The page script (tiles, search, group by, patient panel) |
 | `scripts/runner.js` | Runs the Daysheet in its Docker container and installs new releases (checked, with automatic rollback); follows the Dashboard's `update.json`, writes `version.json` |
-| `lib/settings.js` | Reads the Dashboard's `module.env` (secret and gateway key) and re-reads it every 30 seconds |
+| `lib/settings.js` | Reads the Dashboard's `module.env` (secret, gateway key, Flex address, tooth numbers `TDC_TEETH`) and re-reads it every 30 seconds |
 | `scripts/init.js` | Makes the office settings file (`.env`) with a new secret |
 | `scripts/build.js` | Builds the release download (`npm run build`) |
 | `Dockerfile`, `truenas/compose.yaml` | The Docker image and its compose file (also pasted into TrueNAS's Install via YAML) |
