@@ -278,7 +278,7 @@ function createApp({ secret, data, lists, searches, flexUrl = () => '', teeth = 
         const all = searches.all();
         const mine = F.toQuery(f, { sort: false });
         const saved = mine ? all.find((x) => F.toQuery(F.parseFilters(new URLSearchParams(x.query)), { sort: false }) === mine) || null : null;
-        return send(res, 200, R.findPage({ base: who.base, f, result, counts, providers, carriers, today, canExport, flash: flashFrom(q), saved, searches: all, low: data.settings.insuranceLow, flex: flexUrl() }));
+        return send(res, 200, R.findPage({ base: who.base, f, result, counts, providers, carriers, today, canExport, flash: flashFrom(q), saved, searches: all, low: data.settings.insuranceLow, flex: flexUrl(), teeth: teeth() }));
       });
     }
 

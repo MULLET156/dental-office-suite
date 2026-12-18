@@ -80,6 +80,7 @@ const COMMON = [
   { id: 'crowns', label: 'Crowns planned', hint: 'one or more, planned in the last year', query: 'cat=crown&within=12&sort=planned&dir=desc' },
   { id: 'few-ext', label: 'A few extractions', hint: '1 to 3, planned in the last year', query: 'cat=extraction&count_min=1&count_max=3&within=12' },
   { id: 'few-fill', label: 'A few fillings', hint: '1 to 4, planned in the last year', query: 'cat=filling&count_min=1&count_max=4&within=12' },
+  { id: 'restore', label: 'Implants to restore', hint: 'implant placed 3+ months ago, crown not done yet', query: 'implant_restore=1&sort=planned&dir=desc' },
   { id: 'hygiene', label: 'Back on hygiene', hint: 'steady with hygiene before, not on the schedule now', query: 'hyg_lapsed=1&sort=last&dir=desc' },
   { id: 'implants', label: 'Implants planned', hint: 'planned in the last year', query: 'cat=implant&within=12&sort=planned&dir=desc' },
   { id: 'perio', label: 'Scaling and root planing', hint: 'D4341 or D4342, planned in the last year', query: 'codes=D4341,D4342&within=12' },
@@ -122,6 +123,7 @@ function parseFilters(q) {
     xray: XRAY[g('xray')] ? g('xray') : '',
     recall: on(g('recall')),
     hygLapsed: on(g('hyg_lapsed')),
+    implantRestore: on(g('implant_restore')),
     prov: id(g('prov')),
     ageMin: int(g('age_min'), 0, 120),
     ageMax: int(g('age_max'), 0, 120),
@@ -158,6 +160,7 @@ function toQuery(f, { sort = true, extra = {} } = {}) {
   if (f.xray) q.set('xray', f.xray);
   if (f.recall) q.set('recall', '1');
   if (f.hygLapsed) q.set('hyg_lapsed', '1');
+  if (f.implantRestore) q.set('implant_restore', '1');
   if (f.prov) q.set('prov', String(f.prov));
   if (f.ageMin !== null) q.set('age_min', String(f.ageMin));
   if (f.ageMax !== null) q.set('age_max', String(f.ageMax));
@@ -167,7 +170,7 @@ function toQuery(f, { sort = true, extra = {} } = {}) {
   return q.toString();
 }
 
-const anyFilter = (f) => Boolean(f.planned || f.noFuture || f.seenAfter || f.seenBefore || f.carrier || f.minBenefits !== null || f.xray || f.recall || f.hygLapsed || f.prov || f.ageMin !== null || f.ageMax !== null);
+const anyFilter = (f) => Boolean(f.planned || f.noFuture || f.seenAfter || f.seenBefore || f.carrier || f.minBenefits !== null || f.xray || f.recall || f.hygLapsed || f.implantRestore || f.prov || f.ageMin !== null || f.ageMax !== null);
 
 /** Which quick pick (if any) these filters are exactly. */
 function presetOf(f) {
@@ -345,6 +348,21 @@ async function collect(data, f, { today, settings }) {
       took(r); facts.hyg = byNum(r.rows); sources.push(facts.hyg);
     }));
   }
+  if (f.implantRestore) { // gateway 0.52.0 (opendental-claude #153): one row per placed implant still to restore
+    tasks.push(data.report('implants_to_restore', { limit: BIG }, { optional: true }).then((r) => {
+      if (!r) { notes.push('“Implants to restore” needs a newer Open Dental gateway (report implants_to_restore, 0.52.0). Ask for the update.'); sources.push(new Map()); return; }
+      took(r);
+      const m = new Map();
+      for (const row of r.rows) {
+        const n = Number(row.PatNum);
+        if (!Number.isSafeInteger(n) || n <= 0) continue;
+        const o = m.get(n) || { LName: row.LName, FName: row.FName, implants: [] };
+        o.implants.push({ tooth: String(row.ToothNum || '').trim(), placed: day(row.PlacedDate), planned: Number(row.RestorationPlanned) === 1 });
+        m.set(n, o);
+      }
+      facts.restore = m; sources.push(m);
+    }));
+  }
   const seenOnNoFuture = (f.seenAfter || f.seenBefore) && (f.noFuture || fpOk === false);
   if (f.noFuture || seenOnNoFuture) {
     if (!f.noFuture) notes.push('Until the finder_patients report is ready, “Last visit” only finds patients with no future appointment.');
@@ -508,7 +526,8 @@ async function details(data, pats, { facts = {}, xr = new Map(), fpOk = null, f 
     const x = fp && fp.get(n);
     const nf = nofutureAll && nofutureAll.get(n);
     const rc = facts.recall && facts.recall.get(n);
-    const src = [x, facts.nofuture && facts.nofuture.get(n), nf, i, rc, p && p.name].find((o) => o && o.LName) || {};
+    const im = facts.restore && facts.restore.get(n);
+    const src = [x, facts.nofuture && facts.nofuture.get(n), nf, i, rc, im, p && p.name].find((o) => o && o.LName) || {};
     return {
       patNum: n,
       name: nameOf(src),
@@ -530,6 +549,7 @@ async function details(data, pats, { facts = {}, xr = new Map(), fpOk = null, f 
       recallDue: day(rc && rc.DateDue),
       recallType: rc ? rc.RecallType || '' : '',
       xrayDue: xr.get(n) || [],
+      implants: im ? im.implants.slice() : [],
     };
   });
   // Anyone still without a name (a saved list's patient with nothing planned, no insurance and
@@ -587,6 +607,7 @@ function describe(f, { providers = [], carriers = [] } = {}) {
   if (f.xray) out.push(`X-rays due: ${XRAY[f.xray].label}`);
   if (f.recall) out.push('Recall overdue');
   if (f.hygLapsed) out.push('Back on hygiene (steady before, not scheduled now)');
+  if (f.implantRestore) out.push('Implants to restore (placed 3+ months ago, crown not done)');
   if (f.prov) { const p = providers.find((x) => x.provNum === f.prov); out.push(`Provider: ${p ? p.abbr : '#' + f.prov}`); }
   if (f.ageMin !== null || f.ageMax !== null) out.push(f.ageMin !== null && f.ageMax !== null ? `Age ${f.ageMin}–${f.ageMax}` : f.ageMin !== null ? `Age ${f.ageMin}+` : `Age up to ${f.ageMax}`);
   return out;

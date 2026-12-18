@@ -91,8 +91,11 @@
 /* Planned treatment under a tapped name (Ryan, 2026-12-17). */
 .fi-name { all: unset; cursor: pointer; border-radius: 6px; }
 .fi-name:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset: 2px; }
-.fi-name::after { content: " ▸"; font-size: 0.8em; color: var(--tdc-muted, inherit); }
-.fi-name[aria-expanded="true"]::after { content: " ▾"; }
+.fi-name { display: inline-flex; align-items: center; gap: 6px; }
+/* The open/close mark: a clear chevron in the text colour (it was a small muted ▸, hard to see in dark mode). */
+.fi-name::after { content: ""; width: 0.5em; height: 0.5em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; flex: none; }
+.fi-name[aria-expanded="true"]::after { transform: rotate(45deg) translate(-2px, -2px); }
+@media (prefers-reduced-motion: reduce) { .fi-name::after { transition: none; } }
 .fi-tx { margin: 8px 0 4px; }
 .fi-tx-row > td { padding-top: 0; }
 .fi-tx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

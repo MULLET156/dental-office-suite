@@ -92,6 +92,11 @@ function fakeRows(name, params) {
     }
     case 'booked_by_patient':
       return fakeRows.booked ? only([{ PatNum: 9001, Procedures: 2, Total: 1500, AsOf: TODAY }, { PatNum: 9002, Procedures: 1, Total: 240, AsOf: TODAY }], params) : null;
+    case 'implants_to_restore':
+      return fakeRows.restore ? only([
+        { ...who(9001), ProcNum: 50, ToothNum: '30', PlacedDate: '2026-06-01T00:00:00', RestorationPlanned: 1, PlannedFee: 1500 },
+        { ...who(9003), ProcNum: 51, ToothNum: '8', PlacedDate: '2026-03-01T00:00:00', RestorationPlanned: 0, PlannedFee: 0 },
+      ], params) : null;
     case 'hygiene_lapsed':
       return fakeRows.hygiene ? [{ ...who(9003), HygieneVisits: 6, LastHygiene: '2025-10-01', AsOf: TODAY }] : null;
     case 'finder_counts':
@@ -107,10 +112,10 @@ function fakeRows(name, params) {
 }
 
 /** A pretend gateway. opendental: what /health reports ("demo" | "real" | "not-set"). */
-function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs = true, newReports = true, limitHit = [], slowMs = 0, finderCounts = false, clearance = false, plannedFrom = true, hygiene = false, booked = false, srp = false, recallPatients = true, recallOfficeCut = false } = {}) {
+function startFakeGateway({ opendental = 'demo', finderPatients = null, commlogs = true, newReports = true, limitHit = [], slowMs = 0, finderCounts = false, clearance = false, plannedFrom = true, hygiene = false, booked = false, srp = false, recallPatients = true, recallOfficeCut = false, restore = false } = {}) {
   fakeRows.newReports = newReports;
   fakeRows.finderCounts = finderCounts;
-  Object.assign(fakeRows, { clearance, plannedFrom, hygiene, booked, srp, recallPatients, recallOfficeCut, recallAsked: null });
+  Object.assign(fakeRows, { clearance, plannedFrom, hygiene, booked, srp, recallPatients, recallOfficeCut, restore, recallAsked: null });
   const calls = [];
   const notes = [];
   const server = http.createServer((req, res) => {

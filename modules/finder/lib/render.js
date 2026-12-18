@@ -115,7 +115,7 @@ function filterForm(b, f, { providers, carriers, finderPatients }) {
   const date = (name, label, v) => `<label>${esc(label)}<input type="date" name="${name}" value="${esc(v || '')}"></label>`;
   const waiting = finderPatients === false;
   const waitNote = waiting ? '<span class="tdc-hint">Waiting for a new Open Dental report (finder_patients).</span>' : '';
-  const on = [f.planned, f.noFuture, f.seenAfter || f.seenBefore, f.carrier || f.minBenefits !== null, f.recall, f.hygLapsed, f.xray, f.prov, f.ageMin !== null || f.ageMax !== null].filter(Boolean).length;
+  const on = [f.planned, f.noFuture, f.seenAfter || f.seenBefore, f.carrier || f.minBenefits !== null, f.recall, f.hygLapsed, f.implantRestore, f.xray, f.prov, f.ageMin !== null || f.ageMax !== null].filter(Boolean).length;
   return `<details class="fi-filters" id="fi-filters"${F.anyFilter(f) ? ' data-has="1"' : ''} open>
 <summary class="tdc-btn"><span data-icon="filter"></span> Filters${on ? ` <span class="tdc-mono">· ${on} on</span>` : ''}</summary>
 <form class="tdc-card tdc-form fi-form" method="get" action="${b}/" role="search" aria-label="Filters">
@@ -137,6 +137,7 @@ function filterForm(b, f, { providers, carriers, finderPatients }) {
   <div class="fi-pair">${date('seen_after', 'Last visit after', f.seenAfter)}${date('seen_before', 'Last visit before', f.seenBefore)}</div>
   ${check('recall', 'Recall overdue (not scheduled)', f.recall)}
   ${check('hyg_lapsed', 'Back on hygiene: steady before, not scheduled now', f.hygLapsed)}
+  ${check('implant_restore', 'Implants to restore: placed 3+ months ago, crown not done', f.implantRestore)}
 </fieldset>
 <fieldset>
   <legend>Insurance and x-rays</legend>
@@ -177,8 +178,12 @@ function sortHead(b, f, key, label, { num = false } = {}) {
 }
 
 /** Chips under a patient's name: what was planned, x-rays due, recall. */
-function rowChips(r, today) {
+const monthYear = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+function rowChips(r, today, teeth = 'universal') {
+  const imp = r.implants || [];
   return [
+    ...imp.slice(0, 3).map((m) => chip(`Implant ${F.toothLabel(m.tooth, '', teeth) || ''} placed ${monthYear(m.placed)}${m.planned ? '' : ' · crown not planned'}`.replace(/\s+/g, ' '), m.planned ? 'info' : 'warn')),
+    imp.length > 3 ? chip(`+${imp.length - 3} implants`) : '',
     ...r.plannedCodes.slice(0, 4).map((c) => chip(c, 'info')),
     r.plannedCodes.length > 4 ? chip(`+${r.plannedCodes.length - 4}`) : '',
     ...r.xrayDue.map((c) => chip(`${c} due`, 'warn')),
@@ -195,7 +200,7 @@ const phoneButton = (r) => `<button class="tdc-btn fi-phone" type="button" data-
 /** Open in Flex (DESIGN §5, #335): the standard markup exactly, only when the Flex address is set; the PatNum is the only patient detail. */
 const flexButton = (flex, patNum) => (flex && /^\d+$/.test(String(patNum)) ? `<a class="tdc-btn tdc-flex" href="${esc(flex)}/#/pats/details/${esc(patNum)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>` : '');
 
-function resultsTable(b, f, rows, today, low, flex = '') {
+function resultsTable(b, f, rows, today, low, flex = '', teeth = 'universal') {
   return `<div class="tdc-table-wrap tdc-card" style="padding:0">
 <table class="tdc-table fi-table">
 <thead><tr>
@@ -208,7 +213,7 @@ ${sortHead(b, f, 'next', 'Next appt')}
 </tr></thead>
 <tbody>
 ${rows.map((r) => `<tr data-row="${esc(r.patNum)}">
-<td>${nameButton(r)} <span class="tdc-mono tdc-muted" style="font-size:13px">#${esc(r.patNum)}</span><div class="tdc-row-chips">${rowChips(r, today)}</div></td>
+<td>${nameButton(r)} <span class="tdc-mono tdc-muted" style="font-size:13px">#${esc(r.patNum)}</span><div class="tdc-row-chips">${rowChips(r, today, teeth)}</div></td>
 <td class="tdc-mono" style="text-align:right;font-weight:700">${r.planned ? esc(money(r.planned)) : '<span class="tdc-muted">—</span>'}</td>
 <td class="tdc-benefits-cell" style="text-align:right">${benefits(r, low)}</td>
 <td class="tdc-mono">${r.lastVisit ? esc(shortDate(r.lastVisit, today)) : '<span class="tdc-muted">—</span>'}</td>
@@ -221,7 +226,7 @@ ${rows.map((r) => `<tr data-row="${esc(r.patNum)}">
 </div>`;
 }
 
-function findPage({ base, f, result, counts, providers, carriers, today, canExport, flash, saved = null, searches = [], low = 500, flex = '' }) {
+function findPage({ base, f, result, counts, providers, carriers, today, canExport, flash, saved = null, searches = [], low = 500, flex = '', teeth = 'universal' }) {
   const b = esc(base);
   const preset = F.presetOf(f);
   const presetInfo = F.PRESETS.find((p) => p.id === preset);
@@ -264,7 +269,7 @@ ${F.PRESETS.map((p) => statLink({ href: `${b}/?${p.query}`, status: 'info', icon
   <button class="tdc-btn tdc-btn-primary" type="submit" title="Keep today’s patients to mark who you called"><span data-icon="plus"></span> Save as call list</button>
   ${exportHref ? `<a class="tdc-btn" href="${b}${esc(exportHref)}" download><span data-icon="down"></span> Export CSV</a>` : ''}
 </form>
-${resultsTable(b, f, shown, today, low, flex)}
+${resultsTable(b, f, shown, today, low, flex, teeth)}
 ${pager}`;
   }
   return page({
