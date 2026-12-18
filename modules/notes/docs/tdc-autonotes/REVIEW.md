@@ -99,7 +99,7 @@ Version `2026-12-17-claims-2`.
 - TDC Perio Chart: Smart Notes fills "perio charting current (last full chart Mon YYYY)" from the chart and warns on SRP when the chart is over 12 months old.
 - TDC Tooth Loss: Smart Notes fills "extracted Mon YYYY (diagnosis)" from the chart for a delayed implant.
 - Check: a D7210 note with no flap, no sectioning and no bone removal holds Confirm (reads as a simple extraction, D7140).
-- Open questions for Ryan: TDC Hemostasis and TDC Screw Torque are "usual" prompts with no usual set (asked every time): gauze pressure and 35 N·cm as usuals?
+- TDC Hemostasis and TDC Screw Torque usuals (Ryan, 2026-12-18): "Hemostasis achieved with gauze pressure" and 35 N·cm; still changeable on each note.
 
 ## Implants (2026-12-17, Ryan)
 Version `2026-12-17-implant`.
