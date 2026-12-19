@@ -133,3 +133,18 @@ test('real Open Dental: claim notes save for any patient (live test passed on 81
   assert.match(r.location, /\/done\//);
   assert.equal(a.gateway.o.writes.filter((w) => w.tool === 'claim_set_note').length, 1);
 });
+
+test('Claims: prepay plans (Settings) are folded away, not in the lists to chase; remarks read as words', async (t) => {
+  const gateway = fakeGateway();
+  gateway.o.claims.push({ ClaimNum: 904, PatNum: 104, LName: 'Cedar', FName: 'Jo', CarrierName: 'Prepay Example Plan', ClaimType: 'P', ClaimStatus: 'R', DateService: '2026-10-09', DateSent: '2026-10-10', DateReceived: '2026-10-30', ClaimNote: '', ReasonUnderPaid: '', CorrectionType: 'Original', AttachedFlags: '', Attachments: 0,
+    procs: [{ ProcNum: 604, ProcCode: 'D1110', Descript: 'prophylaxis - adult', ToothNum: '', Surf: '', FeeBilled: 131, InsPayEst: 131, InsPayAmt: 0, WriteOff: 0, Remarks: '', ProcNote: '', GroupNote: '', PrevSameCode: '', LastPerioChart: '', LastBWX: '', LastFMX: '', LastPANO: '' }] });
+  const a = await startApp(t, { gateway });
+  a.store.saveSettings({ ...a.store.getSettings(), prepayCarriers: 'Prepay Example' });
+  const r = await a.request('GET', '/claims');
+  const chase = r.text.split('Prepay plans · paid to the patient')[0];
+  assert.doesNotMatch(chase, /\/claims\/904/);
+  assert.match(r.text, /<details class="ins-prepay">[\s\S]*\/claims\/904\?patient=104/);
+  assert.doesNotMatch(r.text, /Prepay Example Plan<\/span>[^<]*<\/strong>/); // not in Short by insurer either
+  assert.doesNotMatch(r.text.split('Short by insurer')[1].split('</table>')[0], /Prepay Example/);
+  assert.match(r.text, /1 insurer remark/);
+});

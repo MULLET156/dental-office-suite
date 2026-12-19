@@ -11,12 +11,13 @@ const STATUS_WORDS = { U: 'Unsent', H: 'On hold', W: 'Waiting to send', P: 'Prob
 function claimRows(who, rows, kind) {
   const b = esc(who.base);
   return `<div class="tdc-list">${rows.map((r) => {
-    const amounts = kind === 'unpaid'
+    const amounts = (kind === 'prepay' ? r.Kind : kind) === 'unpaid'
       ? `${money(r.ClaimFee)} billed · ${Number(r.DaysOut) || 0} days out`
       : `estimated ${money(r.InsPayEst)} · paid ${money(r.InsPayAmt)}${Number(r.Short) > 0 ? ` · short ${money(r.Short)}` : ''}`;
-    const remark = String(r.ReasonUnderPaid || r.ProcsWithRemarks || '').slice(0, 90);
+    const nr = Number(r.ProcsWithRemarks) || 0;
+    const remark = String(r.ReasonUnderPaid || '').trim().slice(0, 90) || (nr ? `${nr} insurer remark${nr === 1 ? '' : 's'}` : '');
     const href = `${b}/claims/${Number(r.ClaimNum)}?patient=${Number(r.PatNum)}`;
-    return `<div class="tdc-row" data-status="warn"><a class="ins-grow ins-rowlink" href="${href}"><strong>${esc(name(r))}</strong> <span class="tdc-chip">${esc(r.CarrierName || 'Insurer')}</span><div class="tdc-muted">${esc(day(r.DateService))} · ${esc(amounts)}${remark ? ` · ${esc(remark)}` : ''}</div></a>${flexBtn(who, r.PatNum)}<a class="tdc-btn" href="${href}">Help</a></div>`;
+    return `<div class="tdc-row" data-status="${kind === 'prepay' ? 'accent' : 'warn'}"><a class="ins-grow ins-rowlink" href="${href}"><strong>${esc(name(r))}</strong> <span class="tdc-chip">${esc(r.CarrierName || 'Insurer')}</span><div class="tdc-muted">${esc(day(r.DateService))} · ${esc(amounts)}${remark ? ` · ${esc(remark)}` : ''}</div></a>${flexBtn(who, r.PatNum)}<a class="tdc-btn" href="${href}">Help</a></div>`;
   }).join('')}</div>`;
 }
 
@@ -34,6 +35,7 @@ ${error ? callout('warn', error) : ''}
 ${group('Paid $0', f.zero, 'zero')}
 ${group('Paid short', f.short, 'short')}
 ${group('Not paid after 30 days', f.unpaid, 'unpaid')}
+${f.prepay && f.prepay.length ? `<details class="ins-prepay"><summary class="tdc-gh"><span>Prepay plans · paid to the patient</span><span class="tdc-gcount">${f.prepay.length}</span></summary><p class="tdc-muted">These plans (Settings → Prepay plans) pay the patient back, so $0 to the office is expected. Open one only if the patient says they weren't reimbursed.</p>${claimRows(who, f.prepay, 'prepay')}</details>` : ''}
 <h3 class="tdc-gh" data-nofold><span>Short by insurer · last 60 days</span></h3>
 ${ins}
 <p class="tdc-muted">How much each insurer paid under our estimate. A large or growing number usually means the plan's details in Open Dental are out of date: read a booklet for that plan.</p>

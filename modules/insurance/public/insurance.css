@@ -75,3 +75,6 @@
 .ins-end { margin-left: auto; }
 .ins-section { margin: 20px 0 6px; font-size: 15px; }
 .ins-inline { display: inline-flex; align-items: center; gap: 6px; } .ins-inline input { width: 5em; }
+
+/* Claims: prepay plans folded (layout only) */
+.ins-prepay > summary { cursor: pointer; }

@@ -109,7 +109,11 @@ async function draftClaimHelp({ claude, model, rows, effort = 'low' }) {
 }
 
 /** claims_followup rows → three lists and the short-paid-by-insurer summary (item 6). */
-function followup(rows) {
+function followup(all, isPrepay = () => false) {
+  // Prepay plans (e.g. Devoted: the patient pays the office and the plan pays the patient back) show
+  // $0 or unpaid by design, so they sit in their own folded group, not in the lists to chase.
+  const prepay = all.filter((r) => isPrepay(r.CarrierName));
+  const rows = all.filter((r) => !isPrepay(r.CarrierName));
   const by = (k) => rows.filter((r) => r.Kind === k);
   const insurers = new Map();
   for (const r of rows.filter((x) => x.Kind === 'zero' || x.Kind === 'short')) {
@@ -120,7 +124,7 @@ function followup(rows) {
   }
   const round = (n) => Math.round(n * 100) / 100;
   return {
-    zero: by('zero'), short: by('short'), unpaid: by('unpaid'),
+    zero: by('zero'), short: by('short'), unpaid: by('unpaid'), prepay,
     insurers: [...insurers.values()].map((t) => ({ ...t, estimate: round(t.estimate), paid: round(t.paid), short: round(t.short) })).sort((a, b) => b.short - a.short),
   };
 }
