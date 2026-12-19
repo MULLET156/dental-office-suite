@@ -605,7 +605,8 @@ test('working with Flex: FLEX_URL from Dashboard → Connections, call and prepa
   env.FLEX_URL = 'https://yourpractice.myflex.app:45622';
   assert.equal((await save({ callCarriers: 'Example Dental', prepayCarriers: '' })).status, 200);
   p = await a.request('GET', '/patient/101');
-  assert.match(p.text, /<a class="tdc-btn tdc-flex" href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex \(opens in a new tab\)" title="Open in Flex"><img src="\/shared\/flex-mark\.png" alt="" width="22" height="22"><\/a>/);
+  // DESIGN §5 (#493): on the patient title row the Flex button says "Verify in Flex".
+  assert.match(p.text, /<a class="tdc-btn tdc-flex tdc-flex-label" href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101" target="_blank" rel="noopener noreferrer" aria-label="Verify in Flex \(opens in a new tab\)"><img src="\/shared\/flex-mark\.png" alt="" width="22" height="22"><span>Verify in Flex<\/span><\/a>/);
   assert.match(p.text, /Verify by phone/);
   let tile = JSON.parse((await a.request('GET', '/tiles/verify')).text);
   assert.equal(tile.value, '2'); // 101 by phone, 103 no insurance on file
@@ -638,7 +639,7 @@ test('Flex button on every patient row once the Flex address is set (Ryan 2026-1
   home = await a.request('GET', '/?q=Applewood');
   assert.match(home.text, /class="tdc-btn tdc-flex" href="https:\/\/yourpractice\.myflex\.app:45622\/#\/pats\/details\/101"[^>]*><img src="\/shared\/flex-mark\.png"/);
   const list = await a.request('GET', '/');
-  assert.match(list.text, /Ready for the visit[\s\S]*aria-label="Open in Flex/);
+  assert.match(list.text, /Ready for the visit[\s\S]*aria-label="Verify in Flex \(opens in a new tab\)"/); // the Ready rows say Verify in Flex
 });
 
 // ---- Card from Open Dental Imaging (#361, opendental-claude#147)
@@ -771,4 +772,43 @@ test('Settings: Re-verify after (months), 1-24, default 6 (#433)', async (t) => 
   assert.equal((await a.request('POST', '/settings', { roles: 'owner', body: a.form({ part: 'flex', reverifyMonths: '0' }) })).status, 400);
   assert.equal((await a.request('POST', '/settings', { roles: 'owner', body: a.form({ part: 'flex', reverifyMonths: '12' }) })).status, 200);
   assert.equal(a.store.getSettings().reverifyMonths, 12);
+});
+
+test('Eligible now? on the patient page; Ready flags a scheduled X-ray the plan won\'t cover yet, and a plan change (#487 item 1, #157)', async (t) => {
+  const g = fakeGateway();
+  const a = await startApp(t, { gateway: g });
+  const p = await a.request('GET', '/patient/101');
+  assert.match(p.text, /Eligible now\?/);
+  assert.match(p.text, /<td>Bitewings<\/td><td class="ins-mono">Feb 1, 2026<\/td><td>1 per calendar year<\/td><td><span class="tdc-chip" data-status="warn">From Jan 1, 2027<\/span>/);
+  assert.match(p.text, /<td>Cleaning<\/td>[\s\S]*?Covered now/);
+  assert.match(p.text, /Scaling and root planing[\s\S]*?\(UR Mar 1, 2025, LL Feb 1, 2024\)/);
+  // Verified this month, but bitewings are on the schedule and not covered yet: on the list, with why.
+  g.o.insverify.push({ PatPlanNum: 21, kind: 'benefits', date: '2026-11-10' });
+  g.o.schedule = { '2026-11-17': [{ PatNum: 101, LName: 'Applewood', FName: 'Dana', Time: '09:00', Procedures: 'D0274, D1110' }] };
+  const b = await startApp(t, { gateway: g });
+  let home = await b.request('GET', '/');
+  assert.match(home.text, /bitewings not covered until 2027-01-01/);
+  assert.doesNotMatch(home.text, /cleaning not covered/);
+  // Plan changed after the verification (a later day): flagged.
+  g.o.schedule = { '2026-11-17': [{ PatNum: 101, LName: 'Applewood', FName: 'Dana', Time: '09:00', Procedures: 'D1110' }] };
+  g.o.coverageChanged[101] = '2026-11-12 10:00:00';
+  const c = await startApp(t, { gateway: g });
+  home = await c.request('GET', '/');
+  assert.match(home.text, /plan changed/);
+  g.o.coverageChanged[101] = '2026-11-10 15:00:00'; // the same day as the verification: that's the verifying itself
+  const d = await startApp(t, { gateway: g });
+  home = await d.request('GET', '/');
+  assert.doesNotMatch(home.text, /plan changed/);
+});
+
+test('tooth numbers follow the office setting (TDC_TEETH, #436): FDI when set to fdi', async (t) => {
+  const env = {};
+  const a = await startApp(t, { appOpts: { settings: { get: (k) => env[k] || '' } } });
+  let p = await a.request('GET', '/patient/101');
+  assert.match(p.text, /<span class="tdc-chip">#30<\/span>/);
+  env.TDC_TEETH = 'fdi';
+  p = await a.request('GET', '/patient/101');
+  assert.match(p.text, /<span class="tdc-chip">#46<\/span>/);
+  const sheet = await a.request('GET', '/patient/101/print');
+  assert.match(sheet.text, /tooth 46/);
 });

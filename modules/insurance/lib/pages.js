@@ -97,6 +97,23 @@ ${callout('alert', 'Not showing patient information right now', `<p>${esc(reason
 // Open in Flex: Flex's small mark, exactly as DESIGN §5 "Open in Flex" (#335, #377); only when the Flex address is set.
 const flexMark = (href) => (href ? `<a class="tdc-btn tdc-flex" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="Open in Flex (opens in a new tab)" title="Open in Flex"><img src="/shared/flex-mark.png" alt="" width="22" height="22"></a>` : '');
 const flexBtn = (who, patNum) => flexMark(who.flex ? `${who.flex}/#/pats/details/${Number(patNum)}` : '');
+// "Verify in Flex" (DESIGN §5, #493, Ryan #359): the mark plus the words, on the patient title row and the Ready rows only.
+const verifyInFlex = (href) => (href ? `<a class="tdc-btn tdc-flex tdc-flex-label" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="Verify in Flex (opens in a new tab)"><img src="/shared/flex-mark.png" alt="" width="22" height="22"><span>Verify in Flex</span></a>` : '');
+const verifyInFlexFor = (who, patNum) => verifyInFlex(who.flex ? `${who.flex}/#/pats/details/${Number(patNum)}` : '');
+
+// Tooth numbers as the office set them (TDC_TEETH, #436). Open Dental keeps Universal; FDI is shown for "fdi".
+const FDI_PRIMARY = { A: 55, B: 54, C: 53, D: 52, E: 51, F: 61, G: 62, H: 63, I: 64, J: 65, K: 75, L: 74, M: 73, N: 72, O: 71, P: 81, Q: 82, R: 83, S: 84, T: 85 };
+function toothLabel(who, t) {
+  const s = String(t || '').trim();
+  if (!s || !who || who.teeth !== 'fdi') return s;
+  if (/^[A-T]$/i.test(s)) return String(FDI_PRIMARY[s.toUpperCase()]);
+  const n = Number(s);
+  if (!Number.isInteger(n) || n < 1 || n > 32) return s;
+  if (n <= 8) return String(19 - n);
+  if (n <= 16) return String(12 + n);
+  if (n <= 24) return String(55 - n);
+  return String(16 + n);
+}
 
 function patientRow(who, p, extra = '') {
   const href = `${esc(who.base)}/patient/${p.PatNum}`;
@@ -116,7 +133,7 @@ function homePage(who, opts, { search, results, error, ready, drafts }) {
   const reasonWords = (r) => r.reasons.map((x) => (/^last checked (\d{4}-\d{2}-\d{2})$/.test(x) ? `last checked ${ymdDate(x.slice(13))}` : x)).join(' · ');
   const dayList = (d) => (d.rows.length
     ? `<div class="tdc-gh" data-nofold style="--gc:var(--tdc-warn)"><span>${esc(ymdDate(d.date).toUpperCase())}</span><span class="tdc-gcount">${d.rows.length}</span></div>
-<div class="tdc-list">${[...d.rows].sort((x, y) => (y.full - x.full) || String(x.time).localeCompare(String(y.time))).map((r) => `<div class="tdc-row" data-status="warn"><a class="ins-grow ins-rowlink" href="${b}/patient/${r.PatNum}"><strong>${esc(r.name)}</strong>${r.full ? ' <span class="tdc-chip" data-status="warn">Full breakdown</span>' : ''}<div class="tdc-muted">${esc(r.time)} · ${esc(reasonWords(r))}</div></a>${flexBtn(who, r.PatNum)}<a class="tdc-btn" href="${b}/patient/${r.PatNum}">Check</a></div>`).join('')}</div>`
+<div class="tdc-list">${[...d.rows].sort((x, y) => (y.full - x.full) || String(x.time).localeCompare(String(y.time))).map((r) => `<div class="tdc-row" data-status="warn"><a class="ins-grow ins-rowlink" href="${b}/patient/${r.PatNum}"><strong>${esc(r.name)}</strong>${r.full ? ' <span class="tdc-chip" data-status="warn">Full breakdown</span>' : ''}<div class="tdc-muted">${esc(r.time)} · ${esc(reasonWords(r))}</div></a>${verifyInFlexFor(who, r.PatNum)}<a class="tdc-btn" href="${b}/patient/${r.PatNum}">Check</a></div>`).join('')}</div>`
     : `<div class="tdc-gh" data-nofold><span>${esc(ymdDate(d.date).toUpperCase())}</span><span class="tdc-gcount">0</span></div><div class="ins-empty"><strong>All caught up.</strong> Everyone with insurance is verified (Flex or here) for this plan year.</div>`);
   const verifyList = ready && ready.length
     ? `<h3 class="ins-section">Ready for the visit · next ${ready.length} clinic days</h3>${ready.map(dayList).join('')}`
@@ -185,7 +202,27 @@ function planCard(plan, { canConfirm, base, patNum }) {
 // "Dec 12, 2026": verified dates always with the year.
 const shortDate = (ymd) => new Date(`${String(ymd).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
-function breakdownPage(who, opts, { patient, bd, canConfirm, canWrite, drafts, notice, error, flex = '', planKind = '', verified = null }) {
+// Eligible now? (#487 item 1, frequency_history, gateway 0.52+): for the usual frequency-limited
+// procedures, the last date, what the plan allows, and when it's covered next. Nothing shown on an older gateway.
+const ELIGIBLE_NAMES = { PROPHY: 'Cleaning', EXAM: 'Exam', BWX: 'Bitewings', FMX: 'Full-mouth X-rays', PANO: 'Pano', CBCT: 'CBCT', FLUORIDE: 'Fluoride', SRP: 'Scaling and root planing' };
+function eligibleSection(rows, bd) {
+  if (!rows || !rows.length || !bd.plans.length) return '';
+  const order = Object.keys(ELIGIBLE_NAMES);
+  const sorted = [...rows].sort((a, b) => order.indexOf(a.Category) - order.indexOf(b.Category));
+  const when = (r) => {
+    if (r.CoveredNow === true) return '<span class="tdc-chip" data-status="ok">Covered now</span>';
+    if (r.CoveredNow === false && r.NextCovered) return `<span class="tdc-chip" data-status="warn">From ${esc(shortDate(r.NextCovered))}</span>`;
+    if (r.CoveredNow === false) return '<span class="tdc-chip" data-status="warn">Not covered again</span>';
+    return '<span class="tdc-muted">Not known</span>';
+  };
+  const quads = (r) => (r.ByQuadrant && typeof r.ByQuadrant === 'object' ? ` <span class="tdc-muted">(${Object.entries(r.ByQuadrant).map(([q, d]) => `${esc(q)} ${esc(shortDate(d))}`).join(', ')})</span>` : '');
+  return `<h3 class="tdc-gh" data-nofold><span>Eligible now?</span></h3>
+<section class="tdc-card"><div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>What</th><th>Last done</th><th>Plan allows</th><th>Covered</th></tr></thead><tbody>
+${sorted.map((r) => `<tr><td>${esc(ELIGIBLE_NAMES[r.Category] || r.Category)}</td><td class="ins-mono">${r.LastDate ? esc(shortDate(r.LastDate)) : 'Never'}${quads(r)}</td><td>${esc(r.Limit || '—')}</td><td>${when(r)}</td></tr>`).join('')}
+</tbody></table></div><p class="tdc-muted">From Open Dental's history and the plan's frequency limits: an estimate, not a check with the insurer.</p></section>`;
+}
+
+function breakdownPage(who, opts, { patient, bd, canConfirm, canWrite, drafts, notice, error, flex = '', planKind = '', verified = null, eligible = null }) {
   const b = esc(who.base);
   const n = patient.PatNum;
   const plans = bd.plans.length ? bd.plans.map((p) => planCard(p, { canConfirm, base: who.base, patNum: n })).join('') : '<div class="ins-empty"><strong>No insurance on file.</strong> Read the patient\'s card to add it.</div>';
@@ -196,7 +233,7 @@ function breakdownPage(who, opts, { patient, bd, canConfirm, canWrite, drafts, n
   const planned = bd.planned.length
     ? `<section class="tdc-card"><h3>Planned treatment, not yet scheduled</h3>
 <div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>Treatment</th><th>Fee</th><th>Covered</th><th>Insurance (est.)</th><th>Patient (est.)</th></tr></thead><tbody>
-${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l.tooth ? ` <span class="tdc-chip">#${esc(l.tooth)}${esc(l.surf ? ` ${l.surf}` : '')}</span>` : ''} ${esc(l.descript)}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${l.percent === null ? 'not known' : `${l.percent}%`}</td><td class="ins-mono">${money(l.insurance)}</td><td class="ins-mono">${money(l.patient)}</td></tr>`).join('')}
+${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l.tooth ? ` <span class="tdc-chip">#${esc(toothLabel(who, l.tooth))}${esc(l.surf ? ` ${l.surf}` : '')}</span>` : ''} ${esc(l.descript)}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${l.percent === null ? 'not known' : `${l.percent}%`}</td><td class="ins-mono">${money(l.insurance)}</td><td class="ins-mono">${money(l.patient)}</td></tr>`).join('')}
 </tbody><tfoot><tr><th>Total</th><td class="ins-mono">${money(t.fee)}</td><td></td><td class="ins-mono">${money(t.insurance)}</td><td class="ins-mono">${money(t.patient)}${t.unknown ? ` <span class="tdc-muted">+ ${plural(t.unknown, 'line')} not known</span>` : ''}</td></tr></tfoot></table></div>
 <p class="tdc-muted">Estimates from the primary plan as recorded in Open Dental: coverage %, deductible still to meet, and what's left of the maximum. Not a guarantee.</p></section>`
     : '';
@@ -219,11 +256,12 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
     ...(planKind === 'call' ? [['Verify by phone']] : []),
     // #359: "Verified by Flex on <date>" from Open Dental's verified date (Flex stamps it).
     ...(verified ? [verified.date ? [`Verified${verified.by === 'flex' ? ' by Flex' : ''} ${shortDate(verified.date)}`, verified.current ? 'ok' : 'warn'] : ['Never verified', 'warn']] : []),
-  ], end: flex ? `<span class="ins-end">${flexMark(flex)}</span>` : '', help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
+  ], end: flex ? `<span class="ins-end">${verifyInFlex(flex)}</span>` : '', help: 'Benefits as recorded in Open Dental: estimates, not a live check with the insurer.' })}
 ${notice ? callout('ok', notice) : ''}${error ? callout('alert', error) : ''}
 ${bd.notes.map((x) => callout('info', 'Partial breakdown', `<p>${esc(x)}</p>`)).join('')}
 ${waiting}
 ${kindNote}
+${eligibleSection(eligible, bd)}
 ${tools}
 <div class="ins-plans">${plans}</div>
 ${bd.plans.length ? '<p class="tdc-muted">Estimate from Open Dental\'s claims and the plan\'s annual maximum, not a live check with the insurer.</p>' : ''}
@@ -431,9 +469,9 @@ function freqPlain(f) {
 }
 
 // Roadmap #487 item 3: "split across two plan years" on the patient sheet, only when it saves money.
-function splitSection(sp) {
+function splitSection(who, sp) {
   if (!sp) return '';
-  const rows = (lines) => lines.map((l) => `<tr><td>${esc(l.descript || l.categoryWords)}${l.tooth ? `, tooth ${esc(l.tooth)}` : ''}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${money(l.insurance)}</td><td class="ins-mono">${money(l.patient)}</td></tr>`).join('');
+  const rows = (lines) => lines.map((l) => `<tr><td>${esc(l.descript || l.categoryWords)}${l.tooth ? `, tooth ${esc(toothLabel(who, l.tooth))}` : ''}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${money(l.insurance)}</td><td class="ins-mono">${money(l.patient)}</td></tr>`).join('');
   return `<section class="ins-split"><h3>If you split it across two plan years</h3>
 <p>Your plan doesn't have enough left this year for all of it. Doing part now and the rest after your plan renews on <strong>${esc(longDate(sp.renews))}</strong> could lower your part by about <strong>${money(sp.saves)}</strong> (${money(sp.patientSplit)} instead of ${money(sp.allNowPatient)}).</p>
 <div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>Treatment</th><th>Fee</th><th>Insurance pays (estimate)</th><th>Your part (estimate)</th></tr></thead>
@@ -457,9 +495,9 @@ function printPage(who, opts, { patient, bd, today }) {
     ${p.deductible !== null && p.deductible !== undefined ? `<li>Deductible: ${money(p.deductible)}${p.deductibleMet !== null ? `, ${p.deductibleMet >= p.deductible ? 'already met' : `${money(Math.max(0, p.deductible - p.deductibleMet))} still to meet`}` : ''}.</li>` : ''}
   </ul>${covRows}` : '<p>We have no dental insurance on file for you.</p>'}
   ${limits.length ? `<h3>How often it's covered</h3><ul class="ins-list">${limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-  ${bd.planned.length ? `<h3>Your planned treatment</h3><div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>Treatment</th><th>Fee</th><th>Insurance pays (estimate)</th><th>Your part (estimate)</th></tr></thead><tbody>${bd.planned.map((l) => `<tr><td>${esc(l.descript || l.categoryWords)}${l.tooth ? `, tooth ${esc(l.tooth)}` : ''}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.insurance)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.patient)}</td></tr>`).join('')}</tbody>
+  ${bd.planned.length ? `<h3>Your planned treatment</h3><div class="ins-table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table class="tdc-table"><thead><tr><th>Treatment</th><th>Fee</th><th>Insurance pays (estimate)</th><th>Your part (estimate)</th></tr></thead><tbody>${bd.planned.map((l) => `<tr><td>${esc(l.descript || l.categoryWords)}${l.tooth ? `, tooth ${esc(toothLabel(who, l.tooth))}` : ''}</td><td class="ins-mono">${money(l.fee)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.insurance)}</td><td class="ins-mono">${l.patient === null ? 'ask us' : money(l.patient)}</td></tr>`).join('')}</tbody>
   <tfoot><tr><th>Total</th><td class="ins-mono">${money(t.fee)}</td><td class="ins-mono">${t.unknown === bd.planned.length ? 'ask us' : `${money(t.insurance)}${t.unknown ? ' + items to confirm' : ''}`}</td><td class="ins-mono">${t.unknown === bd.planned.length ? 'ask us' : `${money(t.patient)}${t.unknown ? ' + items to confirm' : ''}`}</td></tr></tfoot></table></div>` : ''}
-  ${splitSection(bd.split)}
+  ${splitSection(who, bd.split)}
   <p class="ins-notice"><strong>${esc(SHEET_NOTICE)}</strong></p>
 </article>`);
 }

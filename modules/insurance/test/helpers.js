@@ -59,6 +59,12 @@ function fakeGateway({ opendental = 'demo', level = 'full' } = {}) {
     planned: { 101: [{ ProcNum: 501, ProcCode: 'D2740', Descript: 'crown - porcelain/ceramic', ToothNum: '30', Surf: '', Fee: 1200, AptNum: 0 }, { ProcNum: 502, ProcCode: 'D1110', Descript: 'prophylaxis - adult', ToothNum: '', Surf: '', Fee: 100, AptNum: 0 }] },
     schedule: { '2026-11-17': [{ PatNum: 101, LName: 'Applewood', FName: 'Dana', Time: '08:00' }, { PatNum: 103, LName: 'Birchfield', FName: 'Lee', Time: '09:00' }] },
     commlogs: [],
+    frequency: { 101: [
+      { Category: 'BWX', LastDate: '2026-02-01', Limit: '1 per calendar year', NextCovered: '2027-01-01', CoveredNow: false },
+      { Category: 'PROPHY', LastDate: '2026-05-01', Limit: '2 per calendar year', NextCovered: '2026-11-16', CoveredNow: true },
+      { Category: 'SRP', LastDate: '2025-03-01', ByQuadrant: { UR: '2025-03-01', LL: '2024-02-01' }, Limit: '1 per 24 months', NextCovered: '2027-03-01', CoveredNow: false },
+    ] },
+    coverageChanged: {}, // PatNum -> 'YYYY-MM-DD HH:MM:SS' (insurance_remaining.CoverageChanged)
     insverify: [], // Open Dental's Insurance Verification dates set by od_ins_mark_verified
     failNextWrite: null, // a tool name: that tool fails once (to test retries)
     writes: [], // every insurance write: { tool, args }
@@ -106,7 +112,13 @@ function fakeGateway({ opendental = 'demo', level = 'full' } = {}) {
       case 'insurance_verified': return o.level === 'full' ? [] : null;
       case 'insurance_remaining': return String(p.patients).split(',').map(Number).flatMap((pn) => coverageRows(pn).filter((r) => r.Ordinal === 1).map((r) => ({ PatNum: pn, LName: '', FName: '', Carrier: r.CarrierName, GroupName: r.GroupName, BenefitYearStart: r.BenefitYearStart, AnnualMax: r.AnnualMax, Used: r.Used, Remaining: r.AnnualMax === null ? null : r.AnnualMax - r.Used, IsEstimate: true, AsOf: TODAY,
         // Like the real report: the newest Insurance Verification date of the patient's plan (benefits or enrollment).
-        LastVerified: o.insverify.filter((v) => v.PatPlanNum === r.PatPlanNum).map((v) => v.date).sort().pop() || null })));
+        LastVerified: o.insverify.filter((v) => v.PatPlanNum === r.PatPlanNum).map((v) => v.date).sort().pop() || null,
+        CoverageChanged: o.coverageChanged[pn] || null })));
+      case 'frequency_history': {
+        // #157 (gateway 0.52): o.frequency[PatNum] = rows; by date = the day's scheduled patients.
+        const who = p.patients ? String(p.patients).split(',').map(Number) : (o.schedule[p.date] || []).map((r) => Number(r.PatNum));
+        return who.flatMap((n) => (o.frequency[n] || []).map((r) => ({ PatNum: n, AsOf: TODAY, ...r })));
+      }
       case 'xray_history': return [{ PatNum: Number(p.patients), Category: 'BWX', LastDate: '2026-02-01', Limit: '1 per calendar year', NextCovered: '2027-01-01', CoveredNow: false, AsOf: TODAY }];
       case 'patient_treatment_plan': return o.planned[Number(p.patient)] || [];
       case 'daysheet': return o.schedule[p.date] || [];
