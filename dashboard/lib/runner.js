@@ -260,6 +260,8 @@ function createRunner({ configDir, env = process.env, fetchImpl = globalThis.fet
   let stopping = false;
 
   function start() {
+    // #508: never start after stop() (an update finishing during shutdown left a server running).
+    if (stopping) return null;
     const { dir, version } = activeDir();
     say(`starting Dashboard v${version}${dir === BAKED ? '' : ' (downloaded)'}`);
     const started = Date.now();
@@ -302,7 +304,7 @@ function createRunner({ configDir, env = process.env, fetchImpl = globalThis.fet
       child = null;
       c.once('exit', resolve);
       c.kill('SIGTERM');
-      setTimeout(() => c.exitCode === null && c.kill('SIGKILL'), 10000);
+      setTimeout(() => c.exitCode === null && c.kill('SIGKILL'), 10000).unref();
     });
   }
 

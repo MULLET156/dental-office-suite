@@ -29,6 +29,7 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+        timeout-minutes: 15 # #508: a hang fails fast and names the test
       - run: node scripts/build-release.js
       - name: Work out the version
         id: v
