@@ -25,10 +25,15 @@
   }
 
   // Search: show that it's working (the gateway can be slow on a busy day).
-  document.querySelectorAll('form[data-busy-text]').forEach((f) => f.addEventListener('submit', () => {
-    const b = f.querySelector('button[type=submit]');
-    if (b) { b.textContent = f.dataset.busyText; b.disabled = true; }
+  // The pressed button (e.submitter) is never disabled during the submit event: the browser builds the
+  // form data after it, and a disabled button's name=value (action=confirm) would be left out (#513).
+  // A second press while it's busy is stopped instead.
+  document.querySelectorAll('form[data-busy-text]').forEach((f) => f.addEventListener('submit', (e) => {
+    if (f.getAttribute('aria-busy') === 'true') { e.preventDefault(); return; }
+    const b = e.submitter || f.querySelector('button[type=submit]');
+    if (b) b.textContent = f.dataset.busyText;
     f.setAttribute('aria-busy', 'true');
+    setTimeout(() => { if (b) b.disabled = true; }, 0);
   }));
 
   // ------------------------------------------------------------ read a card / document
