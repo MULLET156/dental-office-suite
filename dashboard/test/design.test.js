@@ -187,8 +187,20 @@ test('Shared settings (CONTRACT §8, Ryan 2026-12-15): set once, written into ev
 
   await ctx.post('/settings/office', { practiceName: 'Test Dental', tz: 'America/Los_Angeles', days: ['1', '2'], closed: '', teeth: 'fdi' }, { cookie });
   assert.match(env(), /^TDC_PRACTICE=Test Dental$/m);
+  // Tooth numbers follow Open Dental (#436): no switch; Universal until the gateway's office.json says otherwise.
+  assert.match(env(), /^TDC_TEETH=universal$/m, 'a posted teeth= is ignored');
+  let office = (await ctx.req('GET', '/settings/office', { cookie })).text;
+  assert.doesNotMatch(office, /name="teeth"/);
+  assert.match(office, /Tooth numbers: Universal/);
+  fs.mkdirSync(path.join(ctx.modulesDir, 'gateway'), { recursive: true });
+  fs.writeFileSync(path.join(ctx.modulesDir, 'gateway', 'office.json'), JSON.stringify({ updatedAt: '2026-12-19T12:00:00Z', teeth: 'fdi' }));
+  await ctx.post('/settings/office', { practiceName: 'Test Dental', tz: 'America/Los_Angeles', days: ['1', '2'], closed: '' }, { cookie });
   assert.match(env(), /^TDC_TEETH=fdi$/m);
-  assert.match((await ctx.req('GET', '/settings/office', { cookie })).text, /name="teeth" value="fdi" checked/);
+  office = (await ctx.req('GET', '/settings/office', { cookie })).text;
+  assert.match(office, /Tooth numbers: FDI<\/span><span class="tdc-setrow-help">From Open Dental/);
+  fs.writeFileSync(path.join(ctx.modulesDir, 'gateway', 'office.json'), JSON.stringify({ teeth: 'palmer' }));
+  await ctx.post('/settings/office', { practiceName: 'Test Dental', tz: 'America/Los_Angeles', days: ['1', '2'], closed: '' }, { cookie });
+  assert.match(env(), /^TDC_TEETH=universal$/m, 'Palmer → Universal');
 
   await ctx.post('/settings/connections/ai-model', { model: 'claude-opus-5-5' }, { cookie });
   assert.match(env(), /^TDC_AI_MODEL=claude-opus-5-5$/m);

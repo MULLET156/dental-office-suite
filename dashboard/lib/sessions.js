@@ -102,7 +102,7 @@ class Sessions {
   touch(s) { s.lastActive = this.now(); this.saveSoon(); }
   lock(s) { s.locked = true; s.unlockedUntil = 0; this.flush(); }
   // Owner unlock (CONTRACT §3, #441): owner data shown until this time (ms). Memory only: a restart locks it.
-  ownerUnlock(s, ms) { s.unlockedUntil = this.now() + ms; }
+  ownerUnlock(s, ms) { s.unlockedUntil = ms > 0 ? this.now() + ms : 0; }
   unlock(s) { s.locked = false; s.pinFails = 0; s.lastActive = this.now(); this.flush(); }
 
   // Records a wrong PIN. Returns true if the session has now been ended.

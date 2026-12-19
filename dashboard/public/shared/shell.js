@@ -422,6 +422,7 @@
     themeBtn.addEventListener('click', toggleTheme);
     acctMenu.appendChild(themeBtn);
     acctMenu.appendChild(soundBtn());
+    if (nav.ownerUnlocked) acctMenu.appendChild(postForm('/auth/relock', 'Lock owner numbers', 'lock', '', true)); // #441
     acctMenu.appendChild(postForm('/logout', 'Log out', 'logout'));
     acctBtn.addEventListener('click', function (e) { e.stopPropagation(); toggle(acctBtn, acctMenu); });
     row1.appendChild(el('div', { 'class': 'tdc-pop tdc-acct' }, [acctBtn, acctMenu]));
@@ -756,6 +757,7 @@
     acct.appendChild(t);
     acct.appendChild(soundBtn());
     if (nav.canLock) acct.appendChild(postForm('/lock', 'Lock', 'lock', '', true));
+    if (nav.ownerUnlocked) acct.appendChild(postForm('/auth/relock', 'Lock owner numbers', 'lock', '', true)); // #441
     acct.appendChild(postForm('/logout', 'Log out', 'logout'));
     sheet.appendChild(acct);
     document.body.appendChild(scrim);

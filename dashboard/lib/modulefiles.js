@@ -153,6 +153,16 @@ class ModuleFiles {
     } catch { return null; }
   }
 
+  // gateway/office.json (CONTRACT §8 TDC_TEETH, #436/#460): Open Dental's own tooth numbering, written by the
+  // gateway. → { teeth: 'universal'|'fdi'|'haderup'|'palmer', updatedAt } or null.
+  officeInfo() {
+    try {
+      const d = JSON.parse(fs.readFileSync(path.join(this.dir, 'gateway', 'office.json'), 'utf8'));
+      const teeth = ['universal', 'fdi', 'haderup', 'palmer'].includes(d.teeth) ? d.teeth : null;
+      return teeth ? { teeth, updatedAt: typeof d.updatedAt === 'string' ? d.updatedAt.slice(0, 40) : null } : null;
+    } catch { return null; }
+  }
+
   // <id>/version.json from each part's runner (CONTRACT §10): { running, previous, lastCheck, result }.
   versionInfo(id) {
     try {

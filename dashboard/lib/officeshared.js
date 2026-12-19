@@ -5,12 +5,19 @@
 
 const MANAGED = ['TDC_PRACTICE', 'TDC_TEETH', 'TDC_AI_MODEL', 'TDC_MIC', 'TDC_OFFICE_WORDS', 'FLEX_URL'];
 
-// config: lib/config.js. Returns { LINE: value } for what is set.
-function values(config) {
+// Tooth numbers follow Open Dental (CONTRACT §8, #436; Ryan 2026-12-16): 'fdi' when the gateway's office.json
+// says FDI, else 'universal' (unreadable, haderup and palmer too). No switch anywhere.
+function teethFrom(files) {
+  const o = files && typeof files.officeInfo === 'function' ? files.officeInfo() : null;
+  return o && o.teeth === 'fdi' ? 'fdi' : 'universal';
+}
+
+// config: lib/config.js; files: ModuleFiles (for gateway/office.json). Returns { LINE: value } for what is set.
+function values(config, files) {
   const out = {};
   const name = String(config.data.practiceName || '').replace(/[\r\n]/g, ' ').trim();
   if (name) out.TDC_PRACTICE = name;
-  if (config.teeth()) out.TDC_TEETH = config.teeth();
+  out.TDC_TEETH = teethFrom(files);
   if (config.aiModel()) out.TDC_AI_MODEL = config.aiModel();
   if (config.mic()) out.TDC_MIC = config.mic();
   // One line in module.env: the list's lines joined by the two characters \n.
@@ -21,7 +28,7 @@ function values(config) {
 // files: ModuleFiles; modules: config.data.modules; infoOf(id) → { uses }. Built-in demos and switched-off
 // modules get nothing. FLEX_URL goes only to modules that use "flex" (CONTRACT §4, §8).
 function sync(files, modules, config, infoOf = () => ({ uses: [] })) {
-  const all = values(config);
+  const all = values(config, files);
   for (const mod of modules) {
     if (mod.builtIn) continue;
     const on = mod.enabled !== false;
@@ -38,4 +45,4 @@ function sync(files, modules, config, infoOf = () => ({ uses: [] })) {
   }
 }
 
-module.exports = { MANAGED, values, sync };
+module.exports = { teethFrom, MANAGED, values, sync };

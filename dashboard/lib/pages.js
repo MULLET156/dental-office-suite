@@ -706,7 +706,7 @@ ${rows}
 ${removeForms}`);
 }
 
-function officePage({ office, header, loginList = true, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash, pageWidth = 'standard', teeth = '' }) {
+function officePage({ office, header, loginList = true, homeNames = false, isOwner = false, practiceName = '', logos = {}, slots = {}, flash, pageWidth = 'standard', teeth = { now: 'universal', od: null } }) {
   const o = office || { tz: 'America/Los_Angeles', days: [1, 2, 3, 4, 5], closed: [] };
   return settingsLayout('office', `<p class="tdc-muted">Set once here, used by every module: the Daysheet, Treatment Finder and the others take the office's time zone, clinic days and closed dates from this page.${office ? '' : ' <strong>Not saved yet:</strong> until you save, each module uses its own defaults.'}</p>
 <form class="tdc-form tdc-office-form" method="post" action="/settings/office">
@@ -721,12 +721,15 @@ ${foldCard('closed', 'Closed dates', [`${o.closed.length} date${o.closed.length 
 ${isOwner ? foldCard('login', 'Login page', [loginList ? 'Names to tap' : 'Type a login name', 'info'], `<input type="hidden" name="loginListSeen" value="1">
 <label class="tdc-check"><input type="checkbox" name="loginList" value="1"${loginList ? ' checked' : ''}> Show everyone's names on the login page</label>
 <p class="tdc-muted">Tap your name, then type your password. Turned-off logins aren't shown. Turn this off if the Dashboard is ever reachable from the internet.</p>`) : ''}
-${foldCard('teeth', 'Tooth numbers', [({ match: 'Match Open Dental', universal: 'Universal', fdi: 'FDI' })[teeth || 'match'], 'info'], `<fieldset class="tdc-choices"><legend class="tdc-sr">Tooth numbers</legend>
-<label class="tdc-choice" data-choice="match"><input type="radio" name="teeth" value="match"${!teeth || teeth === 'match' ? ' checked' : ''}><span class="tdc-choice-text"><b>Match Open Dental</b><span>Use the numbering set in Open Dental (Universal unless Open Dental says otherwise).</span></span></label>
-<label class="tdc-choice" data-choice="universal"><input type="radio" name="teeth" value="universal"${teeth === 'universal' ? ' checked' : ''}><span class="tdc-choice-text"><b>Universal</b><span>1–32 for adult teeth, A–T for baby teeth.</span></span></label>
-<label class="tdc-choice" data-choice="fdi"><input type="radio" name="teeth" value="fdi"${teeth === 'fdi' ? ' checked' : ''}><span class="tdc-choice-text"><b>FDI</b><span>11–48 for adult teeth, 51–85 for baby teeth.</span></span></label>
-</fieldset>
-<p class="tdc-muted">How teeth are shown, typed and dictated in every module (Treatment Planner, Smart Notes, …). Open Dental always gets them in its own form.</p>`)}
+${(() => {
+  // Tooth numbers follow Open Dental (CONTRACT §8, #436): one line, no switch.
+  const name = teeth.now === 'fdi' ? 'FDI' : 'Universal';
+  const od = teeth.od;
+  const how = !od ? 'Open Dental hasn\'t said yet (the gateway shares it once connected), so Universal for now.'
+    : od.teeth === 'universal' || od.teeth === 'fdi' ? 'From Open Dental. To change it, change it in Open Dental.'
+      : `Open Dental uses ${od.teeth === 'haderup' ? 'Haderup' : 'Palmer'}, which the modules don't show, so Universal.`;
+  return `<div class="tdc-card" id="teeth"><div class="tdc-setrows"><div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">Tooth numbers: ${name}</span><span class="tdc-setrow-help">${esc(how)} Used in every module (Treatment Planner, Smart Notes, …).</span></div></div></div></div>`;
+})()}
 ${foldCard('width', 'Page width', [pageWidth === 'full' ? 'Full width' : 'Standard', 'info'], `<fieldset class="tdc-choices"><legend class="tdc-sr">Page width</legend>
 <label class="tdc-choice" data-choice="standard"><input type="radio" name="pageWidth" value="standard"${pageWidth === 'full' ? '' : ' checked'}><span class="tdc-choice-text"><b>Standard</b><span>Pages up to 1600px wide, centred. Right for most monitors.</span></span></label>
 <label class="tdc-choice" data-choice="full"><input type="radio" name="pageWidth" value="full"${pageWidth === 'full' ? ' checked' : ''}><span class="tdc-choice-text"><b>Full width</b><span>Pages fill the whole window, for very wide monitors.</span></span></label>
