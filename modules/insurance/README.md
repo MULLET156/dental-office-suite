@@ -16,6 +16,8 @@ The **Insurance** module of the Dental Office Suite (TDC Office). The front desk
 - **Split across two plan years** (on the patient sheet): when the planned treatment needs more than the plan has left this year, the sheet shows what could be done now and what after the plan renews, and about how much the patient would save. Only shown when it saves at least $1; says to ask the doctor whether waiting is safe.
 - **Eligible now?** (patient page): for cleanings, exams, bitewings, full-mouth X-rays, pano, CBCT, fluoride and SRP: the last date (SRP per quadrant), what the plan allows, and **Covered now** or **From <date>**. Ready for the visit also flags anything **scheduled** that the plan won't cover yet ("bitewings not covered until 2027-01-01") and **plan changed** since the last verification.
 - **Verify in Flex** on the patient title row and the Ready rows (the Flex mark with the words); other patient rows show the plain mark.
+- **Claims** (header button): **Claims to chase** in three groups: **Paid $0**, **Paid short** and **Not paid after 30 days**; a **Short by insurer** table for the last 60 days; and **Pre-authorizations** waiting for an answer. Needs gateway 0.53+.
+- **Claim help** (Help on any claim): the procedures with the insurer's remarks and the visit notes. **Explain and draft a narrative** asks Claude (no names sent) why it was denied or paid short, what to do, what to attach (x-rays, perio chart…), a short claim note and a narrative from the notes only, plus what the notes don't say. Edit them, then **Confirm** saves the claim note (and, for a claim that was **sent with nothing paid**, puts it back in Open Dental's **Send Claims**). **Print narrative** for an attachment. A **received** claim can't be re-sent through the API: use the claim's **Corrected/Replacement** option in Open Dental and paste the narrative. E-claims send only the first 80 characters of the note. **For now, on the real Open Dental, Confirm saves claim notes only on test patient 8133** until the first live test (there are no claims on 8133 yet); the reading and narrative work for every claim.
 - Tooth numbers follow Dashboard → Settings → Office → Tooth numbers (FDI or Universal).
 - **Ready for the visit** (the Insurance home page): the next **3 clinic days**, each patient who needs a check and why: *new patient* or *treatment visit* (crowns, implants, SRP, surgery, dentures) get a **Full breakdown** badge; also *never checked*, *last checked <date>* (over 30 days) and *not checked since the plan year started*. Full breakdowns come first, so there's a day or two for calls.
 - **Open in Flex** on each patient, once the Flex address is set in Settings.
@@ -30,7 +32,7 @@ Copied from Treatment Planner's design (it was Voice Charting), and in places st
 - **Nothing is written before Confirm.** Every change is shown before and after. A plan shared by several patients says "This plan is used by N patients", and you must tick "Change it for all N patients".
 - **Every write is read back** and shown with ✓ or "Doesn't match".
 - **Progress is saved after each step**, so trying Confirm again never writes the same thing twice. If someone changed Open Dental in the meantime, Confirm stops and writes nothing more.
-- **Never deletes and never signs anything.** It doesn't touch claims, payments or the ledger.
+- **Never deletes and never signs anything.** On claims it changes only the claim note and, for a sent claim with nothing paid, puts it back in Send Claims, after Confirm. It never sends claims and never touches payments, write-offs or the ledger.
 - **Real Open Dental: Confirm writes to any patient** (Ryan, 2026-12-02). To limit it while testing, set `WRITE_PATNUMS` to patient numbers, for example `8133`. On the demo database, any invented patient.
 - **Photos and documents live in memory only**, for the seconds Claude takes to read them. They are never saved to disk and never written to a log.
 
@@ -83,6 +85,7 @@ You need **Node.js 20 or newer** ([nodejs.org](https://nodejs.org), the LTS butt
 5. **Try it**, with invented demo patients only:
    - Search "a", open a patient, and look at the breakdown. **Print for patient** should end with the reference-only notice.
    - **Read a card**: photograph any made-up card (never a real patient's card on the demo). Check the fields, then tap **Confirm**: it saves to the demo Open Dental and shows each field read back with ✓.
+   - **Claims** (header): the demo's claims to chase; open one, **Explain and draft a narrative**, edit the note, **Confirm**: the note is read back with ✓.
    - **History** shows the Confirm and "read in N s".
    - **Settings**: Dashboard → Settings → Apps → Insurance opens it, with "‹ Settings" back.
 6. **Automatic tests:** `npm test` (no network needed, invented data only).

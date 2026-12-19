@@ -54,5 +54,7 @@ function get(p, roles = 'front') {
   try { t = JSON.parse(tile.body); } catch { /* */ }
   check('tile answers', tile.status === 200 && /^Insurance (for [A-Z][a-z]+day|to verify)$/.test(String(t.title)) && (t.value === '—' || /need a look|verified by Flex|clinic day/.test(String(t.label))) && ['ok', 'warn'].includes(t.status));
   check('history', (await get('/history')).status === 200);
+  const cl = await get('/claims');
+  check('claims to chase', cl.status === 200 && /Paid \$0|Not paid after 30 days|gateway 0\.53|Nothing to chase/.test(cl.body));
   process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e.message); process.exit(1); });

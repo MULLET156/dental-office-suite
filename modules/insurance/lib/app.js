@@ -7,6 +7,8 @@ const crypto = require('node:crypto');
 const { FREQ_CATEGORIES } = require('../vendor/opendental-core/reports');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
+const claimPages = require('./claims-pages');
+const { CLAIM, draftClaimHelp, followup } = require('./claims');
 const { fromOpenDental } = require('./breakdown');
 const { compareBooklet, compareCard } = require('./compare');
 const { readDocument, CARD, BOOKLET, EOB, KINDS } = require('./drafting');
@@ -44,6 +46,7 @@ const MANIFEST = {
   roles: VIEW_ROLES,
   nav: [
     { label: 'Patients', path: '/' },
+    { label: 'Claims', path: '/claims' },
     { label: 'History', path: '/history' },
   ],
   tiles: [
@@ -427,6 +430,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
   }
 
   function applyEdits(draft, form) {
+    if (draft.kind === CLAIM) {
+      const clip = (v, max) => String(v || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+      if (form.has('note')) draft.note = clip(form.get('note'), 200).replace(/\s+/g, ' ');
+      if (form.has('narrative')) draft.narrative = clip(form.get('narrative').replace(/\r?\n/g, '\n'), 1800);
+      draft.resend = form.get('resend') === '1' && !!draft.canResend;
+      return;
+    }
     if (draft.kind === CARD) {
       const f = draft.fields;
       for (const [k, max] of [['carrier', 100], ['memberId', 40], ['groupNumber', 40], ['groupName', 100], ['payerId', 20], ['phone', 30], ['subscriberName', 80], ['claimsAddress', 200]]) {
@@ -467,11 +477,13 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
   function historyEntry(draft, result, who, extra = {}) {
     const changed = draft.kind === BOOKLET ? (draft.differences || []).filter((d) => d.change && draft.selected.includes(d.key)).map((d) => d.what)
       : draft.kind === CARD ? [draft.plan.choice === 'new' ? 'new plan' : 'existing plan', draft.coverage.action === 'update' ? 'coverage updated' : 'coverage added']
-        : ['commlog'];
+        : draft.kind === CLAIM ? ['claim note', ...(draft.resend ? ['back to Send Claims'] : [])]
+          : ['commlog'];
     return {
       at: new Date(now()).toISOString(), kind: draft.kind, patNum: draft.patNum,
       planNum: Number(draft.steps?.planNum || draft.plan?.planNum || draft.planNum) || null,
       result, by: { user: who.user, name: who.name }, changed,
+      ...(draft.kind === CLAIM ? { claimNum: Number(draft.claimNum) } : {}),
       ...(Number.isFinite(draft.readSeconds) ? { readSeconds: draft.readSeconds } : {}),
       ...(draft.source && draft.source.from === 'imaging' ? { from: 'imaging', cardSaved: draft.source.saved || null } : {}), ...extra,
     };
@@ -494,6 +506,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     } catch (e) {
       store.saveDraft(draft); // keeps the steps already written, so they aren't written twice
       flashes.set(flashKey, e instanceof ConfirmError || e.code === 'no_write_tools' ? e.message
+        : e.code === 'exists' || (draft.kind === CLAIM && e.status === 409) ? 'The claim note changed in Open Dental since it was read. Nothing was written; reload the claim and check again.'
         : e.code === 'changed' ? 'Open Dental changed since this was read. Nothing more was written; reload and check again.'
           : e.status === 429 || /rate limit/i.test(e.message || '') ? 'Open Dental is busy (too many requests this minute). Wait a minute and press Confirm again; nothing is written twice.'
             : e.code === 'not_applied' ? `${e.message} Nothing more was written.`
@@ -543,6 +556,60 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       return send(res, 200, pages.settingsPage(who, pageOpts(who), { settings: store.getSettings(), flexSet: !!flexBase(), writePatNums, saved, canWrite: od.canWrite() }));
     }
 
+    let m;
+    // ---- Claims (roadmap #487 items 4-7; gateway 0.53+)
+    if (p === '/claims' && M === 'GET') {
+      if (!(await ensureStage())) return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
+      const fu = await od.report('claims_followup', {}).then((x) => x.rows).catch((e) => e);
+      if (fu instanceof Error) {
+        const old = Number(fu.status) === 404 || Number(fu.status) === 400;
+        return send(res, 200, claimPages.claimsPage(who, pageOpts(who), { f: followup([]), preauths: null, error: old ? 'Claims need gateway 0.53 or newer (Dashboard → Settings → Updates).' : 'Couldn\'t read claims from Open Dental right now. Try again shortly.' }));
+      }
+      const pre = await od.report('preauths', {}).then((x) => x.rows).catch(() => null);
+      return send(res, 200, claimPages.claimsPage(who, pageOpts(who), { f: followup(fu), preauths: pre, error: '' }));
+    }
+    if ((m = p.match(/^\/claims\/(\d{1,9})(\/help|\/narrative)?$/))) {
+      if (!(await ensureStage())) return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
+      const claimNum = Number(m[1]); const part = m[2] || '';
+      let patNum = Number(url.searchParams.get('patient'));
+      if (M === 'POST') { const form = new URLSearchParams(await readBody(req, 4 * 1024)); patNum = Number(form.get('patient')); }
+      if (!Number.isInteger(patNum) || patNum <= 0) return send(res, 400, pages.messagePage(who, pageOpts(who), { title: 'Which patient?', text: 'Open the claim from Claims to chase.' }));
+      const rows = await od.report('claim_detail', { claim: claimNum, patient: patNum }).then((x) => x.rows).catch(() => null);
+      if (!rows || !rows.length) return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'Claim not found', text: 'That claim isn\'t on this patient, or Open Dental couldn\'t be read. Go back to Claims to chase.' }));
+      const patient = await od.getPatient(patNum).catch(() => null);
+      const draft = store.listDrafts().find((d) => d.kind === CLAIM && Number(d.claimNum) === claimNum) || null;
+      if (part === '/narrative' && M === 'GET') {
+        if (!draft) return redirect(res, `${who.base}/claims/${claimNum}?patient=${patNum}`);
+        return send(res, 200, claimPages.narrativePage(who, pageOpts(who), { rows, claimNum, patient, draft }));
+      }
+      if (part === '/help' && M === 'POST') {
+        if (!canConfirm(who)) return send(res, 403, pages.messagePage(who, pageOpts(who), { title: 'Not allowed', text: 'The front desk, an admin or the owner can draft a narrative.' }));
+        if (draft) return redirect(res, `${who.base}/claims/${claimNum}?patient=${patNum}`);
+        try {
+          const started = Date.now();
+          const help = await draftClaimHelp({ claude, model: aiModel(), rows });
+          const c = rows[0];
+          const d = newDraft(CLAIM, patNum, who, {
+            claimNum, status: c.ClaimStatus, expectNote: String(c.ClaimNote || ''), help, note: help.claimNote, narrative: help.narrative,
+            canResend: c.ClaimStatus === 'S' && !rows.some((r) => Number(r.InsPayAmt) > 0), resend: false,
+            readSeconds: Math.max(1, Math.round((Date.now() - started) / 1000)),
+          });
+          store.saveDraft(d);
+          log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'claim-help', seconds: d.readSeconds }));
+          return redirect(res, `${who.base}/claims/${claimNum}?patient=${patNum}`);
+        } catch (e) {
+          log(JSON.stringify({ time: new Date(now()).toISOString(), event: 'claim-help-failed', code: e.code || e.name }));
+          return send(res, 200, claimPages.claimPage(who, pageOpts(who), { rows, claimNum, patNum, patient, draft: null, flash: '', canConfirm: true, error: e.status === 429 ? 'Claude is busy. Try again in a minute.' : String(e.message || 'Claude couldn\'t read this claim.') }));
+        }
+      }
+      if (part === '' && M === 'GET') {
+        const fk = draft ? `${who.user}:${draft.id}` : '';
+        const flash = fk ? (flashes.get(fk) || '') : '';
+        if (fk) flashes.delete(fk);
+        return send(res, 200, claimPages.claimPage(who, pageOpts(who), { rows, claimNum, patNum, patient, draft, flash, canConfirm: canConfirm(who), error: '' }));
+      }
+      return send(res, 405, 'Method not allowed', 'text/plain');
+    }
     if (p === '/history' && M === 'GET') {
       const all = hasRole(who, SETTINGS_ROLES) && url.searchParams.get('all') === '1';
       const entries = store.listHistory({ user: all ? null : who.user, limit: 200 });
@@ -562,7 +629,6 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       return send(res, 200, pages.homePage(who, { current: '/', ...pageOpts(who) }, { search: q, results: results2, error: '', ready, drafts: drafts.map((d) => ({ ...d, name: nameOf(d.patNum) })) }));
     }
 
-    let m;
     if ((m = p.match(/^\/patient\/(\d{1,9})(\/read|\/read-imaging|\/print|\/verify)?$/))) {
       const patNum = Number(m[1]);
       const patient = await od.getPatient(patNum).catch((e) => { if (e.status === 404 || e.code === 'not_found') return null; throw e; });
@@ -664,6 +730,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       const draft = store.getDraft(m[1]);
       if (!draft) return send(res, 404, pages.messagePage(who, pageOpts(who), { title: 'Draft not found', text: 'It may have been confirmed or discarded already. Check History.' }));
       const flashKey = `${who.user}:${draft.id}`;
+      const claimHref = draft.kind === CLAIM ? `${who.base}/claims/${Number(draft.claimNum)}?patient=${Number(draft.patNum)}` : '';
+      if (M === 'GET' && draft.kind === CLAIM) return redirect(res, claimHref);
       if (M === 'GET') {
         const patient = await od.getPatient(draft.patNum).catch(() => null);
         const flash = flashes.get(flashKey) || ''; flashes.delete(flashKey);
@@ -672,21 +740,21 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       if (M !== 'POST') return send(res, 405, 'Method not allowed', 'text/plain');
       const form = new URLSearchParams(await readBody(req, 64 * 1024));
       const action = String(form.get('action') || 'save');
-      if (writing.has(draft.id)) { flashes.set(flashKey, 'This is being saved right now. Wait a moment.'); return redirect(res, `${who.base}/draft/${draft.id}`); }
+      if (writing.has(draft.id)) { flashes.set(flashKey, 'This is being saved right now. Wait a moment.'); return redirect(res, claimHref || `${who.base}/draft/${draft.id}`); }
       if (Number(form.get('version')) !== draft.version) {
         flashes.set(flashKey, 'Someone else changed this while you had it open. This is the newest version; check it and try again.');
-        return redirect(res, `${who.base}/draft/${draft.id}`);
+        return redirect(res, claimHref || `${who.base}/draft/${draft.id}`);
       }
       if (action === 'discard') {
         store.deleteDraft(draft.id);
         store.addHistory(historyEntry(draft, 'discarded', who));
-        return redirect(res, `${who.base}/patient/${draft.patNum}?discarded=1`);
+        return redirect(res, claimHref || `${who.base}/patient/${draft.patNum}?discarded=1`);
       }
       const started = draft.steps && Object.keys(draft.steps).length > 0;
       if (!started) applyEdits(draft, form); // once anything is written, the form can't change what's left
       draft.version += 1;
       store.saveDraft(draft);
-      if (action !== 'confirm') return redirect(res, `${who.base}/draft/${draft.id}`);
+      if (action !== 'confirm') return redirect(res, claimHref || `${who.base}/draft/${draft.id}`);
       return runConfirm(res, who, draft);
     }
 

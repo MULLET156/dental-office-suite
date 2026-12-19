@@ -26,7 +26,7 @@ const longDate = (ymd) => (ymd ? new Date(`${String(ymd).slice(0, 10)}T12:00:00Z
 const rowWhen = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ }) : '');
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-const KIND_WORDS = { [CARD]: 'Insurance card', [BOOKLET]: 'Benefit booklet', [EOB]: 'EOB', verify: 'Benefits verified' };
+const KIND_WORDS = { [CARD]: 'Insurance card', [BOOKLET]: 'Benefit booklet', [EOB]: 'EOB', verify: 'Benefits verified', claim: 'Claim help' };
 
 // The notice every patient sheet ends with (PLAN.md "Insurance module"). Exact words.
 const SHEET_NOTICE = 'This sheet is for reference only. It is an estimate based on the information we have, not a guarantee of payment. Please contact your insurance company to confirm your benefits.';
@@ -43,6 +43,7 @@ function actions(who, current) {
   const btn = (kind, icon, label, href) => `<a class="tdc-hbtn" data-kind="${kind}" data-icon="${icon}" href="${b}${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
   return `<nav class="tdc-actions" aria-label="Page actions">
 ${btn('list', 'search', 'Patients', '/')}
+${btn('claims', 'dollar', 'Claims', '/claims')}
 ${btn('log', 'history', 'History', '/history')}
 </nav>`;
 }
@@ -458,7 +459,8 @@ ${result.readBackError ? callout('warn', result.readBackError) : ''}
 <table class="tdc-table"><tbody>${result.checks.map((c) => `<tr><th scope="row">${esc(c.what)}</th><td>${esc(c.value)}</td><td>${c.ok ? '<span class="tdc-badge-ok">✓ Matches</span>' : '<span class="tdc-badge-alert">Doesn\'t match</span>'}</td></tr>`).join('')}</tbody></table>
 ${result.commlog ? `<p class="tdc-muted">Commlog #${result.commlog} added to the chart.</p>` : ''}
 </section>
-<div class="ins-tools"><a class="tdc-btn tdc-btn-primary" href="${b}/patient/${patNum}">Back to the patient</a><a class="tdc-btn" href="${b}/patient/${patNum}/print">Print for patient</a></div>`);
+${result.kind === 'claim' ? `<div class="ins-tools"><a class="tdc-btn tdc-btn-primary" href="${b}/claims/${Number(result.claimNum)}?patient=${Number(patNum)}">Back to the claim</a><a class="tdc-btn" href="${b}/claims">Claims to chase</a></div>`
+    : `<div class="ins-tools"><a class="tdc-btn tdc-btn-primary" href="${b}/patient/${patNum}">Back to the patient</a><a class="tdc-btn" href="${b}/patient/${patNum}/print">Print for patient</a></div>`}`);
 }
 
 // ---------------------------------------------------------------- patient sheet (print)
@@ -541,4 +543,5 @@ ${setRow('Prepay plans', 'Plans where the patient pays and is reimbursed, e.g. D
 module.exports = {
   esc, money, layout, messagePage, pausedPage, homePage, breakdownPage, readPage, draftPage, draftForm, donePage, printPage, historyPage, settingsPage,
   setTimeZone, getTimeZone, patientName, SHEET_NOTICE, KIND_WORDS, ymdDate, benefitsLeft,
+  pagehead, callout, shortDate, toothLabel, flexBtn,
 };

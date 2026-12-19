@@ -123,6 +123,12 @@ function createOd({ url, key, fetch, now = () => Date.now(), buildInsuranceTools
     const docs = (r && r.documents) || [];
     return { filesReadable: r ? r.filesReadable !== false : false, pictures: docs.filter((d) => IMAGE_TYPES.test(String(d.type || ''))).slice(0, 12) };
   }
+  // Claims (opendental-claude#158, gateway 0.53+): the two claim actions, only from writer/claims Confirm.
+  const CLAIM_ACTIONS = new Set(['claim_set_note', 'claim_mark_resend']);
+  async function claimAction(name, args) {
+    if (!CLAIM_ACTIONS.has(name)) throw new Error(`Not a claim action: ${name}`);
+    return client.action(name, args);
+  }
   async function documentFile(patNum, docNum) {
     const r = await client.action('document_file', { PatNum: Number(patNum), DocNum: Number(docNum) });
     return r && r.document;
@@ -188,7 +194,7 @@ function createOd({ url, key, fetch, now = () => Date.now(), buildInsuranceTools
   }
 
   function reset() { names.clear(); cats = null; }
-  return { client, read, write, canWrite, has, findCommlog, getPatient, searchPatients, report, cardPictures, documentFile, insuranceRows, lastVerified, findPlans, covcats, cachedName, remember, reset, health: () => client.health() };
+  return { client, read, write, canWrite, has, findCommlog, getPatient, searchPatients, report, cardPictures, documentFile, claimAction, insuranceRows, lastVerified, findPlans, covcats, cachedName, remember, reset, health: () => client.health() };
 }
 
 /**
@@ -233,7 +239,7 @@ function createSwitchableOd({ getUrl, getKey, fetch, now, buildInsuranceTools })
   return {
     read: call('read'), write: call('write'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
     report: call('report'), findCommlog: call('findCommlog'), insuranceRows: call('insuranceRows'), lastVerified: call('lastVerified'), findPlans: call('findPlans'), covcats: call('covcats'), health: call('health'),
-    cardPictures: call('cardPictures'), documentFile: call('documentFile'),
+    cardPictures: call('cardPictures'), documentFile: call('documentFile'), claimAction: call('claimAction'),
     canWrite: () => { try { return current().canWrite(); } catch { return false; } },
     has: (n) => { try { return current().has(n); } catch { return false; } },
     cachedName: (n) => (inner ? inner.cachedName(n) : null),
