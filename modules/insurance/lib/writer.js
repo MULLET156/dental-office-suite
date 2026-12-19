@@ -242,6 +242,8 @@ async function confirmCommlogOnly({ od, draft, who, today, save }) {
 }
 
 /** Runs Confirm. `save` persists progress. Returns the read-back. */
+const CLAIM_WRITES_LIVE = false;
+
 async function confirmDraft({ od, draft, who, policy, save, today }) {
   if (!who.roles.some((r) => CONFIRM_ROLES.includes(r))) throw new ConfirmError('Only the front desk, an admin or the owner can Confirm. Doctors and hygienists can view and print.');
   const allowed = writeAllowed(policy, draft.patNum);
@@ -251,7 +253,12 @@ async function confirmDraft({ od, draft, who, policy, save, today }) {
   if (draft.kind === CARD) return confirmCard({ od, draft, who, today, save });
   if (draft.kind === BOOKLET) return confirmBooklet({ od, draft, who, today, save });
   if (draft.kind === EOB || draft.kind === VERIFY) return confirmCommlogOnly({ od, draft, who, today, save });
-  if (draft.kind === CLAIM) return confirmClaim({ od, draft, save });
+  if (draft.kind === CLAIM) {
+    // Until the first live test on the test patient (no claims on 8133 yet), real Open Dental claim
+    // writes go only to 8133. Flip CLAIM_WRITES_LIVE in a release after that test.
+    if (policy.openDental !== 'demo' && !CLAIM_WRITES_LIVE && Number(draft.patNum) !== 8133) throw new ConfirmError('Saving claim notes to Open Dental is switched on after the first live test on the test patient. Nothing was written. For now, copy the note into the claim in Open Dental and print the narrative.');
+    return confirmClaim({ od, draft, save });
+  }
   throw new ConfirmError('Unknown draft type.');
 }
 
