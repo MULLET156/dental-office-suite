@@ -13,6 +13,16 @@ const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 
 const { ensureOfficeCert, detectNames } = require('../lib/officecert');
+// #508: a child server left running keeps this test file open forever (release job hung). Stop it for
+// certain: SIGTERM, then SIGKILL after 3 s, and wait for it to be gone.
+function hardKill(child) {
+  return new Promise((resolve) => {
+    if (!child || child.exitCode !== null || child.signalCode) return resolve();
+    const t = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* gone */ } }, 3000);
+    child.once('exit', () => { clearTimeout(t); resolve(); });
+    try { child.kill('SIGTERM'); } catch { clearTimeout(t); resolve(); }
+  });
+}
 const { createRunner, compareVersions } = require('../lib/runner');
 const { tar, untar } = require('../lib/tar');
 const { buildTar } = require('../scripts/build-release');
@@ -114,7 +124,7 @@ test('server.js with a config folder: office HTTPS that verifies against the off
   const port = await freePort();
   const env = cleanEnv({ TDC_CONFIG_DIR: config, TDC_STAGE: 'live', TLS: 'on', OFFICE_CERT: 'on', HOST: '127.0.0.1', PORT: String(port), DEMO_HELLO: '0' });
   const child = spawn(process.execPath, [SERVER], { env, stdio: 'ignore' });
-  t.after(() => child.kill());
+  t.after(() => hardKill(child)); // #508: never leave a server running
   const caFile = path.join(config, 'certs', 'local-ca.pem');
   await waitFor(() => fs.existsSync(caFile));
   const ca = fs.readFileSync(caFile);
@@ -312,7 +322,7 @@ function startAndRead(t, extra) {
     const port = await freePort();
     const env = cleanEnv({ TDC_CONFIG_DIR: config, TLS: 'off', HOST: '127.0.0.1', PORT: String(port), DEMO_HELLO: '0', ...extra });
     const child = spawn(process.execPath, [SERVER], { env, stdio: ['ignore', 'pipe', 'pipe'] });
-    t.after(() => child.kill());
+    t.after(() => hardKill(child)); // #508: never leave a server running
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     await waitFor(() => (/First run/.test(out) ? true : null));
@@ -337,4 +347,11 @@ test('chosen SETUP_CODE: never printed', async (t) => {
   const { out } = await startAndRead(t, { SETUP_CODE: '  chosen-by-office  ' });
   assert.ok(!out.includes('chosen-by-office'));
   assert.match(out, /You will need the SETUP_CODE/);
+});
+
+test('runner: nothing starts after stop() (#508)', async (t) => {
+  const configDir = tmp(t);
+  const r = createRunner({ configDir, env: { AUTO_UPDATE: 'off' }, fetchImpl: async () => new Response('{}'), quiet: true });
+  await r.stop();
+  assert.equal(r.start(), null);
 });

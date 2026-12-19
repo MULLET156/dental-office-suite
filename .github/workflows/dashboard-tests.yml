@@ -22,3 +22,4 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+        timeout-minutes: 15 # #508: a hang fails fast and names the test
