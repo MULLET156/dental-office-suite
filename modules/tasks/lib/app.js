@@ -93,6 +93,7 @@ function page(who, { settings = false } = {}) {
 </head>
 <body data-module="tasks" data-base="${b}" data-view-mode="${settings ? 'settings' : 'main'}">
 <main class="tdc-main">
+<h1 class="tdc-visually-hidden">${settings ? 'Office Tasks settings' : 'Office Tasks'}</h1>
 ${actions(b, edit)}
 ${stats}
 <header class="tdc-pagehead" id="pageHead"><h2>${settings ? '<a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here" id="phTitle">Office Tasks</span>' : '<span id="phIcon" aria-hidden="true"></span><span id="phTitle">Office Tasks</span>'}</h2><span class="tdc-count" id="phN"></span><p class="tdc-help" id="phSub">${settings ? 'Clinic days, schedule rules, tasks, import and export, and resets. Owners and admins only.' : 'Everything that needs attention today.'}</p></header>

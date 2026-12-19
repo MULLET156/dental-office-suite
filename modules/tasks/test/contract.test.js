@@ -44,6 +44,9 @@ test('the page uses the shared look, with no inline scripts', async () => {
   assert.match(r.text, /<script src="\/shared\/shell\.js" defer><\/script>/);
   assert.match(r.text, /<body data-module="tasks"/);
   assert.match(r.text, /<nav class="tdc-actions"/);
+  // One h1 per page (#327), hidden: the header already shows the name.
+  assert.equal((r.text.match(/<h1\b/g) || []).length, 1);
+  assert.match(r.text, /<h1 class="tdc-visually-hidden">Office Tasks<\/h1>/);
   assert.doesNotMatch(r.text, /<script>|<script(?![^>]*\bsrc=)[^>]*>|\son[a-z]+=/i);
   assert.match(r.text, /New task/, 'owners see New task');
   const s = await m.call('GET', '/', STAFF);
