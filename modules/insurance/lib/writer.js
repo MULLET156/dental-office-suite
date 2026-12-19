@@ -242,7 +242,8 @@ async function confirmCommlogOnly({ od, draft, who, today, save }) {
 }
 
 /** Runs Confirm. `save` persists progress. Returns the read-back. */
-const CLAIM_WRITES_LIVE = false;
+// Live test passed on PatNum 8133, test claim, 2026-12-19 (#513): note saved and read back, Sent → Unsent.
+const CLAIM_WRITES_LIVE = true;
 
 async function confirmDraft({ od, draft, who, policy, save, today }) {
   if (!who.roles.some((r) => CONFIRM_ROLES.includes(r))) throw new ConfirmError('Only the front desk, an admin or the owner can Confirm. Doctors and hygienists can view and print.');

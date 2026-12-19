@@ -123,14 +123,13 @@ test('claim help: roles, wrong patient, print, discard', async (t) => {
   assert.equal(a.gateway.o.writes.length, 0);
 });
 
-test('real Open Dental: claim notes save only on the test patient until the live test', async (t) => {
+test('real Open Dental: claim notes save for any patient (live test passed on 8133, #513)', async (t) => {
   const gateway = fakeGateway(); gateway.o.health = { ...gateway.o.health, opendental: 'real' };
   const a = await startApp(t, { gateway, demoOnly: false, writePatNums: 'all', claude: fakeClaude({ record_claim_help: HELP }) });
   await a.request('POST', '/claims/901/help', { body: a.form({ patient: '101' }) });
   let r = await a.request('GET', '/claims/901?patient=101');
   const id = draftIdFrom(r.text);
   r = await a.request('POST', `/draft/${id}`, { body: a.form({ version: '1', note: 'x', narrative: 'y', action: 'confirm' }) });
-  r = await a.request('GET', '/claims/901?patient=101');
-  assert.match(r.text, /switched on after the first live test/);
-  assert.equal(a.gateway.o.writes.length, 0);
+  assert.match(r.location, /\/done\//);
+  assert.equal(a.gateway.o.writes.filter((w) => w.tool === 'claim_set_note').length, 1);
 });
