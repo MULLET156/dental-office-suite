@@ -332,6 +332,8 @@ function createApp(opts) {
     } catch { /* the folder error is logged just below */ }
   }
   try { syncShared(); } catch (e) { log(JSON.stringify({ time: new Date().toISOString(), event: 'modules-folder-error', error: e.code || 'error' })); }
+  // Tooth numbers follow Open Dental (#436): the gateway rewrites office.json hourly; check every 5 minutes.
+  if (shared) setInterval(() => { try { syncShared(); } catch { /* logged at start */ } }, 5 * 60000).unref();
 
   // First-run setup code: from SETUP_CODE, or made up and saved to a file.
   const setupCodeFile = path.join(dataDir, 'SETUP-CODE.txt');
@@ -518,6 +520,8 @@ function createApp(opts) {
       // DESIGN.md §5: the office's module order; a module's Alt number is its place here (Home 1).
       order: ['dashboard', ...orderIds(), ...(config.flexUrl() ? ['flex'] : [])],
       canLock: !!user.pinHash,
+      // Owner numbers shown right now (#441): the initials menu offers Lock owner numbers.
+      ownerUnlocked: user.roles.includes('owner') && user.unlockedUntil > Date.now(),
       width: config.pageWidth(), // DESIGN.md §5 Page width: shell.js applies it on every suite page
       practice: String(config.data.practiceName || '').trim() || 'Dental Office Suite', // #40: neutral until set
       practiceLogo: branding.custom(), // the header shows it in the middle (Ryan, 2026-12-14)
@@ -668,6 +672,14 @@ function createApp(opts) {
 
     if (pathname === '/api/session') { H.json(res, 200, { state: a.state }); return; }
     // Owner unlock (CONTRACT §3, #441; Ryan 2026-12-17: his login password, 15 minutes, owner logins only).
+    // Lock owner numbers (DESIGN §5 Show owner numbers, #441): hides them again without locking the screen.
+    if (pathname === '/auth/relock') {
+      if (method !== 'POST') { H.send(res, 405, 'Method not allowed', 'text/plain'); return; }
+      const f = await H.readForm(req);
+      if (a.state === 'ok') sessions.ownerUnlock(a.session, -Date.now());
+      H.redirect(res, H.safeNext(f.next), 303);
+      return;
+    }
     if (pathname === '/auth/unlock') {
       if (method !== 'POST') { H.send(res, 405, 'Method not allowed', 'text/plain'); return; }
       if (a.state !== 'ok') { req.resume(); H.json(res, 401, { ok: false, error: 'Please sign in again.' }); return; }
@@ -1225,7 +1237,7 @@ function createApp(opts) {
       if (tab === 'dictation') {
         H.send(res, 200, P.dictationPage({ health: await speechCall('GET', '/health'), words: config.officeWords(), canEdit: meOwner || me.roles.includes('admin'), flash })); return;
       }
-      if (tab === 'office') { H.send(res, 200, P.officePage({ office: config.data.office, loginList: config.loginList(), homeNames: config.data.homeNames, isOwner: me.roles.includes('owner'), header: officeHeaderNow(), practiceName: config.data.practiceName || '', logos: branding.state(), slots: LOGO_SLOTS, flash, pageWidth: config.pageWidth(), teeth: config.teeth() })); return; }
+      if (tab === 'office') { H.send(res, 200, P.officePage({ office: config.data.office, loginList: config.loginList(), homeNames: config.data.homeNames, isOwner: me.roles.includes('owner'), header: officeHeaderNow(), practiceName: config.data.practiceName || '', logos: branding.state(), slots: LOGO_SLOTS, flash, pageWidth: config.pageWidth(), teeth: { now: officeShared.teethFrom(shared), od: shared ? shared.officeInfo() : null } })); return; }
       if (tab === 'history') { H.send(res, 200, P.historyPage({ entries: history.recent(200), names: Object.fromEntries(users.list().map((u) => [u.username, u.name])), tz: config.data.office?.tz || '', flash })); return; }
       errorOut(req, res, a, 404, 'Not found', 'There is no such page.');
       return;
@@ -1798,7 +1810,6 @@ function createApp(opts) {
         if (meOwner && f.loginListSeen === '1') config.setLoginList(f.loginList === '1');
         const widthBefore = config.pageWidth();
         if (f.pageWidth === 'full' || f.pageWidth === 'standard') config.setPageWidth(f.pageWidth);
-        if (['match', 'universal', 'fdi'].includes(f.teeth)) config.setTeeth(f.teeth); // CONTRACT §8 TDC_TEETH
         if (shared) syncShared(); // practice name and tooth numbers reach every module (TDC_PRACTICE, TDC_TEETH)
         go('/settings/office', 'ok', config.pageWidth() !== widthBefore ? `Office settings saved. Page width: ${config.pageWidth() === 'full' ? 'Full width' : 'Standard'}.` : 'Office settings saved.');
         return;

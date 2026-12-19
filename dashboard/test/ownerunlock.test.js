@@ -36,9 +36,18 @@ test('/auth/unlock: right password unlocks for 15 minutes; Lock resets; wrong pa
   assert.ok(until > now + 14 * 60 && until <= now + 15 * 60 + 2, 'about 15 minutes');
   assert.match((await hdr(cookie))['x-tdc-sig3'], /^[0-9a-f]{64}$/);
 
+  // Lock owner numbers in the initials menu (DESIGN §5): offered while unlocked; hides them again.
+  assert.equal((await ctx.req('GET', '/api/nav', { cookie })).json.ownerUnlocked, true);
+  const rl = await ctx.post('/auth/relock', { next: '/settings' }, { cookie });
+  assert.equal(rl.status, 303);
+  assert.equal((await hdr(cookie))['x-tdc-unlock'], '0');
+  assert.equal((await ctx.req('GET', '/api/nav', { cookie })).json.ownerUnlocked, false);
+  await ctx.post('/auth/unlock', { password: OWNER.password }, { cookie });
+
   // A browser can't send its own.
   const spoof = (await ctx.req('GET', '/m/hello/api/headers', { cookie, headers: { 'x-tdc-unlock': '9999999999' } })).json.headers;
-  assert.equal(spoof['x-tdc-unlock'], String(until));
+  assert.notEqual(spoof['x-tdc-unlock'], '9999999999', 'the Dashboard sends its own time');
+  assert.ok(Number(spoof['x-tdc-unlock']) >= until, 'unlocked again');
 
   // Non-owner: no headers, can't unlock.
   await addUser(ctx, cookie, { username: 'fakeadmin', roles: ['admin'] });
