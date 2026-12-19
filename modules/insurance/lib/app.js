@@ -566,7 +566,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         return send(res, 200, claimPages.claimsPage(who, pageOpts(who), { f: followup([]), preauths: null, error: old ? 'Claims need gateway 0.53 or newer (Dashboard → Settings → Updates).' : 'Couldn\'t read claims from Open Dental right now. Try again shortly.' }));
       }
       const pre = await od.report('preauths', {}).then((x) => x.rows).catch(() => null);
-      return send(res, 200, claimPages.claimsPage(who, pageOpts(who), { f: followup(fu), preauths: pre, error: '' }));
+      return send(res, 200, claimPages.claimsPage(who, pageOpts(who), { f: followup(fu, (c) => { const l = carrierList(store.getSettings().prepayCarriers); return !!c && l.some((x) => String(c).toLowerCase().includes(x)); }), preauths: pre, error: '' }));
     }
     if ((m = p.match(/^\/claims\/(\d{1,9})(\/help|\/narrative)?$/))) {
       if (!(await ensureStage())) return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
