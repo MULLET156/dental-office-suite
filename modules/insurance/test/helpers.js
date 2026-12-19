@@ -64,6 +64,17 @@ function fakeGateway({ opendental = 'demo', level = 'full' } = {}) {
       { Category: 'PROPHY', LastDate: '2026-05-01', Limit: '2 per calendar year', NextCovered: '2026-11-16', CoveredNow: true },
       { Category: 'SRP', LastDate: '2025-03-01', ByQuadrant: { UR: '2025-03-01', LL: '2024-02-01' }, Limit: '1 per 24 months', NextCovered: '2027-03-01', CoveredNow: false },
     ] },
+    // Claims (#158, gateway 0.53). Invented claims only.
+    claims: [
+      { ClaimNum: 901, PatNum: 101, LName: 'Applewood', FName: 'Dana', CarrierName: 'Example Dental PPO', ClaimType: 'P', ClaimStatus: 'R', DateService: '2026-10-01', DateSent: '2026-10-02', DateReceived: '2026-10-20', ClaimNote: '', ReasonUnderPaid: 'Missing x-ray', CorrectionType: 'Original', AttachedFlags: '', Attachments: 0,
+        procs: [{ ProcNum: 601, ProcCode: 'D2740', Descript: 'crown - porcelain/ceramic', ToothNum: '30', Surf: '', FeeBilled: 1200, InsPayEst: 600, InsPayAmt: 0, WriteOff: 0, Remarks: 'N/A: radiograph required', ProcNote: 'Fractured cusp, decay under old filling.', GroupNote: '', PrevSameCode: '', LastPerioChart: '2026-05-01', LastBWX: '2026-02-01', LastFMX: '', LastPANO: '' }] },
+      { ClaimNum: 902, PatNum: 102, LName: 'Applewood', FName: 'Sam', CarrierName: 'Example Dental PPO', ClaimType: 'P', ClaimStatus: 'S', DateService: '2026-09-15', DateSent: '2026-09-16', DateReceived: '', ClaimNote: 'old note', ReasonUnderPaid: '', CorrectionType: 'Original', AttachedFlags: '', Attachments: 0,
+        procs: [{ ProcNum: 602, ProcCode: 'D4341', Descript: 'perio scaling and root planing', ToothNum: '', Surf: 'UR', FeeBilled: 300, InsPayEst: 240, InsPayAmt: 0, WriteOff: 0, Remarks: '', ProcNote: '', GroupNote: '', PrevSameCode: '', LastPerioChart: '', LastBWX: '', LastFMX: '', LastPANO: '' }] },
+      { ClaimNum: 903, PatNum: 103, LName: 'Birchfield', FName: 'Lee', CarrierName: 'Harbor Mutual', ClaimType: 'P', ClaimStatus: 'R', DateService: '2026-10-05', DateSent: '2026-10-06', DateReceived: '2026-10-25', ClaimNote: '', ReasonUnderPaid: '', CorrectionType: 'Original', AttachedFlags: '', Attachments: 0,
+        procs: [{ ProcNum: 603, ProcCode: 'D2392', Descript: 'resin-based composite - two surfaces, posterior', ToothNum: '3', Surf: 'MO', FeeBilled: 250, InsPayEst: 200, InsPayAmt: 120, WriteOff: 0, Remarks: 'Paid as amalgam', ProcNote: '', GroupNote: '', PrevSameCode: '', LastPerioChart: '', LastBWX: '', LastFMX: '', LastPANO: '' }] },
+    ],
+    preauths: [{ ClaimNum: 950, PatNum: 101, LName: 'Applewood', FName: 'Dana', CarrierName: 'Example Dental PPO', ClaimStatus: 'S', DateService: '2026-11-01', DateSent: '2026-11-02', DateReceived: '', ClaimFee: 3500, InsPayEst: 0, Codes: 'D6010' }],
+    claimsReports: true, // false: an older gateway without the claims reports
     coverageChanged: {}, // PatNum -> 'YYYY-MM-DD HH:MM:SS' (insurance_remaining.CoverageChanged)
     insverify: [], // Open Dental's Insurance Verification dates set by od_ins_mark_verified
     failNextWrite: null, // a tool name: that tool fails once (to test retries)
@@ -119,6 +130,25 @@ function fakeGateway({ opendental = 'demo', level = 'full' } = {}) {
         const who = p.patients ? String(p.patients).split(',').map(Number) : (o.schedule[p.date] || []).map((r) => Number(r.PatNum));
         return who.flatMap((n) => (o.frequency[n] || []).map((r) => ({ PatNum: n, AsOf: TODAY, ...r })));
       }
+      case 'claims_followup': {
+        if (!o.claimsReports) return null;
+        const sum = (c, k) => c.procs.reduce((t, x) => t + (Number(x[k]) || 0), 0);
+        return o.claims.map((c) => {
+          const est = sum(c, 'InsPayEst'); const paid = sum(c, 'InsPayAmt');
+          const kind = c.ClaimStatus === 'S' ? 'unpaid' : paid === 0 ? 'zero' : paid < est ? 'short' : null;
+          if (!kind) return null;
+          const { procs, ClaimStatus, ...rest } = c;
+          return { Kind: kind, ...rest, DaysOut: kind === 'unpaid' ? 62 : null, ClaimFee: sum(c, 'FeeBilled'), InsPayEst: est, InsPayAmt: paid, Short: Math.max(0, est - paid), ProcsWithRemarks: procs.filter((x) => x.Remarks).length, AsOf: TODAY };
+        }).filter(Boolean);
+      }
+      case 'claim_detail': {
+        if (!o.claimsReports) return null;
+        const c = o.claims.find((x) => x.ClaimNum === Number(p.claim) && x.PatNum === Number(p.patient));
+        if (!c) return [];
+        const { procs, LName, FName, ...head } = c;
+        return procs.map((x) => ({ ...head, ...x }));
+      }
+      case 'preauths': return o.claimsReports ? o.preauths.map((r) => ({ ...r, AsOf: TODAY })) : null;
       case 'xray_history': return [{ PatNum: Number(p.patients), Category: 'BWX', LastDate: '2026-02-01', Limit: '1 per calendar year', NextCovered: '2027-01-01', CoveredNow: false, AsOf: TODAY }];
       case 'patient_treatment_plan': return o.planned[Number(p.patient)] || [];
       case 'daysheet': return o.schedule[p.date] || [];
@@ -155,6 +185,23 @@ function fakeGateway({ opendental = 'demo', level = 'full' } = {}) {
       if (!im.files[d.DocNum]) return jsonResponse(404, { error: { message: 'That file isn\'t in the images folder.' } });
       const mime = d.type === 'pdf' ? 'application/pdf' : `image/${d.type === 'jpg' ? 'jpeg' : d.type}`;
       return jsonResponse(200, { document: { ...d, PatNum: body.PatNum, mime, size: 100, base64: im.files[d.DocNum] } });
+    }
+    // Claim actions (#158): the same checks as the gateway's.
+    if ((m = u.pathname.match(/^\/v1\/actions\/(claim_set_note|claim_mark_resend)$/))) {
+      if (!o.claimsReports) return jsonResponse(404, { error: { message: `Unknown action ${m[1]}` } });
+      const c = o.claims.find((x) => x.ClaimNum === Number(body.ClaimNum) && x.PatNum === Number(body.PatNum));
+      if (!c) return jsonResponse(404, { error: { code: 'not_found', message: 'No such claim on this patient.' } });
+      o.writes.push({ tool: m[1], args: body });
+      if (m[1] === 'claim_set_note') {
+        const norm = (t) => String(t ?? '').trim();
+        if (norm(c.ClaimNote) !== norm(body.expect)) return jsonResponse(409, { error: { code: 'exists', message: 'The note changed since it was read.' } });
+        c.ClaimNote = body.note;
+        return jsonResponse(200, { claim: { ClaimNum: c.ClaimNum, PatNum: c.PatNum, ClaimStatus: c.ClaimStatus, ClaimNote: c.ClaimNote, ...(norm(body.note).length > 80 ? { warning: 'E-claims send only the first 80 characters.' } : {}) } });
+      }
+      if (c.ClaimStatus === 'R') return jsonResponse(403, { error: { code: 'forbidden', message: 'Claim was received: use Corrected/Replacement in Open Dental.' } });
+      if (c.ClaimStatus !== 'S' || c.procs.some((x) => x.InsPayAmt > 0)) return jsonResponse(403, { error: { code: 'forbidden', message: 'Not a sent claim with nothing paid.' } });
+      c.ClaimStatus = 'U';
+      return jsonResponse(200, { claim: { ClaimNum: c.ClaimNum, PatNum: c.PatNum, ClaimStatus: 'U', was: 'S' } });
     }
     const p = u.pathname.replace(/^\/v1\/od/, '');
     if (p === '/patients' && method === 'GET') {

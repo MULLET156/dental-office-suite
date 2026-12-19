@@ -1,4 +1,5 @@
 'use strict';
+const { CLAIM, confirmClaim } = require('./claims');
 // Confirm: the ONLY place this module writes to Open Dental. Copied from Voice
 // Charting's design:
 // - only owner, admin or front may Confirm;
@@ -250,6 +251,7 @@ async function confirmDraft({ od, draft, who, policy, save, today }) {
   if (draft.kind === CARD) return confirmCard({ od, draft, who, today, save });
   if (draft.kind === BOOKLET) return confirmBooklet({ od, draft, who, today, save });
   if (draft.kind === EOB || draft.kind === VERIFY) return confirmCommlogOnly({ od, draft, who, today, save });
+  if (draft.kind === CLAIM) return confirmClaim({ od, draft, save });
   throw new ConfirmError('Unknown draft type.');
 }
 

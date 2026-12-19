@@ -2,7 +2,7 @@
 
 Read the shared plan first: **plan/** (in MULLET156/dental-office-suite) (README, PLAN "Insurance module", CONTRACT, DESIGN, SITE-OUTLINE, STATUS) and the kickoff `prompts/12-insurance.md`. Follow CONTRACT.md exactly; propose changes as an issue there titled `Contract change: ...` and wait for Ryan.
 
-Module id `insurance`, port 3108, manifest `"opendental": "write"`, `"uses": ["ai"]`, `settings` (no Settings button of its own: Dashboard → Settings → Apps), tile follows the calm home (`names=0` = no names), accent aubergine (DESIGN.md §2, set by the Dashboard's `tdc.css` from `data-module="insurance"`).
+Module id `insurance`, port 3108, manifest `"opendental": "write"`, `"uses": ["ai", "flex"]`, `settings` (no Settings button of its own: Dashboard → Settings → Apps), tile follows the calm home (`names=0` = no names), accent aubergine (DESIGN.md §2, set by the Dashboard's `tdc.css` from `data-module="insurance"`).
 
 ## Rules
 - Node.js 20+ built-ins only. No npm dependencies.
@@ -18,7 +18,7 @@ Module id `insurance`, port 3108, manifest `"opendental": "write"`, `"uses": ["a
 - **Claude gets no Open Dental tools at all** (`lib/drafting.js`): one "record" tool whose input is the form (tool choice `auto`: Claude 5.5 refuses forced choice; one reminder, then a plain error; effort `low`, one call). Answers are cleaned field by field (`clean()`), never trusted as-is. Documents are told to Claude as data, not instructions.
 - **Comparisons are done in code** (`lib/compare.js`), so "before" values are exactly Open Dental's. Each saveable difference carries the benefit change and the value seen (`expect`); the core tools refuse with `code: "changed"` if Open Dental moved.
 - **Writes only in `lib/writer.js`, only after Confirm**, only with the core insurance tools (`WRITE_TOOLS` in `lib/od.js`). Confirm: owner, admin, front. Real Open Dental: any patient (`WRITE_PATNUMS` default `all`, Ryan 2026-12-02; a list limits it); demo: any invented patient. Until the core has `insurance-tools.js`, `od.canWrite()` is false and Confirm writes nothing and says why.
-- Progress saved per step (`draft.steps`: planNum, coverage, done[], commlog); a retry skips what's done. Once anything is written the form can't change the rest. Every Confirm is read back. Never deletes, never signs, never touches claims/payments/ledger.
+- Progress saved per step (`draft.steps`: planNum, coverage, done[], commlog); a retry skips what's done. Once anything is written the form can't change the rest. Every Confirm is read back. Never deletes, never signs, never touches payments, write-offs or the ledger. Claims (`lib/claims.js`, #158): only the claim note (with `expect`) and Sent-with-nothing-paid → Unsent, through the gateway actions `claim_set_note`/`claim_mark_resend` (`od.claimAction`), after Confirm; never sends. Claude's claim help gets no names.
 - A plan used by more than one patient needs the "Change it for all N patients" tick.
 - History (`data/history.json`): kind, PatNum, PlanNum, field names changed, who, when, read-back ok. No member IDs, no names, no document text.
 
@@ -28,5 +28,5 @@ Module id `insurance`, port 3108, manifest `"opendental": "write"`, `"uses": ["a
 ## Map
 - `server.js` start-up (`--check`). `runner.js` + `lib/runner.js` Docker entry, nightly self-update (same as Voice). `lib/shared-config.js` module.env.
 - `lib/app.js` routes, demo/real guard, tile, drafts. `lib/pages.js` HTML. `public/insurance.js` upload (shrinks photos, memory only), print, practice name from `/api/nav`.
-- `lib/drafting.js` Claude prompt/tools/clean-up. `lib/compare.js` booklet and card vs Open Dental. `lib/writer.js` Confirm. `lib/od.js` gateway. `lib/store.js` own records. `lib/tdc-verify.js` from the Dashboard's hello module.
+- `lib/drafting.js` Claude prompt/tools/clean-up. `lib/claims.js` + `lib/claims-pages.js` claims to chase, pre-auths, claim help. `lib/compare.js` booklet and card vs Open Dental. `lib/writer.js` Confirm. `lib/od.js` gateway. `lib/store.js` own records. `lib/tdc-verify.js` from the Dashboard's hello module.
 - `test/` `node --test` with `test/helpers.js` (fake gateway, stand-in Connector tools, fake Claude). `ci/demo-pages.js` checks pages against the shared demo in CI.
