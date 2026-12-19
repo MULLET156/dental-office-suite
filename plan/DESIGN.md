@@ -397,6 +397,13 @@ Any module page **below its main pages** (a patient, a case, a note, a claim, a 
 - **Needs:** a `header.tdc-pagehead` with an `h2` (every page has one, §5). A page that wants a different parent writes its own `<a class="tdc-back" href="…">` there and the shell keeps it; `data-tdc-noback` on the `.tdc-pagehead` turns it off.
 - "Back to the patient" or "Back to Unsigned notes" buttons **after an action** (saved, printed) are fine and stay; the header Back is the one way back from a drill-down page.
 
+### Show owner numbers (Ryan, 2026-12-16, #441)
+
+Owner-only parts (staff cost, overhead, profit, QuickBooks figures, pay) stay hidden until the owner unlocks them for 15 minutes with their Dashboard password (CONTRACT §3 owner unlock).
+- **Placeholder** where the hidden part would be: one muted line with the `lock` icon and a secondary button **Show owner numbers** (`<button data-tdc-unlock>`), the height of the hidden part's first card row. No numbers, no blurred numbers.
+- **Pop-up** (the shell's, `tdc-dialog`): title "Show owner numbers", one password box (16px text), **Show** (primary) and **Cancel**; 44px targets on touch. A wrong password shows the usual red message and the `bonk` sound. On success the page reloads with the parts shown.
+- While unlocked, the header's initials menu shows **Lock owner numbers**. Never shown to non-owners: they don't see the placeholder either.
+
 ### Open in Flex (Ryan, 2026-12-15, #335)
 
 Where one patient is open, a module that has the Flex address (`FLEX_URL`, CONTRACT §8) shows one **Open in Flex** button, the same in every module. It is **Flex's small mark, not words** (Ryan, 2026-12-15).
@@ -522,7 +529,7 @@ Every module's own Settings page (Settings → Apps → a module) looks and work
 ### Reordering (Ryan, 2026-12-15)
 
 Anything that can be put in order is **dragged up and down by its grip (⠿)**, never moved with arrow or Move up / Move down buttons. Use the shared one in `shell.js`: a list with `data-tdc-sortable`, each item `data-tdc-sort="<id>"` with `<button type="button" class="tdc-grip" aria-label="Drag to reorder …">` (the dots are filled in). It works with a mouse or a finger, and from the keyboard (focus the grip, ↑ / ↓). When the order changes the list fires `tdc-sorted` (`detail.order`); with `data-tdc-sort-form="<form id>"` it fills that form's `order` field and sends it. The item being dragged lifts (shadow and outline); nothing else moves until it passes another item. Today: Settings → Modules and updates → Order and shortcuts, Customize my home, and Office Tasks' Edit tasks (its own grip, same look).
-- **Shorter Settings** (Ryan, 2026-12-13): **Users** (named "People" until #210, Ryan 2026-12-14) is one tile for each person (login, roles, module access, Open Dental provider), Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
+- **Shorter Settings** (Ryan, 2026-12-13): **People** (one list with an **Edit** pop-up; briefly called Users, #210) is one tile for each person (login, roles, module access, Open Dental provider), Providers and Login times; **Modules** is one tile for Modules and Home tiles. Each of those pages has the set's name as its title and its parts as **tabs** (`.tdc-tabs`, the current one `aria-current="page"`) under the header.
 
 - **A settings tile** is one link: an icon and the name, a one-line description in muted text, and a **status badge** at the bottom.
 - **The status badge** (`.tdc-sbadge[data-status]`) is a dot and a few words, coloured by §2 and the tile rule:
@@ -672,6 +679,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-19: **Show owner numbers** placeholder and pop-up (#441), §5.
 - 2026-12-18: **Group headings stay headings** (#324): the fold arrow `.tdc-gchev` is a real button (group name as its label, `aria-expanded`); clicking anywhere on the heading still folds. `tdc-shared.js`/`.css`, Dashboard 0.54.2.
 - 2026-12-18: **"Verify in Flex"** label on Insurance screens only (`.tdc-flex-label`; Ryan, #359/#493; Dashboard 0.54.1).
 - 2026-12-17: **Back on a patient opened inside a main page** (`?pat=`, Smart Notes and Planner; `data-tdc-back` for others) (Ryan; Dashboard 0.52.2).

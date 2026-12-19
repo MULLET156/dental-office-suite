@@ -2,23 +2,22 @@
 
 *Agents: this file is for Ryan. Your instructions are in CLAUDE.md and your kickoff message.*
 
-Updated 2026-12-17.
+Updated 2026-12-19.
 
 ## Next, in order
 
-- [ ] **Open Dental backup (urgent):** its newest backup copy is from Nov 13. Start the **VM Backups agent** on the office PC **DOCTOR** (Claude desktop app, Computer use on, Remote Desktop to the VMs) with its message and the 3 Open Dental script files. Open Dental first, then Romexis, then DEXIS; it ends with a skill for the Windows 11 rebuild.
-- [ ] **Settings backup now:** Dashboard → Settings → Backup, with a passphrase kept in your password manager; save the file off the server. Make another after staff logins are in.
-- [ ] **Backblaze cleanup** (sign in at backblaze.com; Claude can do the clicks): delete the old unencrypted folders at the top of bucket `TDC-TrueNas` (DEXIS, IMAGES, OPENDENTAL, ROMEXIS; leave `tdcpool/`), and set **Keep prior versions for 30 days**.
-- [ ] **Staff logins:** when the Dashboard's **Settings → Users** is in (#210, its next job), add Christy, Hailey, Rayanne, Megan and yourself with their modules and Open Dental provider. Everyone else is a temp.
-- [ ] **Old gateway folder:** the install made a fresh gateway (2026-12-01). Delete the old `opendental-gateway` folder on the TrueNAS (it holds the old `module-keys.txt`) when you're happy.
-- [ ] **Flex:** ask Flex what **VerifySync** (benefit injection into Open Dental) would cost; it's greyed out on your plan. Automatic verification (5 days ahead, 8 pm) and the summary in appointment notes are on.
+- [ ] **Check the backups each morning for a few days:** `LAST-SUCCESS.txt` in `\\192.168.1.200\backup\OPENDENTAL\nightly`, `ROMEXIS\nightly` and `DEXIS\nightly`, dated today around 12:2x am. (Or ask the VM Backups agent.)
+- [ ] **Staff logins:** Dashboard → Settings → **People** is ready. Add Christy, Hailey, Rayanne and Megan with their modules (providers get their Open Dental provider). Everyone else is a temp.
+- [ ] **Settings backup:** Dashboard → Settings → Backup, with a passphrase kept in your password manager; save the file off the server. Make one again after adding staff.
+- [ ] **Old gateway folder:** delete the old `opendental-gateway` folder on the TrueNAS (it holds the old `module-keys.txt`) when you're happy.
+- [ ] **Flex:** ask Flex what **VerifySync** (benefit injection into Open Dental) would cost; it's greyed out on your plan.
 - [ ] **Add the Anthropic key as a GitHub secret** so Treatment Planner, Smart Notes and Insurance test the real Claude on every change: **MULLET156/dental-office-suite** → Settings → Secrets and variables → Actions → New repository secret, name `ANTHROPIC_API_KEY`.
 
 ## Later
 
 - [ ] **Windows 11 rebuild** of the three VMs (next month or so): use the VM Backups agent's skill to set the backups up again.
 - [ ] **Home TrueNAS:** move it to TrueNAS 27, then replicate the office pool to it (VM disks included).
-- [ ] **TrueNAS updates** at a quiet time: the system update and the Tailscale app update.
+- [ ] **Don't upgrade the pool's ZFS features yet** (TrueNAS offers it since its update): can't be undone; wait until the home TrueNAS is on 27.
 - [ ] **Tailscale:** ask your HIPAA adviser to confirm Tailscale's "not a business associate" position.
 - [ ] **Old GitHub repos** (TDC-Office-Plan, TDC-Dental-Dashboard, … and lab-tracker): archived and read-only. Nothing running uses them; they only hold old issue history that the plan and code comments still link to. Keep them archived, or make them private.
 - [ ] **Insurance phase 2** (a live eligibility service): tabled 2026-12-15; Insurance works with Flex instead.
@@ -41,7 +40,7 @@ Updated 2026-12-17.
 |---|---|---|---|
 | Plan | `plan/` ✎ | — | Running |
 | Connector | opendental-claude ✎ | `prompts/1-connector.md` | Running |
-| Dental Dashboard | `dashboard/` ✎ | `prompts/2-dashboard.md` | Running; next: Settings → Users |
+| Dental Dashboard | `dashboard/` ✎ | `prompts/2-dashboard.md` | Running |
 | Dental Daysheet | `modules/daysheet/` ✎ | `prompts/3-daysheet.md` | Running |
 | Treatment Finder | `modules/finder/` ✎ | `prompts/4-treatment-finder.md` | Running |
 | Treatment Planner (was Voice Charting) | `modules/planner/` + `services/speech/` ✎ | `prompts/5-treatment-planner.md` | Running |
@@ -51,10 +50,10 @@ Updated 2026-12-17.
 | Supply Room | TDC-Supply-Room ✎ (Hostinger) | `prompts/9-supply-room.md` | Standalone through 2026 |
 | Lab Tracker | `modules/lab/` ✎ | `prompts/10-lab-tracker.md` | Running; the Hostinger app is retired |
 | Office Tasks | `modules/tasks/` ✎ and TDC-Office-Tasks (Hostinger) | `prompts/11-office-tasks.md` | Module running; Hostinger app still in use |
-| Insurance | `modules/insurance/` ✎ | `prompts/12-insurance.md` | Running; next: Verify in Flex, Flex Home widget |
+| Insurance | `modules/insurance/` ✎ | `prompts/12-insurance.md` | Running; working through the front desk roadmap (#487) |
 | Smart Notes | `modules/notes/` ✎ | `prompts/13-smart-notes.md` | Running |
 | TrueNAS connector | truenas-claude ✎ | (its own repo's CLAUDE.md) | Running; next: restore-test delete, excludes (truenas-claude#20) |
-| VM Backups | the Windows VMs, from DOCTOR | the message from the Plan agent (2026-12-15) | To start |
+| VM Backups | the Windows VMs, through the TrueNAS display | skill **tdc-vm-backups** | Done 2026-12-18 (all three, restore tests passed); use the skill for checks and the Windows 11 rebuild |
 
 ## Done
 
@@ -64,6 +63,8 @@ Updated 2026-12-17.
 - [x] Treatment Planner and Insurance Confirm tested on PatNum 8133, then widened to all patients (2026-12-02); Daysheet's Plan BWX/FMX (2026-12-04); Treatment Planner Option B + Undo (2026-12-13).
 - [x] Office mic speech service (local, no outside service) replaces Wispr Flow for dictation.
 - [x] Lab Tracker and Office Tasks are suite modules (2026-12-12); Supply Room tiles show on Home.
-- [x] TrueNAS snapshots (hourly 2 days, daily 30 days) and **encrypted Backblaze B2** backups of `POOL/BACKUP` and `POOL/DATA` nightly; restore from Backblaze proven (2026-12-15).
+- [x] TrueNAS snapshots (hourly 2 days, daily 30 days) and **encrypted Backblaze B2** backups of `POOL/BACKUP` and `POOL/DATA` nightly; restore from Backblaze proven (2026-12-15); old unencrypted copy deleted and 30-day version keeping on (2026-12-18); restore-test copy removed.
+- [x] **Nightly VM backups** of Open Dental, Romexis and DEXIS, each restore-tested (2026-12-18); first night uploaded 123 GB (2026-12-19).
+- [x] Staff logins page (**People**) with modules and Open Dental provider per person (Dashboard 0.49–0.54); owner numbers behind a password pop-up (0.51).
 - [x] Flex: address in Settings → Connections, Open in Flex on patients across the suite, Flex in the side rail (2026-12-16).
 - [x] Hygiene codes (2026-11-16), roles (2026-11-29), Anthropic BAA (2026-11-29), Backblaze BAA (2026-12-15).
