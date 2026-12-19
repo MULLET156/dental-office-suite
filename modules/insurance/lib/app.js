@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { FREQ_CATEGORIES } = require('../vendor/opendental-core/reports');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
 const pages = require('./pages');
 const { fromOpenDental } = require('./breakdown');
@@ -215,6 +216,22 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       return { pictures: [], error: imagingError(e) };
     }
   }
+  // Which frequency category a scheduled code falls in (the shared core's list, #157).
+  const CODE_CATEGORY = new Map(Object.entries(FREQ_CATEGORIES).flatMap(([cat, codes]) => codes.map((c) => [c, cat])));
+  const CATEGORY_NAMES = { BWX: 'bitewings', FMX: 'full-mouth X-rays', PANO: 'pano', PROPHY: 'cleaning', EXAM: 'exam', FLUORIDE: 'fluoride', SRP: 'SRP', CBCT: 'CBCT' };
+  function notCoveredYet(freq, visits, date) {
+    if (!freq || !freq.length) return [];
+    const cats = new Set();
+    for (const v of visits) for (const c of String(v.Procedures || '').match(/\bD\d{4}\b/g) || []) if (CODE_CATEGORY.has(c)) cats.add(CODE_CATEGORY.get(c));
+    const out = [];
+    for (const f of freq) {
+      if (!cats.has(f.Category) || f.CoveredNow !== false) continue;
+      const next = String(f.NextCovered || '').slice(0, 10);
+      if (next && next <= date) continue; // covered by the visit day
+      out.push(next ? `${CATEGORY_NAMES[f.Category] || f.Category} not covered until ${next}` : `${CATEGORY_NAMES[f.Category] || f.Category} not covered again`);
+    }
+    return out;
+  }
   function reverifyCutoff() {
     const m = Math.min(24, Math.max(1, Number(store.getSettings().reverifyMonths) || REVERIFY_MONTHS));
     const d = new Date(`${today()}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - m);
@@ -275,17 +292,24 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     ]) : [null, null];
     // Who has insurance, and with which carriers (insurance_remaining has a row per plan).
     const carriersOf = fromInsVerify ? new Map() : null;
-    const yearStart = new Map();
+    const yearStart = new Map(); const changedOn = new Map();
     for (const r of fromInsVerify || []) {
       const n = Number(r.PatNum);
       if (!carriersOf.has(n)) carriersOf.set(n, []);
       if (r.Carrier) carriersOf.get(n).push(String(r.Carrier));
       const ys = String(r.BenefitYearStart || '').slice(0, 10);
       if (ys && (!yearStart.has(n) || ys > yearStart.get(n))) yearStart.set(n, ys);
+      // Coverage changed (#157): the plan link, subscriber or plan was edited (gateway 0.52+).
+      const cc = String(r.CoverageChanged || '').slice(0, 10);
+      if (cc && (!changedOn.has(n) || cc > changedOn.get(n))) changedOn.set(n, cc);
     }
     // Every visit of the day per patient (a patient can have two appointments).
     const visitsOf = new Map();
     for (const r of sched) { const n = Number(r.PatNum); visitsOf.set(n, [...(visitsOf.get(n) || []), r]); }
+    // Eligible now (#487 item 1): one frequency_history call for the day (gateway 0.52+; older: none).
+    const freqRows = await od.report('frequency_history', { date }).then((x) => x.rows).catch(() => []);
+    const freqOf = new Map();
+    for (const f of freqRows) { const n = Number(f.PatNum); freqOf.set(n, [...(freqOf.get(n) || []), f]); }
     const odLast = new Map();
     for (const r of [...(fromCommlog || []), ...(fromInsVerify || [])]) {
       const n = Number(r.PatNum); const d = String(r.LastVerified || '').slice(0, 10);
@@ -301,7 +325,11 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
       const last = [odLast.get(n) || '', String(ours[n] || '').slice(0, 10)].sort().pop() || '';
       const ys = yearStart.get(n) || '';
       const sinceYear = !!(last && ys && last < ys);
-      if (kind !== 'none' && kind !== 'prepay' && last && last >= cut && !sinceYear) { verified++; continue; }
+      // "Plan changed" only when the change is on a later day than the verification (#157: the same day is the verifying itself).
+      const planChanged = !!(last && changedOn.get(n) && changedOn.get(n) > last);
+      // Eligible now (#487 item 1): something scheduled that the plan won't cover yet.
+      const notYet = notCoveredYet(freqOf.get(n), visitsOf.get(n) || [r], date);
+      if (kind !== 'none' && kind !== 'prepay' && last && last >= cut && !sinceYear && !planChanged && !notYet.length) { verified++; continue; }
       const visits = visitsOf.get(n) || [r];
       const isNew = visits.some((v) => v.IsNewPatient === true || v.IsNewPatient === 1 || v.IsNewPatient === '1');
       const treatment = visits.some((v) => FULL_BREAKDOWN.test(String(v.Procedures || '')));
@@ -309,7 +337,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         ...(isNew ? ['new patient'] : []),
         ...(treatment ? ['treatment visit'] : []),
         ...(kind === 'call' ? ['call the insurer'] : []),
-        sinceYear ? 'not checked since the plan year started' : last ? `last checked ${last}` : 'never checked',
+        ...(planChanged ? ['plan changed'] : []),
+        ...notYet,
+        ...(last && last >= cut && !sinceYear ? [] : [sinceYear ? 'not checked since the plan year started' : last ? `last checked ${last}` : 'never checked']),
       ];
       const name = shortName({ LName: r.LName, FName: r.FName, Preferred: r.Preferred });
       od.remember && od.remember({ PatNum: n, LName: r.LName, FName: r.FName, Preferred: r.Preferred });
@@ -544,7 +574,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
         const drafts = canConfirm(who) ? store.listDrafts().filter((d) => d.patNum === patNum) : [];
         const notice = url.searchParams.get('discarded') ? 'Discarded. Nothing was written.' : '';
         const verified = bd.plans.length ? await withTimeout(verifiedInfo(patNum), 4000).catch(() => null) : null;
-        return send(res, 200, pages.breakdownPage(who, pageOpts(who), { patient, bd, canConfirm: canConfirm(who), canWrite: od.canWrite(), drafts, notice, error: '', flex: flexLink(patNum), verified, planKind: bd.plans.length ? planKind(bd.plans.map((p) => p.carrier).filter(Boolean)) : '' }));
+        const eligible = await withTimeout(od.report('frequency_history', { patients: String(patNum) }), 4000).then((x) => x.rows).catch(() => null);
+        return send(res, 200, pages.breakdownPage(who, pageOpts(who), { patient, bd, canConfirm: canConfirm(who), canWrite: od.canWrite(), drafts, notice, error: '', flex: flexLink(patNum), verified, eligible, planKind: bd.plans.length ? planKind(bd.plans.map((p) => p.carrier).filter(Boolean)) : '' }));
       }
       if (sub === '/print' && M === 'GET') {
         return send(res, 200, pages.printPage(who, pageOpts(who), { patient, bd: await breakdown(patNum), today: today() }));
@@ -682,6 +713,8 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     if (!who) { req.resume(); return send(res, 401, 'Unauthorized', 'text/plain'); }
     user = who.user;
     who.flex = flexBase(); // Flex link on every patient row (Ryan, 2026-12-15)
+    // Tooth numbers as the office set them (CONTRACT §8 TDC_TEETH, #436): FDI for "fdi", Universal otherwise.
+    who.teeth = String((settings && typeof settings.get === 'function' && settings.get('TDC_TEETH')) || '').trim().toLowerCase() === 'fdi' ? 'fdi' : 'universal';
     const office = officeFromHeaders(req);
     if (office.tz && office.tz !== pages.getTimeZone() && pages.setTimeZone(office.tz)) process.env.TZ = office.tz;
     handle(req, res, who).catch((err) => {
