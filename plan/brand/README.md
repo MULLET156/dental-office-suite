@@ -26,16 +26,17 @@ The logo gives the base: slate navy `#23333D` and forest olive `#51573D`. All co
 
 ## Reference pictures
 
-`reference/`: what the finished design looks like. Agents compare their pages with these. Pictures 0–6 were updated on 2026-12-01: colour sheet, group headings above their card, provider colours, step bar, Demo data badge. They show made-up test data only. Picture 7 (Dashboard home, the one quiet list) is from 2026-12-15 (Dashboard 0.45.0).
+`reference/`: what the finished design looks like. Agents compare their pages with these. Pictures 0–6 were updated on 2026-12-01: colour sheet, group headings above their card, provider colours, step bar, Demo data badge. They show made-up test data only. Pictures 2, 5, 7 and 8 are from 2026-12-19 (Dashboard 0.54.3), taken from the real Dashboard and modules with made-up data. The practice logo in the middle of the header is a made-up "Sample Dental".
 
 | File | Shows |
 |---|---|
 | `0-shared-kit.png` | Colours, accents, status colours and fonts |
 | `1-desktop-maintenance.png`, `3-desktop-supply.png` | Hostinger apps' desktop list pages (Office Tasks, was Maintenance Tracker; Supply Room): header, status tiles, banner, search, group by, rows |
-| `2-desktop-lab.png` | A **suite module** list page (the Lab Tracker module at 1180px, 2026-12-14): one-line header, module bar, tiles, banner, search, Group by, 911 group, rows with steps |
+| `2-desktop-lab.png` | A **suite module** list page (the Lab Tracker module at 1180px, 2026-12-19): side rail with the suite mark, slim header with the practice logo in the middle, page buttons in the tab row, tiles, banner, search, Group by, 911 group, rows with steps |
 | `4-phone-maintenance.png`, `6-phone-supply.png` | Hostinger apps' phone layout: mark, slim banner, search, bottom tab bar with More |
-| `5-phone-lab.png` | A suite module on a phone (the Lab Tracker module at 390px): mark, module name ▾, initials, banner in the header, Group by + New case, tiles as the bottom bar with More |
-| `7-desktop-dashboard.png` | Dental Dashboard home: one quiet list (DESIGN §5 Home), 1400px |
+| `5-phone-lab.png` | A suite module on a phone (the Lab Tracker module at 390px, 2026-12-19): mark, module name ▾, initials, banner in the header, Group by + New case, tiles as the bottom bar with More |
+| `7-desktop-dashboard.png` | Dental Dashboard home: one quiet list (DESIGN §5 Home) with the side rail and slim header, 1400px (2026-12-19) |
+| `8-desktop-daysheet.png` | Daysheet Day at 1400px (2026-12-19): three page buttons, **compact status tiles in the search row**, Group by, legend, groups with rows |
 
 The pictures use sample numbers and made-up names. The editable originals are on Ryan's design canvas ("TDC apps – design options").
 
