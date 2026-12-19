@@ -672,6 +672,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-18: **Group headings stay headings** (#324): the fold arrow `.tdc-gchev` is a real button (group name as its label, `aria-expanded`); clicking anywhere on the heading still folds. `tdc-shared.js`/`.css`, Dashboard 0.54.2.
 - 2026-12-18: **"Verify in Flex"** label on Insurance screens only (`.tdc-flex-label`; Ryan, #359/#493; Dashboard 0.54.1).
 - 2026-12-17: **Back on a patient opened inside a main page** (`?pat=`, Smart Notes and Planner; `data-tdc-back` for others) (Ryan; Dashboard 0.52.2).
 - 2026-12-17: **Compact status tiles** (`.tdc-stats-compact`, may sit in the search row; zero tiles may be left out) and **Group by folds behind Filters** on phones (Ryan, #453; Dashboard 0.52.1).
