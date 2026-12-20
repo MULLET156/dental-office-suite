@@ -84,7 +84,7 @@ function page(who, { settings = false } = {}) {
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${settings ? 'Settings › Office Tasks' : 'Office Tasks'} · Toledo Dental Care</title>
+<title>${settings ? 'Settings › Office Tasks' : 'Today · Office Tasks'}</title>
 <link rel="stylesheet" href="/shared/tdc.css">
 <link rel="stylesheet" href="${b}/static/tasks.css?v=${esc(VERSION)}">
 <script src="/shared/shell.js" defer></script>
