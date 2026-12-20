@@ -60,7 +60,7 @@ function layout(who, { title, current = '', canSettings = false, patNum = null }
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>${esc(title)} · Treatment Planner</title>
+<title>${esc(title)}${String(title).includes('Treatment Planner') ? '' : ' · Treatment Planner'}</title>
 <link rel="stylesheet" href="/shared/tdc.css">
 <link rel="stylesheet" href="${b}/static/planner.css?v=${ASSET_V}">
 <script src="/shared/shell.js" defer></script>
