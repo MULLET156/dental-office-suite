@@ -211,7 +211,7 @@ Desktop and wide tablet (1100px and up): a bar that runs the full width of the w
   - `shell.js` measures this again when the window size changes.
 - **Nothing wraps.** The app name keeps its full size and is never cut off (#180, #251). The buttons give way to it, not the other way round. With no page buttons, there's no More.
 - **Tablets (641–1099px):** the same single line; most page buttons sit in More.
-- **Phones (640px and narrower):** unchanged (mark, app name, initials ▾; page buttons in the bottom bar's More).
+- **Phones (640px and narrower):** mark, app name, initials ▾; the page buttons show as a row under the header that scrolls sideways (Ryan, 2026-12-20).
 - The rows above (row 1 = person, row 2 = page buttons, tablets moving row 2 under the header) still describe the **Hostinger apps**, which keep their header until they become modules.
 
 Phone (640px and down):
@@ -291,11 +291,12 @@ A row of 4–6 tiles, one per status of the thing the page lists (Today / Overdu
   - `new` (grey) and `info` (blue) only describe, they never call for action.
   - On the Dashboard's home list, `alert` and `warn` rows come first with a red or amber dot (§5 Home).
 - A small **corner badge** (red, mono) can flag urgent items inside a tile, for example `2 911`. Use an icon or text, never emoji.
-- Phone: the tiles become the **bottom tab bar** (icon over a short label, count as a badge) plus a **More** tab at the end.
+- Phone (Ryan, 2026-12-20, uniform navigation): the tiles **stay on the page** as one row that scrolls sideways, with their words. The bottom bar is the same on every page: Home, the three apps this person's role uses most, and **More**.
+- Tablets and small laptops (641–1199px): tiles wrap to a second line rather than cut their words off.
 
 **Compact tiles (Ryan, 2026-12-17, #453).** A list page may use the smaller row, `.tdc-stats.tdc-stats-compact`: the same tiles (count, label, colours, selected state, badge) at 40px tall, sized to their text instead of sharing the width. The row may sit **on its own line** or **inside the search row** (`.tdc-find`, after the search box), where it reads as filters.
 - **Zero tiles may be left out:** a tile whose count is 0 can be dropped, but never the "all" tile (first) or the selected one. Tiles don't reorder when counts change; a tile that comes back takes its usual place.
-- Phones are unchanged: the tiles still become the bottom tab bar.
+- Phones: the same sideways row as the other tiles.
 - **Group by inside the search row** (`.tdc-seg` or `.tdc-groupby` in `.tdc-find`) folds behind **Filters** on phones, like the dropdowns; `shell.js` adds the Filters button when either is there.
 
 ### Page banner
@@ -680,6 +681,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-20: **Uniform phone navigation** (Ryan, bug check): in the suite the bottom bar is always Home, three apps and More; status tiles stay on the page as a sideways row; page buttons show under the header. Tablets wrap tiles instead of cutting words; the module name in the header is never cut off (date goes first, hidden below 1200px). Dashboard 0.56.0 (#521). The standalone Hostinger apps keep their tiles-as-bottom-bar until they move into the suite.
 - 2026-12-19: **Supply Room and Office Tasks** use the slim header line too; reference pictures 2, 5, 7 updated and 8 (Daysheet) added.
 - 2026-12-19: **Show owner numbers** placeholder and pop-up (#441), §5.
 - 2026-12-18: **Group headings stay headings** (#324): the fold arrow `.tdc-gchev` is a real button (group name as its label, `aria-expanded`); clicking anywhere on the heading still folds. `tdc-shared.js`/`.css`, Dashboard 0.54.2.
