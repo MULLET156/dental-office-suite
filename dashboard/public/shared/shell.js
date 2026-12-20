@@ -10,7 +10,7 @@
  *   mark sits at the top of the side rail.
  * - Phones (640px and narrower): mark + app name + initials; the page banner
  *   (.tdc-pagehead) and search row (.tdc-find) move into the header; status tiles
- *   (.tdc-stats) become the bottom tab bar with a "More" tab holding everything else.
+ *   (.tdc-stats) stay on the page as a sideways row; the bottom bar is Home, three apps and More.
  * - Light/dark theme (follows the device; the theme button overrides it).
  * - Fills in icons: <span data-icon="bell"></span> becomes the shared icon.
  * - Keeps the login alive while someone is using the page, and sends them to
@@ -765,11 +765,10 @@
     scrim.addEventListener('click', closeMenus);
     parts.sheet = sheet; parts.sheetActions = actionsSlot;
 
-    // The tab bar: the page's status tiles, or Home when there are none.
-    // Pages without status tiles (Ryan, 2026-12-13): Home and the three modules this person's
-    // role uses most, then More.
-    var bar = document.querySelector('.tdc-stats');
-    if (!bar) {
+    // The bottom bar on phones is the same on every page (Ryan, 2026-12-20): Home and the three
+    // modules this person's role uses most, then More. Status tiles stay on the page.
+    var bar;
+    {
       bar = el('nav', { 'class': 'tdc-stats tdc-tabbar-only', 'aria-label': 'Apps' });
       tabbarMods(me, mods).forEach(function (m) {
         var t = el('a', { 'class': 'tdc-stat', 'data-status': 'accent', href: hrefOf(m), 'data-module': m.id }, [el('span', { 'class': 'tdc-stat-count' }), el('span', { 'class': 'tdc-stat-label', text: m.short })]);
@@ -818,8 +817,8 @@
     var head = document.querySelector('.tdc-pagehead');
     var find = document.querySelector('.tdc-find');
     [actions, head, find].forEach(remember);
-    if (actions) (isPhone() ? parts.sheetActions : parts.row2).appendChild(actions);
-    parts.tabs.hidden = isPhone() || !parts.row2.querySelector('.tdc-actions');
+    if (actions) parts.row2.appendChild(actions);
+    parts.tabs.hidden = !parts.row2.querySelector('.tdc-actions');
     fitActions();
     if (isPhone()) {
       if (head) parts.phoneBox.appendChild(head);
@@ -956,7 +955,7 @@
     if (explicitPage) return;
     var b = document.body;
     // DESIGN.md §5 (#180): tiles are <button aria-pressed>, or role="tab" with aria-selected.
-    var tile = document.querySelector('.tdc-stats .tdc-stat[aria-pressed="true"]:not(.tdc-stat-more), .tdc-stats .tdc-stat[aria-selected="true"]:not(.tdc-stat-more), .tdc-stats .tdc-stat[aria-current="page"]:not(.tdc-stat-more)');
+    var tile = document.querySelector('.tdc-stats:not(.tdc-tabbar-only) .tdc-stat[aria-pressed="true"], .tdc-stats:not(.tdc-tabbar-only) .tdc-stat[aria-selected="true"], .tdc-stats:not(.tdc-tabbar-only) .tdc-stat[aria-current="page"]');
     var btn = document.querySelector('.tdc-actions .tdc-hbtn[aria-current="page"]');
     var status = tile ? STATUS_PAGE[tile.getAttribute('data-status')] : null;
     var kind = !tile && btn ? (btn.getAttribute('data-kind') || 'list') : null;
