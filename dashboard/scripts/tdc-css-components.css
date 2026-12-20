@@ -1090,3 +1090,23 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
   .tdc-pagetabs .tdc-hrow2, .tdc-pagetabs .tdc-actions { justify-content: flex-start; flex-wrap: nowrap; }
   .tdc-pagetabs .tdc-pagemore { display: none !important; }
 }
+
+/* Tablets and small laptops (bug check, 2026-12-20): status tiles wrap to a second line instead of
+   cutting their words off or pushing the page sideways ("Unscheduled tre…" at 768px). */
+@media (min-width: 641px) and (max-width: 1199px) {
+  .tdc-stats:not(.tdc-stats-compact) { flex-wrap: wrap; }
+  .tdc-stats:not(.tdc-stats-compact) .tdc-stat { flex: 1 1 200px; }
+  .tdc-find { flex-wrap: wrap; }
+  .tdc-find .tdc-stats-compact { flex-wrap: wrap; }
+  .tdc-stats:not(.tdc-stats-compact) .tdc-stat-label { white-space: normal; text-overflow: clip; line-height: 1.15; text-align: left; }
+}
+
+/* Header (bug check, 2026-12-20): the module's name never gets cut off ("Treatment…"); the date
+   gives way first, and goes when there's no room for it. */
+@media (min-width: 641px) {
+  .tdc-header .tdc-appname .tdc-title-row, .tdc-header .tdc-modswitch { flex: none; }
+  .tdc-header .tdc-appname-date { flex: 1 1 0; }
+}
+@media (min-width: 641px) and (max-width: 1199px) {
+  .tdc-header .tdc-appname-date { display: none; }
+}
