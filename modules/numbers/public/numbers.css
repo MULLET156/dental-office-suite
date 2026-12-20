@@ -149,7 +149,7 @@ html.pn-js .pn-figure[data-view="table"] .pn-chartbox { display: none; }
 .pn-vital-value { grid-area: value; font-size: 20px; font-weight: 700; text-align: right; }
 .pn-vital .tdc-badge { grid-area: badge; justify-self: start; }
 .pn-vital .pn-spark, .pn-vital .pn-spark-none { grid-area: spark; color: var(--tdc-accent); }
-.pn-vital-sub { grid-area: sub; font-size: 13px; color: var(--tdc-muted); }
+.pn-vital-sub { grid-area: sub; min-width: 0; overflow-wrap: anywhere; font-size: 13px; color: var(--tdc-muted); }
 .pn-rbar { grid-area: bar; position: relative; display: block; height: 10px; border-radius: 5px; background: var(--tdc-sunk); }
 .pn-rbar-zone { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--tdc-ok-soft); box-shadow: inset 0 0 0 1px var(--tdc-ok); }
 .pn-rbar-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid var(--tdc-surface); background: var(--tdc-ink); box-shadow: 0 0 0 1px var(--tdc-line); }
@@ -161,7 +161,8 @@ html.pn-js .pn-figure[data-view="table"] .pn-chartbox { display: none; }
 .pn-dot-good, .pn-dot-bad { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
 .pn-dot-good { background: var(--tdc-ok); }
 .pn-dot-bad { background: var(--tdc-alert); }
-@media (max-width: 720px) {
+/* Tablets too (768px with the side rail): five columns need about 760px (bug check, 2026-12-20). */
+@media (max-width: 999px) {
   .pn-vital { grid-template-columns: 1fr auto; grid-template-areas: "name value" "bar badge" "spark spark" "sub sub"; }
 }
 
