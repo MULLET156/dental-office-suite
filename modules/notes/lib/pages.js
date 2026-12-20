@@ -64,7 +64,7 @@ function layout(who, { title, current = '', canSettings = false, narrow = false 
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>${esc(title)} · Smart Notes</title>
+<title>${esc(title)}${String(title).includes('Smart Notes') ? '' : ' · Smart Notes'}</title>
 <link rel="stylesheet" href="/shared/tdc.css">
 <link rel="stylesheet" href="${b}/static/notes.css">
 <script src="/shared/shell.js" defer></script>
