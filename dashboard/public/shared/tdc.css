@@ -572,24 +572,34 @@ details.tdc-card > summary { cursor: pointer; font-weight: 650; min-height: var(
   .tdc-row { flex-wrap: wrap; }
   .tdc-row-side { margin-left: auto; }
 
-  /* Status tiles become the bottom tab bar, plus More */
-  .tdc-stats {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; margin: 0; gap: 2px;
+  /* One bottom bar on every page (Ryan, 2026-12-20): Home, the person's three apps, More.
+     A page's status tiles stay on the page as a row that scrolls sideways. */
+  .tdc-stats.tdc-tabbar-only {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; margin: 0; gap: 2px;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--tdc-surface); border-top: 1px solid var(--tdc-line);
   }
-  .tdc-stat {
+  .tdc-tabbar-only .tdc-stat {
     flex-direction: column; gap: 2px; min-height: 58px; padding: 6px 2px 4px; border: 0; background: none; box-shadow: none !important;
     font-size: 12px; font-weight: 600; border-radius: 12px;
   }
-  .tdc-stat .tdc-icon { width: 24px; height: 24px; }
-  .tdc-stat-label, .tdc-stat[aria-pressed="true"] .tdc-stat-label, .tdc-stat[aria-selected="true"] .tdc-stat-label { display: block; max-width: 100%; }
-  .tdc-stat-label[data-short] { font-size: 0; }
-  .tdc-stat-label[data-short]::after { content: attr(data-short); font-size: 12px; }
-  .tdc-stat-count { position: absolute; top: 2px; left: 50%; margin-left: 4px; min-width: 20px; padding: 0 5px; border-radius: 999px; font-size: 11px; line-height: 18px; text-align: center; background: var(--s); color: var(--s-on); }
-  .tdc-stat-count:empty { display: none; }
-  .tdc-stat-badge { display: none; }
-  .tdc-stat[aria-pressed="true"], .tdc-stat[aria-selected="true"], .tdc-stat[aria-current="page"] { background: var(--s-soft); color: var(--s-text); }
+  .tdc-tabbar-only .tdc-stat .tdc-icon { width: 24px; height: 24px; }
+  .tdc-tabbar-only .tdc-stat-label { display: block; max-width: 100%; }
+  .tdc-tabbar-only .tdc-stat-count { position: absolute; top: 2px; left: 50%; margin-left: 4px; min-width: 20px; padding: 0 5px; border-radius: 999px; font-size: 11px; line-height: 18px; text-align: center; background: var(--s); color: var(--s-on); }
+  .tdc-tabbar-only .tdc-stat-count:empty { display: none; }
+  .tdc-tabbar-only .tdc-stat[aria-current="page"] { background: var(--s-soft); color: var(--s-text); }
   .tdc-stat-more { display: flex !important; --s: var(--tdc-ink); --s-text: var(--tdc-ink); --s-soft: var(--tdc-sunk); }
+  .tdc-stats:not(.tdc-tabbar-only) {
+    flex-wrap: nowrap; overflow-x: auto; gap: 8px; margin: 0 -12px 12px; padding: 4px 12px 6px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .tdc-stats:not(.tdc-tabbar-only)::-webkit-scrollbar { display: none; }
+  .tdc-stats:not(.tdc-tabbar-only) .tdc-stat { flex: 0 0 auto; min-height: var(--tdc-touch); padding: 0 12px; gap: 6px; border-width: 1.5px; }
+  .tdc-stats:not(.tdc-tabbar-only) .tdc-stat-count { font-size: 15px; }
+  .tdc-stats:not(.tdc-tabbar-only) .tdc-stat .tdc-icon { width: 16px; height: 16px; }
+  .tdc-stats:not(.tdc-tabbar-only) .tdc-stat-badge { top: -9px; right: 8px; }
+  .tdc-stats:not(.tdc-tabbar-only) .tdc-stat-label { display: inline !important; font-size: 14px; }
+  .tdc-stats:not(.tdc-tabbar-only) .tdc-stat-label[data-short] { font-size: 0; }
+  .tdc-stats:not(.tdc-tabbar-only) .tdc-stat-label[data-short]::after { content: attr(data-short); font-size: 14px; }
 
   .tdc-more-sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 70; max-height: 82vh; overflow: auto;
@@ -1240,3 +1250,15 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
 .tdc-staff-secrets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; align-items: start; }
 .tdc-staff-secrets .tdc-form { margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .tdc-staff-secrets .tdc-btn { align-self: flex-start; }
+
+/* Phones (Ryan, 2026-12-20): the page's own buttons (Day, Week, Huddle…) show under the header,
+   scrolling sideways, instead of hiding in More. After the slim-header rules so it wins. */
+@media (max-width: 640px) {
+  /* The page's own buttons (Day, Week, Huddle…) show under the header, scrolling sideways. */
+  .tdc-pagetabs { display: block; border-top: 1px solid var(--tdc-line); background: var(--tdc-surface); }
+  .tdc-pagetabs[hidden] { display: none; }
+  .tdc-pagetabs-in { display: flex; padding: 6px 12px; overflow-x: auto; scrollbar-width: none; }
+  .tdc-pagetabs-in::-webkit-scrollbar { display: none; }
+  .tdc-pagetabs .tdc-hrow2, .tdc-pagetabs .tdc-actions { justify-content: flex-start; flex-wrap: nowrap; }
+  .tdc-pagetabs .tdc-pagemore { display: none !important; }
+}
