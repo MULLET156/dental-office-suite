@@ -33,8 +33,8 @@ The logo gives the base: slate navy `#23333D` and forest olive `#51573D`. All co
 | `0-shared-kit.png` | Colours, accents, status colours and fonts |
 | `1-desktop-maintenance.png`, `3-desktop-supply.png` | Hostinger apps' desktop list pages (Office Tasks, was Maintenance Tracker; Supply Room): header, status tiles, banner, search, group by, rows |
 | `2-desktop-lab.png` | A **suite module** list page (the Lab Tracker module at 1180px, 2026-12-19): side rail with the suite mark, slim header with the practice logo in the middle, page buttons in the tab row, tiles, banner, search, Group by, 911 group, rows with steps |
-| `4-phone-maintenance.png`, `6-phone-supply.png` | Hostinger apps' phone layout: mark, slim banner, search, bottom tab bar with More |
-| `5-phone-lab.png` | A suite module on a phone (the Lab Tracker module at 390px, 2026-12-19): mark, module name ▾, initials, banner in the header, Group by + New case, tiles as the bottom bar with More |
+| `4-phone-maintenance.png`, `6-phone-supply.png` | Hostinger apps' phone layout: mark, slim banner, search, tiles as the bottom tab bar with More (they keep this until they move into the suite) |
+| `5-phone-lab.png` | A suite module on a phone (the Lab Tracker module at 390px, 2026-12-22, uniform phone navigation): mark, module name ▾, initials; page buttons in a row under the header; banner, search + Filters; **status tiles as a sideways row on the page**; Group by; bottom bar = Home, three apps, More. (The second New case beside Group by is a Lab bug, #527.) |
 | `7-desktop-dashboard.png` | Dental Dashboard home: one quiet list (DESIGN §5 Home) with the side rail and slim header, 1400px (2026-12-19) |
 | `8-desktop-daysheet.png` | Daysheet Day at 1400px (2026-12-19): three page buttons, **compact status tiles in the search row**, Group by, legend, groups with rows |
 
