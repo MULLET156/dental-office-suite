@@ -323,15 +323,16 @@ test('Previous day / Next day: tomorrow\'s patients, 30 days back and 14 ahead (
   const t = await startApp({ gateway });
   try {
     let home = await t.request('GET', '/', t.as.doctor);
-    assert.match(home.text, /href="\/m\/planner\/\?day=2026-11-17#today" rel="next">Next day/);
-    assert.match(home.text, /href="\/m\/planner\/\?day=2026-11-15#today" rel="prev">/);
+    assert.match(home.text, /href="\/m\/planner\/\?day=2026-11-17#today" rel="next" aria-label="Next day">Next ›/);
+    assert.match(home.text, /<nav class="tdc-datebar"/, 'the shared date bar (DESIGN §5, 2026-12-22)');
+    assert.match(home.text, /href="\/m\/planner\/\?day=2026-11-15#today" rel="prev" aria-label="Previous day">‹ Prev/);
     assert.doesNotMatch(home.text, /Crown prep/, 'today has no appointments');
     home = await t.request('GET', '/?day=2026-11-17', t.as.doctor);
     assert.match(home.text, /Patients on Tue, Nov 17/);
     assert.match(home.text, /Crown prep/);
     assert.match(home.text, /class="tdc-btn tdc-btn-primary" href="\/m\/planner\/#today">Today</);
     home = await t.request('GET', '/?day=2026-11-30', t.as.doctor);
-    assert.match(home.text, /aria-disabled="true">Next day/, '14 days ahead is the end');
+    assert.match(home.text, /aria-disabled="true">Next ›/, '14 days ahead is the end');
     home = await t.request('GET', '/?day=2027-01-30', t.as.doctor);
     assert.match(home.text, /Today(&#39;|')s patients/, 'too far: back to today');
   } finally { await t.close(); }
@@ -657,5 +658,26 @@ test('front-tooth surfaces F and I are written as B and O, as Open Dental\'s API
     assert.deepEqual(mine.map((p) => `${p.ToothNum} ${p.Surf}`).sort(), ['28 B', '8 MO']);
     const r = await t.request('GET', done.location, t.as.doctor);
     assert.doesNotMatch(r.text, /Partly written|requires a Surf/);
+  } finally { await t.close(); }
+});
+
+test('Go to patient search and the patient menu marks (CONTRACT §4 patients, 2026-12-22)', async () => {
+  const H = require('./helpers');
+  const gateway = H.fakeGateway();
+  const t = await startApp({ gateway });
+  try {
+    const man = await t.request('GET', '/manifest.json');
+    const m = JSON.parse(man.text);
+    assert.equal(m.patients.open, '/?pat={patnum}');
+    assert.equal(m.patients.search, '/patient-search');
+    const one = await t.request('GET', '/patient-search?q=a', t.as.doctor);
+    assert.deepEqual(JSON.parse(one.text), { patients: [] }, 'one letter asks nothing');
+    const r = await t.request('GET', '/patient-search?q=8133', t.as.doctor);
+    const body = JSON.parse(r.text);
+    assert.ok(Array.isArray(body.patients));
+    for (const p of body.patients) {
+      assert.match(String(p.patNum), /^\d+$/);
+      assert.ok(!/,/.test(p.name), 'names as "J. Smith", never "Smith, J."');
+    }
   } finally { await t.close(); }
 });
