@@ -424,7 +424,7 @@ Where one patient is open, a module that has the Flex address (`FLEX_URL`, CONTR
 ### Patient menu (Ryan, 2026-12-22)
 
 Every patient row offers the same way into the rest of the suite.
-- **Mark the row:** put `data-tdc-patient="<PatNum>"` on the row (`.tdc-row` or a table row). That's all a module does; `shell.js` adds a **⋯** button at the end of the row (after the row's own buttons and Open in Flex).
+- **Mark the row:** put `data-tdc-patient="<PatNum>"` on the row (`.tdc-row` or a table row). That's all a module does; `shell.js` adds a **⋯** button at the end of the row (after the row's own buttons and Open in Flex): into the element marked `data-tdc-pm-here` if the row has one, else `.tdc-row-act`, else a table row's last cell, else the row itself.
 - **The menu** lists, for that patient, the **Open in…** link of every other module this person can open that has one (manifest `patients.open`, CONTRACT §4), in the office's module order, then **Open in Flex** when the row has no Flex button of its own. The current module is left out. On phones the menu opens as a sheet from the bottom.
 - The button is `aria-label="More for this patient"`, 44px on touch screens. Rows that aren't one patient get no mark.
 - Never rebuild this menu by hand in a module.
@@ -448,11 +448,16 @@ One look and wording wherever a page shows one day or one week (Daysheet, Treatm
 - Words: **‹ Prev**, **Next ›**, **Today** (aria-labels say "Previous day/week", "Next day/week"). A week page says **This week** instead of Today.
 - **Today** shows only when another day is open. A direction you can't go is `<span class="tdc-btn" aria-disabled="true">` (greyed), never left out, so the buttons don't jump.
 - Picking a date opens it at once (`shell.js`); the **Go** button is only there for browsers without JavaScript and is hidden otherwise. The input's `name` is the module's own (`date`, `day`); other query fields go in hidden inputs.
+- The page's own view buttons (List / Chairs, Print) may follow Today inside the bar.
 - Styles are the Dashboard's `tdc.css`; a module adds none.
 
 ### Tap sizes on touch screens (Ryan, 2026-12-22)
 
-On touch screens every control is at least 44px tall to tap: buttons, links that stand alone, checkboxes and radio buttons (shown at 24px, with the whole label line tappable), and switches. `tdc.css` does this for the shared classes, bare checkboxes and radios, and labels holding one; a module doesn't add its own sizes.
+On touch screens every control is at least 44px tall to tap: buttons, links that stand alone, checkboxes and radio buttons (shown at 24px, with the whole label line tappable), and switches. `tdc.css` does this for the shared classes, bare checkboxes and radios, and labels holding one; a module doesn't add its own sizes. A link that stands on its own line (not inside a sentence) gets `class="tdc-tap"`.
+
+### Page switch (Ryan, 2026-12-22)
+
+When one tile holds a few pages (Practice Numbers: Production holds Production · Per doctor day · Hygiene; Money holds Collections · A/R and claims), a `.tdc-seg` of links under the tiles picks the page; the open one has `aria-current="page"`. Each page keeps its own address.
 
 ### Icons (issue #224)
 
