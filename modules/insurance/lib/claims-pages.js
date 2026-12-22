@@ -17,7 +17,7 @@ function claimRows(who, rows, kind) {
     const nr = Number(r.ProcsWithRemarks) || 0;
     const remark = String(r.ReasonUnderPaid || '').trim().slice(0, 90) || (nr ? `${nr} insurer remark${nr === 1 ? '' : 's'}` : '');
     const href = `${b}/claims/${Number(r.ClaimNum)}?patient=${Number(r.PatNum)}`;
-    return `<div class="tdc-row" data-status="${kind === 'prepay' ? 'accent' : 'warn'}"><a class="ins-grow ins-rowlink" href="${href}"><strong>${esc(name(r))}</strong> <span class="tdc-chip">${esc(r.CarrierName || 'Insurer')}</span><div class="tdc-muted">${esc(day(r.DateService))} · ${esc(amounts)}${remark ? ` · ${esc(remark)}` : ''}</div></a>${flexBtn(who, r.PatNum)}<a class="tdc-btn" href="${href}">Help</a></div>`;
+    return `<div class="tdc-row" data-status="${kind === 'prepay' ? 'accent' : 'warn'}" data-tdc-patient="${Number(r.PatNum)}"><a class="ins-grow ins-rowlink" href="${href}"><strong>${esc(name(r))}</strong> <span class="tdc-chip">${esc(r.CarrierName || 'Insurer')}</span><div class="tdc-muted">${esc(day(r.DateService))} · ${esc(amounts)}${remark ? ` · ${esc(remark)}` : ''}</div></a>${flexBtn(who, r.PatNum)}<a class="tdc-btn" href="${href}">Help</a></div>`;
   }).join('')}</div>`;
 }
 
