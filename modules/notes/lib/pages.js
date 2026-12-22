@@ -138,7 +138,7 @@ function flexBtn(opts, patNum) {
 
 // ---------------------------------------------------------------- home: dictate
 function patientRow(p, { href, action, full = false }) {
-  return `<div class="tdc-row" data-status="accent">
+  return `<div class="tdc-row" data-status="accent" data-tdc-patient="${esc(p.PatNum)}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(full ? patientName(p) : listName(p))} <span class="tdc-id">#${esc(p.PatNum)}</span></p>
     <div class="tdc-row-chips">${p.Birthdate && p.Birthdate !== '0001-01-01' ? `<span class="tdc-chip tdc-mono">Born ${esc(p.Birthdate)}</span>` : ''}${p.PatStatus && p.PatStatus !== 'Patient' ? `<span class="tdc-chip" data-status="warn">${esc(p.PatStatus)}</span>` : ''}</div>
@@ -151,7 +151,7 @@ function waitingRows(who, drafts, nameOf, canConfirm) {
   if (!drafts.length) return '<div class="tdc-empty"><p>Nothing waiting</p>Drafts show up here until someone confirms or discards them.</div>';
   return drafts.map((d) => {
     const mine = d.dictatedBy.user === who.user;
-    return `<div class="tdc-row" data-status="new">
+    return `<div class="tdc-row" data-status="new" data-tdc-patient="${esc(d.patNum)}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(nameOf(d.patNum))} <span class="tdc-id">#${esc(d.patNum)}</span></p>
     <div class="tdc-row-chips"><span class="tdc-chip">Note</span>${d.earlierDay && d.visitDate ? `<span class="tdc-chip" data-status="info">For ${esc(ymdDate(d.visitDate))}</span>` : ''}${mine ? '<span class="tdc-chip" data-status="info">Mine</span>' : ''}</div>
@@ -170,14 +170,16 @@ function todayList(who, today, nameOf) {
   const b = esc(who.base);
   const isToday = !today.day || today.day === today.today;
   const dayQ = (d) => (d && d !== today.today ? `${b}/?day=${esc(d)}#today` : `${b}/#today`);
-  const nav = today.day ? `<nav class="tdc-daynav" aria-label="Choose the day">
-  ${today.prev ? `<a class="tdc-btn" href="${dayQ(today.prev)}" rel="prev"><span aria-hidden="true">‹</span> Previous day</a>` : '<span class="tdc-btn" aria-disabled="true"><span aria-hidden="true">‹</span> Previous day</span>'}
-  <form method="get" action="${b}/" class="tdc-form tdc-daynav-pick"><input type="date" id="day-pick" name="day" aria-label="Pick a day" value="${esc(today.day)}" min="${esc(today.min)}" max="${esc(today.today)}"><button class="tdc-btn" type="submit">Go</button></form>
-  ${today.next ? `<a class="tdc-btn" href="${dayQ(today.next)}" rel="next">Next day <span aria-hidden="true">›</span></a>` : ''}
+  // The shared date bar (DESIGN §5, 2026-12-22); the shell opens a picked date at once.
+  const off = (t) => `<span class="tdc-btn" aria-disabled="true">${t}</span>`;
+  const nav = today.day ? `<nav class="tdc-datebar" aria-label="Choose the day">
+  ${today.prev ? `<a class="tdc-btn" href="${dayQ(today.prev)}" rel="prev" aria-label="Previous day">‹ Prev</a>` : off('‹ Prev')}
+  <form class="tdc-datebar-pick" method="get" action="${b}/"><input type="date" id="day-pick" name="day" aria-label="Pick a day" value="${esc(today.day)}" min="${esc(today.min)}" max="${esc(today.today)}"><button class="tdc-btn tdc-datebar-go" type="submit">Go</button></form>
+  ${today.next ? `<a class="tdc-btn" href="${dayQ(today.next)}" rel="next" aria-label="Next day">Next ›</a>` : off('Next ›')}
   ${isToday ? '' : `<a class="tdc-btn tdc-btn-primary" href="${b}/#today">Today</a>`}
 </nav>` : '';
   if (today.error) return `${nav}${callout('warn', 'Schedule', esc(today.error))}`;
-  const rows = today.rows.map((a) => `<form class="tdc-row" method="post" action="${b}/draft" data-status="${a.draftId ? 'new' : a.written ? 'ok' : 'none'}">
+  const rows = today.rows.map((a) => `<form class="tdc-row" method="post" action="${b}/draft" data-status="${a.draftId ? 'new' : a.written ? 'ok' : 'none'}" data-tdc-patient="${esc(a.patNum)}">
   <input type="hidden" name="pat" value="${esc(a.patNum)}">${isToday ? '' : `<input type="hidden" name="day" value="${esc(today.day)}">`}
   <div class="tdc-row-main"><p class="tdc-row-title">${esc(nameOf(a.patNum) || `#${a.patNum}`)}</p>
     <div class="tdc-row-chips"><span class="tdc-chip">${esc(a.time)}</span>${a.procedures ? `<span class="tdc-chip">${esc(String(a.procedures).slice(0, 80))}</span>` : ''}${a.status ? `<span class="tdc-chip" data-status="info">Appointment: ${esc(String(a.status).toLowerCase())}</span>` : ''}${a.written ? '<span class="tdc-chip" data-status="ok">Note written</span>' : a.draftId ? '<span class="tdc-chip" data-status="warn">Note started, not written</span>' : '<span class="tdc-chip" data-status="alert">No note yet</span>'}</div></div>
@@ -522,7 +524,7 @@ function unsignedPage(who, opts, { rows, truncated, days, everyone, canEveryone,
     groups.get(k).push(r);
   }
   const list = [...groups].map(([day, rs]) => `<h3 class="tdc-gh" data-status="warn"><span>${esc(ymdDate(day))}</span><span class="tdc-gcount">${rs.length}</span></h3>
-<div class="tdc-list">${rs.map((r) => `<div class="tdc-row" data-status="warn">
+<div class="tdc-list">${rs.map((r) => `<div class="tdc-row" data-status="warn" data-tdc-patient="${esc(r.PatNum)}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(listName(r))} <span class="tdc-id">#${esc(r.PatNum)}</span></p>
     <div class="tdc-row-chips">${r.ProcCode === '~GRP~' ? '<span class="tdc-chip">Group note</span>' : `<span class="tdc-chip tdc-mono">${esc(r.ProcCode)}</span>${r.Descript ? `<span class="tdc-chip">${esc(String(r.Descript).slice(0, 60))}</span>` : ''}`}${everyone && r.Provider ? `<span class="tdc-chip">${esc(r.Provider)}</span>` : ''}<span class="tdc-chip" data-status="warn">Unsigned</span></div>
