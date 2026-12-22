@@ -26,21 +26,22 @@ test('home: Previous day shows that day\'s patients; days are kept between 30 da
   try {
     let r = await t.request('GET', '/', t.as.doctor);
     assert.match(r.text, /Today(&#39;|')s patients/);
-    assert.match(r.text, /href="\/m\/notes\/\?day=2026-11-15#today"[^>]*>.*Previous day/);
-    assert.doesNotMatch(r.text, /Next day/, 'no days after today');
+    assert.match(r.text, /href="\/m\/notes\/\?day=2026-11-15#today" rel="prev" aria-label="Previous day">‹ Prev/);
+    assert.match(r.text, /<nav class="tdc-datebar"/, 'the shared date bar (DESIGN §5, 2026-12-22)');
+    assert.match(r.text, /aria-disabled="true">Next ›/, 'no days after today: Next is greyed, not gone');
 
     r = await t.request('GET', `/?day=${YESTERDAY}`, t.as.doctor);
     assert.match(r.text, /Patients on Sun, Nov 15/);
     assert.match(r.text, /D\. Applewood/);
     assert.match(r.text, /name="day" value="2026-11-15"/, 'Start note carries the day');
-    assert.match(r.text, /Next day/);
+    assert.match(r.text, /rel="next" aria-label="Next day">Next ›/);
     assert.match(r.text, />Today</);
 
     r = await t.request('GET', '/?day=2027-01-01', t.as.doctor);
     assert.match(r.text, /Today(&#39;|')s patients/, 'a future day shows today');
     r = await t.request('GET', '/?day=2025-01-01', t.as.doctor);
     assert.match(r.text, /Patients on Sat, Oct 17/, 'further back than 30 days stops at 30 days');
-    assert.match(r.text, /aria-disabled="true"[^>]*>.*Previous day/);
+    assert.match(r.text, /aria-disabled="true">‹ Prev/);
     r = await t.request('GET', '/?day=not-a-day', t.as.doctor);
     assert.match(r.text, /Today(&#39;|')s patients/);
   } finally { await t.close(); }
@@ -102,4 +103,11 @@ test('search keeps the day: a patient found on an earlier day gets a note for th
     assert.match(r.text, /Note for Sun, Nov 15/);
     assert.match(r.text, /<input type="hidden" name="pat" value="8133"><input type="hidden" name="day" value="2026-11-15">/);
   } finally { await t.close(); }
+});
+
+test('Go to patient search and the patient menu marks (CONTRACT §4 patients, 2026-12-22)', async () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'lib', 'app.js'), 'utf8');
+  assert.match(src, /patients: \{ open: '\/\?pat=\{patnum\}', label: 'Start note', search: '\/patient-search' \}/);
+  const pages = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'lib', 'pages.js'), 'utf8');
+  assert.ok((pages.match(/data-tdc-patient=/g) || []).length >= 4, 'today, search, waiting and unsigned rows are marked');
 });

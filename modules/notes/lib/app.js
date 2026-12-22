@@ -78,6 +78,8 @@ const MANIFEST = {
   icon: 'note', // shared icon set (CONTRACT §4; approved #65)
   opendental: 'write', // CONTRACT §4
   uses: ['ai', 'flex'], // CONTRACT §4/§8 (#273, #335): the AI keys ticked OK for patient information, and FLEX_URL
+  // CONTRACT §4 patients (Ryan, 2026-12-22): the shared patient menu and Go to's patient search.
+  patients: { open: '/?pat={patnum}', label: 'Start note', search: '/patient-search' },
   roles: VIEW_ROLES,
   nav: [
     { label: 'Today', path: '/' },
@@ -703,7 +705,22 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     }
 
     // Everything below shows or changes patient information.
-    if (!(await ensureStage())) return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
+    if (!(await ensureStage())) {
+      if (p === '/patient-search') return json(res, 503, { patients: [], error: 'Paused' });
+      return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
+    }
+    // Go to's patient search (CONTRACT §4 patients, 2026-12-22): JSON, nothing kept, the log has the path only.
+    if (p === '/patient-search' && M === 'GET') {
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+      if (q.length < 2 && !/^\d{1,9}$/.test(q)) return json(res, 200, { patients: [] });
+      let found;
+      try { found = await od.searchPatients(q); } catch { return json(res, 502, { patients: [], error: 'Open Dental did not answer' }); }
+      return json(res, 200, { patients: (found || []).slice(0, 10).map((x) => ({
+        patNum: x.PatNum, name: shortName(x),
+        ...(x.Birthdate && x.Birthdate !== '0001-01-01' ? { born: String(x.Birthdate).slice(0, 10) } : {}),
+        ...(x.PatStatus ? { status: String(x.PatStatus) } : {}),
+      })) });
+    }
     const nb = await numbering();
     pages.setNumbering(nb.system);
 
