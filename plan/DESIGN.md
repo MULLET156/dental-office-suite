@@ -421,6 +421,39 @@ Where one patient is open, a module that has the Flex address (`FLEX_URL`, CONTR
 - **Only when set:** no Flex address means no button. Never a greyed-out button and never a "set up Flex" hint on a patient page; that belongs in Settings → Connections.
 - **Address:** `FLEX_URL` + `/#/pats/details/<PatNum>`. The patient number is the only patient detail in it (§5 Names).
 
+### Patient menu (Ryan, 2026-12-22)
+
+Every patient row offers the same way into the rest of the suite.
+- **Mark the row:** put `data-tdc-patient="<PatNum>"` on the row (`.tdc-row` or a table row). That's all a module does; `shell.js` adds a **⋯** button at the end of the row (after the row's own buttons and Open in Flex).
+- **The menu** lists, for that patient, the **Open in…** link of every other module this person can open that has one (manifest `patients.open`, CONTRACT §4), in the office's module order, then **Open in Flex** when the row has no Flex button of its own. The current module is left out. On phones the menu opens as a sheet from the bottom.
+- The button is `aria-label="More for this patient"`, 44px on touch screens. Rows that aren't one patient get no mark.
+- Never rebuild this menu by hand in a module.
+
+### Patient search in Go to (Ryan, 2026-12-22)
+
+**Go to** (Ctrl/⌘ + K, or the module name) also finds patients. After two letters (or any number), a **Patients** group lists up to 10 matches as "R. Millet · born 1980-01-31" with the patient number. Choosing one shows that patient's **Open in…** links (the patient menu above, as a list in the dialog). On phones, **Switch to…** has a **Find a patient** button that opens the same search. The answers come from a module's `patients.search` (CONTRACT §4) and are never stored by the browser or the Dashboard.
+
+### Date bar (Ryan, 2026-12-22)
+
+One look and wording wherever a page shows one day or one week (Daysheet, Treatment Planner, Smart Notes, and any later module):
+
+```html
+<nav class="tdc-datebar" aria-label="Choose the day">
+  <a class="tdc-btn" href="…" rel="prev" aria-label="Previous day">‹ Prev</a>
+  <form class="tdc-datebar-pick" method="get" action="…"><input type="date" name="date" value="2026-12-22" aria-label="Pick a day"><button class="tdc-btn tdc-datebar-go" type="submit">Go</button></form>
+  <a class="tdc-btn" href="…" rel="next" aria-label="Next day">Next ›</a>
+  <a class="tdc-btn tdc-btn-primary" href="…">Today</a>
+</nav>
+```
+- Words: **‹ Prev**, **Next ›**, **Today** (aria-labels say "Previous day/week", "Next day/week"). A week page says **This week** instead of Today.
+- **Today** shows only when another day is open. A direction you can't go is `<span class="tdc-btn" aria-disabled="true">` (greyed), never left out, so the buttons don't jump.
+- Picking a date opens it at once (`shell.js`); the **Go** button is only there for browsers without JavaScript and is hidden otherwise. The input's `name` is the module's own (`date`, `day`); other query fields go in hidden inputs.
+- Styles are the Dashboard's `tdc.css`; a module adds none.
+
+### Tap sizes on touch screens (Ryan, 2026-12-22)
+
+On touch screens every control is at least 44px tall to tap: buttons, links that stand alone, checkboxes and radio buttons (shown at 24px, with the whole label line tappable), and switches. `tdc.css` does this for the shared classes, bare checkboxes and radios, and labels holding one; a module doesn't add its own sizes.
+
 ### Icons (issue #224)
 
 One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). Use an icon's name, never draw your own.
@@ -681,6 +714,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-22: **Date bar, Patient menu, patient search in Go to, touch tap sizes** (Ryan, "do 1-5"), §5.
 - 2026-12-20: **Uniform phone navigation** (Ryan, bug check): in the suite the bottom bar is always Home, three apps and More; status tiles stay on the page as a sideways row; page buttons show under the header. Tablets wrap tiles instead of cutting words; the module name in the header is never cut off (date goes first, hidden below 1200px). Dashboard 0.56.0 (#521). The standalone Hostinger apps keep their tiles-as-bottom-bar until they move into the suite.
 - 2026-12-19: **Supply Room and Office Tasks** use the slim header line too; reference pictures 2, 5, 7 updated and 8 (Daysheet) added.
 - 2026-12-19: **Show owner numbers** placeholder and pop-up (#441), §5.
