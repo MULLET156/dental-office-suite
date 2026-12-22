@@ -103,7 +103,7 @@ function flexBtn(flex, patNum) {
 }
 
 function patientRow(p, { href, action, flex = '' }) {
-  return `<div class="tdc-row" data-status="accent">
+  return `<div class="tdc-row" data-status="accent" data-tdc-patient="${esc(p.PatNum)}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(patientName(p))} <span class="tdc-id">#${esc(p.PatNum)}</span></p>
     <div class="tdc-row-chips">${p.Birthdate && p.Birthdate !== '0001-01-01' ? `<span class="tdc-chip tdc-mono">Born ${esc(p.Birthdate)}</span>` : ''}${p.PatStatus && p.PatStatus !== 'Patient' ? `<span class="tdc-chip" data-status="warn">${esc(p.PatStatus)}</span>` : ''}</div>
@@ -118,7 +118,7 @@ function waitingRows(who, drafts, nameOf, canConfirm, flex = '') {
     const mine = d.dictatedBy.user === who.user;
     const lines = d.kind === 'plan' ? plural(d.plan.items.length, 'line') : '';
     const problems = d.kind === 'plan' ? d.plan.items.filter((l) => !l.written && l.problems.length).length : 0;
-    return `<div class="tdc-row" data-status="${problems ? 'warn' : 'new'}">
+    return `<div class="tdc-row" data-status="${problems ? 'warn' : 'new'}" data-tdc-patient="${esc(d.patNum)}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${esc(nameOf(d.patNum))} <span class="tdc-id">#${esc(d.patNum)}</span></p>
     <div class="tdc-row-chips"><span class="tdc-chip">${d.kind === 'plan' ? 'Treatment plan' : 'Note'}</span>${d.kind === 'plan' ? `<span class="tdc-chip">${esc(lines)}</span>` : ''}${problems ? `<span class="tdc-chip" data-status="warn">${plural(problems, 'line')} to fix</span>` : ''}${mine ? '<span class="tdc-chip" data-status="info">Mine</span>' : ''}</div>
@@ -138,14 +138,15 @@ function todayList(who, today, nameOf, flex = '') {
   const isToday = !today.day || today.day === today.today;
   const dayQ = (d) => (d && d !== today.today ? `${b}/?day=${esc(d)}#today` : `${b}/#today`);
   const off = (t) => `<span class="tdc-btn" aria-disabled="true">${t}</span>`;
-  const nav = today.day ? `<nav class="tdc-daynav" aria-label="Choose the day">
-  ${today.prev ? `<a class="tdc-btn" href="${dayQ(today.prev)}" rel="prev"><span aria-hidden="true">‹</span> Previous day</a>` : off('<span aria-hidden="true">‹</span> Previous day')}
-  <form method="get" action="${b}/" class="tdc-form tdc-daynav-pick"><input type="date" name="day" aria-label="Pick a day" value="${esc(today.day)}" min="${esc(today.min)}" max="${esc(today.max)}"><button class="tdc-btn" type="submit">Go</button></form>
-  ${today.next ? `<a class="tdc-btn" href="${dayQ(today.next)}" rel="next">Next day <span aria-hidden="true">›</span></a>` : off('Next day <span aria-hidden="true">›</span>')}
+  // The shared date bar (DESIGN §5, 2026-12-22); the shell opens a picked date at once.
+  const nav = today.day ? `<nav class="tdc-datebar" aria-label="Choose the day">
+  ${today.prev ? `<a class="tdc-btn" href="${dayQ(today.prev)}" rel="prev" aria-label="Previous day">‹ Prev</a>` : off('‹ Prev')}
+  <form class="tdc-datebar-pick" method="get" action="${b}/"><input type="date" name="day" aria-label="Pick a day" value="${esc(today.day)}" min="${esc(today.min)}" max="${esc(today.max)}"><button class="tdc-btn tdc-datebar-go" type="submit">Go</button></form>
+  ${today.next ? `<a class="tdc-btn" href="${dayQ(today.next)}" rel="next" aria-label="Next day">Next ›</a>` : off('Next ›')}
   ${isToday ? '' : `<a class="tdc-btn tdc-btn-primary" href="${b}/#today">Today</a>`}
 </nav>` : '';
   if (today.error) return `${nav}${callout('warn', 'Schedule', esc(today.error))}`;
-  const rows = today.rows.map((a) => `<div class="tdc-row">
+  const rows = today.rows.map((a) => `<div class="tdc-row" data-tdc-patient="${esc(a.patNum)}">
   <div class="tdc-row-main"><p class="tdc-row-title">${esc(nameOf(a.patNum) || `#${a.patNum}`)}</p>
     <div class="tdc-row-chips"><span class="tdc-chip">${esc(a.time)}</span>${a.procedures ? `<span class="tdc-chip">${esc(String(a.procedures).slice(0, 80))}</span>` : ''}</div></div>
   <div class="tdc-row-act">${flexBtn(flex, a.patNum)}<a class="tdc-btn" href="${b}/?pat=${esc(a.patNum)}">Choose</a></div>

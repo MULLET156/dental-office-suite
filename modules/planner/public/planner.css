@@ -148,10 +148,6 @@
 @media (max-width: 640px) { .tdc-tooth { grid-template-columns: 1fr; } .tdc-tx { grid-template-columns: 1fr; } }
 
 /* Day switcher over the patient list (Ryan, 2026-12-16; same as Smart Notes'). */
-.tdc-daynav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
-.tdc-daynav-pick { display: flex; gap: 8px; align-items: center; }
-.tdc-daynav-pick input[type="date"] { width: auto; }
-.tdc-daynav [aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .tdc-ed-need { color: var(--tdc-warn); font-weight: 700; }
 
 /* Predict and one tap (Ryan, 2026-12-16). Filled-in values are underlined with dots until
