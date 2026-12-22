@@ -542,8 +542,91 @@
   }
   function typing(t) { return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); }
 
+  // ---------- Patient menu and patient search (DESIGN §5, CONTRACT §4 patients; Ryan, 2026-12-22) ----------
+  // A module marks a patient row with data-tdc-patient="<PatNum>"; here it gets a ⋯ button whose menu
+  // opens that patient in the other modules (and Flex). Only the patient number is ever used.
+  var patLinks = [], patFlex = '', patSearch = '';
+  function patientSetup(nav) {
+    var order = nav.order || ORDER;
+    var rank = function (id) { var i = order.indexOf(id); return i < 0 ? 99 : i; };
+    var withP = (nav.modules || []).filter(function (m) { return m.patients; }).sort(function (a, b) { return rank(a.id) - rank(b.id); });
+    patLinks = withP.filter(function (m) { return m.patients.open; }).map(function (m) { return { id: m.id, label: m.patients.label, open: m.patients.open, icon: m.icon }; });
+    var s0 = withP.filter(function (m) { return m.patients.search; })[0];
+    patSearch = s0 ? s0.patients.search : '';
+    var f = (nav.links || []).filter(function (l) { return l.id === 'flex'; })[0];
+    patFlex = f && /^https:\/\//.test(f.url) ? String(f.url).replace(/\/+$/, '') : '';
+  }
+  function patientItems(patNum, hasFlex) {
+    var out = patLinks.filter(function (l) { return l.id !== parts.moduleId; }).map(function (l) {
+      return { text: l.label, href: l.open.split('{patnum}').join(patNum), icon: l.icon, id: l.id };
+    });
+    if (patFlex && !hasFlex) out.push({ text: 'Open in Flex', href: patFlex + '/#/pats/details/' + patNum, external: true, flex: true, id: 'flex' });
+    return out;
+  }
+  var patMenu = null, patScrim = null;
+  function patientMenu(btn, patNum, hasFlex) {
+    if (!patMenu) {
+      patMenu = el('div', { 'class': 'tdc-menu tdc-patmenu', role: 'menu', 'aria-label': 'Open this patient in', hidden: '' });
+      patScrim = el('div', { 'class': 'tdc-more-scrim tdc-patmenu-scrim', hidden: '' });
+      document.body.appendChild(patScrim); document.body.appendChild(patMenu);
+      patScrim.addEventListener('click', closeMenus);
+    }
+    patMenu.innerHTML = '';
+    patMenu.appendChild(el('h3', { text: 'Patient #' + patNum }));
+    patientItems(patNum, hasFlex).forEach(function (it) {
+      var a = el('a', { href: it.href, role: 'menuitem' }, [
+        it.flex ? el('img', { src: '/shared/flex-mark.png', alt: '', width: '22', height: '22', 'class': 'tdc-patmenu-flex' }) : el('span', { 'class': 'tdc-swatch', 'data-module': it.id, 'aria-hidden': 'true', html: icon(it.icon) }),
+        it.text
+      ]);
+      if (it.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', it.text + ' (opens in a new tab)'); }
+      patMenu.appendChild(a);
+    });
+    if (!isPhone()) {
+      var r = btn.getBoundingClientRect();
+      patMenu.style.top = Math.round(Math.min(r.bottom + 6, window.innerHeight - 12 - Math.min(patMenu.scrollHeight || 260, window.innerHeight * 0.7))) + 'px';
+      patMenu.style.left = Math.round(Math.max(12, Math.min(r.right - 280, window.innerWidth - 292))) + 'px';
+    } else { patMenu.style.top = ''; patMenu.style.left = ''; }
+    toggle(btn, patMenu, isPhone() ? patScrim : null);
+  }
+  function markPatients(root) {
+    if (!patLinks.length && !patFlex) return;
+    (root || document).querySelectorAll('[data-tdc-patient]:not([data-tdc-pm])').forEach(function (row) {
+      var n = String(row.getAttribute('data-tdc-patient') || '');
+      row.setAttribute('data-tdc-pm', '1');
+      if (!/^\d{1,9}$/.test(n)) return;
+      var hasFlex = !!row.querySelector('.tdc-flex');
+      if (!patientItems(n, hasFlex).length) return;
+      var b = el('button', { type: 'button', 'class': 'tdc-btn tdc-patmenu-btn', 'aria-label': 'More for this patient', title: 'Open in another module', 'aria-haspopup': 'menu', 'aria-expanded': 'false', text: '⋯' });
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); patientMenu(b, n, hasFlex); });
+      var host = row.querySelector('[data-tdc-pm-here]') || row.querySelector('.tdc-row-act') || (row.tagName === 'TR' ? row.lastElementChild : null) || row;
+      host.appendChild(b);
+    });
+  }
+  function watchPatients() {
+    markPatients();
+    if (!window.MutationObserver) return;
+    var queued = false;
+    new MutationObserver(function () {
+      if (queued) return; queued = true;
+      (window.requestAnimationFrame || setTimeout)(function () { queued = false; markPatients(); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  // Date bar (DESIGN §5): picking a date opens it at once; Go stays only without JavaScript.
+  function dateBars() {
+    document.documentElement.classList.add('tdc-js');
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t || !t.matches || !t.matches('.tdc-datebar input[type=date]') || !t.form) return;
+      var v = t.value;
+      if (!/^(19|20)\d\d-\d\d-\d\d$/.test(v)) return; // a year still being typed
+      if ((t.min && v < t.min) || (t.max && v > t.max)) return;
+      if (t.form.requestSubmit) t.form.requestSubmit(); else t.form.submit();
+    });
+  }
+
   function buildSwitching(nav) {
     var mods = modulesOf(nav);
+    try { patientSetup(nav); watchPatients(); } catch (e) { /* never in the way */ }
     var cur = mods.filter(function (m) { return m.id === parts.moduleId; })[0];
     if (cur && cur.id !== 'dashboard') parts.chip.innerHTML = icon(cur.icon);
     rememberPage(mods);
@@ -575,7 +658,7 @@
     // 2. Go to… (Ctrl/⌘ + K, or the module name on desktop).
     var scrim = el('div', { 'class': 'tdc-scrim tdc-goto-scrim', hidden: '' });
     var box = el('div', { 'class': 'tdc-dialog tdc-goto', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tdc-goto-t', hidden: '' });
-    var input = el('input', { type: 'search', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'tdc-goto-list', 'aria-autocomplete': 'list', 'aria-label': 'Find a module or page', placeholder: 'Type a module or page', autocomplete: 'off', spellcheck: 'false' });
+    var input = el('input', { type: 'search', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'tdc-goto-list', 'aria-autocomplete': 'list', 'aria-label': 'Find a module, page or patient', placeholder: 'Type a module, page or patient', autocomplete: 'off', spellcheck: 'false' });
     var list = el('ul', { 'class': 'tdc-goto-list', id: 'tdc-goto-list', role: 'listbox', 'aria-label': 'Go to' });
     box.appendChild(el('h2', { id: 'tdc-goto-t', text: 'Go to' }));
     box.appendChild(input);
@@ -584,6 +667,37 @@
     document.body.appendChild(scrim);
     document.body.appendChild(box);
     var items = [], active = 0, opener = null;
+    // Patients (DESIGN §5, 2026-12-22): asked from the module named in patients.search, never stored.
+    var pat = { q: '', list: [], timer: 0, picked: null, seq: 0 };
+    var modById = {}; mods.forEach(function (m) { modById[m.id] = m; });
+    var userIcon = { id: 'dashboard', icon: 'user' };
+    function askPatients(q) {
+      clearTimeout(pat.timer);
+      if (!patSearch || q.length < 2 && !/^\d+$/.test(q)) { pat.q = ''; pat.list = []; return; }
+      if (q === pat.q) return;
+      var seq = ++pat.seq;
+      pat.timer = setTimeout(function () {
+        getJson(patSearch + '?q=' + encodeURIComponent(q)).then(function (r) {
+          if (seq !== pat.seq) return;
+          pat.q = q;
+          pat.list = (r && Array.isArray(r.patients) ? r.patients : []).filter(function (p) { return p && /^\d{1,9}$/.test(String(p.patNum)); }).slice(0, 10);
+          if (!box.hidden && !pat.picked) render(true);
+        }).catch(function () { if (seq === pat.seq) { pat.q = q; pat.list = []; } });
+      }, 250);
+    }
+    function patientEntries() {
+      if (pat.picked) {
+        var p = pat.picked, head = String(p.name || 'Patient') + ' #' + p.patNum;
+        var out = patientItems(String(p.patNum), false).map(function (it) {
+          return { group: head, text: it.text, sub: '', m: modById[it.id] || { id: it.id, icon: it.flex ? 'link' : 'user', external: !!it.external }, href: it.href, ext: !!it.external };
+        });
+        out.push({ group: head, text: '‹ Back to the search', sub: '', m: userIcon, back: true });
+        return out;
+      }
+      return pat.list.map(function (p) {
+        return { group: 'Patients', text: String(p.name || 'Patient'), sub: '#' + p.patNum + (p.born ? ' · born ' + p.born : ''), m: userIcon, patient: p };
+      });
+    }
     function entries() {
       var out = [];
       mods.forEach(function (m) { out.push({ group: 'Modules', text: m.name, sub: '', m: m, key: m.alt ? 'Alt + ' + m.alt : '' }); });
@@ -598,17 +712,19 @@
       });
       return out;
     }
-    function render() {
-      var q = input.value.trim().toLowerCase();
+    function render(keep) {
+      var raw = input.value.trim(), q = raw.toLowerCase();
+      var was = keep && items[active] ? items[active] : null;
       list.innerHTML = '';
       var seen = {};
-      items = entries().filter(function (e) {
+      if (!keep && !pat.picked) askPatients(raw);
+      items = (pat.picked ? [] : entries()).filter(function (e) {
         if (q && (e.text + ' ' + e.sub).toLowerCase().indexOf(q) < 0) return false;
         // While searching, a page listed twice (Pages and Recent) shows once.
         var k = e.href || e.m.id;
         if (q && seen[k]) return false;
         seen[k] = true; return true;
-      });
+      }).concat(q || pat.picked ? patientEntries() : []);
       var last = '';
       items.forEach(function (e, i) {
         if (e.group !== last) { list.appendChild(el('li', { 'class': 'tdc-goto-group', role: 'presentation', text: e.group })); last = e.group; }
@@ -621,8 +737,8 @@
         li.addEventListener('click', function () { open(i); });
         list.appendChild(li);
       });
-      if (!items.length) list.appendChild(el('li', { 'class': 'tdc-goto-none', role: 'presentation', text: 'Nothing matches.' }));
-      setActive(0);
+      if (!items.length) list.appendChild(el('li', { 'class': 'tdc-goto-none', role: 'presentation', text: patSearch && q.length >= 2 && pat.q !== raw ? 'Looking…' : 'Nothing matches.' }));
+      setActive(was ? Math.max(0, items.indexOf(was)) : 0);
     }
     function setActive(i) {
       if (!items.length) { input.removeAttribute('aria-activedescendant'); return; }
@@ -634,6 +750,9 @@
     }
     function open(i) {
       var e = items[i]; if (!e) return;
+      if (e.patient) { pat.picked = e.patient; render(); input.focus(); return; }
+      if (e.back) { pat.picked = null; render(); input.focus(); return; }
+      if (e.ext) { close(false); window.open(e.href, '_blank', 'noopener'); return; }
       close(false);
       if (e.href) { if (e.m.external) window.open(e.href, '_blank', 'noopener'); else location.href = e.href; } else goTo(e.m);
     }
@@ -641,6 +760,7 @@
       closeMenus();
       opener = document.activeElement;
       input.value = '';
+      pat.picked = null; pat.q = ''; pat.list = [];
       render();
       scrim.hidden = false; box.hidden = false;
       parts.sw.setAttribute('aria-expanded', 'true');
@@ -652,7 +772,7 @@
       parts.sw.setAttribute('aria-expanded', 'false');
       if (refocus !== false && opener && opener.focus) opener.focus();
     }
-    input.addEventListener('input', render);
+    input.addEventListener('input', function () { pat.picked = null; render(); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
@@ -666,6 +786,11 @@
     var sScrim = el('div', { 'class': 'tdc-more-scrim tdc-modsheet-scrim', hidden: '' });
     var sheet = el('div', { 'class': 'tdc-modsheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tdc-modsheet-t', hidden: '' });
     sheet.appendChild(el('h2', { id: 'tdc-modsheet-t', text: 'Switch to…' }));
+    if (patSearch) {
+      var findP = withIcon(el('button', { type: 'button', 'class': 'tdc-btn tdc-modsheet-find' }, ['Find a patient']), 'search');
+      findP.addEventListener('click', function () { closeMenus(); show(); });
+      sheet.appendChild(findP);
+    }
     var grid = el('div', { 'class': 'tdc-modsheet-grid' });
     mods.forEach(function (m) { grid.appendChild(pillLink(m, 'tdc-modsheet-tile')); });
     sheet.appendChild(grid);
@@ -1314,6 +1439,7 @@
     prepareFind();
     busyForms();
     autoRefresh();
+    dateBars();
     Promise.all([getJson('/api/me'), getJson('/api/nav')]).then(function (r) {
       // Links to another module (data-tdc-needs="notes") show only when this person can open it.
       document.documentElement.setAttribute('data-tdc-mods', ' ' + (r[1].modules || []).map(function (m) { return m.id; }).join(' ') + ' ');

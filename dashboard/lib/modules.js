@@ -146,6 +146,17 @@ function cleanManifest(id, m) {
       const roles = roleList(x.roles);
       return { group: x.group, title, href, roles: roles.length ? roles : ['owner', 'admin'] };
     }).filter(Boolean),
+    // CONTRACT §4 patients (Ryan, 2026-12-22): the module's page for one patient ({patnum}) and an
+    // optional name search the browser calls for Go to. Only plain module paths are kept.
+    patients: (() => {
+      const x = m.patients;
+      if (!x || typeof x !== 'object') return null;
+      const okPath = (v, withNum) => typeof v === 'string' && v.length <= 120 && /^\/[A-Za-z0-9/_.?=&{}-]*$/.test(v) && !v.startsWith('//') && (!withNum || v.includes('{patnum}'));
+      const open = okPath(x.open, true) ? modHref(id, x.open) : null;
+      const search = okPath(x.search, false) && !String(x.search).includes('?') && !String(x.search).includes('{') ? modHref(id, x.search) : null;
+      if (!open && !search) return null;
+      return { open, label: str(x.label, 30) || `Open in ${str(m.name, 30) || id}`, search };
+    })(),
     settings: (() => {
       const href = m.settings && typeof m.settings === 'object' ? modHref(id, m.settings.path) : null;
       if (!href) return null;

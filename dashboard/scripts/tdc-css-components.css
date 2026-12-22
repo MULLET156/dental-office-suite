@@ -1110,3 +1110,31 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
 @media (min-width: 641px) and (max-width: 1199px) {
   .tdc-header .tdc-appname-date { display: none; }
 }
+
+/* Date bar (DESIGN §5, Ryan 2026-12-22): ‹ Prev · date · Next › · Today, the same in every module. */
+.tdc-datebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.tdc-datebar-pick { display: flex; align-items: center; gap: 8px; margin: 0; }
+.tdc-datebar input[type="date"] {
+  width: auto; min-height: var(--tdc-touch); padding: 0 10px; font: inherit; font-family: var(--tdc-font-mono); font-size: 15px;
+  color: var(--tdc-ink); background: var(--tdc-sunk); border: 1px solid var(--tdc-line); border-radius: 10px;
+}
+.tdc-js .tdc-datebar-go { display: none; }
+.tdc-datebar [aria-disabled="true"] { opacity: .45; pointer-events: none; }
+@media (max-width: 640px) {
+  .tdc-datebar { gap: 6px; }
+  .tdc-datebar-pick { flex: 1 1 140px; }
+  .tdc-datebar input[type="date"] { width: 100%; font-size: 16px; }
+}
+
+/* Patient menu (DESIGN §5, Ryan 2026-12-22): ⋯ at the end of each patient row. */
+.tdc-patmenu-btn { min-width: 40px; padding: 0 10px; font-size: 20px; line-height: 1; letter-spacing: 1px; }
+.tdc-patmenu { position: fixed; right: auto; top: 0; left: 0; width: 280px; }
+.tdc-patmenu[hidden], .tdc-patmenu-scrim[hidden] { display: none; }
+.tdc-patmenu .tdc-patmenu-flex { width: 30px; height: 22px; object-fit: contain; flex: none; }
+:root[data-theme="dark"] .tdc-patmenu .tdc-patmenu-flex { background: #fff; border-radius: 6px; padding: 2px; }
+.tdc-modsheet-find { width: 100%; justify-content: center; margin: 0 0 12px; }
+@media (pointer: coarse) { .tdc-patmenu-btn { min-width: var(--tdc-touch); } }
+@media (max-width: 640px) {
+  .tdc-patmenu { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-height: 75vh; border-radius: 16px 16px 0 0; z-index: 70;
+    padding: 12px 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
