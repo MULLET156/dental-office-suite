@@ -753,9 +753,13 @@
       if (e.patient) { pat.picked = e.patient; render(); input.focus(); return; }
       if (e.back) { pat.picked = null; render(); input.focus(); return; }
       if (e.ext) { close(false); window.open(e.href, '_blank', 'noopener'); return; }
-      close(false);
-      if (e.href) { if (e.m.external) window.open(e.href, '_blank', 'noopener'); else location.href = e.href; } else goTo(e.m);
+      var href = e.href || hrefOf(e.m);
+      if (e.m.external) { close(false); window.open(href, '_blank', 'noopener'); return; }
+      // Leave the dialog up while the next page loads (bug check, 2026-12-22): closing it first made
+      // tdc-shared.js take its Back entry off the history, and that cancelled the page just picked.
+      location.href = href;
     }
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) close(false); });
     function show() {
       closeMenus();
       opener = document.activeElement;
