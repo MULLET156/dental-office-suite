@@ -556,8 +556,8 @@
     var f = (nav.links || []).filter(function (l) { return l.id === 'flex'; })[0];
     patFlex = f && /^https:\/\//.test(f.url) ? String(f.url).replace(/\/+$/, '') : '';
   }
-  function patientItems(patNum, hasFlex) {
-    var out = patLinks.filter(function (l) { return l.id !== parts.moduleId; }).map(function (l) {
+  function patientItems(patNum, hasFlex, all) {
+    var out = patLinks.filter(function (l) { return all || l.id !== parts.moduleId; }).map(function (l) {
       return { text: l.label, href: l.open.split('{patnum}').join(patNum), icon: l.icon, id: l.id };
     });
     if (patFlex && !hasFlex) out.push({ text: 'Open in Flex', href: patFlex + '/#/pats/details/' + patNum, external: true, flex: true, id: 'flex' });
@@ -688,7 +688,7 @@
     function patientEntries() {
       if (pat.picked) {
         var p = pat.picked, head = String(p.name || 'Patient') + ' #' + p.patNum;
-        var out = patientItems(String(p.patNum), false).map(function (it) {
+        var out = patientItems(String(p.patNum), false, true).map(function (it) {
           return { group: head, text: it.text, sub: '', m: modById[it.id] || { id: it.id, icon: it.flex ? 'link' : 'user', external: !!it.external }, href: it.href, ext: !!it.external };
         });
         out.push({ group: head, text: '‹ Back to the search', sub: '', m: userIcon, back: true });
