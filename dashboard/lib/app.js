@@ -510,6 +510,8 @@ function createApp(opts) {
       modules: mods.filter((e) => e.manifest).map((e) => ({
         id: e.mod.id, name: e.manifest.name, icon: e.manifest.icon,
         href: e.manifest.nav[0]?.href || `/m/${e.mod.id}/`, nav: e.manifest.nav, up: !e.error,
+        // CONTRACT §4 patients (2026-12-22): the patient menu and Go to's patient search.
+        ...(e.manifest.patients ? { patients: e.manifest.patients } : {}),
       })),
       // Standalone apps (DESIGN.md: Supply Room, Office Tasks).
       // id doubles as the accent name, so cards and menus get each app's colour.
