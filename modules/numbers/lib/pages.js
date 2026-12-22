@@ -21,6 +21,15 @@ const PAGES = [
   { path: '/collections', label: 'Collections', short: 'Collect', icon: 'dollar', title: 'Collections' },
   { path: '/ar', label: 'A/R', short: 'A/R', icon: 'clock', title: 'A/R and claims' },
 ];
+// Four tiles instead of seven (Ryan, 2026-12-22): At a glance, then Production, Patients and Money.
+// Inside a tile with more than one page, a small switch picks the page. Page addresses stay the same.
+const GROUPS = [
+  { path: '/', label: 'At a glance', short: 'Glance', icon: 'chart', pages: ['/'] },
+  { path: '/production', label: 'Production', short: 'Production', icon: 'tooth', pages: ['/production', '/per-day', '/hygiene'] },
+  { path: '/patients', label: 'Patients', short: 'Patients', icon: 'user', pages: ['/patients'] },
+  { path: '/collections', label: 'Money', short: 'Money', icon: 'dollar', pages: ['/collections', '/ar'] },
+];
+const SUB_LABEL = { '/production': 'Production', '/per-day': 'Per doctor day', '/hygiene': 'Hygiene', '/collections': 'Collections', '/ar': 'A/R and claims' };
 
 const REPORT_NAMES = {
   production_by_provider: 'Production by provider', production_by_day: 'Production by day', production_by_code: 'Production by code',
@@ -52,7 +61,9 @@ const pctRange = (a, b) => `${+(a * 100).toFixed(1)}–${+(b * 100).toFixed(1)}%
 function layout({ who, title, current, range, body, scripts = true }) {
   const b = esc(who.base);
   const q = esc(P.rangeQuery(range));
-  const tabs = PAGES.map((p) => `<a class="tdc-stat" data-status="accent" href="${b}${p.path === '/' ? '/' : p.path}${q}"${p.path === current ? ' aria-current="page"' : ''}><span data-icon="${p.icon}"></span><span class="tdc-stat-label" data-short="${esc(p.short)}">${esc(p.label)}</span></a>`).join('\n');
+  const group = GROUPS.find((g) => g.pages.includes(current)) || null;
+  const tabs = GROUPS.map((g) => `<a class="tdc-stat" data-status="accent" href="${b}${g.path}${q}"${g === group ? ' aria-current="page"' : ''}><span data-icon="${g.icon}"></span><span class="tdc-stat-label" data-short="${esc(g.short)}">${esc(g.label)}</span></a>`).join('\n');
+  const sub = group && group.pages.length > 1 ? `<nav class="tdc-seg pn-sub" aria-label="${esc(group.label)} pages">${group.pages.map((pth) => `<a href="${b}${pth}${q}"${pth === current ? ' aria-current="page"' : ''}>${esc(SUB_LABEL[pth])}</a>`).join('')}</nav>` : '';
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -67,6 +78,7 @@ ${scripts ? `<script src="${b}/static/numbers.js" defer></script>` : ''}
 <nav class="tdc-stats" aria-label="Practice Numbers pages">
 ${tabs}
 </nav>
+${sub}
 ${body}
 </main>
 </body></html>`;
@@ -282,7 +294,7 @@ function healthSection(vitals, moves, who) {
     if (v.detail) cmpBits.push(`${count(v.detail.then)} → ${count(v.detail.now)} patients`);
     const label = `${v.label}: ${val}. ${v.word}. Healthy: ${v.range}.`;
     return `<li class="pn-vital" data-status="${v.status}">
-  <a class="pn-vital-name" href="${b}${esc(v.href)}" aria-label="${esc(label)}">${esc(v.label)}${v.owner ? ' <span class="tdc-muted">· owner</span>' : ''}</a>
+  <a class="pn-vital-name tdc-tap" href="${b}${esc(v.href)}" aria-label="${esc(label)}">${esc(v.label)}${v.owner ? ' <span class="tdc-muted">· owner</span>' : ''}</a>
   <span class="pn-vital-value pn-num">${esc(val)}</span>
   ${rangeBar(v)}
   <span class="tdc-badge" data-status="${v.status}">${esc(v.word)}</span>

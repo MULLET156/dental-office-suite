@@ -177,3 +177,6 @@ details.pn-figure > summary { cursor: pointer; padding: 4px 0; }
   margin: 16px 0; padding: 12px 16px; border: 1px dashed var(--tdc-line); border-radius: var(--tdc-radius, 10px); }
 .pn-locked p { margin: 0; display: flex; align-items: center; gap: 8px; }
 .pn-locked .tdc-btn { min-height: 44px; }
+
+/* The switch inside a tile with more than one page (Production, Money; 2026-12-22). */
+.pn-sub { margin: 0 0 14px; max-width: 100%; overflow-x: auto; }
