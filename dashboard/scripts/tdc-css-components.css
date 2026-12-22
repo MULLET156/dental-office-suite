@@ -1127,7 +1127,7 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
 }
 
 /* Patient menu (DESIGN §5, Ryan 2026-12-22): ⋯ at the end of each patient row. */
-.tdc-patmenu-btn { min-width: 40px; padding: 0 10px; font-size: 20px; line-height: 1; letter-spacing: 1px; }
+.tdc-patmenu-btn { position: relative; z-index: 2; flex: none; min-width: 40px; padding: 0 10px; font-size: 20px; line-height: 1; letter-spacing: 1px; }
 .tdc-patmenu { position: fixed; right: auto; top: 0; left: 0; width: 280px; }
 .tdc-patmenu[hidden], .tdc-patmenu-scrim[hidden] { display: none; }
 .tdc-patmenu .tdc-patmenu-flex { width: 30px; height: 22px; object-fit: contain; flex: none; }
