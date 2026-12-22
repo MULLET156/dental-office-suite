@@ -184,7 +184,7 @@ test('summary cards live in the Huddle; Day keeps one thin goal line (Ryan, 2026
   const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
   assert.equal(r.status, 200);
   assert.match(r.text, /aria-label="Goal"[\s\S]*?to goal|over goal/);
-  assert.match(r.text, /<a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room" style="font-size:13px">Fill 2:00 pm production/, 'the first block to fill, one link');
+  assert.match(r.text, /<a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room" class="tdc-tap" style="font-size:13px">Fill 2:00 pm production/, 'the first block to fill, one link');
   assert.doesNotMatch(r.text, /aria-label="Day summary"|November: <span/);
   const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
   assert.match(h.text, /Morning huddle · Monday, November 16, 2026/);
