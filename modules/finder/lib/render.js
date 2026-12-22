@@ -212,13 +212,13 @@ ${sortHead(b, f, 'next', 'Next appt')}
 <th scope="col"><span class="tdc-visually-hidden">Phone</span></th>
 </tr></thead>
 <tbody>
-${rows.map((r) => `<tr data-row="${esc(r.patNum)}">
+${rows.map((r) => `<tr data-row="${esc(r.patNum)}" data-tdc-patient="${esc(r.patNum)}">
 <td>${nameButton(r)} <span class="tdc-mono tdc-muted" style="font-size:13px">#${esc(r.patNum)}</span><div class="tdc-row-chips">${rowChips(r, today, teeth)}</div></td>
 <td class="tdc-mono" style="text-align:right;font-weight:700">${r.planned ? esc(money(r.planned)) : '<span class="tdc-muted">—</span>'}</td>
 <td class="tdc-benefits-cell" style="text-align:right">${benefits(r, low)}</td>
 <td class="tdc-mono">${r.lastVisit ? esc(shortDate(r.lastVisit, today)) : '<span class="tdc-muted">—</span>'}</td>
 <td>${r.nextVisit && r.nextVisit !== 'none' && r.nextVisit !== 'booked' ? mono(shortDate(r.nextVisit, today)) : r.nextVisit === 'none' ? chip('None', 'warn') : esc(nextText(r.nextVisit, today))}</td>
-<td class="fi-phone-cell">${phoneButton(r)}${flexButton(flex, r.patNum)}</td>
+<td class="fi-phone-cell" data-tdc-pm-here>${phoneButton(r)}${flexButton(flex, r.patNum)}</td>
 </tr>
 <tr class="fi-tx-row" id="fi-tx-${esc(r.patNum)}" hidden><td colspan="6"><div class="fi-tx"></div></td></tr>`).join('\n')}
 </tbody>
@@ -349,7 +349,7 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
   </form>
 </div>
 </details>`;
-  const rowHtml = (p) => `<div class="tdc-row" data-status="${p.due ? 'new' : STATUS_STRIPE[p.status || '']}" data-row="${esc(p.patNum)}">
+  const rowHtml = (p) => `<div class="tdc-row" data-status="${p.due ? 'new' : STATUS_STRIPE[p.status || '']}" data-row="${esc(p.patNum)}" data-tdc-patient="${esc(p.patNum)}">
   <div class="tdc-row-main">
     <p class="tdc-row-title">${nameButton(p.r, 'span')} <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">#${esc(p.patNum)}</span></p>
     <div class="tdc-row-chips">${p.r.planned ? chip(`${money(p.r.planned)} planned`, 'info') : ''}${p.r.lastVisit ? chip(`Last ${shortDate(p.r.lastVisit, today)}`) : ''}${p.r.nextVisit === 'none' ? chip('No future appt', 'warn') : p.r.nextVisit && p.r.nextVisit !== 'booked' ? chip(`Next ${shortDate(p.r.nextVisit, today)}`, 'ok') : p.r.nextVisit === 'booked' ? chip('Appt scheduled', 'ok') : ''}${p.due ? chip(`Call again · was ${STATUS_LABEL[p.status]}`, 'new') : ''}${p.status && p.by ? chip(`${STATUS_LABEL[p.status]} by ${p.by}`) : ''}</div>
@@ -357,7 +357,7 @@ function listPage({ base, list, rows, show, today, canExport, canDelete, partial
     ${p.r.insured ? `<div class="fi-row-benefits">${benefits(p.r, low)}</div>` : ''}
     ${noteBox(p)}
   </div>
-  <div class="tdc-row-side fi-row-side">${phoneButton(p.r)}${flexButton(flex, p.patNum)}${statusForm(p)}${againForm(p)}</div>
+  <div class="tdc-row-side fi-row-side" data-tdc-pm-here>${phoneButton(p.r)}${flexButton(flex, p.patNum)}${statusForm(p)}${againForm(p)}</div>
 </div>`;
   const done = list.counts.called + list.counts.scheduled + list.counts.declined;
   return page({
