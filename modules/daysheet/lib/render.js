@@ -421,7 +421,7 @@ function headline(s, { base, today, mine = null, date = null, slim = false }) {
 <span class="tdc-mono" style="font-size:20px;font-weight:700;color:var(--tdc-${status === 'accent' ? 'ink' : status})">${esc(big)}</span><span class="tdc-muted" style="font-size:13px">${esc(word)}${mine ? ` · ${esc(mine.name || 'you')}` : ''}</span>
 <span style="flex:1 1 120px;min-width:80px">${bar(Math.min(100, (l.amount / l.goal) * 100), status === 'accent' ? 'accent' : status, { height: 8 })}</span>
 <span class="tdc-muted" style="font-size:13px"><span class="tdc-mono" style="color:var(--tdc-ink)">${esc(money(l.amount))}</span> of ${esc(money(l.goal))}</span>${o ? `
-<a href="${esc(base)}/huddle?date=${esc(s.date)}#hd-room" style="font-size:13px">Fill ${esc(clockText(o.start))} ${esc(kind[o.kind] || 'open')}${fit ? ` · ${esc(shortName(fit.r.appt))}` : ''}</a>` : ''}
+<a href="${esc(base)}/huddle?date=${esc(s.date)}#hd-room" class="tdc-tap" style="font-size:13px">Fill ${esc(clockText(o.start))} ${esc(kind[o.kind] || 'open')}${fit ? ` · ${esc(shortName(fit.r.appt))}` : ''}</a>` : ''}
 </section>`;
   }
   return `<section class="tdc-card" aria-label="Goal" data-status="${status}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:14px 18px;margin:0 0 14px">
