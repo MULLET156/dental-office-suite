@@ -33,6 +33,8 @@ const MANIFEST = {
   // One Settings door (CONTRACT §4, Ryan 2026-12-12): a tile in Dashboard → Settings → Apps.
   settings: { path: '/settings', description: 'Case types and steps, labs made here, Open Dental instructions, clean up', roles: ADMIN_ROLES },
   uses: ['flex'], // CONTRACT §4/§8 (#335): the Dashboard sends FLEX_URL for the Open in Flex button
+  // CONTRACT §4 patients (Ryan, 2026-12-22): the shared patient menu offers a new lab case for the patient.
+  patients: { open: '/new?pat={patnum}', label: 'New lab case' },
   tiles: [
     { id: 'due-week', title: 'Due back this week', path: '/tiles/due-week', roles: STAFF_ROLES, refreshSeconds: 300 },
     { id: 'late', title: 'Late', path: '/tiles/late', roles: STAFF_ROLES, refreshSeconds: 300 },
@@ -292,7 +294,7 @@ function boardPage(who, all, today, store, query = {}, flex = '') {
     groups = names.map((name) => ({ name, status: '', list: cases.filter((c) => key(c) === name) }));
   }
   // A row is the link to the case, then Open in Flex after it (CONTRACT §8 "on patient rows", #376, #383).
-  const row = (c) => `<div class="tdc-row lab-row" data-status="${statusOf(c)}" data-find="${esc(haystack(c))}"><a class="lab-rowlink" href="${b}/case/${c.labCaseNum}">
+  const row = (c) => `<div class="tdc-row lab-row" data-status="${statusOf(c)}" data-find="${esc(haystack(c))}"${Number(c.patNum) > 0 ? ` data-tdc-patient="${Number(c.patNum)}"` : ''}><a class="lab-rowlink" href="${b}/case/${c.labCaseNum}">
 <div class="tdc-row-main"><p class="tdc-row-title">${esc(c.patient)}</p>
 <div class="tdc-row-chips">${rowChips(c, ex(c), settings, today)}</div>${rowNext(c, ex(c), st(c))}</div>
 ${rowSide(c, ex(c), today, st(c))}</a>${flexBtn(flex, c.patNum)}</div>`;
