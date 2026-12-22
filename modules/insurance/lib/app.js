@@ -43,6 +43,8 @@ const MANIFEST = {
   // One Settings door (CONTRACT §4, Ryan 2026-12-12): Dashboard → Settings → Apps opens it.
   settings: { path: '/settings', description: 'Flex, insurers to call and prepay plans', roles: ['owner', 'admin'] },
   uses: ['ai', 'flex'], // CONTRACT §4 (#273, #335): the Dashboard sends the AI keys (BAA-ticked only) and FLEX_URL
+  // CONTRACT §4 patients (Ryan, 2026-12-22): the shared patient menu and Go to's patient search.
+  patients: { open: '/patient/{patnum}', label: 'Check insurance', search: '/patient-search' },
   roles: VIEW_ROLES,
   nav: [
     { label: 'Patients', path: '/' },
@@ -618,7 +620,22 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     }
 
     // Everything below shows or changes patient information.
-    if (!(await ensureStage())) return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
+    if (!(await ensureStage())) {
+      if (p === '/patient-search') return json(res, 503, { patients: [], error: 'Paused' });
+      return send(res, 503, pages.pausedPage(who, pageOpts(who), state.paused));
+    }
+    // Go to's patient search (CONTRACT §4 patients, 2026-12-22): JSON, nothing kept, the log has the path only.
+    if (p === '/patient-search' && M === 'GET') {
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+      if (q.length < 2 && !/^\d{1,9}$/.test(q)) return json(res, 200, { patients: [] });
+      let found;
+      try { found = await od.searchPatients(q); } catch { return json(res, 502, { patients: [], error: 'Open Dental did not answer' }); }
+      return json(res, 200, { patients: (found || []).slice(0, 10).map((x) => ({
+        patNum: x.PatNum, name: shortName(x),
+        ...(x.Birthdate && x.Birthdate !== '0001-01-01' ? { born: String(x.Birthdate).slice(0, 10) } : {}),
+        ...(x.PatStatus ? { status: String(x.PatStatus) } : {}),
+      })) });
+    }
 
     if (p === '/' && M === 'GET') {
       const q = (url.searchParams.get('q') || '').trim().slice(0, 80);

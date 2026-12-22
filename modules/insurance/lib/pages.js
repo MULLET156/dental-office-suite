@@ -118,7 +118,7 @@ function toothLabel(who, t) {
 
 function patientRow(who, p, extra = '') {
   const href = `${esc(who.base)}/patient/${p.PatNum}`;
-  return `<div class="tdc-row" data-status="accent">
+  return `<div class="tdc-row" data-status="accent" data-tdc-patient="${Number(p.PatNum)}">
   <a class="ins-grow ins-rowlink" href="${href}"><strong>${esc(patientName(p))}</strong><div class="tdc-muted"><span class="tdc-chip">#${p.PatNum}</span>${extra}</div></a>
   ${flexBtn(who, p.PatNum)}<a class="tdc-btn" href="${href}">Open</a>
 </div>`;
@@ -134,7 +134,7 @@ function homePage(who, opts, { search, results, error, ready, drafts }) {
   const reasonWords = (r) => r.reasons.map((x) => (/^last checked (\d{4}-\d{2}-\d{2})$/.test(x) ? `last checked ${ymdDate(x.slice(13))}` : x)).join(' · ');
   const dayList = (d) => (d.rows.length
     ? `<div class="tdc-gh" data-nofold style="--gc:var(--tdc-warn)"><span>${esc(ymdDate(d.date).toUpperCase())}</span><span class="tdc-gcount">${d.rows.length}</span></div>
-<div class="tdc-list">${[...d.rows].sort((x, y) => (y.full - x.full) || String(x.time).localeCompare(String(y.time))).map((r) => `<div class="tdc-row" data-status="warn"><a class="ins-grow ins-rowlink" href="${b}/patient/${r.PatNum}"><strong>${esc(r.name)}</strong>${r.full ? ' <span class="tdc-chip" data-status="warn">Full breakdown</span>' : ''}<div class="tdc-muted">${esc(r.time)} · ${esc(reasonWords(r))}</div></a>${verifyInFlexFor(who, r.PatNum)}<a class="tdc-btn" href="${b}/patient/${r.PatNum}">Check</a></div>`).join('')}</div>`
+<div class="tdc-list">${[...d.rows].sort((x, y) => (y.full - x.full) || String(x.time).localeCompare(String(y.time))).map((r) => `<div class="tdc-row" data-status="warn" data-tdc-patient="${Number(r.PatNum)}"><a class="ins-grow ins-rowlink" href="${b}/patient/${r.PatNum}"><strong>${esc(r.name)}</strong>${r.full ? ' <span class="tdc-chip" data-status="warn">Full breakdown</span>' : ''}<div class="tdc-muted">${esc(r.time)} · ${esc(reasonWords(r))}</div></a>${verifyInFlexFor(who, r.PatNum)}<a class="tdc-btn" href="${b}/patient/${r.PatNum}">Check</a></div>`).join('')}</div>`
     : `<div class="tdc-gh" data-nofold><span>${esc(ymdDate(d.date).toUpperCase())}</span><span class="tdc-gcount">0</span></div><div class="ins-empty"><strong>All caught up.</strong> Everyone with insurance is verified (Flex or here) for this plan year.</div>`);
   const verifyList = ready && ready.length
     ? `<h3 class="ins-section">Ready for the visit · next ${ready.length} clinic days</h3>${ready.map(dayList).join('')}`
