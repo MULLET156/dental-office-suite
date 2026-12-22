@@ -154,8 +154,7 @@
   }
 
   // ---------- Day picker and the broken-appointments switch ----------
-  var dp = document.getElementById('ds-daypick');
-  if (dp) dp.querySelector('input[type=date]').addEventListener('change', function () { if (this.value) dp.submit(); });
+  // Picking a date opens it at once: the Dashboard's shell does that for every .tdc-datebar (DESIGN §5).
   var br = document.getElementById('ds-broken');
   if (br) br.addEventListener('change', function () { location.href = br.getAttribute('data-href-' + br.value); });
 

@@ -38,6 +38,8 @@ const MANIFEST = {
   ],
   // Lists and opens patients: gets the practice's Flex address for Open in Flex (CONTRACT §4/§8, #335).
   uses: ['flex'],
+  // CONTRACT §4 patients (Ryan, 2026-12-22): the shared patient menu and Go to open a patient here.
+  patients: { open: '/patient?patient={patnum}', label: 'Open in Daysheet' },
   tiles: [
     // headline (CONTRACT §4/§5): the home's one-line start, "Monday: 4 patients · $3,110".
     { id: 'today', title: "Today's schedule", path: '/tiles/today', roles: ALL_ROLES, refreshSeconds: 120, headline: true },
