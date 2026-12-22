@@ -104,19 +104,19 @@ function banner(icon, title, count, help) {
 </header>`;
 }
 
-/** ‹ Prev · date · Next › (· back to today) for pages that show one day or week. */
+/** The shared date bar (DESIGN §5 Date bar, 2026-12-22): ‹ Prev · date · Next › · Today, then the
+ * page's own view buttons. The shell opens a picked date at once; Go is only for no-JavaScript. */
 function dayBar(b, path, date, today, { step = 1, backLabel = 'Today', backHref = null, extra = '', keepAll = false } = {}) {
   const prev = addDays(date, -step); const next = addDays(date, step);
   const label = step === 7 ? 'week' : 'day';
   const all = keepAll ? '&amp;all=1' : ''; // My day: Everyone stays chosen while you move between days
-  return `<div class="tdc-btn-row" style="margin:0 0 12px;gap:8px">
-  <a class="tdc-btn" href="${b}${path}?date=${prev}${all}" aria-label="Prev ${label}">‹ Prev</a>
-  <form method="get" action="${b}${path}" id="ds-daypick" style="margin:0">
-    <input type="date" name="date" value="${esc(date)}" aria-label="Pick a day" style="min-height:44px;padding:0 10px;font:inherit;font-family:var(--tdc-font-mono);color:var(--tdc-ink);background:var(--tdc-sunk);border:1px solid var(--tdc-line);border-radius:10px">${keepAll ? '<input type="hidden" name="all" value="1">' : ''}
-  </form>
-  <a class="tdc-btn" href="${b}${path}?date=${next}${all}" aria-label="Next ${label}">Next ›</a>
-  ${backHref ? `<a class="tdc-btn" href="${b}${backHref}">${esc(backLabel)}</a>` : ''}${extra}
-</div>`;
+  return `<nav class="tdc-datebar" aria-label="Choose the ${label}">
+  <a class="tdc-btn" href="${b}${path}?date=${prev}${all}" rel="prev" aria-label="Previous ${label}">‹ Prev</a>
+  <form class="tdc-datebar-pick" method="get" action="${b}${path}"><input type="date" name="date" value="${esc(date)}" aria-label="Pick a day">${keepAll ? '<input type="hidden" name="all" value="1">' : ''}<button class="tdc-btn tdc-datebar-go" type="submit">Go</button></form>
+  <a class="tdc-btn" href="${b}${path}?date=${next}${all}" rel="next" aria-label="Next ${label}">Next ›</a>
+  ${backHref ? `<a class="tdc-btn tdc-btn-primary" href="${b}${backHref}">${esc(backLabel)}</a>` : ''}${extra}
+</nav>
+`;
 }
 
 /** A 6–10px bar (DESIGN.md §5 progress bar), optional dark tick at a threshold. */
@@ -547,7 +547,7 @@ function dayRow(r, { base, date, today, colours = {} }) {
     r.broken ? chip('Broken', 'new') : '',
     r.complete ? chip('Done', 'ok') : '',
   ].join('');
-  return `<div class="tdc-row" data-status="${r.status}" data-apt="${esc(a.AptNum)}" data-search="${esc(search)}" data-prov="${esc(a.Provider || '')}" data-hyg="${esc(a.Hygienist || '')}" data-op="${esc(a.OpName || '')}" data-time="${esc(timeGroup(t.hour))}" data-total="${fee || 0}" data-f-lab="${r.labNotBack ? 1 : 0}" data-f-planned="${p.items.length ? 1 : 0}" data-f-xray="${r.xrayAdd ? 1 : 0}" data-f-done="${r.complete ? 1 : 0}" data-f-verify="${needsVerify(r, today) ? 1 : 0}" style="cursor:pointer">
+  return `<div class="tdc-row" data-status="${r.status}" data-apt="${esc(a.AptNum)}" data-tdc-patient="${esc(a.PatNum)}" data-search="${esc(search)}" data-prov="${esc(a.Provider || '')}" data-hyg="${esc(a.Hygienist || '')}" data-op="${esc(a.OpName || '')}" data-time="${esc(timeGroup(t.hour))}" data-total="${fee || 0}" data-f-lab="${r.labNotBack ? 1 : 0}" data-f-planned="${p.items.length ? 1 : 0}" data-f-xray="${r.xrayAdd ? 1 : 0}" data-f-done="${r.complete ? 1 : 0}" data-f-verify="${needsVerify(r, today) ? 1 : 0}" style="cursor:pointer">
   <div class="tdc-row-main">
     <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}</span> <a href="${esc(href)}" data-panel="${esc(a.AptNum)}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a>${visit ? ` <span class="tdc-muted" style="font-weight:400">· ${esc(visit)}</span>` : ''} ${marks}</p>
     <div class="tdc-row-chips">${a.Provider ? provChip(a.Provider, colours[a.Provider]) : ''}${a.Hygienist ? provChip(a.Hygienist, colours[a.Hygienist]) : ''}${a.OpName ? chip(a.OpName) : ''}${status}</div>

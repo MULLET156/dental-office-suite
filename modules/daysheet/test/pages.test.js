@@ -385,7 +385,7 @@ test('My day (Ryan, 2026-12-16): a provider sees their own patients and goal fir
   assert.match(e, /value="1" aria-pressed="true">All/);
   assert.match(e, /B\. Sampleton<\/a>/);
   const next = (await call(mod.port, 'GET', `/day?date=${TODAY}&all=1`, { roles: 'doctor', prov: '2' })).text;
-  assert.match(next, /href="\/m\/daysheet\/day\?date=2026-11-17&amp;all=1" aria-label="Next day"/, 'Everyone is kept on Next');
+  assert.match(next, /href="\/m\/daysheet\/day\?date=2026-11-17&amp;all=1" rel="next" aria-label="Next day"/, 'Everyone is kept on Next');
   // A provider with a goal: the headline is their own goal.
   const d1 = (await call(mod.port, 'GET', '/', { roles: 'doctor', prov: '1' })).text;
   assert.match(d1, /aria-label="Goal"[\s\S]*?(to goal|over goal[^<]*) · DOC1/);
@@ -425,4 +425,16 @@ test('Print works on the huddle: its handler is not behind the panel code that s
   const end = js.indexOf('})();', stop);
   const print = js.indexOf("querySelectorAll('[data-print]')");
   assert.ok(stop > 0 && print > end, 'the Print handler runs on every page');
+});
+
+test('Shared date bar and patient menu marks (DESIGN §5, Ryan 2026-12-22)', async () => {
+  const R = require('../lib/render');
+  assert.equal(typeof R, 'object');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'lib', 'render.js'), 'utf8');
+  assert.match(src, /<nav class="tdc-datebar"/, 'the shared date bar');
+  assert.match(src, /‹ Prev<\/a>/); assert.match(src, /Next ›<\/a>/);
+  assert.match(src, /tdc-datebar-go/, 'Go only for no-JavaScript');
+  assert.match(src, /data-tdc-patient="\$\{esc\(a\.PatNum\)\}"/, 'day rows carry the patient number for the shared menu');
+  const { MANIFEST } = require('../lib/app');
+  if (MANIFEST) assert.equal(MANIFEST.patients.open, '/patient?patient={patnum}');
 });
