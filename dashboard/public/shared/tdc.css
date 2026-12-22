@@ -1310,3 +1310,15 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
   .tdc-patmenu { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-height: 75vh; border-radius: 16px 16px 0 0; z-index: 70;
     padding: 12px 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Tap sizes on touch screens (DESIGN §5, Ryan 2026-12-22): every control at least 44px to tap. */
+@media (pointer: coarse) {
+  .tdc-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]), .tdc-main select { min-height: var(--tdc-touch); }
+  .tdc-main input[type="checkbox"]:not(.tdc-switch), .tdc-main input[type="radio"] { width: 24px; height: 24px; flex: none; }
+  .tdc-main label:has(> input[type="checkbox"]), .tdc-main label:has(> input[type="radio"]) { min-height: var(--tdc-touch); }
+  .tdc-demo-badge { position: relative; }
+  .tdc-demo-badge::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--tdc-touch); transform: translateY(-50%); }
+  /* A link on its own line: Home's all-clear list, Settings' Fix it, and any link given tdc-tap. */
+  .tdc-allclear a, .tdc-needs a, a.tdc-tap { display: inline-flex; align-items: center; min-height: var(--tdc-touch); }
+  .tdc-pagetabs .tdc-hbtn { min-height: var(--tdc-touch); }
+}
