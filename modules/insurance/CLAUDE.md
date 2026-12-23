@@ -26,7 +26,7 @@ Module id `insurance`, port 3108, manifest `"opendental": "write"`, `"uses": ["a
 `lib/breakdown.js` turns Open Dental's rows into one plain model (`fromOpenDental`). Level `full` uses the requested reports `insurance_coverage`/`insurance_benefits`; level `basic` falls back to `insurance_remaining` + `xray_history`. Phase 2 (live eligibility) adds a second source with the same shape and `merge()`; don't build it until Ryan picks the service.
 
 ## Map
-- `server.js` start-up (`--check`). `runner.js` + `lib/runner.js` Docker entry, nightly self-update (same as Voice). `lib/shared-config.js` module.env.
+- `server.js` start-up (`--check`). `runner.js` + `lib/runner.js` Docker entry, nightly self-update (same as Treatment Planner). `lib/shared-config.js` module.env.
 - `lib/app.js` routes, demo/real guard, tile, drafts. `lib/pages.js` HTML. `public/insurance.js` upload (shrinks photos, memory only), print, practice name from `/api/nav`.
 - `lib/drafting.js` Claude prompt/tools/clean-up. `lib/claims.js` + `lib/claims-pages.js` claims to chase, pre-auths, claim help. `lib/compare.js` booklet and card vs Open Dental. `lib/writer.js` Confirm. `lib/od.js` gateway. `lib/store.js` own records. `lib/tdc-verify.js` from the Dashboard's hello module.
 - `test/` `node --test` with `test/helpers.js` (fake gateway, stand-in Connector tools, fake Claude). `ci/demo-pages.js` checks pages against the shared demo in CI.
