@@ -19,7 +19,7 @@ The owner's view of how the practice is doing: production, collections, A/R and 
 
 Every page has a date picker: **This month, Last month, Quarter, Year to date, Custom**. Every chart has a **Chart | Table** switch, prints its numbers on the chart (nothing hides behind hover on a tablet), and works on phones.
 
-The Dashboard home gets one tile, **Production MTD**: the amount "month to date" and one line against the same point last month. It never turns red or amber for being behind (that's information, not a to-do) and shows no patients.
+The Dashboard home gets one tile, **Production MTD**: the amount "month to date", one line against the same point last month, and one line with the month goal ("Goal: 92% projected · $4,100 a doctor day to reach it (6 left)"; moved here from the Daysheet). It never turns red or amber for being behind (that's information, not a to-do) and shows no patients.
 
 **Numbers come only from Open Dental**, through the office gateway. If the gateway doesn't answer a report, that card says **Not available yet** instead of showing a made-up number, and a note at the top lists what's missing.
 
@@ -83,6 +83,7 @@ The connection (company id and sign-in token) is kept in the module's own folder
 - Updates can be driven from the Dashboard's Updates page too (auto-update on/off, pin a version, Update now, Roll back).
 - It works with the **demo** or the **real** Open Dental, whichever the gateway is connected to (the Dashboard shows a **Demo data** badge for the demo). With `TDC_DEMO_ONLY=on` (laptops, tests) it refuses anything but the demo and shows **Numbers are paused**.
 - Nothing from Open Dental is written to disk. Totals stay in memory for 5 minutes; patient lists aren't kept at all.
+- Each row of a patient list carries the patient number (`data-tdc-patient`), so the Dashboard adds its **⋯** patient menu (Open in Daysheet, Insurance, …). Practice Numbers has no one-patient page, so it offers no "Open in Practice Numbers".
 - Merging a new version to `main` publishes a release and the image `ghcr.io/mullet156/dental-office-suite/numbers` (release `numbers-v<version>` in dental-office-suite). The office copy installs it by itself at 3 am, and goes back to the last good version if the new one doesn't start.
 - **To install it for the practice, use the one-file `tdc-office.yaml` in [`installer/`](https://github.com/MULLET156/dental-office-suite/tree/main/installer)**: it installs the gateway, the Dashboard and every module, with an on/off switch for each. "Run it with Docker" below is for running Practice Numbers on its own, in the same folders.
 - Switched off in the Dashboard, it shows a friendly "switched off" page instead of numbers.
@@ -195,7 +196,8 @@ The numbers are kept in memory for the day. So nobody waits on a cold start, Pra
 7. **A/R:** tap **Families with a balance**. A list with names appears. Tap **Hide**, or leave the page, and it's gone.
 8. **On a phone:** the tabs move to the bottom of the screen; charts turn into sideways bars.
 9. Log in as someone who is **not** an owner or admin: Practice Numbers isn't in their apps, and its address says "Practice Numbers is for owners and admins".
-10. **Dashboard tile:** the home page shows **Production MTD**, the amount with "month to date" under it, and one line "▲/▼ …% vs same point last month". It's never red or amber for being behind.
+10. **Dashboard tile:** the home page shows **Production MTD**, the amount with "month to date" under it, one line "▲/▼ …% vs same point last month" and, when Open Dental has goals, "Goal: …% projected · $… a doctor day to reach it". It's never red or amber for being behind.
+    - On the **Money → A/R and claims** page, show a list: each row ends with the **⋯** patient menu.
 11. **Settings:** the Practice Numbers pages have no Settings button. As the owner, open **Dashboard → Settings → Apps → Practice Numbers**: the page is titled **Settings › Practice Numbers** with **‹ Settings** back to the Dashboard. Admins don't see that tile.
 12. **QuickBooks (owner):** after the setup steps above, **At a glance** shows **Where the money goes** with overhead, overhead ÷ collections and profit before doctor pay, and the scorecard shows the same two percentages. Check the overhead total against QuickBooks **Reports → Profit and Loss** for the same 3 months, less the accounts in **Not overhead**. Log in as an admin: none of it shows.
 

@@ -195,6 +195,12 @@ function createApp({ secret, stage, demoOnly, client, switchedOff = () => false,
       const by = d.dir === 'up' || d.dir === 'down' ? `${d.dir === 'up' ? '▲' : '▼'} ${d.pct === null ? signed(d.diff) : pct(Math.abs(d.pct))} vs ` : 'Even with ';
       items.push({ text: `${by}same point last month (${money(p)})`, href: '/' });
     }
+    // The month goal and what each doctor day left must bring in (#454; moved out of the Daysheet).
+    const g = await data.goal().catch(() => null);
+    if (g && g.ok && g.total.goal > 0 && g.total.pct !== null) {
+      const per = g.total.neededPerDay !== null ? ` · ${money(g.total.neededPerDay)} a doctor day to reach it (${g.doctorDaysLeft} left)` : '';
+      items.push({ text: `Goal: ${pct(g.total.pct, 0)} projected${per}`, href: '/' });
+    }
     return { title: 'Production MTD', value: money(c), label: 'month to date', status: 'ok', items, link: '/', updated };
   }
 

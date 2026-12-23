@@ -83,9 +83,11 @@ test('the tile: Production MTD against last month to date', async () => {
     assert.match(t.value, /^\$[\d,]+$/);
     assert.equal(t.label, 'month to date'); // calm home: short value + label (CONTRACT §5)
     assert.equal(t.status, 'ok'); // up or down vs last month is information, not an action
-    assert.equal(t.items.length, 1);
-    for (const i of t.items) assert.ok(i.href.startsWith('/') && !i.href.startsWith('//') && i.text.length <= 60);
+    assert.equal(t.items.length, 2);
+    for (const i of t.items) assert.ok(i.href.startsWith('/') && !i.href.startsWith('//') && i.text.length <= 80);
     assert.match(t.items[0].text, /same point last month \(\$[\d,]+\)$/);
+    // #454: the month goal and what each doctor day left must bring in (moved out of the Daysheet)
+    assert.match(t.items[1].text, /^Goal: \d+% projected( · \$[\d,]+ a doctor day to reach it \(\d+ left\))?$/);
   } finally { await s.close(); }
 });
 
@@ -235,7 +237,7 @@ test('issue #18: no collection rate or percent on a day with no net production',
     assert.doesNotMatch(page, /(Up|Down)<\/span> \d{4,}\.\d%/); // no ▲ 1811% arrows
     const t = (await s.req('/tiles/production-mtd')).json;
     assert.equal(t.status, 'ok'); // behind last month is never red, and $0 isn't a crisis
-    assert.doesNotMatch(JSON.stringify(t.items), /%/);
+    assert.doesNotMatch(t.items[0].text, /%/); // the comparison line (the goal line, #454, is a real percent)
   } finally { await s.close(); }
 });
 
@@ -634,5 +636,18 @@ test('owner numbers behind the password pop-up (CONTRACT §3 owner unlock, #441;
     assert.match((await s.req('/', { unlock: later, badUnlockSig: true })).text, /data-tdc-unlock/);
     // Admins never get the button.
     assert.doesNotMatch((await s.req('/', { roles: 'admin', unlock: 0 })).text, /data-tdc-unlock/);
+  } finally { await s.close(); }
+});
+
+test('claim lists carry the patient number so the shell can add its patient menu', async () => {
+  const s = await start();
+  try {
+    for (const w of ['outstanding', 'unsent']) {
+      const j = (await s.req('/api/list/' + w)).json;
+      assert.ok(j.rows.length > 0, w);
+      for (const r of j.rows) assert.match(String(r.patNum), /^\d+$/, w);
+    }
+    const js = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'numbers.js'), 'utf8');
+    assert.match(js, /setAttribute\('data-tdc-patient'/);
   } finally { await s.close(); }
 });
