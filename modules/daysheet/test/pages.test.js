@@ -438,3 +438,16 @@ test('Shared date bar and patient menu marks (DESIGN §5, Ryan 2026-12-22)', asy
   const { MANIFEST } = require('../lib/app');
   if (MANIFEST) assert.equal(MANIFEST.patients.open, '/patient?patient={patnum}');
 });
+
+test('every patient row is marked for the shared patient menu (DESIGN §5, 2026-12-22)', async () => {
+  const pages = [`/day?date=${TODAY}`, '/week', `/huddle?date=${TODAY}`, `/todo?date=${TODAY}&role=all`];
+  for (const u of pages) {
+    const r = await call(mod.port, 'GET', u);
+    assert.equal(r.status, 200, u);
+    assert.match(r.text, /class="tdc-row"[^>]*data-tdc-patient="\d+"/, `${u} marks its patient rows`);
+  }
+  const t = (await call(mod.port, 'GET', `/todo?date=${TODAY}&role=all`)).text;
+  for (const row of t.match(/<div class="tdc-row"[^>]*data-todo="[^"]*"[^>]*>/g) || []) {
+    if (/data-todo="(xray|lab|tx|ins|verify):/.test(row)) assert.match(row, /data-tdc-patient="\d+"/, row);
+  }
+});
