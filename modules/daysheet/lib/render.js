@@ -724,7 +724,7 @@ function weekPage(w, { base, today }) {
   const row = (r, date) => {
     const a = r.appt; const t = clock(a.Time || a.AptDateTime) || { text: '', ap: '' };
     const search = [a.LName, a.FName, shortName(a), a.PatNum, r.ins.carrier, ...r.items.map((i) => i.label + ' ' + i.codes.join(' '))].join(' ').toLowerCase();
-    return `<div class="tdc-row" data-status="info" data-search="${esc(search)}" data-total="${r.total}" style="cursor:pointer">
+    return `<div class="tdc-row" data-status="info" data-tdc-patient="${esc(a.PatNum)}" data-search="${esc(search)}" data-total="${r.total}" style="cursor:pointer">
   <div class="tdc-row-main">
     <p class="tdc-row-title"><span class="tdc-mono" style="font-weight:700">${esc(t.text)}</span> <span class="tdc-mono tdc-muted" style="font-size:13px;font-weight:400">${esc(t.ap)}</span> · <a href="${b}/patient?patient=${esc(a.PatNum)}&amp;apt=${esc(a.AptNum)}&amp;date=${date}" data-fetch="${esc(a.PatNum)}" data-apt="${esc(a.AptNum)}" data-date="${date}" style="color:inherit;text-decoration:none">${esc(shortName(a))}</a> <span class="tdc-id">#${esc(a.PatNum)}</span></p>
     <div class="tdc-row-chips">${r.ins.carrier ? chip(r.ins.carrier) : ''}${r.items.map((i) => chip(`${i.label} ${money(i.fee)}`, 'info')).join('')}</div>
@@ -794,7 +794,8 @@ function huddlePage(d, { base, today, closed = '', summary = null, canPlan = fal
   const live = d.rows.filter((r) => !r.broken);
   const tm = (a) => { const c = clock(a.Time || a.AptDateTime); return c ? c.text + ' ' + c.ap : ''; };
   const who = (r) => `<span class="tdc-mono" style="font-weight:700">${esc(tm(r.appt))}</span> ${esc(shortName(r.appt))}<span class="tdc-muted" style="font-weight:400"> · ${esc(r.appt.Hygienist || r.appt.Provider || '')}${r.appt.OpName ? ' · ' + esc(r.appt.OpName) : ''}</span>`;
-  const line = (r, rest, status = r.status) => `<div class="tdc-row" data-status="${status}" style="padding:8px 12px">
+  // Patient rows carry data-tdc-patient so the shell adds the shared ⋯ menu (DESIGN §5 Patient menu).
+  const line = (r, rest, status = r.status) => `<div class="tdc-row" data-status="${status}" data-tdc-patient="${esc(r.appt.PatNum)}" style="padding:8px 12px">
   <div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px">${who(r)}</p>
   ${rest}</div></div>`;
   const section = (id, status, title, items, render, none, note = '') => `<section id="${id}" style="margin:0 0 18px">
@@ -868,7 +869,7 @@ function todoPage(d, items, ticks, { base, today, role, roles, closed = '' }) {
     const t = ticks.get(i.id);
     const r = i.row;
     const href = r ? `${b}/patient?patient=${esc(r.appt.PatNum)}&amp;apt=${esc(r.appt.AptNum)}&amp;date=${esc(d.date)}` : `${b}/huddle?date=${esc(d.date)}#hd-room`;
-    return `<div class="tdc-row" data-status="${t ? 'ok' : 'info'}" data-todo="${esc(i.id)}" style="padding:8px 12px">
+    return `<div class="tdc-row" data-status="${t ? 'ok' : 'info'}" data-todo="${esc(i.id)}"${r ? ` data-tdc-patient="${esc(r.appt.PatNum)}"` : ''} style="padding:8px 12px">
   <div class="tdc-row-main"><p class="tdc-row-title" style="font-size:15px">${t ? '<span class="tdc-chip" data-status="ok">Done</span> ' : ''}<strong>${esc(i.what)}</strong>${r ? ` · <span class="tdc-mono">${esc(tm(r))}</span> <a href="${href}" style="color:inherit">${esc(shortName(r.appt))}</a>` : ` · <a href="${href}" style="color:inherit">Room to add treatment</a>`}</p>
   ${i.detail || t ? `<div class="tdc-row-sub">${esc(i.detail)}${t ? `${i.detail ? ' · ' : ''}ticked by ${esc(t.by)}` : ''}</div>` : ''}</div>
   <div class="tdc-row-side"><form method="post" action="${b}/todo/tick" data-tick style="margin:0">
