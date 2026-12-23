@@ -238,7 +238,7 @@ ${bd.planned.map((l) => `<tr><td><span class="tdc-chip">${esc(l.code)}</span>${l
 </tbody><tfoot><tr><th>Total</th><td class="ins-mono">${money(t.fee)}</td><td></td><td class="ins-mono">${money(t.insurance)}</td><td class="ins-mono">${money(t.patient)}${t.unknown ? ` <span class="tdc-muted">+ ${plural(t.unknown, 'line')} not known</span>` : ''}</td></tr></tfoot></table></div>
 <p class="tdc-muted">Estimates from the primary plan as recorded in Open Dental: coverage %, deductible still to meet, and what's left of the maximum. Not a guarantee.</p></section>`
     : '';
-  const waiting = drafts.length ? callout('info', `${plural(drafts.length, 'draft')} waiting for Confirm`, `<ul class="ins-list">${drafts.map((d) => `<li><a href="${b}/draft/${esc(d.id)}">${esc(KIND_WORDS[d.kind])}, read by ${esc(d.by.name || d.by.user)}</a></li>`).join('')}</ul>`) : '';
+  const waiting = drafts.length ? callout('info', `${plural(drafts.length, 'draft')} waiting for Confirm`, `<ul class="ins-list">${drafts.map((d) => `<li><a class="tdc-tap" href="${b}/draft/${esc(d.id)}">${esc(KIND_WORDS[d.kind])}, read by ${esc(d.by.name || d.by.user)}</a></li>`).join('')}</ul>`) : '';
   const tools = `<div class="ins-tools">
   ${canConfirm ? `<a class="tdc-btn tdc-btn-primary" href="${b}/patient/${n}/read?kind=card" data-icon="plus">Read a card</a>
   <a class="tdc-btn" href="${b}/patient/${n}/read?kind=booklet">Explain a booklet</a>
