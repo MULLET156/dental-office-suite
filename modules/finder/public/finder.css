@@ -13,7 +13,7 @@
 .fi-pair label, .fi-pair input { min-width: 0; width: 100%; box-sizing: border-box; }
 .fi-form input[disabled] { opacity: .6; }
 .fi-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
-.fi-save input[type="text"] { flex: 1 1 220px; min-height: 44px; padding: 0 12px; font: inherit; color: var(--tdc-ink); background: var(--tdc-sunk); border: 1px solid var(--tdc-line); border-radius: 10px; }
+.fi-save input[type="text"] { flex: 1 1 220px; min-height: var(--tdc-touch); padding: 0 12px; font: inherit; color: var(--tdc-ink); background: var(--tdc-sunk); border: 1px solid var(--tdc-line); border-radius: 10px; }
 .fi-save input[type="text"]:focus-visible { outline: 2px solid var(--tdc-accent); outline-offset: 1px; }
 .fi-table td { vertical-align: top; }
 .fi-table tbody tr { cursor: pointer; }
@@ -27,9 +27,7 @@
 .fi-status { margin: 0; max-width: 100%; min-width: 0; }
 .fi-row-side > * { min-width: 0; max-width: 100%; }
 .fi-status .tdc-seg { flex-wrap: wrap; max-width: 100%; }
-.fi-status .tdc-seg button { min-height: 40px; }
 @media (pointer: coarse) {
-  .fi-status .tdc-seg button, .fi-phone { min-height: 44px; }
   .fi-check input { width: 24px; height: 24px; }
 }
 @media (max-width: 640px) {
@@ -52,7 +50,6 @@
 .fi-saved { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .fi-saved .tdc-btn { min-height: 36px; }
 .fi-saved .tdc-btn[aria-current="page"] { border-color: var(--tdc-accent); color: var(--tdc-accent); font-weight: 700; }
-@media (pointer: coarse) { .fi-saved .tdc-btn { min-height: 44px; } }
 /* Benefits left: .tdc-benefits comes from the Dashboard's /shared/tdc.css (DESIGN.md §5, TDC-Office-Plan #250). */
 .fi-row-benefits { margin-top: 6px; }
 .fi-note { margin-top: 8px; }
@@ -70,7 +67,8 @@
 .fi-note-list li { border-left: 3px solid var(--tdc-line); padding: 2px 0 2px 10px; font-size: 14px; }
 .fi-note-list .tdc-mono { font-size: 12px; }
 .fi-confirm { margin-top: 6px; }
-@media (pointer: coarse) { .fi-quick .tdc-btn, .fi-note > summary { min-height: 44px; } }
+/* Touch tap sizes come from tdc.css (DESIGN §5 Tap sizes); only this module's own controls are listed here. */
+@media (pointer: coarse) { .fi-note > summary, .fi-name, .fi-quick .tdc-btn, .fi-saved .tdc-btn { min-height: var(--tdc-touch); } } /* the last two: this file makes them smaller on desktop */
 @media print { .fi-note { display: none !important; } }
 .fi-pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin: 12px 0 0; }
 .fi-pager .tdc-muted { margin-right: auto; font-size: 14px; }
@@ -85,7 +83,6 @@
 .fi-again { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 .fi-again[hidden] { display: none; }
 .fi-again.fi-js .fi-again-set { display: none; }
-.fi-again select { min-height: 44px; }
 .fi-again-date { font-size: 13px; }
 
 /* Planned treatment under a tapped name (Ryan, 2026-12-17). */
