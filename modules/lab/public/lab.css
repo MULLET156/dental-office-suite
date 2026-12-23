@@ -18,9 +18,7 @@
 .lab-comms p { margin: 2px 0 0; white-space: pre-wrap; }
 .tdc-groupby { justify-content: space-between; }
 .lab-groupby { display: flex; align-items: center; gap: 10px; }
-.lab-new-phone { display: none; }
 @media (max-width: 640px) {
-  .lab-new-phone { display: inline-flex; }
   .lab-find > .tdc-btn { flex: 1 1 100%; }
 }
 .lab-groupby .tdc-seg button { white-space: nowrap; }
