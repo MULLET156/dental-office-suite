@@ -652,13 +652,13 @@ function createData({ client, now = () => Date.now(), tz: tzDefault = 'America/L
   async function claimsOutstanding() {
     const res = await report('outstanding_claims', { limit: 1000 }, { noCache: true });
     if (!res.ok) return res;
-    return { ok: true, truncated: res.truncated, rows: res.rows.map((c) => ({ claimNum: c.ClaimNum, name: shortName(c), carrier: c.CarrierName || '', service: String(c.DateService || '').slice(0, 10), sent: String(c.DateSent || '').slice(0, 10), daysOut: Number(c.DaysOut) || 0, fee: +c.ClaimFee || 0, est: +c.InsPayEst || 0, type: c.ClaimType === 'S' ? 'Secondary' : 'Primary' })) };
+    return { ok: true, truncated: res.truncated, rows: res.rows.map((c) => ({ claimNum: c.ClaimNum, patNum: c.PatNum, name: shortName(c), carrier: c.CarrierName || '', service: String(c.DateService || '').slice(0, 10), sent: String(c.DateSent || '').slice(0, 10), daysOut: Number(c.DaysOut) || 0, fee: +c.ClaimFee || 0, est: +c.InsPayEst || 0, type: c.ClaimType === 'S' ? 'Secondary' : 'Primary' })) };
   }
   async function claimsUnsent() {
     const res = await report('unsent_claims', {}, { noCache: true });
     if (!res.ok) return res;
     const st = { U: 'Unsent', W: 'Waiting to send', H: 'On hold' };
-    return { ok: true, rows: res.rows.map((c) => ({ claimNum: c.ClaimNum, name: shortName(c), carrier: c.CarrierName || '', service: String(c.DateService || '').slice(0, 10), status: st[c.ClaimStatus] || c.ClaimStatus, fee: +c.ClaimFee || 0, type: c.ClaimType === 'S' ? 'Secondary' : 'Primary' })) };
+    return { ok: true, rows: res.rows.map((c) => ({ claimNum: c.ClaimNum, patNum: c.PatNum, name: shortName(c), carrier: c.CarrierName || '', service: String(c.DateService || '').slice(0, 10), status: st[c.ClaimStatus] || c.ClaimStatus, fee: +c.ClaimFee || 0, type: c.ClaimType === 'S' ? 'Secondary' : 'Primary' })) };
   }
 
   /** Use the office's time zone from the Dashboard (X-TDC-Office); null keeps the default. */

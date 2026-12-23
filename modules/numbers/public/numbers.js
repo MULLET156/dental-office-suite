@@ -100,6 +100,8 @@
     var tb = el('tbody');
     data.rows.forEach(function (r) {
       var row = el('tr');
+      // One patient per row: the Dashboard's shell adds its patient menu (DESIGN §5 Patient menu).
+      if (/^\d+$/.test(String(r.patNum == null ? '' : r.patNum))) row.setAttribute('data-tdc-patient', String(r.patNum));
       spec.cols.forEach(function (c, i) {
         var v = r[c[1]];
         var txt = c[2] === 1 ? money.format(v || 0) : c[2] === 'd' ? fmtDate(v) : c[2] === 'n' ? String(v) : String(v == null ? '' : v);
