@@ -308,7 +308,7 @@ ${rowSide(c, ex(c), today, st(c))}</a>${flexBtn(flex, c.patNum)}</div>`;
 <select name="lab" aria-label="Lab"><option value="">All labs</option>${labs.map((l) => `<option${l === labFilter ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
 ${q || labFilter ? `<a class="tdc-btn" href="${b}/${tile ? `?t=${tile.id}` : ''}">Clear search</a>` : ''}
 </form>
-<div class="tdc-groupby"><form class="lab-groupby" method="get" action="${b}/">${hidden([['t', tile ? tile.id : ''], ['q', query.q || ''], ['lab', labFilter]])}<span class="tdc-seg-label">Group by</span><div class="tdc-seg" role="group" aria-label="Group by">${GROUP_BY.map(([k, label]) => `<button type="submit" name="group" value="${k}" aria-pressed="${k === groupBy}">${label}</button>`).join('')}</div></form><a class="tdc-btn lab-new-phone" href="${b}/new"><span data-icon="plus"></span>New case</a></div>
+<div class="tdc-groupby"><form class="lab-groupby" method="get" action="${b}/">${hidden([['t', tile ? tile.id : ''], ['q', query.q || ''], ['lab', labFilter]])}<span class="tdc-seg-label">Group by</span><div class="tdc-seg" role="group" aria-label="Group by">${GROUP_BY.map(([k, label]) => `<button type="submit" name="group" value="${k}" aria-pressed="${k === groupBy}">${label}</button>`).join('')}</div></form></div>
 <div class="lab-results">${cases.length ? body : ''}<div class="tdc-empty lab-nomatch"${cases.length ? ' hidden' : ''}>${all.length ? '<p>No cases match</p>Try fewer letters, another tile, or Clear search.' : '<p>No open lab cases</p>Lab cases you add in Open Dental show up here.'}</div></div>`);
 }
 
