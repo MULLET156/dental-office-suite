@@ -459,11 +459,14 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
   const incomplete = (who) => roster(who).filter((q) => !q.c.every(R.settled)).length;
   const rosterFor = (who) => roster(who).map(({ x, c }) => ({ x, c: c.map((q) => ({ item: q.item, words: `${STATE[q.state][1]}${q.doc && q.doc.doneAt ? `, ${short(q.doc.doneAt)}` : q.rec ? `, ${day(q.rec.date)}` : ''}` })) }));
   /** Every required form, blank, on its own page, to print as one packet. */
-  function packet(who) {
-    const forms = R.list(conf()).filter((i) => !i.outside && (F.isOwner(who) || !R.ownerItem(i))).map((i) => store.formOf(i.id)); const outside = R.list(conf()).filter((i) => i.outside && (F.isOwner(who) || !i.pay));
+  function packet(who, k) {
+    const name = k ? k.name : 'New-hire packet'; const mayPrint = (i) => F.isOwner(who) || !K.payOnly(i);
+    const ids = k ? [...new Set(k.items.filter((i) => !K.GOV.has(i) && mayPrint(i)).flatMap((i) => (i === K.POLICIES ? ['policy-manual-ack', 'job-description-ack'] : [i])))] : R.list(conf()).filter((i) => !i.outside && (F.isOwner(who) || !R.ownerItem(i))).map((i) => i.id);
+    const forms = ids.map((i) => store.formOf(i)); const gov = (k ? k.items : R.list(conf()).filter((i) => i.outside).map((i) => i.id)).map((i) => K.GOV.get(i)).filter(Boolean);
     const one = (f) => { const h = blankPage(who, f); return h.slice(h.indexOf('<article'), h.indexOf('</article>') + 10); }; const h = blankPage(who, forms[0] || getForm('confidentiality'));
-    const cover = `<article class="hr-paper hr-sheet"><header><p class="hr-practice">${esc(office())}</p><h1>New-hire packet</h1><p>Name: ______________________________   Start date: ______________</p></header><ul>${forms.map((f) => `<li>☐ ${esc(f.title)}</li>`).join('')}${outside.map((o) => `<li>☐ ${esc(o.title)}: use the current official copy (${esc(o.where.toLowerCase())})</li>`).join('')}</ul></article>`;
-    return h.slice(0, h.indexOf('<article')).replace('/forms">Back', '/reports">Back').replace(/<title>[^<]*/, '<title>New-hire packet') + cover + forms.map(one).join('') + h.slice(h.indexOf('</article>') + 10);
+    const cover = `<article class="hr-paper hr-sheet"><header><p class="hr-practice">${esc(office())}</p><h1>${esc(name)}</h1><p>Name: ______________________________   Start date: ______________</p></header><ul>${forms.map((f) => `<li>☐ ${esc(f.title)}</li>`).join('')}${gov.map((o) => `<li>☐ ${esc(o.title)}</li>`).join('')}</ul></article>`;
+    const links = gov.length ? `<p>Print these with it: ${gov.map((o) => `<a class="tdc-btn" href="${esc(o.print)}" target="_blank" rel="noopener noreferrer">${esc(o.title.split(',')[0])}</a>`).join(' ')}</p>` : '';
+    return h.slice(0, h.indexOf('<article')).replace(/\/forms">Back<\/a>/, `${k ? '/packets' : '/reports'}">Back</a>${links}`).replace(/<title>[^<]*/, () => `<title>${esc(name)}`) + cover + forms.map(one).join('') + h.slice(h.indexOf('</article>') + 10);
   }
   /** A request with nothing but yes or no left: approved from the list with one tap. */
   const quickYes = (d) => { const l = fieldsOf(d.def, 'd'); const x = l.find((q) => q.key === 'decision'); return Boolean(x && (x.opts || []).includes('Approved') && !l.some((q) => q !== x && q.req) && !d.def.pay && !d.def.medical); };
