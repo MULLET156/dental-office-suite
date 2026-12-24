@@ -1154,3 +1154,8 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
   .tdc-allclear a, .tdc-needs a, a.tdc-tap { display: inline-flex; align-items: center; min-height: var(--tdc-touch); }
   .tdc-pagetabs .tdc-hbtn { min-height: var(--tdc-touch); }
 }
+.tdc-works { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.tdc-staff-archived { margin-top: 16px; padding: 0; }
+.tdc-staff-archived > summary { padding: 12px 16px; cursor: pointer; font-weight: 600; }
+.tdc-staff-archived > p { margin: 0 16px 8px; }
+.tdc-startdlg { width: min(460px, calc(100vw - 32px)); }

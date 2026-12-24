@@ -14,6 +14,8 @@ const PIN_RE = /^\d{4,6}$/;
 // Wrong-password lockout (lib/limiter.js) and the PIN lock still apply.
 const MIN_PASSWORD = 1;
 
+const cleanKind = (k) => (['prn', 'temp'].includes(k) ? k : '');
+
 async function hashSecret(secret) {
   const salt = crypto.randomBytes(16);
   const key = await scrypt(String(secret).normalize('NFKC'), salt, SCRYPT.keylen,
@@ -64,7 +66,9 @@ class Users {
   }
   activeOwners() { return this.list().filter((u) => !u.disabled && u.roles.includes('owner')); }
 
-  async create({ username, name, roles, password, pin }) {
+  // password: typed by an owner/admin, or startingHash: the office's starting password (a hash, Ryan
+  // 2026-12-23); with the starting password the person picks their own at first login (mustChange).
+  async create({ username, name, roles, password, pin, startingHash = null, kind = '' }) {
     username = String(username || '').trim().toLowerCase();
     if (!USERNAME_RE.test(username)) throw new UserError('Login name must be 2–32 characters: lowercase letters, numbers, dot, dash or underscore, starting with a letter.');
     if (this.get(username)) throw new UserError('That login name is already taken.');
@@ -73,13 +77,16 @@ class Users {
     if (!cleanName) throw new UserError('Please enter a display name.');
     const r = cleanRoles(roles);
     if (!r.length) throw new UserError('Pick at least one role.');
-    const pwErr = checkPassword(password);
-    if (pwErr) throw new UserError(pwErr);
+    const useStarting = !password && typeof startingHash === 'string' && startingHash.startsWith('scrypt$');
+    if (!useStarting) {
+      const pwErr = checkPassword(password);
+      if (pwErr) throw new UserError(startingHash === null && !password ? 'Type a starting password, or set the office starting password first.' : pwErr);
+    }
     if (pin && !PIN_RE.test(pin)) throw new UserError('PIN must be 4 to 6 digits.');
     const now = new Date().toISOString();
     const user = {
-      username, name: cleanName, roles: r,
-      passwordHash: await hashSecret(password),
+      username, name: cleanName, roles: r, kind: cleanKind(kind), mustChange: useStarting,
+      passwordHash: useStarting ? startingHash : await hashSecret(password),
       pinHash: pin ? await hashSecret(pin) : null,
       disabled: false, createdAt: now, updatedAt: now,
     };
@@ -102,6 +109,10 @@ class Users {
       user.roles = r;
     }
     if ('disabled' in changes) user.disabled = !!changes.disabled;
+    // Archived (Ryan 2026-12-23): can't log in, off the login list, in People's Archived section.
+    if ('archived' in changes) { user.archived = !!changes.archived; if (user.archived) user.disabled = true; }
+    // Works: regular, PRN or temp (Ryan 2026-12-23).
+    if ('kind' in changes) user.kind = cleanKind(changes.kind);
     // Which modules this person can open (#210; Ryan 2026-12-17). null = their roles decide (as before).
     if ('modules' in changes) {
       const m = changes.modules;
@@ -129,6 +140,7 @@ class Users {
     const err = checkPassword(password);
     if (err) throw new UserError(err);
     user.passwordHash = await hashSecret(password);
+    user.mustChange = false; // their own password now (or one typed for them)
     user.updatedAt = new Date().toISOString();
     this.store.save();
   }
