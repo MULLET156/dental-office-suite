@@ -24,7 +24,7 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 | Office Tasks | `MULLET156/TDC-Office-Tasks` | Recurring office tasks: daily to yearly checklists, subtasks, the Downtime list and a completion log (renamed from Maintenance Tracker, 2026-12-12). **Equipment and the sterilization log go into the Office Tasks module** (Ryan, 2026-12-24; not a separate app): see "Equipment and sterilization (Office Tasks)". PHP app on Hostinger now; becomes a module **later**. | **None** |
 | Install | `installer/` | `tdc-office.yaml`, the one file that installs the gateway, the Dashboard and every module with Docker, plus INSTALL/UPDATE/BACKUP docs. Later, the Windows installer. | — |
 
-The Supply Room and Office Tasks work well on Hostinger today and **stay as they are for now** (the Lab Tracker's Hostinger app is retired: it is the `lab` module, Ryan 2026-12-12). They become modules **in a later stage** (Ryan, 2026-11-29): see "Standalone apps become modules (later)" below. Until then, the Dashboard links to them and shows their tiles.
+The Supply Room works well on Hostinger today and **stays as it is for now** (Office Tasks moved into the suite on 2026-12-24; its Hostinger app is deleted) (the Lab Tracker's Hostinger app is retired: it is the `lab` module, Ryan 2026-12-12). They become modules **in a later stage** (Ryan, 2026-11-29): see "Standalone apps become modules (later)" below. Until then, the Dashboard links to them and shows their tiles.
 
 
 ## Equipment and sterilization (Office Tasks)
@@ -152,7 +152,7 @@ There's **one shared demo database** for the whole suite: a Docker image, **`ghc
 
 **Office address (live 2026-12-07):** `https://office.toledodentalcare.app:3443`, a Let's Encrypt certificate through Cloudflare DNS (Dashboard → Settings → Office address, renews by itself). The name points to the NAS's office address, so it works inside the office only. No device has to trust the office certificate any more.
 
-**Hostinger** keeps only the Lab Tracker, Supply Room and Office Tasks until they become modules (below). No Open Dental module runs there. (The Hostinger Dashboard preview and the Hostinger demo gateway are retired.)
+**Hostinger** keeps only the Supply Room until it becomes a module (below; Lab Tracker moved 2026-12-12, Office Tasks 2026-12-24). No Open Dental module runs there. (The Hostinger Dashboard preview and the Hostinger demo gateway are retired.)
 
 **Keep patient data where it belongs:**
 - The gateway sends each module **only what that module needs**: its own key, its own allow list, and reports that return only the columns a page shows.
