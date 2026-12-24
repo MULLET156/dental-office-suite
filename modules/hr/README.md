@@ -69,7 +69,7 @@ Medical and pay papers never show on tiles, the office manager's lists, or their
 
 **Accounts elsewhere:** a new employee's record has **Accounts to make**: what to type for their suite login, Open Dental and QuickBooks Payroll, with Copy buttons and a Done mark. HR doesn't sign in to those programs. Tax and bank details are typed by the employee in QuickBooks, never here.
 
-**Sign-up from home:** built and tested, but off. It needs one small page on the internet; see [signup/README.md](signup/README.md). When it's on, a new employee gets a link by text or email, fills in their details on their phone, and they land on their record.
+**Sign-up from home:** built and tested, but off until its page is online; see [signup/README.md](signup/README.md). When it's on, a new employee gets a link by text or email, fills in their details on their phone, and they land on their record. It never makes a login: Overview shows who is asking for one, and the owner or office manager makes it.
 
 ## Where the records live
 

@@ -26,13 +26,13 @@ const { Refused, no } = require('./flow');
 /**
  * store: () => the open store, or null while there is no key yet; problem: () => 'no-key' | 'wrong-key' | null
  */
-function createApp({ secret, store: getStore, problem = () => null, practice = () => '', suite = () => null, archive = { on: () => false }, claude = { ready: () => false }, model = () => '', log = () => {}, clock = () => new Date() }) {
+function createApp({ secret, store: getStore, problem = () => null, practice = () => '', suite = () => null, archive = { on: () => false }, claude = { ready: () => false }, model = () => '', log = () => {}, clock = () => new Date(), signup = {} }) {
   const getSecret = typeof secret === 'function' ? secret : () => secret;
   const isOwner = (w) => w.roles.includes('owner'); const isDesk = (w) => hasRole(w, DESK);
   const seenViews = new Map(); let refsDone = null;
   let formsFor = null; let formsNow = null; let lawsNow = null; let deskNow = null; let signNow = null;
   /** The forms side, tied to the open store. */
-  const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; const P = createPolicies({ store: s.forms, clock }); lawsNow = createLaws({ store: s.forms, policies: P, claude, model, log, clock }); const L2 = lawsNow; s.forms.formOf = (id) => (String(id).startsWith('doc-') ? P.formOf(id) : L2.formOf(id)); formsNow = createForms({ store: s.forms, archive, practice, log }); signNow = createSignup({ store: s, practice, clock, log, apply: (pid, a) => fileSignup({ S: s, pid, a, clock, practice, logins: (suite() || { people: [] }).people.map((x) => x.login) }) }); deskNow = createDesk({ store: s.forms, P, A: formsNow, W: lawsNow, G: signNow, practice, log, clock }); } return s ? formsNow : null; };
+  const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; const P = createPolicies({ store: s.forms, clock }); lawsNow = createLaws({ store: s.forms, policies: P, claude, model, log, clock }); const L2 = lawsNow; s.forms.formOf = (id) => (String(id).startsWith('doc-') ? P.formOf(id) : L2.formOf(id)); formsNow = createForms({ store: s.forms, archive, practice, log }); signNow = createSignup({ store: s, practice, clock, log, local: signup.local || '', apply: (pid, a) => fileSignup({ S: s, pid, a, clock, practice, logins: (suite() || { people: [] }).people.map((x) => x.login) }) }); if (signup.dir && fs.existsSync(signup.dir)) { try { fs.writeFileSync(path.join(signup.dir, 'hr-public-key.txt'), signNow.publicKey()); } catch (e) { log({ time: new Date().toISOString(), event: 'signup_key_not_written', code: e.code }); } } deskNow = createDesk({ store: s.forms, P, A: formsNow, W: lawsNow, G: signNow, practice, log, clock }); } return s ? formsNow : null; };
 
   async function handle(req, res, who) {
     const url = new URL(req.url, 'http://module'); const p = url.pathname; const get = req.method === 'GET'; const post = req.method === 'POST'; const b = esc(who.base);
@@ -75,7 +75,7 @@ ${err ? note('alert', err, 'hr-err') : ''}${msg ? note('ok', msg) : ''}${body}</
     const toCheck = () => S.licenses.all().filter((c) => !c.confirmed && !c.returned && S.people.get(c.person) && (owner || !(mine && mine.id === c.person)));
     const expiringNow = () => L.expiring({ people: S.people.all(), licenses: S.licenses.all(), kindOf, now });
     /** What the pages in deskpages.js work with. */
-    const kit = () => ({ p, get, post, url, body, me, S, b, esc, now, tz, day: (iso) => D.today(tz, new Date(iso)), desk, owner, mine, page, row, group, chip, empty, field, select, send, json, go, deny, record, kindOf, working, version: VERSION, toCheck, expiringNow, unlinked, licensesOf, recordBody, notSetUp: me.notSetUp, readBody: (n) => readBody(req, n), team });
+    const kit = () => ({ p, get, post, url, body, me, S, b, esc, now, tz, day: (iso) => D.today(tz, new Date(iso)), desk, owner, mine, page, row, group, chip, empty, field, select, send, json, go, deny, record, kindOf, working, version: VERSION, toCheck, expiringNow, unlinked, licensesOf, recordBody, notSetUp: me.notSetUp, readBody: (n) => readBody(req, n), team, asksLogin: (x) => Boolean(x.want && !x.login && working(x) && !(x.accounts || {}).login) });
     const record = (what, x, label, fields, medical) => S.log({ at: clock().toISOString(), user: who.user, name: who.name, what, person: x ? x.id : null, label, ...(fields && fields.length ? { fields } : {}), ...(medical ? { medical: true } : {}) });
     /** Opening someone's record is written down, once per ten minutes for the same page. */
     function viewed(x, label, medical) {
