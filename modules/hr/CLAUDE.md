@@ -6,7 +6,8 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 
 - Module id `hr`, port 3111, `"opendental": "none"`, image `ghcr.io/mullet156/dental-office-suite/hr`, releases `hr-v<version>`. Node.js 20+ built-ins only; no npm dependencies. Office server only: never Hostinger or an outside cloud.
 - `lib/vault.js` encryption · `lib/store.js` records · `lib/licenses.js` what counts and when it runs out · `lib/dates.js` days in the office's time zone · `lib/app.js` pages and who may do what · `lib/forms.js` the form library (bump LIBRARY_VERSION when wording changes) · `lib/flow.js` who may see, send and sign, and the seals · `lib/formpages.js` form pages · `lib/required.js` who needs what · `lib/people.js` the suite's people from the Dashboard's `people.json`: for offering records and linking logins, never for access · `lib/laws.js` state law updates and the office's own wording (`lib/claude.js` is Insurance's client) · `lib/archive.js`, `lib/pdf.js`, `lib/zip.js` readable copies for the owner · `lib/settings.js` MODULE_SECRET and HR_KEY from `module.env`.
-- `lib/deskpages.js` overview, policies, import, time off, checklists, reports and the staff's pages · `lib/policies.js` versions; each becomes a form `doc-<id>-<n>` · `lib/lists.js` checklists, review dates, time off (pure).
+- `lib/packets.js` groups of forms; each form carries `packet: { run, name, n }`
+- `lib/deskpages.js` overview, packets, policies, import, time off, checklists, reports and the staff's pages · `lib/policies.js` versions; each becomes a form `doc-<id>-<n>` · `lib/lists.js` checklists, review dates, time off (pure).
 - `lib/tdc-verify.js` is the Dashboard's copy (hello-module). Don't edit it here.
 
 ## Two sides (Ryan, 2026-12-23)

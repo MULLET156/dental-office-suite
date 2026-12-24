@@ -105,3 +105,8 @@ button.hr-tile { width: 100%; height: 100%; font: inherit; text-align: left; cur
 .hr-adminlink > div { flex: 1 1 200px; }
 .hr-adminlink h3, .hr-adminlink p { margin: 0; }
 .hr-remind { position: relative; z-index: 1; }
+.hr-packet { margin: 0 0 12px; } .hr-packet p { display: flex; justify-content: space-between; margin: 0 0 6px; }
+.hr-items { margin: 8px 0 12px; padding-left: 20px; } .hr-items li { margin: 3px 0; }
+.hr-sendrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .hr-sendrow label { flex: 1 1 220px; margin: 0; }
+.hr-tapsign { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--tdc-line); border-radius: var(--tdc-radius); scroll-margin-top: 190px; } .hr-tapsign p { margin: 0; }
+.hr-rowlink ~ *, .tdc-row-act { position: relative; z-index: 1; } /* buttons stay above the row's own link */

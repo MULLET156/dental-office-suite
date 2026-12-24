@@ -2,7 +2,7 @@
 // The forms side of HR: library, one form, signing, printing, PDF copies, required forms, sending.
 // flow.js decides who may do what; this file draws the pages. `who` is the signed-in person for one
 // request, with .b (base path), .me (their record or null), .page() (sends a page) and .record() (history).
-const F = require('./flow'); const R = require('./required'); const D = require('./dates'); const { makePdf } = require('./pdf'); const { makeZip } = require('./zip');
+const F = require('./flow'); const R = require('./required'); const K = require('./packets'); const D = require('./dates'); const { makePdf } = require('./pdf'); const { makeZip } = require('./zip');
 const { FORMS, GROUPS, OFFICIAL, getForm, fieldsOf, ownerOnly } = require('./forms');
 const VERSION = require('../package.json').version;
 
@@ -51,7 +51,7 @@ function createForms({ store, archive, practice = () => '', log = () => {} }) {
     const review = forDesk(who); const out = v.filter((x) => x.d.status === 'open' && x.d.turn === 'person' && !F.isPerson(who, x.d, store)); const drafts = v.filter((x) => x.d.status === 'draft');
     const done = v.filter((x) => x.d.status === 'done').sort((a, b) => (a.d.doneAt < b.d.doneAt ? 1 : -1)).slice(0, 20);
     return page(who, { title: 'To review', current: '/desk', help: 'Requests waiting for the office, certificates to check, forms out for signature, and your drafts.',
-      body: who.toCheck() + group('Waiting for you', review.map((x) => row(who, x)), { empty: 'All caught up' }) + group('Out for signature', out.map((x) => row(who, x))) + (drafts.length ? group('Drafts', drafts.map((x) => row(who, x))) : '') + group('Recently finished', done.map((x) => row(who, x))) });
+      body: who.toCheck() + group('Waiting for you', deskRows(who, '/desk'), { empty: 'All caught up' }) + group('Out for signature', out.map((x) => row(who, x))) + (drafts.length ? group('Drafts', drafts.map((x) => row(who, x))) : '') + group('Recently finished', done.map((x) => row(who, x))) });
   }
 
   // ---------- library ----------
@@ -161,14 +161,17 @@ function createForms({ store, archive, practice = () => '', log = () => {} }) {
     const [st, words] = a === 'manager' ? ['warn', officeStep(doc)[0]] : stateOf(doc); const manage = F.canManage(who, doc, store); const url = `${b}/doc/${doc.id}`;
     const signing = a && a !== 'paper' && (a !== 'draft' || F.signsOnDraft(doc));
     const party = a === 'person' || a === 'in-person' ? doc.personName : who.name;
-    const signBox = signing ? `<fieldset class="hr-sign"${a === 'manager' ? ' id="office"' : ''}><legend>${a === 'in-person' ? `${esc(doc.personName)} signs here` : a === 'manager' ? `Sign for ${esc(doc.practice)}` : 'Sign'}</legend>
+    const pk = doc.packet && ['person', 'in-person'].includes(a) ? K.progress(store.docs(), doc.personId).find((q) => q.run === doc.packet.run) : null; // where they are in the packet
+    const pkLine = pk && pk.total > 1 ? `<div class="hr-packet"><p><strong>${esc(pk.name)}</strong> <span>${pk.done + 1} of ${pk.total}</span></p>${bar(pk.done, pk.total)}</div>` : '';
+    const tap = signing && (a === 'manager' || a === 'draft');
+    const signBox = tap ? `<div class="hr-tapsign"${a === 'manager' ? ' id="office"' : ''}><input type="hidden" name="tap" value="yes"><p>Your signature: <strong>${esc(who.name)}</strong> for ${esc(doc.practice)}. Pressing the button signs it.</p></div>` : signing ? `<fieldset class="hr-sign"${a === 'manager' ? ' id="office"' : ''}><legend>${a === 'in-person' ? `${esc(doc.personName)} signs here` : a === 'manager' ? `Sign for ${esc(doc.practice)}` : 'Sign'}</legend>
 ${a === 'in-person' ? `<p class="tdc-hint">${esc(doc.personName)} has no login, so they sign on this device while you’re with them. Don’t sign for them. Stay with the device: it is on your login.</p>` : ''}
 <label class="hr-check"><input type="checkbox" name="consent" value="yes" required> <span>${esc(F.CONSENT)}</span></label>
 <label>Type the full name: ${esc(party)}<input type="text" name="typed" required maxlength="120" autocomplete="off"></label>
 <div class="hr-pad" data-pad><span class="hr-label">Draw the signature${a === 'in-person' ? '' : ' (optional: your typed name counts)'}</span><canvas width="600" height="160" aria-label="Draw the signature with a finger or mouse"></canvas><input type="hidden" name="strokes" value=""><button class="tdc-btn" type="button" data-pad-clear>Clear</button></div></fieldset>` : '';
     const added = doc.files.length > (doc.paperFrom || 0);
     const paperBox = a === 'paper' ? `<fieldset class="hr-sign"><legend>Signed on paper</legend><ol class="hr-steps"><li><a href="${url}/print">Print the form</a> and have it signed.</li><li>${added ? 'Scan attached.' : 'Scan it (all pages) and attach it under “Attached files” below.'}</li><li>File it here. Keep the paper too if you like.</li></ol><label>Date on the paper<input type="date" name="signedOn" required></label><label class="hr-check"><input type="checkbox" name="checked" value="yes" required> <span>I checked the scan: every page is there, it can be read, and it is signed.</span></label><div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit" formaction="${url}/filepaper"${added ? '' : ' disabled'}>File the signed copy</button><button class="tdc-btn" type="submit" formaction="${url}/onscreen" formnovalidate>Sign on screen instead</button></div></fieldset>` : '';
-    const buttons = a && a !== 'paper' ? `<div class="tdc-btn-row hr-go">${signing ? `<button class="tdc-btn tdc-btn-primary" type="submit" formaction="${url}/sign">${a === 'draft' && doc.def.signers.length > 1 ? 'Sign and send' : a === 'manager' ? officeStep(doc)[2] : 'Sign'}</button>` : `<button class="tdc-btn tdc-btn-primary" type="submit" formaction="${url}/send">${doc.def.signers[0] === 'person' ? 'Send to sign' : 'Send'}</button>`}${ph ? `<button class="tdc-btn" type="submit" formaction="${url}/save" formnovalidate>Save for later</button>` : ''}</div>` : '';
+    const buttons = a && a !== 'paper' ? `<div class="tdc-btn-row hr-go">${signing ? `<button class="tdc-btn tdc-btn-primary" type="submit" formaction="${url}/sign">${a === 'draft' && doc.def.signers.length > 1 ? 'Sign and send' : a === 'manager' ? officeStep(doc)[2] : pk && pk.left.length > 1 ? 'Sign and go to the next' : 'Sign'}</button>` : `<button class="tdc-btn tdc-btn-primary" type="submit" formaction="${url}/send">${doc.def.signers[0] === 'person' ? 'Send to sign' : 'Send'}</button>`}${ph ? `<button class="tdc-btn" type="submit" formaction="${url}/save" formnovalidate>Save for later</button>` : ''}</div>` : '';
     const canAttach = doc.status !== 'void' && (manage || a === 'person') && doc.files.length < 10;
     const files = doc.files.length || canAttach ? `<section class="tdc-card"><h3>Attached files</h3>${doc.files.map((x) => `<p><a class="tdc-tap" href="${url}/file/${x.n}">File ${x.n} (${x.ext.toUpperCase()}, ${Math.max(1, Math.round(x.size / 1024))} KB)</a> <span class="tdc-hint">${esc(x.name)}, ${esc(short(x.at))}</span></p>`).join('') || '<p class="tdc-hint">None yet.</p>'}${canAttach ? `<label class="hr-attach"><span class="tdc-btn">Attach a photo, scan or PDF</span><input class="tdc-visually-hidden" type="file" data-hr-upload="${url}/file" accept="image/*,application/pdf"></label><p class="tdc-hint" data-hr-msg role="status">${ph ? 'Save what you’ve typed first: the page reloads after a file is added. Up to 10 MB each.' : ''}</p>` : ''}</section>` : '';
     const office = [];
@@ -187,7 +190,7 @@ ${a === 'in-person' ? `<p class="tdc-hint">${esc(doc.personName)} has no login, 
     return page(who, { title: doc.def.title, status: err ? 400 : 200, side: F.isPerson(who, doc, store) && a !== 'manager' ? 'me' : 'admin',
       head: `<header class="tdc-pagehead"><h2>${esc(doc.def.title)}</h2><span class="tdc-count">${esc(doc.personName)}</span></header>`,
       body: `<div class="hr-bar"><span class="tdc-sbadge" data-status="${st}">${words}</span>${tag(doc.def)}${doc.route ? `<span class="tdc-chip">For ${ROUTES[doc.route]}</span>` : ''}<span class="tdc-btn-row hr-right"><a class="tdc-btn" href="${url}/print">Print</a>${doc.status === 'done' ? `<a class="tdc-btn" href="${url}/pdf">PDF copy</a>` : ''}</span></div>
-${err ? callout('alert', err) : yourTurn}${wait}${a ? `<form class="tdc-card tdc-form hr-paper" method="post" action="${url}/save"><input type="hidden" name="rev" value="${doc.rev}">${inner}${signBox}${paperBox}${buttons}</form>` : `<article class="tdc-card hr-paper">${inner}</article>`}
+${pkLine}${err ? callout('alert', err) : yourTurn}${wait}${a ? `<form class="tdc-card tdc-form hr-paper" method="post" action="${url}/save"><input type="hidden" name="rev" value="${doc.rev}">${inner}${signBox}${paperBox}${buttons}</form>` : `<article class="tdc-card hr-paper">${inner}</article>`}
 ${sealLine(doc)}${files}<section class="tdc-card hr-office">${office.join('')}${history}</section>` });
   }
   function lockedPage(who, doc) {
@@ -291,7 +294,7 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     const rowOf = (q) => {
       const [st, words] = STATE[q.state]; let act = '';
       if (q.item.id === 'i9') act = self ? '' : `<a class="tdc-btn" href="${b}/person/${x.id}/i9">${q.state === 'done' ? 'Open' : 'Print or add the form'}</a>`;
-      else if (q.item.outside) act = self ? '' : `<form class="tdc-form hr-inline" method="post" action="${b}/person/${x.id}/outside"><input type="hidden" name="item" value="${q.item.id}">${q.state === 'done' ? '<button class="tdc-btn" type="submit" name="undo" value="yes">Undo</button>' : `<input type="date" name="date" aria-label="Date ${esc(q.item.title)} was done" required><button class="tdc-btn" type="submit">Mark done</button>`}</form>`;
+      else if (q.item.outside) act = self ? '' : `<a class="tdc-btn" href="${{ w4: 'https://www.irs.gov/pub/irs-pdf/fw4.pdf', orw4: 'https://www.oregon.gov/dor/forms' }[q.item.id] || '#'}" target="_blank" rel="noopener noreferrer">Open the form</a><form class="tdc-form hr-inline" method="post" action="${b}/person/${x.id}/outside"><input type="hidden" name="item" value="${q.item.id}">${q.state === 'done' ? '<button class="tdc-btn" type="submit" name="undo" value="yes">Undo</button>' : `<input type="date" name="date" aria-label="Date ${esc(q.item.title)} was done" required><button class="tdc-btn" type="submit">Mark done</button>`}</form>`;
       else if (q.doc && !['missing', 'renew'].includes(q.state)) act = F.access(who, q.doc, store) === 'full' ? `<a class="tdc-btn${q.state === 'review' && F.canManage(who, q.doc, store) ? ' tdc-btn-primary' : ''}" href="${b}/doc/${q.doc.id}">${q.state === 'review' && F.canManage(who, q.doc, store) ? 'Review and sign' : 'Open'}</a>` : '';
       else if (!self) act = sendable(q) ? `<form method="post" action="${b}/person/${x.id}/send"><input type="hidden" name="form" value="${q.item.id}"><button class="tdc-btn" type="submit">Send</button> <button class="tdc-btn" type="submit" name="paper" value="yes">On paper</button></form>` : `<a class="tdc-btn" href="${b}/new?form=${q.item.id}&amp;person=${x.id}">Fill in and send</a>`;
       const sub = q.item.outside ? `${q.item.where}${q.rec ? `. Done ${day(q.rec.date)}, marked by ${q.rec.name}` : ''}` : q.doc && q.doc.doneAt ? `Completed ${short(q.doc.doneAt)}` : q.doc ? `Sent ${short(q.doc.created)}` : '';
@@ -426,8 +429,13 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
       const fresh = store.doc(doc.id); const ph = F.phaseNow(fresh); // keep what they typed
       return docPage(who, fresh, e.message, ph && ['save', 'send', 'sign'].includes(act) ? echo(fresh, ph, body) : null);
     }
+    /** After signing: the next form of the same packet, or back to where they came from. */
+    const afterSign = () => {
+      if (signedAs === 'person' || signedAs === 'in-person') { const k = doc.packet && K.progress(store.docs(), doc.personId).find((q) => q.run === doc.packet.run); if (k && k.next) return `/doc/${k.next.id}?packet=1`; if (signedAs === 'person') return k ? '/?packet=done' : '/?saved=1'; return k ? `/person/${doc.personId}?packet=done` : `/doc/${doc.id}`; }
+      return ['/desk', '/admin'].includes(body.get('back')) ? body.get('back') : `/doc/${doc.id}`;
+    };
     if (DONE[act]) note(who, DONE[act], doc); if (act !== 'delete') archiveDoc(doc.id);
-    return go(act === 'delete' ? (mgr ? '/desk' : '/me') : act === 'sign' && signedAs === 'person' ? '/?saved=1' : `/doc/${doc.id}`);
+    return go(act === 'delete' ? (mgr ? '/desk' : '/me') : act === 'sign' ? afterSign() : `/doc/${doc.id}`);
   }
   function echo(doc, ph, body) {
     const out = {};
@@ -457,7 +465,17 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     const cover = `<article class="hr-paper hr-sheet"><header><p class="hr-practice">${esc(office())}</p><h1>New-hire packet</h1><p>Name: ______________________________   Start date: ______________</p></header><ul>${forms.map((f) => `<li>☐ ${esc(f.title)}</li>`).join('')}${outside.map((o) => `<li>☐ ${esc(o.title)}: use the current official copy (${esc(o.where.toLowerCase())})</li>`).join('')}</ul></article>`;
     return h.slice(0, h.indexOf('<article')).replace('/forms">Back', '/reports">Back').replace(/<title>[^<]*/, '<title>New-hire packet') + cover + forms.map(one).join('') + h.slice(h.indexOf('</article>') + 10);
   }
+  /** A request with nothing but yes or no left: approved from the list with one tap. */
+  const quickYes = (d) => { const l = fieldsOf(d.def, 'd'); const x = l.find((q) => q.key === 'decision'); return Boolean(x && (x.opts || []).includes('Approved') && !l.some((q) => q !== x && q.req) && !d.def.pay && !d.def.medical); };
+  const deskRows = (who, back) => forDesk(who).map(({ d, a }) => { const e = d.values.e || {}; const span = D.isDay(e.from) ? `${day(e.from)}${D.isDay(e.to) && e.to !== e.from ? ` to ${day(e.to)}` : ''}` : e.when || ''; const say = a === 'locked' ? 'Locked: show owner numbers to open it' : [e.kind, span].filter(Boolean).join(', ') || officeStep(d)[0];
+    return `<div class="tdc-row" data-status="warn"><div class="tdc-row-main"><p class="tdc-row-title"><a class="hr-rowlink" href="${who.b}/doc/${d.id}">${esc(d.personName)}: ${esc(d.def.title)}</a></p><p class="tdc-row-sub">${esc(say)}</p></div><div class="tdc-row-act">${a === 'full' && quickYes(d) ? `<form method="post" action="${who.b}/doc/${d.id}/sign"><input type="hidden" name="rev" value="${d.rev}"><input type="hidden" name="tap" value="yes"><input type="hidden" name="back" value="${back}"><input type="hidden" name="d.decision" value="Approved"><button class="tdc-btn tdc-btn-primary" type="submit">Approve</button></form><a class="tdc-btn" href="${who.b}/doc/${d.id}">Answer</a>` : `<a class="tdc-btn tdc-btn-primary" href="${who.b}/doc/${d.id}">Open</a>`}</div></div>`; });
+  /** What one person still owes, as far as the asker may see: to sign, late, never sent, and waiting for the office. */
+  function owes(who) {
+    const out = new Map(); const at = (id) => { if (!out.has(id)) out.set(id, { sign: 0, late: 0, missing: 0, office: 0 }); return out.get(id); }; const late = (conf().dueDays || 14) * 864e5;
+    for (const { d } of visible(who)) if (d.personId && d.status === 'open') { const q = at(d.personId); if (d.turn === 'manager') q.office += 1; else { q.sign += 1; if (Date.now() - new Date(d.created) > late) q.late += 1; } }
+    for (const { x, c } of roster(who)) at(x.id).missing += c.filter((q) => ['missing', 'renew'].includes(q.state)).length; return (id) => out.get(id) || { sign: 0, late: 0, missing: 0, office: 0 };
+  }
   const reviewList = (who) => forDesk(who).map((x) => ({ id: x.d.id, title: x.d.def.title, name: x.d.personName, words: x.a === 'locked' ? 'Locked' : officeStep(x.d)[0] }));
-  return { ownForms: (who) => library(who, true), reviewList, mineLists, docRow, incomplete, rosterFor, packet, archiveDoc, handle, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
+  return { deskRows, owes, ownForms: (who) => library(who, true), reviewList, mineLists, docRow, incomplete, rosterFor, packet, archiveDoc, handle, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
 }
 module.exports = { createForms };

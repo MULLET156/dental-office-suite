@@ -168,14 +168,16 @@ function sign({ store, who, doc, body }) {
   if (String(body.get('rev')) !== String(doc.rev)) no('This form changed since you opened it. Please read it again, then sign.');
   const ph = phaseNow(doc);
   if (ph) doc.values[ph] = readValues(doc, ph, body, true);
-  if (!body.get('consent')) no('Tick the box to agree to sign electronically, or ask for a paper copy.');
-  const typed = String(body.get('typed') || '').trim().slice(0, 120);
+  // The office signs with one tap: they're on their own login, and the button says whose signature it is.
+  const tap = ['draft', 'manager'].includes(a) && body.get('tap') === 'yes';
+  if (!tap && !body.get('consent')) no('Tick the box to agree to sign electronically, or ask for a paper copy.');
+  const typed = tap ? who.name : String(body.get('typed') || '').trim().slice(0, 120);
   const party = a === 'person' || a === 'in-person' ? 'person' : 'manager';
   const expect = party === 'person' ? doc.personName : who.name;
   if (norm(typed) !== norm(expect)) no(`Type the full name exactly as shown: ${expect}.`);
   const strokes = strokesOf(body.get('strokes'));
   if (a === 'in-person' && !strokes.length) no('Please draw the signature: it’s needed when signing in person.');
-  const sig = { party, name: typed, user: a === 'in-person' ? null : who.user, at: new Date().toISOString(), how: a === 'in-person' ? 'in person' : 'own login', ...(a === 'in-person' ? { witness: who.user, witnessName: who.name } : {}), strokes, consent: CONSENT, covers: covers(doc), files: doc.files.length };
+  const sig = { party, name: typed, user: a === 'in-person' ? null : who.user, at: new Date().toISOString(), how: a === 'in-person' ? 'in person' : 'own login', ...(a === 'in-person' ? { witness: who.user, witnessName: who.name } : {}), strokes, consent: tap ? 'Signed with one tap, on their own login.' : CONSENT, covers: covers(doc), files: doc.files.length };
   doc.sigs.push(sig);
   finishSig(store, doc);
   event(doc, who, a === 'in-person' ? `Signed in person by ${typed}` : 'Signed');
