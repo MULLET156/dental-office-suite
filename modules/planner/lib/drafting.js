@@ -41,8 +41,11 @@ function cleanSurf(v) {
  * only B, V, M, O, D, L for teeth ("B/F", "O/I": the chart shows F and I on front teeth, but
  * the API rejects them, 400 "requires a Surf with at least one of …"). F → B, I → O, 5 → V.
  */
-function apiSurf(v) {
-  return cleanSurf(String(v ?? '').toUpperCase().replace(/F/g, 'B').replace(/I/g, 'O').replace(/5/g, 'V'));
+function apiSurf(v, tooth) {
+  const s = String(v ?? '').toUpperCase().replace(/5/g, 'V');
+  // Open Dental checks surfaces per tooth (opendental-claude#165): front teeth F and I, back teeth B and O.
+  if (tooth && predict.isAnterior(tooth)) return cleanSurf(s.replace(/B/g, 'F').replace(/O/g, 'I'));
+  return cleanSurf(s.replace(/F/g, 'B').replace(/I/g, 'O'));
 }
 /** Same surfaces in any order ("DO" and "OD"), F the same as B and I as O. */
 function sameSurfaces(a, b) {
