@@ -125,7 +125,7 @@ A tile entry may have `"headline": true` (§5): at most one tile in the suite, t
 - `search` (optional): `GET <search>?q=<text>`, through the signed pass-through like any page, answers `{ "patients": [ { "patNum": 8133, "name": "R. Millet", "born": "1980-01-31", "status": "Patient" } ] }`: at most 10, from the gateway's patient search, a number finding that patient; `name` in the DESIGN.md "Names of people" form, `born` and `status` optional. Nothing is kept on disk and only the path is logged. The browser asks the first module in the office order that the person can open and that has `search`; **the Dashboard's server never sees the answer** (it still never calls Open Dental).
 - A module marks each patient row with `data-tdc-patient="<PatNum>"`; the Dashboard's `shell.js` adds the menu (DESIGN.md §5 Patient menu).
 
-`icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`, `clipboard`, `note`, `checklist`). Treatment Planner uses `clipboard`, Smart Notes `note`, Office Tasks `checklist` (Ryan, 2026-12-12, #65).
+`icon` is one name from the shared icon set (`calendar`, `search`, `mic`, `chart`, `flask`, `box`, `wrench`, `home`, `settings`, `shield`, `shield-check`, `clipboard`, `note`, `checklist`, `badge`). Treatment Planner uses `clipboard`, Smart Notes `note`, Office Tasks `checklist` (Ryan, 2026-12-12, #65). HR Portal uses `badge` (Ryan, 2026-12-23, #574).
 
 ## 5. Tiles
 
@@ -290,6 +290,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-23: **App icon `badge`** (an ID badge) added to §4's set for HR Portal (Ryan approved, #574). Drawn in `shell.js` (Dashboard 0.58.1).
 - 2026-12-23: **HR module** (`hr`, 127.0.0.1:3111, `"opendental": "none"`) added to the ports (Ryan, kickoff `prompts/14-hr.md`). Additive.
 - 2026-12-22: **Patient links** (Ryan approved, "do 1-5"): optional manifest `patients` (`open`, `label`, `search`) and the row mark `data-tdc-patient`, for the shared patient menu and patient search in Go to (§4).
 - 2026-12-19: **Owner unlock** (Ryan approved, #441): owner logins get signed `X-TDC-Unlock`/`X-TDC-Sig3`; owner-only parts stay behind a 15-minute password pop-up (Dashboard 0.51.0, Practice Numbers). **Tooth numbers from Open Dental** (Ryan approved, #436): `TDC_TEETH` is `universal` or `fdi`, set by the Dashboard from Open Dental, no switch anywhere. `X-TDC-Prov` is set in Settings → **People** (the page Users became). Additive; still contract version 1.
