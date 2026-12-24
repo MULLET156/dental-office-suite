@@ -30,7 +30,7 @@ The one-file install for **Dental Office Suite** (called TDC Office at Toledo De
 | Insurance | Read cards, booklets and EOBs, compare with Open Dental, save after Confirm | `ghcr.io/mullet156/dental-office-suite/insurance` | `127.0.0.1:3108` |
 | Demo Open Dental | An invented practice, used only if you choose it | `ghcr.io/mullet156/opendental-demo` | `127.0.0.1:30223` |
 
-The Lab Tracker starts switched off: turn it on in Dashboard → Settings → Modules and updates. Office Tasks is in the file too and starts off, while staff still use its Hostinger app. Supply Room stays a standalone app for now and joins later.
+The Lab Tracker starts switched off: turn it on in Dashboard → Settings → Modules and updates. Office Tasks and HR Portal start off too; turn them on the same way. Supply Room stays a standalone app for now and joins later.
 
 Treatment Planner, Insurance and the Daysheet's Plan BWX/FMX may save to any patient after Confirm (`WRITE_PATNUMS: "all"` in the file); Smart Notes does too by default. A practice that wants to test first can put a test patient's number there (`WRITE_PATNUMS: "8133"` under that part).
 
