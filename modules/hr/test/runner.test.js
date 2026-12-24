@@ -246,6 +246,7 @@ test('a request in a read-only folder is acted on only once', async () => {
   const dir = tmpDir();
   const d = shared(dir, { autoUpdate: true, pin: null, request: 'roll-back' });
   const file = path.join(d, 'update.json');
+  const whole = Math.floor(Date.now() / 1000); fs.utimesSync(file, whole, whole); // a whole second: near a half, rounding differs on Windows
   const r = createRunner({ configDir: dir, env: {}, quiet: true });
   const st = fs.statSync(file);
   assert.equal(await r.pollUpdateFile(), 'nothing to roll back to');
