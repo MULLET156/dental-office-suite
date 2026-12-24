@@ -8,7 +8,7 @@ const { normalizeLines, sameSurfaces, apiSurf, planNote, PLAN, NOTE, FINDING } =
 
 // What goes in Open Dental's Surf: tooth surfaces in the API's letters, or the arch, quadrant or
 // sextant for codes charted that way (U/L, UR…, 1-6; core 0.49.0, opendental-claude #151).
-const surfArg = (line) => line.area || (line.surfaces ? apiSurf(line.surfaces) : '');
+const surfArg = (line) => line.area || (line.surfaces ? apiSurf(line.surfaces, line.tooth) : '');
 const sameArea = (got, line) => (line.area ? String(got || '').toUpperCase() === line.area : sameSurfaces(got, line.surfaces));
 const examNote = require('../public/examnote');
 const crypto = require('node:crypto');

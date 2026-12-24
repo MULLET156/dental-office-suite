@@ -131,8 +131,10 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       if (o.planPosts > o.failPlanAfter) return jsonResponse(400, { error: { message: 'Fake failure for the test' } });
       const c = o.codes.find((x) => x.ProcCode === body.procCode);
       if (!c) return jsonResponse(400, { error: { message: 'procCode not found' } });
-      // Like the real API (Ryan's office, 2026-12-16): tooth surfaces only as B, V, M, O, D, L.
-      if (body.Surf && /[FI5]/.test(String(body.Surf))) return jsonResponse(400, { error: { message: 'The treatment area for this procedure code requires a Surf with at least one of the following: B/F, V, M, O/I, D, L' } });
+      // Like the real API (Ryan's office, 2026-12-24, opendental-claude#165): surfaces per tooth,
+      // front teeth F and I (never B/O), back teeth B and O (never F/I); 5 never.
+      const front = /^(?:[6-9]|1[01]|2[2-7]|[C-H]|[M-R])$/i.test(String(body.ToothNum || ''));
+      if (body.Surf && body.ToothNum && (front ? /[BO5]/ : /[FI5]/).test(String(body.Surf))) return jsonResponse(400, { error: { message: 'The treatment area for this procedure code requires a Surf with at least one of the following: B/F, V, M, O/I, D, L' } });
       if (c.TreatArea === 'Arch' && !/^[UL]$/.test(String(body.Surf || ''))) return jsonResponse(400, { error: { message: 'Surf must be U or L for an arch procedure' } });
       const surf = c.TreatArea === 'Arch' ? String(body.Surf) : o.surfOrder ? [...String(body.Surf || '')].sort((a, b) => o.surfOrder.indexOf(a) - o.surfOrder.indexOf(b)).join('') : body.Surf || '';
       const rec = { ProcNum: nextProc++, PatNum: Number(body.PatNum), CodeNum: c.CodeNum, ProcStatus: body.ProcStatus, ProcDate: body.ProcDate, ToothNum: body.ToothNum || '', Surf: surf, ToothRange: body.ToothRange || '', Priority: Number(body.Priority) || 0, Dx: Number(body.Dx) || 0, ProvNum: Number(body.ProvNum) || 1, ProcFee: c.Fee };

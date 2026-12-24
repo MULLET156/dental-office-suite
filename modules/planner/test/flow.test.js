@@ -655,7 +655,7 @@ test('front-tooth surfaces F and I are written as B and O, as Open Dental\'s API
     const done = await t.request('POST', `/draft/${id}`, { ...t.as.doctor, body: H.editForm(page.text, { action: 'confirm' }) });
     assert.match(done.location, /done/);
     const mine = t.gateway.procs.filter((p) => p.PatNum === 8133 && ['8', '28'].includes(String(p.ToothNum)));
-    assert.deepEqual(mine.map((p) => `${p.ToothNum} ${p.Surf}`).sort(), ['28 B', '8 MO']);
+    assert.deepEqual(mine.map((p) => `${p.ToothNum} ${p.Surf}`).sort(), ['28 B', '8 MI']);
     const r = await t.request('GET', done.location, t.as.doctor);
     assert.doesNotMatch(r.text, /Partly written|requires a Surf/);
   } finally { await t.close(); }
