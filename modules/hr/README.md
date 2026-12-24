@@ -1,20 +1,28 @@
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal-dark.svg"><img src="https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand/suite/logo-horizontal.svg" alt="Dental Office Suite" height="56"></picture></p>
 
-# HR (Dental Office Suite module)
+# HR Portal (Dental Office Suite module)
 
-The practice's own employee records, inside the Dental Office Suite. This is step 1: **employee records, licenses and certificates, and reminders before they run out**. Documents, signing, printing and importing come next.
+The practice's own employee records and HR forms, inside the Dental Office Suite. Today it has **employee records, licenses with reminders, forms to fill in and sign, and required-form tracking**. The policy manual with its versions, more printing, and importing older papers come next.
 
-> **Don't put real records in yet.** First the Dashboard has to make HR's storage key and keep it in its settings backup (issue #556), and the nightly off-site backup has to include HR's folder (issue #558). Until then HR says "HR isn't ready yet" in the office and saves nothing.
+> **Don't put real records in yet.** First the Dashboard has to make HR's storage key (issue #556), and you save one Dashboard settings backup and keep it somewhere other than the office server. Until the key exists, HR says "HR isn't ready yet" and saves nothing. The nightly off-site backup already covers HR's folder.
 
 ## What's on each page
 
-- **Employees** (owner and office manager): one record per person, with a search, status tiles, and Group by status or job title. Former employees stay on file.
-- **Employee record**: job title, status, temp or not, start date, birthday (never the year), phone, email, address, emergency contacts, Dashboard login, and licenses and certificates. No pay, anywhere.
-- **Licenses and certificates**: number, dates, a note, and up to four pictures or PDFs. A newer one replaces the old one, which stays on file. Continuing education is kept as hours.
-- **Expiring soon**: what has lapsed or runs out within 30, 60 or 90 days, and what's waiting to be checked. The home tile shows the same count, with the kind of license and never a name.
-- **My record** (everyone): the person's own record. Staff add their own certificates with a phone picture. The owner or office manager confirms each one or sends it back.
-- **History**: who added, changed or opened a record, and when. It names the fields, never what was in them.
-- **Settings** (Dashboard → Settings → Apps → HR): which kinds of licenses the office keeps.
+- **Employees** (owner and office manager): one record per person, with a search, status tiles, and Group by. Applicants and former employees are here too.
+- **To review**: certificates to check, requests waiting for an answer, forms out for signature, and drafts.
+- **Required**: who is missing what. **Send all missing forms** sends the rest. **Change the list** sets which forms are required, for whom, once or every year, and can send them by themselves to new people. Form I-9 and the W-4s are ticked off with a date.
+- **Forms**: about 90 forms in plain language. Start one, send it to several people, or print it blank. **Official forms** links to the current government copies.
+- **Expiring**: licenses that lapsed or run out within 30, 60 or 90 days.
+- **My record** (everyone): the person's own record, forms to sign, and copies of what they signed. They can add certificates and correct their own phone, address and emergency contacts.
+- **History**: who added, changed, sent, signed, opened or printed something, and when. It names forms and fields, never what was in them.
+- **Settings** (Dashboard → Settings → Apps → HR Portal): required forms, signed copies, and kinds of licenses.
+
+## Signing
+
+- **On screen:** read it, tick the box to agree, type the full name, and draw a signature. HR keeps who signed, when, the exact wording they saw, and a seal (SHA-256). If anything is changed later, the page shows a red warning.
+- **Someone without a login** signs on an office device with a manager beside them, and the record says who was there.
+- **On paper:** print it, sign it, attach a photo or scan, and file it.
+- A signed form is never edited. To correct one, cancel it (it stays on file) and start a new one.
 
 ## Who sees what
 
@@ -22,10 +30,14 @@ The practice's own employee records, inside the Dental Office Suite. This is ste
 |---|---|---|---|
 | Employee records and licenses | All | All | Their own |
 | Confirm a license | Yes | Yes, but not their own | No |
-| Medical part (hepatitis B and other health papers) | Yes | No | No |
+| Ordinary forms | All | All | Their own |
+| Medical part (hepatitis B, accident reports, leave, health papers) | Yes | Only their own forms | Only their own forms |
+| Pay forms (offers, pay changes, direct deposit) | Yes, after **Show owner numbers** | Only their own | Only their own |
+| A concern or harassment report | Only if it was sent to them | Only if it was sent to them | The person who wrote it |
+| Whole file as a zip, signed copies | Yes | No | No |
 | Delete a record | Yes, by typing the name | No | No |
 
-The medical part never shows on lists, tiles, or the office manager's history.
+Medical and pay papers never show on tiles, the office manager's lists, or their history.
 
 **Linking someone's login:** they open HR once from the Dashboard. Then edit their record and choose their login.
 
@@ -34,6 +46,14 @@ The medical part never shows on lists, tiles, or the office manager's history.
 In HR's data folder: `/config/data` in the container, which is `hr/data/` in the suite's folder on the office server. On a PC it's `data\` next to `server.js`. Every file is encrypted (AES-256-GCM) with `HR_KEY`.
 
 **If that key is lost, the records can't be read again, by anyone.** The Dashboard makes it and its settings backup must hold it. With a wrong key HR locks itself and changes nothing.
+
+**Backup:** the suite's folder, HR included, goes to Backblaze every night. The key is in that same copy, so also keep a Dashboard settings backup somewhere else, such as the password manager.
+
+## Signed copies in the owner's own folder
+
+When the office install connects a folder (`/archive` in the container, `HR_ARCHIVE_DIR` on a PC), HR saves a PDF of each finished form there by itself, by person: `Personnel file`, `Confidential`, `Medical`, `Pay`. The owner can also save one person's whole file as a zip. If the folder can't be reached, HR catches up later.
+
+**These copies are ordinary files.** Anyone who can open the folder can read them, so only the owner's login should reach it. Concerns and complaints are never copied there, because the folder can't keep them to the one person they were sent to.
 
 Encryption protects a copied disk or backup. Someone who runs the office server itself can still reach the key, as with any program there.
 
@@ -47,19 +67,21 @@ Encryption protects a copied disk or backup. Someone who runs the office server 
 
 ## How to test
 
-1. **New employee**: add an invented person. Then **Add a license or certificate** with an expiration date three weeks away.
-2. **Expiring** shows it under "Within 30 days", and the home tile counts it.
-3. Sign in as a staff login and open HR. Only "My record" shows. Link that login on an employee record, then add a certificate and a picture from a phone.
-4. Back as the owner, **Expiring** lists it under "Waiting for you to check". Confirm it, or send it back with a reason.
-5. On an employee record, open the **Medical part**. Sign in as the office manager: it isn't there.
+1. **Employees → New employee**: add an invented person, with a start date.
+2. Open the record. Under **Required forms**, choose **Send** on one form, or **Send all missing**.
+3. Sign in as a staff login and open HR once. As the owner, edit the record and choose that login. The person now sees the forms under **My record**, and can sign one.
+4. As the owner, open the signed form: it shows the signature and "Unchanged since it was signed". Try **PDF copy** and **Print**.
+5. Start an **Offer letter**. Sign in as the office manager: it isn't anywhere.
+6. Add a **license** that runs out in three weeks. **Expiring** and the home tile show it.
+7. For the PDF folder, make an empty folder, put its path after `HR_ARCHIVE_DIR=` in `.env`, restart, and sign a form.
 
 ## In the office (TrueNAS)
 
-The image is `ghcr.io/mullet156/dental-office-suite/hr`. It isn't in the one-file install or the Dashboard's list yet (issues #558 and #559). Once it is, updates come each night from the `hr-v…` releases, and **Settings → Modules and updates** can update now, pin a version or roll back.
+The image is `ghcr.io/mullet156/dental-office-suite/hr`. It's in the one-file install (`installer/tdc-office.yaml`, service `hr`), switched off. It can be turned on once the Dashboard lists it (issue #559). Updates come each night from the `hr-v…` releases, and **Settings → Modules and updates** can update now, pin a version or roll back.
 
 ## Not legal advice
 
-What to keep, for how long, and who may see it are questions for an HR adviser. The open ones are in issue #561. HR keeps everything until the owner deletes it.
+The forms are practical starting points: have an HR adviser or employment lawyer look them over, above all offers, warnings, terminations, leave, accommodation and testing. What to keep, for how long, and who may see it are questions for an HR adviser. The open ones are in issue #561. HR keeps everything until the owner deletes it.
 
 ## For developers
 

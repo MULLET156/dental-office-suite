@@ -11,3 +11,63 @@
 .hr-attach { display: inline-block; }
 .hr-attach:focus-within .tdc-btn { outline: 2px solid var(--tdc-accent); outline-offset: 2px; }
 @media (max-width: 640px) { .hr-by .tdc-seg-label { display: none; } }
+/* Forms, signing and paper */
+.hr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+.hr-right { margin-left: auto; }
+.hr-paper { max-width: 860px; line-height: 1.55; }
+.hr-paper h3 { margin: 18px 0 2px; font-size: 18px; }
+.hr-paper p, .hr-paper ul { margin: 0 0 12px; max-width: 75ch; }
+.hr-paper.tdc-form p, .hr-paper.tdc-form ul { margin: 0; }
+.hr-paper li + li { margin-top: 6px; }
+.hr-answer { display: grid; gap: 2px; margin: 0 0 12px; }
+.hr-label { font-size: 13px; font-weight: 600; color: var(--tdc-muted); }
+.hr-value { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hr-none { color: var(--tdc-muted); }
+.tdc-form label.hr-check, .hr-check { display: flex; align-items: flex-start; gap: 10px; min-height: 32px; font-weight: 400; font-size: 15px; }
+.hr-check input { flex: none; margin-top: 3px; }
+.hr-check span { max-width: 70ch; }
+.hr-rows { display: grid; gap: 12px; }
+.hr-rowset { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: end; }
+.hr-rows > .tdc-btn { justify-self: start; }
+.hr-sign { display: grid; gap: 14px; border: 2px solid var(--tdc-accent) !important; }
+.hr-pad { display: grid; gap: 6px; justify-items: start; }
+.hr-pad canvas { width: 100%; max-width: 600px; aspect-ratio: 600 / 160; background: #fff; border: 1px solid var(--tdc-line); border-radius: var(--tdc-radius); touch-action: none; cursor: crosshair; }
+.hr-sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--tdc-line); }
+.hr-sigbox { break-inside: avoid; }
+.hr-sigbox p { margin: 4px 0 0 !important; }
+.hr-sig { display: block; width: 100%; max-width: 300px; background: #fff; border-bottom: 1px solid var(--tdc-ink); }
+.hr-sig polyline { fill: none; stroke: #1F2D33; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.hr-typed { display: block; max-width: 300px; min-height: 56px; padding-top: 18px; font: italic 26px Georgia, "Times New Roman", serif; border-bottom: 1px solid var(--tdc-ink); }
+.hr-seal { font-size: 13px; color: var(--tdc-muted); }
+.hr-office details + details { border-top: 1px solid var(--tdc-line); }
+details > summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+details[open] > summary { margin-bottom: 6px; }
+.hr-history { margin: 0; padding-left: 20px; font-size: 14px; }
+.hr-print { background: #fff; color: #111; }
+.hr-printbar { display: flex; gap: 10px; padding: 14px 24px; }
+.hr-sheet { max-width: 760px; margin: 0 auto; padding: 8px 24px 40px; font-size: 15px; }
+.hr-sheet header { border-bottom: 2px solid #111; margin-bottom: 18px; }
+.hr-sheet h1 { font-size: 24px; margin: 0 0 4px; color: #111; }
+.hr-sheet header p, .hr-sheet footer, .hr-print .hr-label, .hr-print .hr-none, .hr-print .hr-seal, .hr-print .tdc-hint { color: #444; }
+.hr-practice { font-weight: 700; margin: 0 !important; }
+.hr-sheet footer { margin-top: 20px; font-size: 12px; }
+.hr-print .hr-answer { break-inside: avoid; }
+@media print { .hr-sheet { max-width: none; padding: 0; font-size: 11pt; } }
+@media (max-width: 640px) { .hr-right { margin-left: 0; } .hr-go .tdc-btn { flex: 1 1 100%; justify-content: center; } }
+.hr-over { position: relative; z-index: 1; }
+.hr-inline { display: flex !important; flex-wrap: wrap; max-width: none; gap: 8px; align-items: center; }
+.hr-inline input { min-height: 40px; width: 160px !important; }
+.hr-picks { flex-wrap: wrap; }
+.hr-picks select { width: 190px !important; }
+.hr-picks select + select { width: 120px !important; }
+.hr-bar-meter { display: block; width: 120px; height: 8px; margin-top: 6px; accent-color: var(--tdc-ok); }
+.hr-progress .hr-bar-meter { width: min(100%, 360px); }
+.hr-steps { margin: 0; padding-left: 22px; }
+.hr-line { display: block; height: 26px; border-bottom: 1px solid #777; }
+.hr-signline { height: 40px; }
+.hr-opt { display: inline-block; margin-right: 18px; }
+.hr-blanktable td { height: 28px; }
+@media (max-width: 640px) { .tdc-row:has(> .hr-over), .tdc-row:has(> .tdc-row-act form) { flex-wrap: wrap; } }
+
+.hr-wide { max-width: none; }
+.hr-wide > * { max-width: none; }

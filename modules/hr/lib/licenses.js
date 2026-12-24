@@ -26,7 +26,7 @@ function current(list, kindOf) {
 }
 /** Everything lapsed or due within 90 days, for people who still work here, soonest first. */
 function expiring({ people, licenses, kindOf, now }) {
-  const here = new Map(people.filter((x) => x.status !== 'former').map((x) => [x.id, x]));
+  const here = new Map(people.filter((x) => x.status !== 'former' && x.status !== 'applicant').map((x) => [x.id, x]));
   return current(licenses, kindOf).filter((c) => here.has(c.person) && kindOf(c.kind).on !== false && !kindOf(c.kind).adds)
     .map((c) => ({ c, person: here.get(c.person), kind: kindOf(c.kind), ...stage(c.expires, now), renewal: licenses.some((q) => q.person === c.person && q.kind === c.kind && !q.confirmed) }))
     .filter((x) => x.step === 'lapsed' || typeof x.step === 'number').sort((a, b) => a.days - b.days);
