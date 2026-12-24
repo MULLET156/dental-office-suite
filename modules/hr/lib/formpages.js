@@ -317,9 +317,9 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
       const n = roster(who).filter((q) => !q.c.every(R.settled)).length;
       return { title: 'Required HR forms', value: String(n), label: n === 1 ? 'person has forms missing' : 'people have forms missing', status: n ? 'warn' : 'ok', items: [], link: '/required', updated: new Date().toISOString() };
     }
-    const list = id === 'mine' ? waitingOnMe(who) : forDesk(who); const n = list.length + (id === 'mine' ? 0 : who.checks);
-    return { title: id === 'mine' ? 'My HR forms' : 'HR to review', value: String(n), label: id === 'mine' ? (n === 1 ? 'form to sign' : 'forms to sign') : (n === 1 ? 'thing to look at' : 'things to look at'), status: n ? 'warn' : 'ok',
-      items: list.slice(0, 8).map((x) => ({ text: (x.d.def.file === 'confidential' || ownerOnly(x.d.def) ? 'Confidential form' : x.d.def.title).slice(0, 60), href: `/doc/${x.d.id}` })), link: id === 'mine' ? '/me' : '/desk', updated: new Date().toISOString() };
+    const list = id === 'mine' ? waitingOnMe(who) : forDesk(who); const own = id === 'mine' ? who.renewals || [] : []; const n = list.length + (id === 'mine' ? own.length : who.checks); // the suite shows this number on the HR button, on every page
+    return { title: id === 'mine' ? 'My HR' : 'HR to review', value: String(n), label: id === 'mine' ? (n === 1 ? 'thing to do' : 'things to do') : (n === 1 ? 'thing to look at' : 'things to look at'), status: own.some((r) => r.late) ? 'alert' : n ? 'warn' : 'ok',
+      items: [...own.map(({ text, href }) => ({ text, href })), ...list.map((x) => ({ text: (x.d.def.file === 'confidential' || ownerOnly(x.d.def) ? 'Confidential form' : x.d.def.title).slice(0, 60), href: `/doc/${x.d.id}` }))].slice(0, 8), link: id === 'mine' ? '/' : '/desk', updated: new Date().toISOString() };
   }
 
 

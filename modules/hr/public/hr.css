@@ -104,3 +104,4 @@ button.hr-tile { width: 100%; height: 100%; font: inherit; text-align: left; cur
 .hr-adminlink { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
 .hr-adminlink > div { flex: 1 1 200px; }
 .hr-adminlink h3, .hr-adminlink p { margin: 0; }
+.hr-remind { position: relative; z-index: 1; }

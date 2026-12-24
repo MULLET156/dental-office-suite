@@ -80,3 +80,16 @@ run('everything is still there after a restart', async (t) => { const { hana } =
 for (const why of ['no-key', 'wrong-key']) run(`${why}: says so, saves nothing`, async (t) => {
   assert.equal((await t.get('/health', owner, { sign: false })).status, 200); const r = await t.get('/admin', owner); assert.equal(r.status, 503); assert.ok(r.text.includes(why === 'no-key' ? 'isn’t ready yet' : 'HR is locked')); assert.equal((await t.post('/person/new', owner, { name: 'Pat' })).status, 503); assert.equal((await t.get('/tiles/expiring', owner)).json.status, 'warn'); assert.equal((await t.get('/manifest.json', owner)).json.id, 'hr');
 }, { noStore: why });
+
+test('renewals: the person is told on every page of the suite, once, and only about their own', async () => {
+  const t = await start(); try { const a = await t.person('Andy Assistant', { login: 'andy', phone: '555-0100', email: 'andy@example.com' }); const h = await t.person('Hana Hygienist', { login: 'hana' }); const tile = async (w) => JSON.parse((await t.get('/tiles/mine', w)).text); const before = Number((await tile(staff)).value);
+    await t.license(admin, a, { number: '1', issued: '2024-07-01', expires: '2026-07-10' }); await t.license(admin, h, { number: '2', issued: '2024-07-01', expires: '2027-07-10' }); const x = await tile(staff); assert.equal(Number(x.value), before + 1); assert.equal(x.status, 'warn'); assert.ok(x.items[0].text.startsWith('Renew your CPR')); assert.equal((await t.get(x.items[0].href, staff)).status, 200); assert.ok(!JSON.stringify(await tile(other)).includes('Renew'));
+    const e = (await t.get('/expiring', admin)).text; assert.ok(e.includes('sms:5550100') && e.includes('mailto:andy%40example.com')); await t.post(`/person/${a}/license`, staff, { kind: 'cpr', number: '3', issued: '2026-06-01', expires: '2028-06-01' }); assert.equal(Number((await tile(staff)).value), before, 'quiet while the new one waits to be checked'); assert.ok(!(await t.get('/', staff)).text.includes('Renew your'));
+    await t.license(admin, h, { number: '4', kind: 'cpr', issued: '2020-01-01', expires: '2020-02-01' }); assert.equal((await tile(other)).status !== 'alert', true, 'an old one that was replaced doesn’t count');
+  } finally { await t.close(); }
+});
+test('adding a certificate with its file: the entry first, plain answers for the page', async () => {
+  const t = await start(); try { const a = await t.person('Andy Assistant', { login: 'andy' }); const u = `/person/${a}/license`; assert.ok((await t.get(u, staff)).text.includes('Choose a PDF or picture')); const bad = await t.post(u, staff, { kind: '', reply: 'json' }); assert.equal(bad.status, 400); assert.equal(JSON.parse(bad.text).ok, false);
+    const r = JSON.parse((await t.post(u, staff, { kind: 'cpr', number: '1', reply: 'json' })).text); assert.ok(r.ok && /\/license\/[a-f0-9]{20}$/.test(r.url)); const p = r.url.replace(/^\/m\/hr/, ''); assert.equal((await t.post(`${p}/file`, staff, Buffer.from('%PDF-1.4\nx\n%%EOF'), { type: 'application/pdf' })).status, 200); assert.ok((await t.get(p, staff)).text.includes('Open the PDF'));
+  } finally { await t.close(); }
+});

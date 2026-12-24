@@ -17,6 +17,8 @@ HR has two sides. It opens on **your own page**. The owner and office manager al
 - **My info**: their own record. They can correct their own phone, address and emergency contacts.
 - **Policies**: the manual, the policies that apply to them, and their job description.
 
+**Renewals:** from 90 days before a license runs out, the person sees **Renew your …** on their Home, and the number on the HR button counts it on every page of the suite. It stops when they add the new one. In HR Admin, **Expiring licenses** has a text or email reminder ready to send for each person; HR sends nothing by itself.
+
 **HR Admin** (owner and office manager):
 
 - **Overview**: what needs the office, and the next 30 days (time off, birthdays, work anniversaries, returns from leave).
