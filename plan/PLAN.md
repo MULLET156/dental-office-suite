@@ -21,10 +21,32 @@ The practice runs **Open Dental 26.2.40**. Every module reaches Open Dental only
 | Shared Design | `plan/` (DESIGN.md, `brand/`) | Keeps every page in one look: DESIGN.md, logos, fonts, reference pictures; keeps Lab Tracker, Supply Room and Office Tasks in line; reviews the Dashboard's shared look and module pages. | None |
 | Lab Tracker | `modules/lab/` (old app: MULLET156/lab-tracker, retired) | Lab cases: sent, due back, received, checked, seated. A suite module since 2026-12-12; the old PHP app on Hostinger is retired (Ryan). | Read and write lab cases (once it's a module) |
 | Supply Room | `MULLET156/TDC-Supply-Room` | Supply inventory, order list, suppliers, price history, and its Claude connector. PHP app on Hostinger now; becomes a module **later**. | **None** |
-| Office Tasks | `MULLET156/TDC-Office-Tasks` | Recurring office tasks: daily to yearly checklists, subtasks, the Downtime list and a completion log (renamed from Maintenance Tracker, 2026-12-12; an equipment-maintenance log will be its own app later). PHP app on Hostinger now; becomes a module **later**. | **None** |
+| Office Tasks | `MULLET156/TDC-Office-Tasks` | Recurring office tasks: daily to yearly checklists, subtasks, the Downtime list and a completion log (renamed from Maintenance Tracker, 2026-12-12). **Equipment and the sterilization log go into the Office Tasks module** (Ryan, 2026-12-24; not a separate app): see "Equipment and sterilization (Office Tasks)". PHP app on Hostinger now; becomes a module **later**. | **None** |
 | Install | `installer/` | `tdc-office.yaml`, the one file that installs the gateway, the Dashboard and every module with Docker, plus INSTALL/UPDATE/BACKUP docs. Later, the Windows installer. | — |
 
 The Supply Room and Office Tasks work well on Hostinger today and **stay as they are for now** (the Lab Tracker's Hostinger app is retired: it is the `lab` module, Ryan 2026-12-12). They become modules **in a later stage** (Ryan, 2026-11-29): see "Standalone apps become modules (later)" below. Until then, the Dashboard links to them and shows their tiles.
+
+
+## Equipment and sterilization (Office Tasks)
+
+Ryan, 2026-12-24: equipment care and the sterilization log are part of the **Office Tasks module** (`modules/tasks/`), not a new app, because their due dates are just more office tasks. Built in the **suite module only**, not the Hostinger app. No Open Dental, no patient data.
+
+**Equipment** (a new tab):
+- **The list**, by op or room: chairs, delivery units, handpieces, suction and compressor, sterilizers (Statim, Lexa), ultrasonic, CEREC mill, ProMax, x-ray units, anything the office adds. Each item has a make and model, serial number, where it is, install date, warranty end, the service company and its phone number, photos and the manual (PDF).
+- **Report a problem:** anyone picks the op and the item, says what's wrong and adds a photo. It stays open until someone marks it fixed with what was done. A Home tile shows open problems (owner, admin; everyone sees their own reports).
+- **Service history:** every valve, O-ring, filter, lubrication or repair: date, who, parts, cost (owner/admin only), notes, photos.
+- **Service schedules are Office Tasks tasks** tied to the item (for example "Op 3 delivery unit: O-rings every 6 months"). They show in Today and Overdue like any task; finishing one writes the service record and schedules the next.
+- Later: a part can link to its Supply Room item (when Supply becomes a module).
+
+**Sterilization log** (a new tab), one per sterilizer:
+- **Every load:** date and time, sterilizer, cycle type, load number, what was in it (instruments, handpieces, packs), the chemical indicator or integrator result (pass/fail), who ran it, and a photo of the printout or the integrator if wanted. A failed load says what was done (re-run, items re-processed).
+- **Spore (biological) tests:** the weekly test per sterilizer (in-office incubator or mail-in), the lot, date sent, result and date. A failed test flags the sterilizer, lists the loads since the last good test, and asks for a retest; it stays red until a passing retest.
+- **Reminders and a Home tile:** a spore test not done this week, a result still pending, a failed test (red), a failed load.
+- **Printable log** for any date range (inspections). Records are never edited: a correction is a new entry pointing to the old one. Kept forever by default.
+- Later, if the sterilizers can export their cycle records (USB or network), import them instead of typing each load.
+- The Office Tasks agent confirms the Oregon Board of Dentistry's rules for spore-test frequency and record keeping and writes them in a plain note for Ryan to check; it doesn't decide them.
+
+Waterline tests (the dental unit water lines) use the same pattern: scheduled test, result, a failed one flags the op.
 
 ## Where it runs (Ryan, 2026-11-27 and 2026-11-29)
 
