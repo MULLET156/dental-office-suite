@@ -7,7 +7,7 @@
 // "<part>-v<version>"; the others have a repo each, tagged "v<version>".
 const SUITE = 'MULLET156/dental-office-suite';
 // Office Tasks moved into the suite (modules/tasks, tags "tasks-v…"; it still said TDC-Office-Tasks until 2026-12-16).
-const SUITE_PARTS = ['dashboard', 'daysheet', 'finder', 'planner', 'notes', 'speech', 'numbers', 'insurance', 'lab', 'tasks'];
+const SUITE_PARTS = ['dashboard', 'daysheet', 'finder', 'planner', 'notes', 'speech', 'numbers', 'insurance', 'lab', 'tasks', 'hr'];
 const REPOS = {
   ...Object.fromEntries(SUITE_PARTS.map((id) => [id, SUITE])),
   gateway: 'MULLET156/opendental-claude',

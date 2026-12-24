@@ -12,6 +12,7 @@
 // lines it doesn't own. Files are mode 600, folders 700. No value is ever
 // logged or returned to a browser; callers only learn whether a key is set.
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
 
 const ID_RE = /^[a-z][a-z0-9-]{1,30}$/;
@@ -38,6 +39,8 @@ function writeAtomic(file, text) {
   try { fs.chmodSync(file, 0o600); } catch { /* Windows */ }
 }
 
+
+const HR_KEY_RE = /^[0-9a-f]{64}$/;
 
 class ModuleFiles {
   constructor(dir) {
@@ -175,7 +178,30 @@ class ModuleFiles {
   // Makes the folder match the Dashboard's settings (at startup and after each change).
   sync(modules) {
     for (const m of modules) if (m.secret) this.setSecret(m.id, m.secret);
+    this.ensureHrKey(modules);
     this.writeEnabled(modules);
+  }
+
+  // HR_KEY (CONTRACT §8, #556; Ryan OK 2026-12-23): HR's storage key, 32 random bytes as 64 hex. Made once,
+  // when hr is switched on, and NEVER replaced or removed by the Dashboard: not when hr is switched off and
+  // on, not when MODULE_SECRET is renewed. Losing it loses every HR file, so the settings backup carries it.
+  // Never shown, logged or sent to a browser.
+  hrKey() {
+    const k = this.read('hr').get('HR_KEY');
+    return HR_KEY_RE.test(k || '') ? k : null;
+  }
+  ensureHrKey(modules) {
+    const hr = modules.find((m) => m.id === 'hr' && !m.builtIn);
+    if (!hr || hr.enabled === false || this.hrKey()) return false;
+    return this.update('hr', { HR_KEY: crypto.randomBytes(32).toString('hex') });
+  }
+  // Restore (#556): put the backup's key back. A different key already here is kept as HR_KEY_REPLACED,
+  // never thrown away (files written with it would be lost otherwise).
+  restoreHrKey(k) {
+    if (!HR_KEY_RE.test(k || '')) return false;
+    const now = this.hrKey();
+    if (now === k) return false;
+    return this.update('hr', now ? { HR_KEY: k, HR_KEY_REPLACED: now } : { HR_KEY: k });
   }
 
   // CONTRACT §8 (Ryan, 2026-12-01, #52): after the gateway's Open Dental changes, an empty
@@ -197,4 +223,4 @@ class ModuleFiles {
   rechecks(ids) { return ids.map((id) => ({ id, done: !fs.existsSync(this.recheckPath(id)) })); }
 }
 
-module.exports = { ModuleFiles, GATEWAY_KEY_RE, parse };
+module.exports = { ModuleFiles, GATEWAY_KEY_RE, HR_KEY_RE, parse };

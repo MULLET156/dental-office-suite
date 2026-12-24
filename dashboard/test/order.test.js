@@ -13,7 +13,7 @@ test('standard order, Move up / Move down, history, nav order, reset', async (t)
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const nav = async () => JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).order;
-  assert.deepEqual(await nav(), ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks']);
+  assert.deepEqual(await nav(), ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks', 'hr']);
   let page = (await ctx.req('GET', '/settings/modules', { cookie })).text;
   assert.match(page, /Home<\/span><kbd>Alt \+ 1<\/kbd>/);
   assert.match(page, /data-order="lab"[\s\S]*?<kbd>Alt \+ 8<\/kbd>/);
@@ -74,7 +74,7 @@ test('drag to reorder: the whole order at once, only the same modules', async (t
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const nav = async () => JSON.parse((await ctx.req('GET', '/api/nav', { cookie })).text).order;
-  const want = ['lab', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'supply', 'tasks'];
+  const want = ['lab', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'supply', 'tasks', 'hr'];
   await ctx.post('/settings/modules/order', { order: want.join(',') }, { cookie });
   assert.deepEqual(await nav(), ['dashboard', ...want]);
   assert.match((await ctx.req('GET', '/settings/history', { cookie })).text, /Module order saved\./);

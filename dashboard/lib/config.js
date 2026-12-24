@@ -248,7 +248,7 @@ class Config {
   // Alt + number (Home is always 1). Saved as one list of ids; anything not in it follows, in the
   // standard order. Switched-off modules keep their place.
   moduleOrder(ids) {
-    const STANDARD = ['daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks'];
+    const STANDARD = ['daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks', 'hr'];
     const want = new Set(ids);
     const saved = (Array.isArray(this.data.moduleOrder) ? this.data.moduleOrder : []).filter((id) => want.has(id));
     const rest = [...STANDARD.filter((id) => want.has(id)), ...ids.filter((id) => !STANDARD.includes(id))];
