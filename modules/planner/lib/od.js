@@ -224,7 +224,7 @@ function createSwitchableOd({ getUrl, getKey, fetch, now, refreshMs = REFRESH_MS
   };
   return {
     read: call('read'), write: call('write'), getPatient: call('getPatient'), searchPatients: call('searchPatients'),
-    priorities: call('priorities'), diagnoses: call('diagnoses'), procedureButtons: call('procedureButtons'), lookupCode: call('lookupCode'), report: call('report'), health: call('health'), checkStage: call('checkStage'),
+    priorities: call('priorities'), diagnoses: call('diagnoses'), procedureButtons: call('procedureButtons'), lookupCode: call('lookupCode'), planFees: call('planFees'), report: call('report'), health: call('health'), checkStage: call('checkStage'),
     cachedName: (n) => (inner ? inner.cachedName(n) : null),
     /** Forget everything remembered from Open Dental (names, codes, priorities). */
     reset() { inner = null; builtFor = ''; },

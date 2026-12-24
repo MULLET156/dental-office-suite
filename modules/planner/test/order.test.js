@@ -131,3 +131,11 @@ test('fees: each line, each visit and the plan, from the patient\'s fee schedule
     assert.doesNotMatch(page2.text, /tdc-ln-fee|Plan \$|tdc-ord-fee/, 'fees can\'t be read: none shown');
   } finally { await t2.close(); }
 });
+
+test('the office connection (createSwitchableOd) passes on every call the plain one has (0.24.0 broke on planFees)', () => {
+  const { createOd, createSwitchableOd } = require('../lib/od');
+  const plain = createOd({ url: 'http://127.0.0.1:1', key: 'k', fetch: async () => { throw new Error('no'); } });
+  const sw = createSwitchableOd({ getUrl: () => 'http://127.0.0.1:1', getKey: () => 'k', fetch: async () => { throw new Error('no'); } });
+  const skip = new Set(['client']);
+  for (const name of Object.keys(plain)) if (typeof plain[name] === 'function' && !skip.has(name)) assert.equal(typeof sw[name], 'function', name);
+});
