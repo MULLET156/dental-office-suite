@@ -15,6 +15,8 @@ WORKDIR /app
 COPY package.json server.js ./
 COPY lib ./lib
 COPY public ./public
+# The sign-up page runs from this same image in its own container: node signup/server.js (#580).
+COPY signup ./signup
 COPY scripts/runner.js scripts/init.js ./scripts/
 # AUTO_UPDATE is left unset so the Dashboard's update.json decides (CONTRACT §10).
 ENV NODE_ENV=production UPDATE_HOUR=3 PORT=3111

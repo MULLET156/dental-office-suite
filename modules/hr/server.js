@@ -47,9 +47,10 @@ function openStore() {
 openStore();
 // Ordinary PDF copies for the owner's own folder: the install mounts it at /archive. Off when it isn't there.
 const archive = createArchive(env.HR_ARCHIVE_DIR || (env.TDC_CONFIG ? '/archive' : null));
-const app = createApp({ secret: settings.secret, store: () => store, problem: () => trouble, practice: settings.practice, suite: createPeople(managed ? path.join(path.dirname(sharedFile), 'people.json') : null), archive, claude: createClaude({ getApiKey: settings.ai }), model: settings.model, log });
+const app = createApp({ secret: settings.secret, store: () => store, problem: () => trouble, practice: settings.practice, suite: createPeople(managed ? path.join(path.dirname(sharedFile), 'people.json') : null), archive, claude: createClaude({ getApiKey: settings.ai }), model: settings.model, log, signup: { local: env.HR_SIGNUP_LOCAL || '', dir: env.HR_SIGNUP_DIR || '' } });
 const sweep = () => { try { app.sweep(); } catch (e) { log({ time: new Date().toISOString(), event: 'sweep_failed', code: e.code || e.name }); } };
 setTimeout(sweep, 60000).unref(); setInterval(sweep, 3600000).unref(); // copies that are missing, and the monthly law check
+setTimeout(() => { app.signups().catch(() => {}); }, 2000).unref(); // also writes the public key the sign-up page needs
 setInterval(() => { app.signups().catch(() => {}); }, 15000).unref(); // sign-ups from home: nothing is called unless a link is out
 settings.start();
 
