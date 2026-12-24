@@ -29,6 +29,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Supply Room (`supply`) | `127.0.0.1:3106` | Dashboard only |
 | Office Tasks (`tasks`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
+| HR (`hr`) | `127.0.0.1:3111` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
 | Speech service (`speech`: whisper.cpp, its own part, `services/speech/`; API: `GET /health`, `POST /model`, `POST /transcribe`, `POST /test`) | `127.0.0.1:3110` | Treatment Planner and Smart Notes (`/health`, `/transcribe`); the Dashboard's **Settings → Dictation** alone sends `/model` and `/test` (Ryan, 2026-12-15) |
 | Next modules | `3111` | Assigned in this file |
@@ -289,6 +290,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-23: **HR module** (`hr`, 127.0.0.1:3111, `"opendental": "none"`) added to the ports (Ryan, kickoff `prompts/14-hr.md`). Additive.
 - 2026-12-22: **Patient links** (Ryan approved, "do 1-5"): optional manifest `patients` (`open`, `label`, `search`) and the row mark `data-tdc-patient`, for the shared patient menu and patient search in Go to (§4).
 - 2026-12-19: **Owner unlock** (Ryan approved, #441): owner logins get signed `X-TDC-Unlock`/`X-TDC-Sig3`; owner-only parts stay behind a 15-minute password pop-up (Dashboard 0.51.0, Practice Numbers). **Tooth numbers from Open Dental** (Ryan approved, #436): `TDC_TEETH` is `universal` or `fdi`, set by the Dashboard from Open Dental, no switch anywhere. `X-TDC-Prov` is set in Settings → **People** (the page Users became). Additive; still contract version 1.
 - 2026-12-15: **Flex connection** (Ryan approved, #335): Settings → Connections gets a **Flex** card with one field, the Flex address, sent as `FLEX_URL` to switched-on modules whose manifest `uses` `"flex"` (§4, §8). Modules show the standard **Open in Flex** control (DESIGN §5) on an open patient and on patient rows, only when `FLEX_URL` is set; Insurance drops its own Flex field. Additive; still contract version 1.
