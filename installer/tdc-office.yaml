@@ -96,7 +96,7 @@ services:
           chown -R 568:568 speech/data
         fi
         # One settings folder and one data folder per module id (CONTRACT §1), and the speech service.
-        for id in daysheet finder planner notes numbers lab supply tasks insurance speech; do
+        for id in daysheet finder planner notes numbers lab supply tasks hr insurance speech; do
           for d in "module-settings/$$id" "$$id"; do
             [ -d "$$d" ] || mkdir -p "$$d"
             chown 568:568 "$$d"
@@ -174,6 +174,20 @@ services:
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/daysheet } }
 
 
+
+  # HR (dental-office-suite modules/hr), 127.0.0.1:3111: employee records, licenses and
+  # reminders, encrypted on disk with HR_KEY (from the Dashboard, in module.env). No Open Dental,
+  # so no GATEWAY_URL. Off until Settings -> Modules and updates; INSTALL.md "HR" first.
+  hr:
+    <<: *app
+    image: ghcr.io/mullet156/dental-office-suite/hr:latest
+    environment:
+      TZ: *tz
+      PORT: "3111"
+      UPDATE_HOUR: "3"
+    volumes:
+      - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: hr } }
+      - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/hr } }
   # Office Tasks (dental-office-suite modules/tasks), 127.0.0.1:3107: the office checklist.
   # No Open Dental, so no GATEWAY_URL and no gateway key. Off until Settings -> Modules and updates.
   tasks:

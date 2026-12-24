@@ -18,7 +18,7 @@ function compose(...args) {
 const cfg = compose();
 const skip = cfg ? false : 'Docker Compose not available';
 
-const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'], 'lab': ['lab', '3105'], 'notes': ['notes', '3109'], 'tasks': ['tasks', '3107'] };
+const MODULES = { 'daysheet': ['daysheet', '3101'], 'numbers': ['numbers', '3104'], 'finder': ['finder', '3102'], 'insurance': ['insurance', '3108'], 'lab': ['lab', '3105'], 'notes': ['notes', '3109'], 'tasks': ['tasks', '3107'], 'hr': ['hr', '3111'] };
 const mount = (s, target) => (s.volumes || []).find((v) => v.target === target);
 
 test('the three settings are at the top, before any service', () => {
@@ -47,6 +47,7 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
     'insurance': 'ghcr.io/mullet156/dental-office-suite/insurance:latest',
     'lab': 'ghcr.io/mullet156/dental-office-suite/lab:latest',
     'tasks': 'ghcr.io/mullet156/dental-office-suite/tasks:latest',
+    'hr': 'ghcr.io/mullet156/dental-office-suite/hr:latest',
   };
   for (const [n, img] of Object.entries(want)) assert.equal(cfg.services[n].image, img, n);
 });
