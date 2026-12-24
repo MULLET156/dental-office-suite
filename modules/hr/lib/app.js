@@ -3,7 +3,7 @@
 // Plain HTML forms, so every page works on any device; public/hr.js adds search, tiles and picture uploads.
 const http = require('node:http'); const fs = require('node:fs'); const path = require('node:path');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
-const D = require('./dates'); const L = require('./licenses'); const { goodKey } = require('./vault'); const { createForms } = require('./formpages'); const { makePdf } = require('./pdf');
+const D = require('./dates'); const L = require('./licenses'); const { goodKey } = require('./vault'); const { createForms } = require('./formpages'); const { createLaws, HOME } = require('./laws'); const { STATES, stateName } = require('./states'); const { makePdf } = require('./pdf');
 
 const VERSION = require('../package.json').version;
 const ALL = ['owner', 'admin', 'doctor', 'hygienist', 'assistant', 'front']; const DESK = ['owner', 'admin'];
@@ -12,7 +12,9 @@ const MANIFEST = {
   icon: 'note', // becomes `badge` once CONTRACT §4 has it (#574)
   roles: ALL, nav: [{ label: 'HR', path: '/' }, { label: 'My record', path: '/me' }, { label: 'Forms', path: '/forms' }],
   tiles: [{ id: 'expiring', title: 'Expiring soon', path: '/tiles/expiring', roles: DESK, refreshSeconds: 900 },
-    { id: 'mine', title: 'My HR forms', path: '/tiles/mine', roles: ALL, refreshSeconds: 300 }, { id: 'desk', title: 'HR to review', path: '/tiles/desk', roles: DESK, refreshSeconds: 300 }, { id: 'required', title: 'Required HR forms', path: '/tiles/required', roles: DESK, refreshSeconds: 900 }],
+    { id: 'mine', title: 'My HR forms', path: '/tiles/mine', roles: ALL, refreshSeconds: 300 }, { id: 'desk', title: 'HR to review', path: '/tiles/desk', roles: DESK, refreshSeconds: 300 }, { id: 'required', title: 'Required HR forms', path: '/tiles/required', roles: DESK, refreshSeconds: 900 },
+    { id: 'laws', title: 'HR law updates', path: '/tiles/laws', roles: ['owner'], refreshSeconds: 3600 }],
+  uses: ['ai'], // law updates (laws.js): the state, the headcount and blank forms, never a person
   opendental: 'none', settings: { path: '/settings', description: 'Licenses, required forms and signed copies', roles: DESK },
 };
 const MAX_FILE = 10 * 1024 * 1024;
@@ -24,13 +26,13 @@ const { Refused, no } = require('./flow');
 /**
  * store: () => the open store, or null while there is no key yet; problem: () => 'no-key' | 'wrong-key' | null
  */
-function createApp({ secret, store: getStore, problem = () => null, practice = () => '', archive = { on: () => false }, log = () => {}, clock = () => new Date() }) {
+function createApp({ secret, store: getStore, problem = () => null, practice = () => '', archive = { on: () => false }, claude = { ready: () => false }, model = () => '', log = () => {}, clock = () => new Date() }) {
   const getSecret = typeof secret === 'function' ? secret : () => secret;
   const isOwner = (w) => w.roles.includes('owner'); const isDesk = (w) => hasRole(w, DESK);
   const seenViews = new Map();
-  let formsFor = null; let formsNow = null;
+  let formsFor = null; let formsNow = null; let lawsNow = null;
   /** The forms side, tied to the open store. */
-  const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; formsNow = createForms({ store: s.forms, archive, practice, log }); } return s ? formsNow : null; };
+  const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; lawsNow = createLaws({ store: s.forms, claude, model, log, clock }); s.forms.formOf = lawsNow.formOf; formsNow = createForms({ store: s.forms, archive, practice, log }); } return s ? formsNow : null; };
 
   async function handle(req, res, who) {
     const url = new URL(req.url, 'http://module'); const p = url.pathname; const get = req.method === 'GET'; const post = req.method === 'POST'; const b = esc(who.base);
@@ -42,13 +44,13 @@ function createApp({ secret, store: getStore, problem = () => null, practice = (
     const st = p.match(/^\/static\/(hr\.js|hr\.css)$/);
     if (st && get) return send(200, fs.readFileSync(path.join(__dirname, '..', 'public', st[1])), st[1].endsWith('js') ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
     if (!get && !post) return send(405, 'Not allowed', 'text/plain');
-    const desk = isDesk(who); const owner = isOwner(who); const S = getStore(); const A = forms(); let mine = null; let me = null;
+    const desk = isDesk(who); const owner = isOwner(who); const S = getStore(); const A = forms(); const W = lawsNow; let mine = null; let me = null;
 
     // ---------- shell ----------
     function page({ title, head, help, body, status = 200, current, msg, err }) {
       const btn = (href, icon, label, kind) => `<a class="tdc-hbtn" data-kind="${kind}" data-icon="${icon}" href="${b}${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`;
-      const n = desk && S ? expiringNow().length : 0; const todo = desk && S ? A.reviewCount(me) + toCheck().length : 0;
-      const actions = desk ? btn('/', 'list', 'Employees', 'list') + btn('/desk', 'bell', todo ? `To review (${todo})` : 'To review', 'list') + btn('/required', 'check', 'Required', 'list') + btn('/forms', 'clipboard', 'Forms', 'new') + btn('/expiring', 'certificate', n ? `Expiring (${n})` : 'Expiring', 'warn') + btn('/me', 'user', 'My record', 'list') + btn('/history', 'history', 'History', 'log') : mine ? btn('/me', 'user', 'My record', 'list') + btn('/forms', 'plus', 'Start a form', 'new') : '';
+      const n = desk && S ? expiringNow().length : 0; const laws = owner && S ? W.newCount() : 0; const todo = desk && S ? A.reviewCount(me) + toCheck().length : 0;
+      const actions = desk ? btn('/', 'list', 'Employees', 'list') + btn('/desk', 'bell', todo ? `To review (${todo})` : 'To review', 'list') + btn('/required', 'check', 'Required', 'list') + btn('/forms', 'clipboard', 'Forms', 'new') + btn('/expiring', 'certificate', n ? `Expiring (${n})` : 'Expiring', 'warn') + btn('/me', 'user', 'My record', 'list') + (owner ? btn('/laws', 'bell', laws ? `Law updates (${laws})` : 'Law updates', 'warn') : '') + btn('/history', 'history', 'History', 'log') : mine ? btn('/me', 'user', 'My record', 'list') + btn('/forms', 'plus', 'Start a form', 'new') : '';
       return send(status, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${esc(title)} · HR Portal</title>
 <link rel="stylesheet" href="/shared/tdc.css"><link rel="stylesheet" href="${b}/static/hr.css?v=${VERSION}">
@@ -216,11 +218,32 @@ ${select('login', 'Dashboard login', q.login || '', [['', 'None'], ...logins.map
     function settingsPage(msg, err) {
       const kinds = S.settings().kinds.filter((k) => owner || !k.medical); const q = A.archiveState();
       const setrow = (n, h, c) => `<div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${esc(n)}</span><span class="tdc-setrow-help">${esc(h)}</span></div><div class="tdc-setrow-ctl">${c}</div></div>`;
-      const top = `<h3 class="tdc-gh">Forms</h3><section class="tdc-card"><div class="tdc-setrows">${setrow('Required forms', 'Which forms everyone needs, how often, and whether they go out by themselves.', `<a class="tdc-btn" href="${b}/required/list">Change the list</a>`)}</div></section>`;
+      const law = W.conf(); const lawcard = owner ? `<h3 class="tdc-gh">State and law updates</h3><section class="tdc-card"><form class="tdc-form hr-wide" method="post" action="${b}/settings/law"><div class="tdc-setrows">${setrow('State', 'Where the office is. Law updates and the wording of your forms go by it.', `<select name="state" aria-label="State"><option value="">Choose…</option>${STATES.map(([k, t]) => `<option value="${k}"${law.state === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}${setrow('Check for law changes', 'Uses the office’s own Claude key. It sends the state, how many people work here, and your blank forms, never a name or a record.', `<select name="auto" aria-label="Check for law changes"><option value="on">Every month</option><option value="off"${law.auto ? '' : ' selected'}>Only when I ask</option></select>`)}</div><div class="tdc-setsave"><a class="tdc-btn" href="${b}/laws">Open law updates</a><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form></section>` : '';
+      const top = `${lawcard}<h3 class="tdc-gh">Forms</h3><section class="tdc-card"><div class="tdc-setrows">${setrow('Required forms', 'Which forms everyone needs, how often, and whether they go out by themselves.', `<a class="tdc-btn" href="${b}/required/list">Change the list</a>`)}</div></section>`;
       const copies = owner ? `<h3 class="tdc-gh">Signed copies in your own folder</h3><section class="tdc-card"><div class="tdc-setrows">${q.on ? setrow(`${q.saved} of ${q.all} finished forms saved`, 'Each finished form is saved there as a PDF by itself, by person. These copies aren’t locked the way HR is: anyone who can open the folder can read them, medical and pay forms too. Concerns and complaints are never copied.', q.saved < q.all ? `<form method="post" action="${b}/settings/copies"><button class="tdc-btn" type="submit">Save the missing ones</button></form>` : chip('Up to date', 'ok')) : setrow('Off', 'The folder isn’t connected yet. That’s set up in the office install. Signed forms are safe inside HR either way.', chip('Not connected', 'new'))}</div></section>` : '';
       return page({ title: 'Settings', msg, err, status: err ? 400 : 200, head: '<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">HR Portal</span></h2><p class="tdc-help">Required forms, signed copies, and the kinds of licenses the office keeps. License reminders come at 90, 60 and 30 days, and when one lapses.</p></header>',
         body: `${top}<h3 class="tdc-gh">Licenses and certificates</h3><section class="tdc-card"><div class="tdc-setrows">${kinds.map((k) => `<div class="tdc-setrow${k.on ? '' : ' is-off'}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${esc(k.name)}</span>${k.medical ? '<span class="tdc-setrow-help">Medical: owner only</span>' : ''}</div><div class="tdc-setrow-ctl"><form method="post" action="${b}/settings"><input type="hidden" name="kind" value="${k.id}"><button class="tdc-switch" type="submit" name="on" value="${k.on ? 'no' : 'yes'}" role="switch" aria-checked="${k.on}" aria-label="${k.on ? 'Turn off' : 'Turn on'} ${esc(k.name)}"><span></span></button></form></div></div>`).join('')}</div></section>
 ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form class="tdc-form" method="post" action="${b}/settings">${field('name', 'Name', '', { req: true, max: 60 })}${owner ? '<label class="tdc-toggle"><input type="checkbox" name="medical" value="yes" role="switch"><span></span> <span>Medical (owner only)</span></label>' : ''}<div class="tdc-setsave"><button class="tdc-btn tdc-btn-primary" type="submit">Add</button></div></form></section>` });
+    }
+
+    // ---------- law updates (owner) ----------
+    function lawsPage(msg, err) {
+      const d = W.get(); const c = W.conf(); const act = (u, l, k = '', name = 'as', v = '') => `<button class="tdc-btn${k}" type="submit" formaction="${b}${u}" name="${name}" value="${v}">${l}</button>`; const fresh2 = d.items.filter((x) => x.status === 'new'); const words = d.changes.filter((x) => x.status === 'new'); const old = d.items.filter((x) => x.status !== 'new').slice(-40).reverse(); const own = Object.keys(d.edits || {});
+      const links = (ids) => ids.map((id) => { const f = W.formOf(id); return f ? `<a href="${b}/blank/${id}">${esc(f.title)}</a>` : ''; }).filter(Boolean).join(', ');
+      const card = (x) => `<section class="tdc-card"><h3>${esc(x.title)}</h3><p class="tdc-row-chips hr-gap">${chip(x.effective ? `${x.effective < now ? 'Since' : 'Starts'} ${D.show(x.effective)}` : 'Start date not known', x.effective && x.effective >= now ? 'warn' : 'info')}${x.official ? chip('Government source', 'ok') : chip('Not confirmed on a government page', 'warn')}${x.adviser ? chip('Ask an adviser first', 'warn') : ''}</p><p>${esc(x.changed)}</p><p><strong>Does it apply?</strong> ${esc(x.applies)}</p><p><strong>What to do:</strong> ${esc(x.todo)}</p>${x.forms.length ? `<p><strong>Forms it touches:</strong> ${links(x.forms)}</p>` : ''}${x.url ? `<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Read the source <span data-icon="external"></span></a></p>` : ''}<form method="post" class="tdc-btn-row">${act(`/laws/item/${x.id}`, 'Done', ' tdc-btn-primary', 'as', 'done')}${act(`/laws/item/${x.id}`, 'Not for us', '', 'as', 'skipped')}</form></section>`;
+      const word = (x) => { const f = W.formOf(x.form); return `<form class="tdc-card tdc-form hr-wide" method="post"><h3>${esc(f ? f.title : x.form)}</h3><p>${esc(x.why)}</p><div><span class="hr-label">Now</span><p>${esc(x.was)}</p></div><label>Suggested (you can change it)<textarea name="text" rows="4" maxlength="2000">${esc(x.text)}</textarea></label><div class="tdc-btn-row">${act(`/laws/word/${x.id}`, 'Use this wording', ' tdc-btn-primary', 'as', 'use')}${act(`/laws/word/${x.id}`, 'Leave it as it is', '', 'as', 'leave')}</div></form>`; };
+      const state = W.running() ? '<div class="tdc-callout" data-status="info" role="status" data-hr-running><div>Checking now. It can take several minutes. You can leave this page.</div></div>' : '';
+      const top = !c.state ? `<section class="tdc-card"><p><strong>Choose the office’s state first.</strong></p><a class="tdc-btn tdc-btn-primary" href="${b}/settings">Open HR Portal settings</a></section>`
+        : `<section class="tdc-card"><p><strong>${esc(stateName(c.state))}.</strong> ${d.at && d.state === c.state ? `Last checked ${esc(D.stamp(d.at, tz))}.` : 'Not checked yet.'} ${c.auto ? 'Checked every month.' : 'Checked only when you ask.'}</p>${d.notReached && d.state === c.state ? `<p class="tdc-hint">Couldn’t check: ${esc(d.notReached)}</p>` : ''}${d.missed && d.state === c.state ? `<p class="tdc-hint">${d.missed} forms weren’t looked at. Check again to finish.</p>` : ''}<p class="tdc-hint">Found by AI on the web. It can miss things or get them wrong, and it isn’t legal advice. Read the source, and ask an HR adviser before changing anything important.</p>${W.running() ? '' : W.ready() ? `<form method="post" action="${b}/laws/check"><button class="tdc-btn tdc-btn-primary" type="submit">Check now</button></form>` : '<p>Add the office’s Claude key in <a href="/settings/connections">Dashboard → Settings → Connections</a> to use this.</p>'}</section>`;
+      return page({ title: 'Law updates', current: '/laws', help: 'Changes in employment law for your state, and wording to match. Nothing changes until you say so.', msg, err, status: err ? 400 : 200, body: `${d.error && !W.running() ? note('alert', d.error) : ''}${state}${top}${fresh2.length ? `<h3 class="tdc-gh">New <span class="tdc-gcount">${fresh2.length}</span></h3>${fresh2.map(card).join('')}` : d.at && d.state === c.state && !words.length ? empty('Nothing waiting for you') : ''}${words.length ? `<h3 class="tdc-gh">Suggested wording <span class="tdc-gcount">${words.length}</span></h3>${words.map(word).join('')}` : ''}${own.length ? group('Forms with your own wording', own.map((id) => { const f = W.formOf(id); return `<div class="tdc-row"><div class="tdc-row-main"><p class="tdc-row-title">${esc(f ? f.title : id)}</p></div><div class="tdc-row-act"><a class="tdc-btn" href="${b}/blank/${id}">See it</a><form method="post" action="${b}/laws/undo"><input type="hidden" name="form" value="${esc(id)}"><button class="tdc-btn" type="submit">Go back to the original</button></form></div></div>`; })) : ''}${old.length ? group('Earlier', old.map((x) => row({ title: x.title, chips: chip(x.status === 'done' ? 'Done' : 'Not for us', x.status === 'done' ? 'ok' : 'new'), side: x.effective ? esc(D.show(x.effective)) : '' }))) : ''}` });
+    }
+    function lawsRoute() {
+      if (p === '/laws' && get) return lawsPage(url.searchParams.get('saved') ? 'Saved.' : ''); if (!post) return deny();
+      if (p === '/laws/check') { if (!W.ready()) return lawsPage('', 'There’s no Claude key yet.'); if (W.start()) record('Started', null, 'Law check'); return go('/laws'); }
+      if (p === '/laws/undo') { const f = W.formOf(body.get('form')); if (!f || !W.undo(f.id)) return deny(); record('Back to the original wording', null, f.title, null, true); return go('/laws?saved=1'); }
+      const q = p.match(/^\/laws\/(item|word)\/([a-f0-9]{20})$/); if (!q) return deny();
+      if (q[1] === 'item') { const x = W.decide(q[2], body.get('as') === 'done' ? 'done' : 'skipped'); if (!x) return deny(); return go('/laws?saved=1'); }
+      const use = body.get('as') === 'use'; const r = W.answer(q[2], use, body.get('text'), who); if (typeof r === 'string') return lawsPage('', r); if (use) record('Changed the wording', null, W.formOf(r.form).title, null, true); return go('/laws?saved=1');
     }
 
     // ---------- routes ----------
@@ -242,6 +265,13 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
       const f = changed(mine, y); if (f.length) { S.people.save(y); record('Changed their own', y, 'Contact details', f); } return go('/me?saved=1');
     }
     if (p === '/settings/copies' && post) { if (!owner) return deny(); A.sweep(); return go('/settings'); }
+    if (p === '/tiles/laws' && get) { if (!owner) return json(403, { error: 'Not allowed' }); const n = W.newCount(); const c = W.conf(); return json(200, { title: 'HR law updates', value: c.state ? String(n) : '', label: !c.state ? 'Choose your state' : n === 1 ? 'thing to look at' : 'things to look at', status: n || !c.state ? 'warn' : 'ok', items: [], link: '/laws', updated: clock().toISOString() }); }
+    if (p === '/settings/law' && post) {
+      if (!owner) return deny(); const st = body.get('state') || ''; if (st && !stateName(st)) return settingsPage('', 'Choose a state from the list.'); const s = S.settings(); const was = (s.law || {}).state || HOME; s.law = { state: st, auto: body.get('auto') !== 'off' };
+      if (st) for (const k of s.kinds) for (const what of ['dental license', 'dental hygiene license']) if (k.name === `${stateName(was)} ${what}`) k.name = `${stateName(st)} ${what}`; // the starting names follow the state
+      S.saveSettings(s); record('Changed', null, 'State and law updates'); return go('/settings?saved=1');
+    }
+    if (p === '/laws' || p.startsWith('/laws/')) return owner ? lawsRoute() : deny();
     const done = await A.handle({ p, get, post, url, body, who: me, send, json, go, deny, readFile: () => readBody(req, MAX_FILE) }); if (done !== false) return done;
     if (p === '/expiring' && get) return desk ? expiringPage() : deny();
     if (p === '/history' && get) return desk ? historyPage() : deny();
@@ -322,6 +352,6 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
     user = who.user;
     handle(req, res, who).catch((err) => { if (!(err instanceof Refused)) log({ time: new Date().toISOString(), event: 'error', code: err.code || err.name }); if (res.headersSent) res.destroy(); else plain(err instanceof Refused ? 400 : 500, err instanceof Refused ? err.message : 'Something went wrong. Nothing was saved. Please go back and try again.'); });
   });
-  return { server, sweep: () => { const f = forms(); return f ? f.sweep() : 0; }, listen: (...a) => server.listen(...a), close: (cb) => { server.close(cb); server.closeAllConnections(); } };
+  return { server, laws: () => { forms(); return lawsNow; }, sweep: () => { const f = forms(); if (!f) return 0; if (lawsNow.due()) lawsNow.start(); return f.sweep(); }, listen: (...a) => server.listen(...a), close: (cb) => { server.close(cb); server.closeAllConnections(); } };
 }
 module.exports = { createApp, MANIFEST, VERSION };

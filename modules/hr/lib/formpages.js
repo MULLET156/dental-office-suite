@@ -17,7 +17,7 @@ function createForms({ store, archive, practice = () => '', log = () => {} }) {
   /** The office's own calendar day for a moment in time, not the UTC one. */
   const ymd = (iso) => D.today(tz, iso ? new Date(iso) : new Date());
   const stamp = (iso) => D.stamp(iso, tz); const short = (iso) => D.show(ymd(iso));
-  const page = (who, o) => who.page(o);
+  const page = (who, o) => who.page(o); const here = () => (store.settings().law || {}).state || '';
   const callout = (st, text) => `<div class="tdc-callout${st === 'alert' ? ' tdc-msg-error hr-err' : ''}" data-status="${st}" role="status"><div>${esc(text)}</div></div>`;
 
   // ---------- lists ----------
@@ -66,7 +66,7 @@ function createForms({ store, archive, practice = () => '', log = () => {} }) {
       const items = FORMS.filter((x) => x.group === g && canStart(who, x)).map((x) => `<div class="tdc-row" data-hr-row="form" data-hr-find="${esc(`${x.title} ${x.about}`.toLowerCase())}"><div class="tdc-row-main"><p class="tdc-row-title"><a class="hr-rowlink" href="${b}/new?form=${x.id}">${esc(x.title)}</a></p><p class="tdc-row-sub">${esc(x.about)}</p></div><div class="tdc-row-act hr-over">${tag(x)}${mgr && R.canPush(x) && (F.isOwner(who) || !ownerOnly(x)) ? `<a class="tdc-btn" href="${b}/send?form=${x.id}">Send to several</a>` : ''}<a class="tdc-btn" href="${b}/blank/${x.id}">Print blank</a></div></div>`);
       return items.length ? group(g, items) : '';
     }).join('');
-    return page(who, { title: F.isManager(who) ? 'Forms' : 'Start a form', current: '/forms', help: 'Choose a form to start.', body: `<div class="tdc-find"><input type="search" id="hr-find" placeholder="Search forms…" aria-label="Search forms" autocomplete="off"></div>${mgr ? `<div class="tdc-btn-row hr-bar"><a class="tdc-btn" href="${b}/send">Send forms to people</a><a class="tdc-btn" href="${b}/official">Official forms</a></div>` : ''}${sections}<div id="hr-none" hidden><div class="tdc-empty"><p>No form matches</p></div></div>` });
+    return page(who, { title: F.isManager(who) ? 'Forms' : 'Start a form', current: '/forms', help: 'Choose a form to start.', body: `<div class="tdc-find"><input type="search" id="hr-find" placeholder="Search forms…" aria-label="Search forms" autocomplete="off"></div>${mgr ? `<div class="tdc-btn-row hr-bar"><a class="tdc-btn" href="${b}/send">Send forms to people</a><a class="tdc-btn" href="${b}/official">Official forms</a></div>` : ''}${F.isOwner(who) && here() && here() !== 'OR' ? callout('warn', 'These forms were written for Oregon. Law updates suggests wording for your state: go through those before using the forms.') : ''}${sections}<div id="hr-none" hidden><div class="tdc-empty"><p>No form matches</p></div></div>` });
   }
   function startPage(who, form, err, preset) {
     const b = who.b; const me = who.me; const mgr = F.isManager(who); const only = ownerOnly(form) && !F.isOwner(who); // an office manager's own
@@ -306,7 +306,7 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
       body: `${err ? callout('alert', err) : ''}${msg ? callout('ok', msg) : ''}<form class="tdc-card tdc-form" method="post" action="${b}/send">${forms}<fieldset><legend>Who gets them?</legend><label class="hr-check"><input type="checkbox" data-hr-all> <span><strong>Everyone</strong></span></label>${people.map((x) => `<label class="hr-check"><input type="checkbox" name="person" value="${x.id}"> <span>${esc(x.name)}${x.kind === 'temp' ? ' (temp)' : ''}</span></label>`).join('') || '<p>Add people first.</p>'}</fieldset><div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Send</button></div></form>` });
   }
 
-  const officialPage = (who) => page(who, { title: 'Official forms', current: '/official', help: 'Government forms and notices. Always use the current copy from the agency.', body: `<div class="tdc-list">${OFFICIAL.map((o) => `<div class="tdc-row"><div class="tdc-row-main"><p class="tdc-row-title"><a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">${esc(o.title)} <span data-icon="external"></span></a></p><p class="tdc-row-sub">${esc(o.by)}. ${esc(o.note)}</p></div></div>`).join('')}</div>` });
+  const officialPage = (who) => page(who, { title: 'Official forms', current: '/official', help: 'Government forms and notices. Always use the current copy from the agency.', body: `<div class="tdc-list">${OFFICIAL.filter((o) => !o.state || !here() || o.state === here()).map((o) => `<div class="tdc-row"><div class="tdc-row-main"><p class="tdc-row-title"><a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">${esc(o.title)} <span data-icon="external"></span></a></p><p class="tdc-row-sub">${esc(o.by)}. ${esc(o.note)}</p></div></div>`).join('')}</div>` });
   // ---------- tiles (CONTRACT §5): counts and form names only, never a person ----------
   function tile(id, who) {
     if (id === 'required') {
@@ -352,7 +352,7 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     if (p === '/forms' && get) return mgr || me ? library(who) : who.notSetUp();
     if (p === '/official' && get) return mgr ? officialPage(who) : deny();
     const bl = p.match(/^\/blank\/([a-z0-9-]+)$/);
-    if (bl && get) { const form = getForm(bl[1]); return form && canStart(who, form) ? send(200, blankPage(who, form)) : deny(); }
+    if (bl && get) { const form = getForm(bl[1]); return form && canStart(who, form) ? send(200, blankPage(who, store.formOf(form.id))) : deny(); }
     if (p === '/required' || p === '/required/send' || p === '/required/list') {
       if (!mgr) return deny();
       if (p === '/required' && get) return requiredPage(who);

@@ -14,8 +14,9 @@ The practice's own employee records and HR forms, inside the Dental Office Suite
 - **Forms**: about 90 forms in plain language. Start one, send it to several people, or print it blank. **Official forms** links to the current government copies.
 - **Expiring**: licenses that lapsed or run out within 30, 60 or 90 days.
 - **My record** (everyone): the person's own record, forms to sign, and copies of what they signed. They can add certificates and correct their own phone, address and emergency contacts.
+- **Law updates** (owner): changes in employment law for the office's state, and suggested wording for the forms they touch. See below.
 - **History**: who added, changed, sent, signed, opened or printed something, and when. It names forms and fields, never what was in them.
-- **Settings** (Dashboard → Settings → Apps → HR Portal): required forms, signed copies, and kinds of licenses.
+- **Settings** (Dashboard → Settings → Apps → HR Portal): the state, required forms, signed copies, and kinds of licenses.
 
 ## Signing
 
@@ -23,6 +24,17 @@ The practice's own employee records and HR forms, inside the Dental Office Suite
 - **Someone without a login** signs on an office device with a manager beside them, and the record says who was there.
 - **On paper:** print it, sign it, attach a photo or scan, and file it.
 - A signed form is never edited. To correct one, cancel it (it stays on file) and start a new one.
+
+## Law updates
+
+Choose the office's state in **Settings → Apps → HR Portal**. Once a month, or when the owner chooses **Check now**, Claude searches the web for employment-law changes that affect an office of that size, and for changes taking effect in the next 4 months. Each one says what changed, whether it applies, what to do, which forms it touches, and where it came from. A source that isn't a government page is marked.
+
+It can also suggest new wording for a form. **Nothing changes until the owner chooses "Use this wording"**, and they can edit it first or go back to the original later. Forms already sent or signed keep the wording they had.
+
+- **Other states:** the forms were written for Oregon. The first check in another state goes through every form that mentions Oregon and suggests that state's wording. Read those before using the forms.
+- **What is sent to Claude:** the state, how many people work there, and the wording of the office's blank forms. Never a name, a record or a filled-in form. It uses the office's own Claude key from **Settings → Connections**, so each check costs a little.
+- **It isn't legal advice.** AI can miss a change or get one wrong. Read the source, and ask an HR adviser before changing anything important.
+- The policy manual isn't covered yet: it comes with the documents step.
 
 ## Who sees what
 
@@ -35,6 +47,7 @@ The practice's own employee records and HR forms, inside the Dental Office Suite
 | Pay forms (offers, pay changes, direct deposit) | Yes, after **Show owner numbers** | Only their own | Only their own |
 | A concern or harassment report | Only if it was sent to them | Only if it was sent to them | The person who wrote it |
 | Whole file as a zip, signed copies | Yes | No | No |
+| Law updates and form wording | Yes | No | No |
 | Delete a record | Yes, by typing the name | No | No |
 
 Medical and pay papers never show on tiles, the office manager's lists, or their history.
@@ -74,6 +87,8 @@ Encryption protects a copied disk or backup. Someone who runs the office server 
 5. Start an **Offer letter**. Sign in as the office manager: it isn't anywhere.
 6. Add a **license** that runs out in three weeks. **Expiring** and the home tile show it.
 7. For the PDF folder, make an empty folder, put its path after `HR_ARCHIVE_DIR=` in `.env`, restart, and sign a form.
+
+8. Choose a state in Settings, then **Law updates → Check now** (needs a Claude key, `ANTHROPIC_API_KEY=` in `.env` on a PC). It takes a few minutes.
 
 ## In the office (TrueNAS)
 

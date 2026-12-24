@@ -5,7 +5,7 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 ## The module
 
 - Module id `hr`, port 3111, `"opendental": "none"`, image `ghcr.io/mullet156/dental-office-suite/hr`, releases `hr-v<version>`. Node.js 20+ built-ins only; no npm dependencies. Office server only: never Hostinger or an outside cloud.
-- `lib/vault.js` encryption · `lib/store.js` records · `lib/licenses.js` what counts and when it runs out · `lib/dates.js` days in the office's time zone · `lib/app.js` pages and who may do what · `lib/forms.js` the form library (bump LIBRARY_VERSION when wording changes) · `lib/flow.js` who may see, send and sign, and the seals · `lib/formpages.js` form pages · `lib/required.js` who needs what · `lib/archive.js`, `lib/pdf.js`, `lib/zip.js` readable copies for the owner · `lib/settings.js` MODULE_SECRET and HR_KEY from `module.env`.
+- `lib/vault.js` encryption · `lib/store.js` records · `lib/licenses.js` what counts and when it runs out · `lib/dates.js` days in the office's time zone · `lib/app.js` pages and who may do what · `lib/forms.js` the form library (bump LIBRARY_VERSION when wording changes) · `lib/flow.js` who may see, send and sign, and the seals · `lib/formpages.js` form pages · `lib/required.js` who needs what · `lib/laws.js` state law updates and the office's own wording (`lib/claude.js` is Insurance's client) · `lib/archive.js`, `lib/pdf.js`, `lib/zip.js` readable copies for the owner · `lib/settings.js` MODULE_SECRET and HR_KEY from `module.env`.
 - `lib/tdc-verify.js` is the Dashboard's copy (hello-module). Don't edit it here.
 
 ## Rules that must not slip
@@ -16,6 +16,7 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 - Tiles never name a person: home screens can face patients. Logs hold the path only, with ids replaced.
 - Everything on disk goes through the vault. `--check` never opens the records, and a changed HR_KEY is ignored while they are open.
 - Access is checked on the server for every page, picture and post; "not yours" and "not there" give the same answer.
+- **Only `lib/laws.js` talks to AI**, and it sends the state, the headcount and blank forms: never a name, a record or an answer. Treat what comes back as untrusted, and change no wording without the owner's yes. A form's wording must come from `store.formOf(id)`, not `getForm(id)`.
 - Bent Ericksen's material is licensed to the practice. None of it, wording included, goes in this repo, tests, issues or screenshots.
 - Invented people only in code, tests, issues, PRs and screenshots.
 - Not legal advice: put rules to confirm in an issue for Ryan (#561), don't decide them.
@@ -23,7 +24,7 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 ## Where things stand
 
 - In: records, licenses, forms, signing, required forms, copies. Next: manual, policies and job descriptions as versioned documents with acknowledgments (step 2), print packets (step 4), import (step 5). Later, asked for: time off, reviews, onboarding, leave tracking (#560).
-- Running at TDC since 2026-12-23. Open with others: app icon `badge` #574, the owner's folder for copies #576, legal questions #561.
+- Running at TDC since 2026-12-23. Open with others: app icon `badge` #574, the owner's folder for copies #576, the suite's people list #578, AI key in the installer's CI #579, invite links #580, legal questions #561.
 
 ## Working here
 
