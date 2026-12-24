@@ -74,3 +74,7 @@ run('one tap starts a request, a second tap opens the same one', async (t) => {
   const { a } = await two(t); const r = await t.post('/me/start', staff, { form: 'time-off' }); assert.equal(r.status, 303); assert.ok(r.loc.includes('/doc/')); assert.equal((await t.post('/me/start', staff, { form: 'time-off' })).loc, r.loc); assert.equal((await t.post('/me/start', staff, { form: 'offer' })).status, 404); assert.equal(t.doc(r.loc.slice(-20)).personId, a);
   assert.ok((await t.post('/me/start', staff, { form: 'accident' })).loc.includes('/doc/')); assert.ok(!(await t.get('/history', admin)).text.includes('ccident')); assert.equal((await t.post('/me/start', { user: 'zed', name: 'Z', roles: 'front' }, { form: 'time-off' })).status, 404);
 });
+run('an imported manual stays quiet until the office asks; then new people are asked too', async (t) => {
+  await add(t, admin, 'manual.pdf', PDF); const id = polId(await t.post(`/import/${inbox(t)[0].id}`, admin, { as: 'manual', title: 'Our manual' })); const a = await t.person('Andy Assistant', { login: 'andy' }); assert.equal(waiting(t, a).length, 0); assert.ok(!(await t.get('/', admin)).text.includes('hasn’t signed')); assert.equal((await t.get(`/policies/${id}`, staff)).status, 200, 'they can read it');
+  await t.post(`/policies/${id}/ask`, admin); assert.equal(waiting(t, a).length, 1); const n = await t.person('Nia New'); assert.equal(waiting(t, n).length, 1); assert.ok((await t.get('/', admin)).text.includes('haven’t signed'));
+});

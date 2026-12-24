@@ -34,13 +34,15 @@ function createDesk({ store, P, A, W, G, H, practice, log, clock }) {
   }
   /** Asks everyone it covers to sign the newest version. Older unsigned requests are taken back. */
   function ask(d, who) {
-    P.stale(d).forEach((q) => store.deleteDoc(q.id)); let n = 0; if (!d.sign || d.retired) return 0;
+    P.stale(d).forEach((q) => store.deleteDoc(q.id)); let n = 0; if (!d.sign || d.retired) return 0; if (!d.asked) P.edit(d.id, { asked: true });
     for (const s of P.status(d)) if (s.state === 'none') { const doc = F.push({ store, who: { ...AUTO, name: who.name, user: who.user }, formId: P.formId(d), person: s.x, practice: practice() || 'the office' }); if (doc) n += 1; }
     return n;
   }
+  /** Asked before? An imported manual stays quiet until the office asks people to sign it the first time. */
+  const wasAsked = (d) => Boolean(d.asked || store.docs().some((q) => q.def.policy && q.def.policy.id === d.id));
   /** Someone new, or with a new job title: the papers that now cover them. */
-  function askFor(id) { const x = store.person(id); if (!x || x.left || x.kind === 'applicant') return; for (const d of P.mine(x)) if (d.sign && P.stand(d, x).state === 'none') F.push({ store, who: AUTO, formId: P.formId(d), person: x, practice: practice() || 'the office' }); }
-  const missing = () => P.all().filter((d) => d.sign && !d.retired).map((d) => ({ d, s: P.status(d) })).map((q) => ({ ...q, open: q.s.filter((x) => ['none', 'waiting'].includes(x.state)) }));
+  function askFor(id) { const x = store.person(id); if (!x || x.left || x.kind === 'applicant') return; for (const d of P.mine(x)) if (d.sign && wasAsked(d) && P.stand(d, x).state === 'none') F.push({ store, who: AUTO, formId: P.formId(d), person: x, practice: practice() || 'the office' }); }
+  const missing = () => P.all().filter((d) => d.sign && !d.retired && wasAsked(d)).map((d) => ({ d, s: P.status(d) })).map((q) => ({ ...q, open: q.s.filter((x) => ['none', 'waiting'].includes(x.state)) }));
 
   async function handle(u) {
     const { p, get, post, url, body, me, S, b, esc, now, tz, desk, owner, mine, page, row, group, chip, empty, field, select, send, json, go, deny, record, kindOf, working } = u; const btn = (href, t, k = '') => `<a class="tdc-btn${k}" href="${b}${href}">${t}</a>`; const PRIMARY = ' tdc-btn-primary';
@@ -61,6 +63,7 @@ function createDesk({ store, P, A, W, G, H, practice, log, clock }) {
         ...all.filter((x) => u.asksLogin(x)).map((x) => row({ href: `/person/${x.id}/accounts`, title: `${x.name} is asking for a login`, chips: chip('Needs your OK', 'warn'), s: 'warn' })),
         n.noRecord && row({ href: '/people', title: `${plural(n.noRecord, 'person', 'people')} in the suite without an HR record`, s: 'info' }), n.inbox && row({ href: '/import', title: `${plural(n.inbox, 'imported file', 'imported files')} to file`, s: 'info' }),
         !P.all().some((d) => d.kind === 'manual' && !d.retired) && !(store.papers().inbox || []).length && row({ href: '/manual', title: 'No policy manual yet', chips: '<span class="tdc-row-sub">Upload yours, or have HR write a first draft</span>', s: 'info' }),
+        ...(W.conf().state && H.ready() ? P.all().filter((d) => d.kind === 'manual' && !d.retired && !H.get().checks[d.id]).map((d) => row({ href: `/policies/${d.id}/check`, title: `Check “${d.title}” against ${H.place()}’s rules`, chips: '<span class="tdc-row-sub">Claude reads it and suggests what to change</span>', s: 'info' })) : []),
         n.laws && row({ href: '/laws', title: plural(n.laws, 'law update to look at', 'law updates to look at'), s: 'warn' }),
       ].filter(Boolean);
       const until = L.addDays(now, 30); const soon = [
