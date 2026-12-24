@@ -2,21 +2,32 @@
 
 # HR Portal (Dental Office Suite module)
 
-The practice's own employee records and HR forms, inside the Dental Office Suite. Today it has **employee records, licenses with reminders, forms to fill in and sign, and required-form tracking**. The policy manual with its versions, more printing, and importing older papers come next.
+The practice's own employee records and HR forms, inside the Dental Office Suite. It has **employee records, licenses with reminders, forms to fill in and sign, required-form tracking, the manual and policies with signatures, time off, checklists and reports**.
 
 > **Before the first real record:** switch HR Portal on, then save one **Dashboard settings backup** and keep it somewhere other than the office server. It holds the key that opens HR's files. The nightly off-site backup already covers HR's folder.
 
 ## What's on each page
 
-- **Employees** (owner and office manager): one record per person, with a search, status tiles, and Group by. Applicants and former employees are here too.
+**Everyone** gets four pages, made for a phone:
+
+- **Home**: what they need to do, one tap each, then shortcuts for time off, a certificate, an injury or any other form.
+- **Papers**: copies of what they signed or sent.
+- **My info**: their own record. They can correct their own phone, address and emergency contacts.
+- **Policies**: the manual, the policies that apply to them, and their job description.
+
+**The owner and office manager** get:
+
+- **Overview**: what needs the office, and the next 30 days (time off, birthdays, work anniversaries, returns from leave).
+- **People**: one record per person, with a search, status tiles, and Group by. Applicants and former employees are here too.
 - **To review**: certificates to check, requests waiting for an answer, forms out for signature, and drafts.
-- **Required**: who is missing what. **Send all missing forms** sends the rest. **Change the list** sets which forms are required, for whom, once or every year, and can send them by themselves to new people. Form I-9 and the W-4s are ticked off with a date.
-- **Forms**: about 90 forms in plain language. Start one, send it to several people, or print it blank. **Official forms** links to the current government copies.
-- **Expiring**: licenses that lapsed or run out within 30, 60 or 90 days.
-- **My record** (everyone): the person's own record, forms to sign, and copies of what they signed. They can add certificates and correct their own phone, address and emergency contacts.
+- **Forms**: about 90 forms in plain language. Start one, send it to several people, or print it blank.
+- **Policies**: write the text here or upload a PDF. Every version is kept, with who signed it. A new version asks everyone again.
+- **Time off**: requests, who is away, and what's coming up. Balances stay in payroll.
+- **More**: required forms (and **Send all missing forms**), expiring licenses, **Import files** (many PDFs or photos at once, then say what each one is), official government forms, **Reports** to print (licenses, contacts, required forms, time off, signatures for a policy, a new-hire packet), and history.
 - **Law updates** (owner): changes in employment law for the office's state, and suggested wording for the forms they touch. See below.
 - **History**: who added, changed, sent, signed, opened or printed something, and when. It names forms and fields, never what was in them.
-- **Settings** (Dashboard → Settings → Apps → HR Portal): the state, required forms, signed copies, and kinds of licenses.
+- **Checklists**: start one on someone's record when they join or leave. The new person sees their own steps on their Home. HR also reminds you of 90-day and yearly reviews.
+- **Settings** (Dashboard → Settings → Apps → HR Portal): the state, required forms, checklists and review reminders, signed copies, and kinds of licenses.
 
 ## Signing
 
@@ -34,7 +45,7 @@ It can also suggest new wording for a form. **Nothing changes until the owner ch
 - **Other states:** the forms were written for Oregon. The first check in another state goes through every form that mentions Oregon and suggests that state's wording. Read those before using the forms.
 - **What is sent to Claude:** the state, how many people work there, and the wording of the office's blank forms. Never a name, a record or a filled-in form. It uses the office's own Claude key from **Settings → Connections**, so each check costs a little.
 - **It isn't legal advice.** AI can miss a change or get one wrong. Read the source, and ask an HR adviser before changing anything important.
-- The policy manual isn't covered yet: it comes with the documents step.
+- Your own policies aren't covered yet: only the forms.
 
 ## Who sees what
 
@@ -52,7 +63,7 @@ It can also suggest new wording for a form. **Nothing changes until the owner ch
 
 Medical and pay papers never show on tiles, the office manager's lists, or their history.
 
-**People and logins:** logins are made in **Settings → People**. Once the Dashboard shares its list (issue #578), **Employees** shows everyone in the suite who has no record yet: add a record for one person or all of them, or link the record that has the same name. A record also says when a former employee's login still works, or when someone can't open HR Portal yet. Until then, a login can be chosen on a record after that person has opened HR Portal once.
+**People and logins:** logins are made in **Settings → People**. Once the Dashboard shares its list (issue #578), **People** shows everyone in the suite who has no record yet: add a record for one person or all of them, or link the record that has the same name. A record also says when a former employee's login still works, or when someone can't open HR Portal yet. Until then, a login can be chosen on a record after that person has opened HR Portal once.
 
 **Inviting a new employee:** add their record, then choose **Invite** on it. The Dashboard makes a one-time link to send by email or text, copy, or show as a QR code (issue #580; the button appears once the Dashboard has it). They make their own login and land on a short **Welcome** page: contact details, certificates, and forms to sign. The link opens only on the office network or over Tailscale.
 

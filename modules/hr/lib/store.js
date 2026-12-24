@@ -3,6 +3,7 @@
 //   people.enc        one record per person         licenses.enc   licenses and certificates
 //   medical.enc       the owner-only part          settings.enc   the kinds of license
 //   files/<id>.enc    pictures and PDFs            history.log    who did what (one encrypted line each)
+//   papers.enc        manual, policies, job descriptions with every version, and files waiting to be filed
 //   laws.enc          law updates, suggested wording, and the office's own wording (laws.js)
 //   docs/<id>.enc     one file per form: its wording, answers, signatures and history
 //   seals.log         one line per signature, only ever added to (the check copy of each seal)
@@ -29,7 +30,7 @@ function createStore({ dir, key }) {
     remove(id) { const next = list.filter((q) => q.id !== id); v.writeJson(name, next); list = next; },
   }; };
   let settings = v.readJson('settings.enc', { kinds: KINDS, seen: {} }); const history = v.readLines('history.log'); const people = part('people.enc');
-  const docs = new Map(v.list('docs').map((n) => { const d = v.readJson(`docs/${n}`); return [d.id, d]; })); const seals = v.readLines('seals.log'); let laws = v.readJson('laws.enc', {});
+  const docs = new Map(v.list('docs').map((n) => { const d = v.readJson(`docs/${n}`); return [d.id, d]; })); const seals = v.readLines('seals.log'); let laws = v.readJson('laws.enc', {}); let papers = v.readJson('papers.enc', {});
   return {
     newId, people, licenses: part('licenses.enc'), medical: part('medical.enc'),
     settings: () => clone(settings), saveSettings(s) { v.writeJson('settings.enc', s); settings = clone(s); },
@@ -38,6 +39,7 @@ function createStore({ dir, key }) {
     // ---------- forms (flow.js) ----------
     forms: {
       newId, person: (id) => asSigner(people.get(id)), people: () => people.all().map(asSigner), settings: () => clone(settings), saveSettings(x) { v.writeJson('settings.enc', x); settings = clone(x); },
+      papers: () => clone(papers), savePapers(x) { v.writeJson('papers.enc', x); papers = clone(x); },
       laws: () => clone(laws), saveLaws(x) { v.writeJson('laws.enc', x); laws = clone(x); },
       docs: () => [...docs.values()], // read-only use: callers must not change these
       doc: (id) => (ID.test(String(id)) && docs.has(id) ? clone(docs.get(id)) : null),

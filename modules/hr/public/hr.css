@@ -71,3 +71,23 @@ details[open] > summary { margin-bottom: 6px; }
 
 .hr-wide { max-width: none; }
 .hr-wide > * { max-width: none; }
+
+/* Staff home */
+.hr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.hr-tile { display: grid; gap: 4px; align-content: start; padding: 16px; min-height: 108px; background: var(--tdc-surface); border: 1px solid var(--tdc-line); border-radius: var(--tdc-radius); color: inherit; text-decoration: none; }
+.hr-tile [data-icon] { color: var(--tdc-accent); }
+.hr-tile small { color: var(--tdc-muted); font-size: 13px; }
+.hr-clear { display: grid; justify-items: center; gap: 2px; padding: 22px 16px; text-align: center; }
+.hr-clear p { margin: 0; }
+.hr-clear [data-icon] { color: var(--tdc-ok); }
+.hr-sheet-wide { max-width: 960px; }
+.hr-sheet h2 { font-size: 17px; margin: 18px 0 6px; color: #111; }
+.hr-sheet .tdc-table { font-size: 13px; background: #fff; color: #111; }
+.hr-sheet .tdc-table th, .hr-sheet .tdc-table td { padding: 6px 8px; border-color: #bbb; color: #111; }
+@media print { .hr-sheet + .hr-sheet { break-before: page; } .hr-sheet tr { break-inside: avoid; } }
+main > .hr-group { background: none; border: 0; box-shadow: none; padding: 0; }
+.hr-want { font-size: 17px; margin: 18px 0 10px; }
+.hr-wide-table { overflow-x: auto; }
+[data-hr-for][hidden] { display: none; }
+@media (max-width: 480px) { .hr-tiles { grid-template-columns: 1fr 1fr; } .hr-tile { padding: 12px; } }
+@media print { .hr-wide-table { overflow: visible; } }

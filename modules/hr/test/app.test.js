@@ -13,7 +13,7 @@ run('staff see only their own record', async (t) => {
   const { andy, hana } = await two(t); const lic = await t.license(owner, hana, { number: 'H-123' }); await t.post(`/license/${lic}/file`, owner, JPG, { type: 'image/jpeg' });
   for (const u of ['/expiring', '/history', '/settings', '/person/new', `/person/${hana}`, `/person/${hana}/edit`, `/person/${hana}/license`, `/person/${hana}/delete`, `/license/${lic}`, `/license/${lic}/edit`, `/license/${lic}/file/0`, `/person/${andy}/edit`, `/person/${andy}/medical`, `/person/${andy}/delete`]) { const r = await t.get(u, staff); assert.equal(r.status, 404, u); assert.ok(!r.text.includes('Hana')); }
   for (const u of ['/settings', '/person/new', `/person/${hana}/edit`, `/person/${hana}/license`, `/person/${hana}/delete`, `/license/${lic}/edit`, `/license/${lic}/confirm`, `/license/${lic}/delete`, `/license/${lic}/file`, `/person/${andy}/edit`]) assert.equal((await t.post(u, staff, { name: 'x', typed: 'Hana Hygienist', sure: 'yes', kind: 'cpr' })).status, 404, u);
-  assert.equal((await t.get('/tiles/expiring', staff)).status, 403); const me = await t.get('/', staff); assert.equal(me.status, 200); assert.ok(me.text.includes('Andy Assistant')); assert.ok(!me.text.includes('/person/new'));
+  assert.equal((await t.get('/tiles/expiring', staff)).status, 403); const me = await t.get('/', staff); assert.equal(me.status, 200); assert.ok(me.text.includes('Hi, Andy')); assert.ok(!me.text.includes('/person/new'));
   assert.ok((await t.get('/me', { user: 'new', name: 'New One', roles: 'front' })).text.includes('isn’t set up yet'));
 });
 run('the medical part is the owner’s alone, and never on lists, tiles or the manager’s history', async (t) => {
@@ -21,18 +21,18 @@ run('the medical part is the owner’s alone, and never on lists, tiles or the m
   await t.post(`/license/${id}/file`, owner, JPG, { type: 'image/jpeg' });
   for (const w of [admin, other, staff]) for (const u of [`/person/${hana}/medical`, `/license/${id}`, `/license/${id}/file/0`, `/license/${id}/edit`, `/person/${hana}/license?medical=1`]) assert.equal((await t.get(u, w)).status, 404, u);
   assert.equal((await t.post(`/person/${hana}/license`, admin, { kind: 'hepb', medical: '1' })).status, 404); assert.equal((await t.post(`/person/${hana}/license`, admin, { kind: 'hepb' })).status, 400);
-  for (const w of [admin, other]) for (const u of ['/', '/me', '/history', '/expiring', '/settings', `/person/${hana}`]) assert.ok(!/hepatitis|medical/i.test((await t.get(u, w)).text), `${w.user} ${u}`);
+  for (const w of [admin, other]) for (const u of ['/', '/people', '/me', '/history', '/expiring', '/settings', `/person/${hana}`]) assert.ok(!/hepatitis|medical/i.test((await t.get(u, w)).text), `${w.user} ${u}`);
   assert.ok(!/hepatitis/i.test((await t.get(`/person/${hana}`, owner)).text.replace(/Hepatitis B, accident/, ''))); assert.ok(!/hepatitis/i.test((await t.get('/tiles/expiring', owner)).text));
   assert.ok((await t.get(`/person/${hana}/medical`, owner)).text.includes('Series done')); assert.ok(/Hepatitis/.test((await t.get('/history', owner)).text));
 });
 run('staff add their own; the office confirms or sends it back', async (t) => {
   const { andy } = await two(t); const id = await t.license(staff, andy, { expires: '2026-06-20', number: 'C-9' }); let tile = (await t.get('/tiles/expiring', owner)).json; assert.equal(tile.value, '0');
-  assert.deepEqual((await t.post(`/license/${id}/file`, staff, JPG, { type: 'image/jpeg' })).json, { ok: true }); assert.ok((await t.get('/', admin)).text.includes('1 to check'));
+  assert.deepEqual((await t.post(`/license/${id}/file`, staff, JPG, { type: 'image/jpeg' })).json, { ok: true }); assert.ok((await t.get('/people', admin)).text.includes('1 to check'));
   assert.equal((await t.post(`/license/${id}/confirm`, staff, { rev: 2 })).status, 404);
   assert.equal((await t.post(`/license/${id}/return`, admin, { rev: 2, why: 'Too blurry' })).status, 303); assert.ok((await t.get(`/license/${id}`, staff)).text.includes('Too blurry'));
   await t.post(`/license/${id}/file`, staff, JPG, { type: 'image/jpeg' }); assert.equal((await t.post(`/license/${id}/confirm`, admin, { rev: 3 })).status, 400, 'stale page'); assert.equal((await t.post(`/license/${id}/confirm`, admin, { rev: 4 })).status, 303);
   assert.equal((await t.get(`/license/${id}/edit`, staff)).status, 404); assert.equal((await t.post(`/license/${id}/file`, staff, JPG, { type: 'image/jpeg' })).status, 400);
-  tile = (await t.get('/tiles/expiring', admin)).json; assert.equal(tile.value, '1'); assert.equal(tile.items[0].text, 'CPR / BLS: 5 days left'); assert.ok(!JSON.stringify(tile).includes('Andy')); assert.ok((await t.get('/me', staff)).text.includes('Time to renew'));
+  tile = (await t.get('/tiles/expiring', admin)).json; assert.equal(tile.value, '1'); assert.equal(tile.items[0].text, 'CPR / BLS: 5 days left'); assert.ok(!JSON.stringify(tile).includes('Andy')); assert.ok((await t.get('/me', staff)).text.includes('Renew your CPR'));
   t.now.at = '2026-06-25T19:00:00Z'; assert.equal((await t.get('/tiles/expiring', admin)).json.status, 'alert');
 });
 run('an office manager can’t vouch for their own', async (t) => {
@@ -74,7 +74,7 @@ run('settings: kinds go on and off, and new ones can be added', async (t) => {
   assert.equal((await t.post('/settings', admin, { name: 'Laser certificate' })).status, 303); assert.equal((await t.post('/settings', admin, { name: 'laser certificate' })).status, 400); assert.ok((await t.get(`/person/${hana}/license`, admin)).text.includes('Laser certificate')); assert.equal((await t.post('/settings', admin, { kind: 'hepb', on: 'no' })).status, 404);
 });
 run('an office manager’s pages never mention pay, except the note not to put it here', async (t) => {
-  const { hana } = await two(t); for (const u of ['/', '/me', '/expiring', '/history', '/settings', '/person/new', `/person/${hana}`, `/person/${hana}/edit`, `/person/${hana}/license`]) assert.ok(!/\b(pay|wages?|salary|payroll)\b/i.test((await t.get(u, admin)).text.replace(/No Social Security numbers, birth years, pay or health details here\./, '')), u);
+  const { hana } = await two(t); for (const u of ['/', '/people', '/me', '/expiring', '/history', '/settings', '/person/new', `/person/${hana}`, `/person/${hana}/edit`, `/person/${hana}/license`]) assert.ok(!/\b(pay|wages?|salary|payroll)\b/i.test((await t.get(u, admin)).text.replace(/No Social Security numbers, birth years, pay or health details here\./, '')), u);
 });
 run('everything is still there after a restart', async (t) => { const { hana } = await two(t); const id = await t.license(owner, hana, { number: 'K-1' }); t.reopen(); assert.ok((await t.get(`/license/${id}`, owner)).text.includes('K-1')); });
 for (const why of ['no-key', 'wrong-key']) run(`${why}: says so, saves nothing`, async (t) => {

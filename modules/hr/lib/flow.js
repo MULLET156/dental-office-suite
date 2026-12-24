@@ -222,6 +222,16 @@ function voidDoc({ store, who, doc, note }) {
   doc.status = 'void'; doc.turn = null; event(doc, who, 'Cancelled', n);
   return store.saveDoc(doc);
 }
+/** Files a paper that was signed somewhere else, with its scan, as a finished record. */
+function fileRecord({ store, who, formId, person, practice, what, date, buf, now = new Date() }) {
+  if (!isManager(who)) no('Only the office can file records.'); const form = getForm(formId); if (!form || !/^scan/.test(formId)) no('Choose what kind of record it is.');
+  if (ownerOnly(form) && !isOwner(who)) no('Only the owner can file pay and medical papers.'); if (!person) no('Choose whose record it is.'); if (person.user && person.user === who.user && !isOwner(who)) no('Someone else has to file yours.');
+  const w = String(what || '').trim().slice(0, 200); if (!w) no('Say what it is.'); const kind = MAGIC.find((k) => k[2](buf)); if (!kind) no('Use a PDF, JPG or PNG.');
+  const at = now.toISOString(); const id = store.newId(); store.saveFile(id, 1, buf);
+  const doc = { id, formId, v: LIBRARY_VERSION, def: { ...form, title: w }, practice, personId: person.id, personName: person.name, route: null, origin: 'manager', createdBy: who.user, created: at, values: { m: { what: w, ...(date ? { date } : {}) } }, sigs: [], step: 1, status: 'done', turn: null, doneAt: at, events: [],
+    files: [{ n: 1, type: kind[0], ext: kind[1], size: buf.length, sha256: crypto.createHash('sha256').update(buf).digest('hex'), at, by: who.user, name: who.name }] };
+  doc.sigs.push({ party: 'paper', name: person.name, signedOn: date || at.slice(0, 10), user: who.user, by: who.name, at, how: 'on paper', strokes: [], covers: covers(doc), files: 1 }); event(doc, who, 'Filed from a scan'); finishSig(store, doc); return store.saveDoc(doc);
+}
 function removeDraft({ store, who, doc }) {
   const unsigned = !doc.sigs.length;
   const mine = doc.origin === 'person' && doc.createdBy === who.user && doc.status === 'open' && doc.turn === 'person';
@@ -242,4 +252,4 @@ function attach({ store, who, doc, buf }) {
   return store.saveDoc(doc);
 }
 
-module.exports = { Refused, no, isManager, isOwner, isPerson, access, canManage, unlocked, create, save, send, sign, decline, voidDoc, removeDraft, toPaper, filePaper, push, attach, actor, phaseNow, signsOnDraft, verify, CONSENT };
+module.exports = { MAGIC, fileRecord, Refused, no, isManager, isOwner, isPerson, access, canManage, unlocked, create, save, send, sign, decline, voidDoc, removeDraft, toPaper, filePaper, push, attach, actor, phaseNow, signsOnDraft, verify, CONSENT };
