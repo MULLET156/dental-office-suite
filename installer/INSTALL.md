@@ -76,8 +76,8 @@ HR Portal can also save an **ordinary, unencrypted PDF copy** of each signed for
 
 New hires can fill in their contact details on their own phone before day one. The page runs on the NAS in its own small network and stays **local** until you switch on its tunnel. It's the only part of the suite on the internet: only `/welcome` answers, it never asks for an SSN, bank or health details, and what's typed is locked on the phone before it's sent. The tunnel can reach that page and nothing else.
 
-1. In Cloudflare (**Zero Trust → Networks → Tunnels → Create a tunnel**, type *Cloudflared*), name it for example `tdc-forms`, and copy its **token**. Add one **public hostname**: `forms.<your domain>` → **HTTP** → `localhost:3112`. Nothing else.
-2. In TrueNAS, **Apps → dental-office-suite → Edit**. Under `forms-tunnel`, delete the line `profiles: ["forms"]`, and type the token in place of `TYPE-IT-IN-TRUENAS`. It stays on the NAS; never put it in a file, issue or chat. **Save.**
+1. In Cloudflare (**Networking → Tunnels → Create a tunnel**, type *Cloudflared*; no Zero Trust setup needed), name it for example `tdc-forms`, and copy its **token**. Add one route, a **published application**: hostname `forms.<your domain>`, path `^/welcome`, service **HTTP** `localhost:3112`. Nothing else. Cloudflare makes the DNS record itself.
+2. In TrueNAS, **Apps → dental-office-suite → Edit**. Under `forms-tunnel`, delete the line `profiles: ["forms"]`, and type the token in place of `TYPE-IT-IN-TRUENAS`. It stays on the NAS; never put it in a file, issue or chat. **Save.** Then **Apps → dental-office-suite → Update** (newest images): the sign-up page needs an HR Portal image from 2026-12-24 or later, and an older one stops at start with `Cannot find module`.
 3. **Check from a phone on cell data** (Wi-Fi off): `https://forms.<your domain>/welcome` opens the sign-up page, and `https://forms.<your domain>/` or any other path says not found.
 4. Enter `https://forms.<your domain>/welcome` in **HR Portal → Settings → Sign-up from home**; HR tests it before saving.
 
