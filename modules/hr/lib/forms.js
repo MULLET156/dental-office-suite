@@ -343,13 +343,13 @@ const FORMS = [
 const OFFICIAL = [
   { title: 'Form I-9, Employment Eligibility Verification', by: 'USCIS', url: 'https://www.uscis.gov/i-9', note: 'The employee fills in section 1 on or before day one; the office checks documents within 3 business days. Keep I-9s together, apart from personnel files.' },
   { title: 'Form W-4, federal withholding', by: 'IRS', url: 'https://www.irs.gov/forms-pubs/about-form-w-4', note: 'Best entered by the employee straight into payroll.' },
-  { title: 'Form OR-W-4, Oregon withholding', by: 'Oregon Department of Revenue', url: 'https://www.oregon.gov/dor/forms', note: 'Search for “OR-W-4”. The instructions are there too.' },
-  { title: 'Pay statement explanation (English and Spanish templates)', by: 'Oregon BOLI', url: 'https://www.oregon.gov/boli/workers/Pages/paycheck-deductions.aspx', note: 'Required at hire since January 1, 2026. Fill in the office’s own payroll codes and review it by January 1 each year.' },
-  { title: 'Workplace harassment: model policy and information', by: 'Oregon BOLI', url: 'https://www.oregon.gov/boli/workers/Pages/sexual-harassment.aspx', note: 'The written policy is given at hire and when someone raises a concern.' },
+  { state: 'OR', title: 'Form OR-W-4, Oregon withholding', by: 'Oregon Department of Revenue', url: 'https://www.oregon.gov/dor/forms', note: 'Search for “OR-W-4”. The instructions are there too.' },
+  { state: 'OR', title: 'Pay statement explanation (English and Spanish templates)', by: 'Oregon BOLI', url: 'https://www.oregon.gov/boli/workers/Pages/paycheck-deductions.aspx', note: 'Required at hire since January 1, 2026. Fill in the office’s own payroll codes and review it by January 1 each year.' },
+  { state: 'OR', title: 'Workplace harassment: model policy and information', by: 'Oregon BOLI', url: 'https://www.oregon.gov/boli/workers/Pages/sexual-harassment.aspx', note: 'The written policy is given at hire and when someone raises a concern.' },
   { title: 'Health insurance marketplace notice', by: 'U.S. Department of Labor', url: 'https://www.dol.gov/agencies/ebsa', note: 'Search for “Coverage Options Notice”. One version for offices that offer insurance, one for those that don’t. Within 14 days of the start date.' },
-  { title: 'Pregnancy accommodation notice', by: 'Oregon BOLI', url: 'https://www.oregon.gov/boli/workers/Pages/pregnancy-and-nursing-accommodations.aspx', note: 'For offices with six or more employees: posted, given at hire, and given within 10 days after someone says they’re pregnant.' },
-  { title: 'Paid Leave Oregon notices', by: 'State of Oregon', url: 'https://paidleave.oregon.gov', note: 'Employees apply for benefits here themselves.' },
-  { title: 'Form 801, workers’ compensation report of injury', by: 'Oregon Workers’ Compensation Division', url: 'https://wcd.oregon.gov', note: 'Offer it the same day someone reports a work injury.' },
+  { state: 'OR', title: 'Pregnancy accommodation notice', by: 'Oregon BOLI', url: 'https://www.oregon.gov/boli/workers/Pages/pregnancy-and-nursing-accommodations.aspx', note: 'For offices with six or more employees: posted, given at hire, and given within 10 days after someone says they’re pregnant.' },
+  { state: 'OR', title: 'Paid Leave Oregon notices', by: 'State of Oregon', url: 'https://paidleave.oregon.gov', note: 'Employees apply for benefits here themselves.' },
+  { state: 'OR', title: 'Form 801, workers’ compensation report of injury', by: 'Oregon Workers’ Compensation Division', url: 'https://wcd.oregon.gov', note: 'Offer it the same day someone reports a work injury.' },
 ];
 
 for (const x of FORMS) { x.file = x.file || 'regular'; }

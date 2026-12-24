@@ -11,9 +11,9 @@ const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomB
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'hr-test-'));
 
 /** at: the time HR believes it is (default noon Pacific on 2026-06-15). */
-async function start({ at = '2026-06-15T19:00:00Z', noStore = null, copies = false } = {}) {
+async function start({ at = '2026-06-15T19:00:00Z', noStore = null, copies = false, claude } = {}) {
   const dir = tmp(); const out = copies ? tmp() : null; let store = noStore ? null : createStore({ dir, key: KEY }); const logs = []; const now = { at };
-  const app = createApp({ secret: SECRET, store: () => store, problem: () => noStore, practice: () => 'Sample Dental', archive: createArchive(out), log: (l) => logs.push(JSON.stringify(l)), clock: () => new Date(now.at) });
+  const app = createApp({ secret: SECRET, store: () => store, problem: () => noStore, practice: () => 'Sample Dental', archive: createArchive(out), ...(claude ? { claude } : {}), log: (l) => logs.push(JSON.stringify(l)), clock: () => new Date(now.at) });
   await new Promise((r) => app.listen(0, '127.0.0.1', r)); const { port } = app.server.address();
   function call(method, url, who, body, { type, sign = true } = {}) {
     return new Promise((resolve, reject) => {
@@ -30,7 +30,7 @@ async function start({ at = '2026-06-15T19:00:00Z', noStore = null, copies = fal
   const license = async (who, pid, b) => idOf(await post(`/person/${pid}/license`, who, { kind: 'cpr', ...b }));
   const begin = async (who, form, pid, more = {}) => idOf(await post('/new', who, { form, person: pid || '', ...more })); const doc = (id) => store.forms.doc(id);
   const sign = (who, id, fields = {}, typed) => post(`/doc/${id}/sign`, who, { rev: doc(id).rev, consent: 'yes', typed: typed || who.name, ...fields });
-  return { dir, out, begin, doc, sign, sweep: () => app.sweep(), logs, now, call, get, post, person, license, store: () => store, reopen() { store = createStore({ dir, key: KEY }); },
+  return { dir, out, begin, doc, sign, sweep: () => app.sweep(), laws: () => app.laws(), logs, now, call, get, post, person, license, store: () => store, reopen() { store = createStore({ dir, key: KEY }); },
     close: () => new Promise((r) => { app.close(() => { for (const d of [dir, out]) if (d) fs.rmSync(d, { recursive: true, force: true }); r(); }); }) };
 }
 module.exports = { start, WHO, SECRET, KEY, JPG, tmp };
