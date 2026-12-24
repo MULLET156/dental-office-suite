@@ -18,6 +18,8 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 - Everything on disk goes through the vault. `--check` never opens the records, and a changed HR_KEY is ignored while they are open.
 - Access is checked on the server for every page, picture and post; "not yours" and "not there" give the same answer.
 - **Only `lib/signup.js` calls the sign-up page.** HR calls out, nothing calls in. Keep what passes through sealed, and never add passwords, SSN, bank or health questions to it.
+- **`lib/manual.js` (the manual helper) uses `laws.ask`**: it sends the state, headcount, the office's typed answers, and one policy when someone presses Check.
+- **Form I-9 scans live on the person (`x.i9`), never in the forms engine**: so they can't reach lists, zips or the archive. The office adds, only an owner opens.
 - **Only `lib/laws.js` talks to AI**, and it sends the state, the headcount and blank forms (and policies written in HR, if the owner turned that on): never a name, a record or an answer. Treat what comes back as untrusted, and change no wording without the owner's yes. A form's wording must come from `store.formOf(id)`, not `getForm(id)`.
 - Bent Ericksen's material is licensed to the practice. None of it, wording included, goes in this repo, tests, issues or screenshots.
 - Invented people only in code, tests, issues, PRs and screenshots.

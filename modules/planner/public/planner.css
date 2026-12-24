@@ -173,3 +173,9 @@
 .tdc-ord-tooth { font-weight: 700; min-width: 3.5rem; }
 .tdc-ord-what { color: var(--tdc-alert); }
 .tdc-ed-teeth .tdc-bubble { min-width: 34px; padding: 0 6px; }
+
+/* Fees (Ryan, 2026-12-23): each line, each visit, the plan. */
+.tdc-ln-fee { font-variant-numeric: tabular-nums; color: var(--tdc-muted); margin-left: 4px; }
+.tdc-ord-fee { margin-left: auto; font-variant-numeric: tabular-nums; font-family: var(--tdc-font-body, inherit); }
+.tdc-fee-total { margin: 8px 0 12px; font-size: 15px; }
+.tdc-fee-total b { font-variant-numeric: tabular-nums; }

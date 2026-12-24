@@ -16,7 +16,7 @@ test('every form is well made', () => {
     if (x.start !== 'manager') assert.equal(fieldsOf(x, 'm').length, 0, x.id); if (fieldsOf(x, 'e').length) assert.ok(x.signers.includes('person'), x.id); if (fieldsOf(x, 'd').length) assert.equal(x.signers.at(-1), 'manager', x.id);
     const flat = fieldsOf(x).filter((f) => f.t === 'f').map((f) => f.key); for (const b of x.body) for (const s of [b.text, ...(b.items || [])].filter(Boolean)) for (const [, k] of s.matchAll(/\{([\w-]+)\}/g)) assert.ok(['practice', 'name', 'today', ...flat].includes(k), `${x.id}: {${k}}`);
   }
-  for (const o of OFFICIAL) assert.match(o.url, /^https:\/\/[^/]*\.gov(\/|$)/);
+  for (const o of OFFICIAL) assert.match(o.url, /^https:\/\/[^/]*(\.gov|\.state\.[a-z]{2}\.us)(\/|$)/);
 });
 test('no form asks for what must stay out, and forms with pay are the owner’s', () => {
   for (const x of FORMS) for (const f of fieldsOf(x)) {

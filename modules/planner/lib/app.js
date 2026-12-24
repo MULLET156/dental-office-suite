@@ -380,7 +380,7 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
     const error = flashes.get(flashKey) || '';
     flashes.delete(flashKey);
     const patient = await od.getPatient(draft.patNum).catch(() => null);
-    let priorities = []; let plans = []; let todayProcs = []; let recentProcs = []; let diagnoses = []; let existing = [];
+    let priorities = []; let plans = []; let todayProcs = []; let recentProcs = []; let diagnoses = []; let existing = []; let fees = null;
     if (draft.kind === PLAN) {
       priorities = await od.priorities();
       diagnoses = await od.diagnoses().catch(() => []);
@@ -390,8 +390,10 @@ function createApp({ secret, getSecret = () => secret, demoOnly, stage, od, clau
         const r = await od.read('od_get_procedures', { pat_num: draft.patNum, max_rows: 1000 });
         existing = (r.results || []).filter((p) => ['C', 'EC', 'EO'].includes(String(p.ProcStatus)) && String(p.procCode || p.ProcCode) !== '~GRP~');
       } catch { existing = null; }
+      // Fees per line, visit and plan (Ryan, 2026-12-23); none shown if they can't be read.
+      fees = await od.planFees(draft.patNum, draft.plan.items.filter((l) => l.kind !== 'finding').map((l) => l.procCode), who.prov).catch(() => null);
     }
-    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, priorities, diagnoses, plans, todayProcs, recentProcs, existing, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum) }));
+    send(res, status, pages.draftPage(who, pageOpts(who), { draft, patient, priorities, diagnoses, plans, todayProcs, recentProcs, existing, fees, canConfirm: canConfirm(who), error, writeNote: writeNote(draft.patNum) }));
   }
 
   async function homeData(who, url) {

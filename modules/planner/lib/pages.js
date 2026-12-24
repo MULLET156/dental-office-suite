@@ -300,7 +300,7 @@ const AREA_OPTIONS = {
 };
 const areaShown = (v) => ({ U: 'Max', L: 'Mand' }[v] || (/^[1-6]$/.test(v) ? `Sextant ${v}` : v));
 
-function planLine(line, i, priorities, diagnoses = [], inGroup = true, findingNames = []) {
+function planLine(line, i, priorities, diagnoses = [], inGroup = true, findingNames = [], fee = null) {
   const nm = noteModel(line, priorities, diagnoses);
   const finding = line.kind === 'finding';
   if (line.written) {
@@ -372,6 +372,7 @@ function planLine(line, i, priorities, diagnoses = [], inGroup = true, findingNa
     meta.push(ed('why', line.reason ? esc(line.reason) : muted('+ why'), `<input name="l${i}.reason" value="${esc(line.reason || '')}" maxlength="200" size="24" placeholder="e.g. fractured MO cusp">`, { more: !line.reason, cls: 'tdc-ed-text' }));
     meta.push(ed('plan or Option B', line.option === 'B' ? '<i>Option B</i>' : muted('+ Option B'), `<select name="l${i}.option"><option value=""${line.option === 'B' ? '' : ' selected'}>Plan</option><option value="B"${line.option === 'B' ? ' selected' : ''}>Option B (saved plan)</option></select>`, { more: line.option !== 'B' }));
   }
+  if (fee !== null && !finding) meta.push(`<span class="tdc-ln-fee" title="Fee from the office fee schedule">${dollars(fee)}</span>`);
   meta.push(ed('note', line.note ? esc(line.note.length > 50 ? `${line.note.slice(0, 49)}…` : line.note) : muted('+ note'), `<input name="l${i}.note" value="${esc(line.note)}" maxlength="2000" size="28">`, { check: pf.has('note'), more: !line.note && !pf.has('note'), cls: 'tdc-ed-text' }));
   const extra = line.optional ? `<label class="tdc-ln-extra"><input type="checkbox" name="l${i}.on" value="1"${line.off ? '' : ' checked'}> Add ${esc(extraName(line))}</label>` : '';
   return `<div class="tdc-ln${bad ? ' is-check' : ''}${left ? ' is-off' : ''}${seat ? ' is-quiet' : ''}" ${noteAttrs(nm)}>
@@ -413,7 +414,31 @@ function examPanel(d, priorities, diagnoses, existing = null) {
  * (blue), the findings (black) and the treatment being planned (red), one compact block each.
  * Each tooth's fields open with "Edit" (open by itself when a line needs fixing).
  */
-function byTooth(items, priorities, diagnoses, existing) {
+/** "$1,572" (whole dollars when even). */
+function dollars(n) {
+  const v = Number(n) || 0;
+  return `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+}
+/** A line's fee, or null: plan lines only, not left-out extras (Ryan, 2026-12-23). */
+function feeOf(l, fees) {
+  if (!fees || !fees.byCode || l.kind === 'finding' || (l.optional && l.off)) return null;
+  const f = fees.byCode[String(l.procCode || '').toUpperCase()];
+  return typeof f === 'number' ? f : null;
+}
+/** Plan and Option B totals, and whether every line had a fee. */
+function feeTotals(items, fees) {
+  const t = { plan: 0, optionB: 0, missing: 0 };
+  for (const l of items) {
+    if (l.kind === 'finding' || (l.optional && l.off)) continue;
+    const f = feeOf(l, fees);
+    if (f === null) { t.missing += 1; continue; }
+    if (l.option === 'B') t.optionB += f; else t.plan += f;
+  }
+  return t;
+}
+const FEE_FROM = { patient: "the patient's fee schedule", 'insurance plan': "the insurance plan's fee schedule", provider: "the provider's fee schedule" };
+
+function byTooth(items, priorities, diagnoses, existing, fees = null) {
   const groups = new Map();
   const keyOf = (l) => (l.toothRange ? `r:${l.toothRange}` : l.tooth ? `t:${l.tooth}` : 'mouth');
   items.forEach((l, i) => {
@@ -449,7 +474,7 @@ function byTooth(items, priorities, diagnoses, existing) {
     const bad = g.lines.some(([l]) => !l.written && l.problems && l.problems.length && !(l.optional && l.off));
     const done = g.lines.every(([l]) => l.written);
     const fNames = findings.map(([l]) => l.descript || l.procCode);
-    const rows = (list) => list.map(([l, i]) => planLine(l, i, priorities, diagnoses, inGroup, fNames)).join('\n');
+    const rows = (list) => list.map(([l, i]) => planLine(l, i, priorities, diagnoses, inGroup, fNames, feeOf(l, fees))).join('\n');
     // Values filled in for you on this tooth: one tap says they're right (Ryan, 2026-12-16).
     const guesses = g.lines.filter(([l]) => !l.written && l.guessed && Object.keys(l.guessed).length).length;
     return `<div class="tdc-tooth"${bad ? ' data-check' : ''}${done ? ' data-done' : ''}>
@@ -468,7 +493,7 @@ function byTooth(items, priorities, diagnoses, existing) {
  * drag. Dragging saves at once; a visit sets each line's office priority (visit 1 → first
  * priority). Suggest order regroups by chief complaint, depth, area and neighbouring teeth.
  */
-function orderSection(items, priorities) {
+function orderSection(items, priorities, fees = null) {
   order.fillVisits(items, priorities);
   const gs = order.groups(items);
   if (!gs.length) return '';
@@ -484,14 +509,17 @@ function orderSection(items, priorities) {
   for (const v of visits) {
     n += 1;
     const pri = order.priorityFor(n, priorities);
-    rows.push(`<li class="tdc-ord-visit" data-tdc-sort="visit-${n}"><button type="button" class="tdc-grip" aria-label="Drag to reorder Visit ${n}"></button><span>Visit ${n}</span>${pri ? `<span class="tdc-muted">Priority ${esc(pri.name)}</span>` : ''}</li>`);
+    const inVisit = gs.filter((x) => (x.visit || 0) === v).flatMap((g) => g.lines);
+    const vt = feeTotals(inVisit, fees);
+    const vFee = fees && vt.plan ? `<span class="tdc-ord-fee">${dollars(vt.plan)}${vt.missing ? '+' : ''}</span>` : '';
+    rows.push(`<li class="tdc-ord-visit" data-tdc-sort="visit-${n}"><button type="button" class="tdc-grip" aria-label="Drag to reorder Visit ${n}"></button><span>Visit ${n}</span>${pri ? `<span class="tdc-muted">Priority ${esc(pri.name)}</span>` : ''}${vFee}</li>`);
     for (const g of gs.filter((x) => (x.visit || 0) === v)) {
       rows.push(`<li class="tdc-ord-item" data-tdc-sort="${esc(g.ids.join('+'))}"><button type="button" class="tdc-grip" aria-label="Drag to reorder ${esc(g.key === 'mouth' ? 'mouth' : 'tooth')} ${esc(g.key.replace(/^[tr]:/, ''))}"></button>${label(g)}</li>`);
     }
   }
   return `<div class="tdc-order" id="order">
 <section class="tdc-list" aria-label="Order of treatment">
-<h3 class="tdc-gh" data-nofold><span>Order of treatment</span><span class="tdc-gcount">${n} visit${n === 1 ? '' : 's'}</span></h3>
+<h3 class="tdc-gh" data-nofold><span>Order of treatment</span><span class="tdc-gcount">${n} visit${n === 1 ? '' : 's'}</span>${fees && feeTotals(items, fees).plan ? `<span class="tdc-gsub">${dollars(feeTotals(items, fees).plan)} in all</span>` : ''}</h3>
 <ol class="tdc-order-list" id="order-list" data-tdc-sortable>
 ${rows.join('\n')}
 </ol>
@@ -506,7 +534,15 @@ ${rows.join('\n')}
 </div>`;
 }
 
-function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plans, todayProcs, recentProcs, existing = [], canConfirm, error, writeNote }) {
+/** Plan total (and Option B), with where the fees come from; nothing when fees can't be read. */
+function feeSummary(items, fees) {
+  if (!fees) return '';
+  const t = feeTotals(items, fees);
+  if (!t.plan && !t.optionB) return '';
+  return `<p class="tdc-fee-total"><b>Plan ${dollars(t.plan)}</b>${t.optionB ? ` · Option B ${dollars(t.optionB)}` : ''}${t.missing ? ` <span class="tdc-muted">(${t.missing} line${t.missing === 1 ? '' : 's'} without a fee)</span>` : ''} <span class="tdc-muted">Fees from ${esc(FEE_FROM[fees.from] || 'the fee schedule')}, before insurance.</span></p>`;
+}
+
+function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plans, todayProcs, recentProcs, existing = [], fees = null, canConfirm, error, writeNote }) {
   const b = esc(who.base);
   const d = draft;
   const isPlan = d.kind === 'plan';
@@ -520,10 +556,11 @@ function draftPage(who, opts, { draft, patient, priorities, diagnoses = [], plan
     body = `<p class="tdc-teeth-key"><span class="tdc-tx-existing">Existing</span> · <span class="tdc-tx-finding">Findings</span> · <span class="tdc-tx-plan">Treatment</span></p>
 <section class="tdc-list tdc-teeth" aria-label="Plan lines">
 <h3 class="tdc-gh" data-nofold><span>By tooth</span><span class="tdc-gcount">${d.plan.items.length}</span></h3>
-${d.plan.items.length ? byTooth(d.plan.items, priorities, diagnoses, existing) : '<div class="tdc-empty"><p>No lines yet</p>Tap “Add a line” to type one in.</div>'}
+${d.plan.items.length ? byTooth(d.plan.items, priorities, diagnoses, existing, fees) : '<div class="tdc-empty"><p>No lines yet</p>Tap “Add a line” to type one in.</div>'}
 </section>
 <div class="tdc-btn-row"><button class="tdc-btn" type="submit" name="action" value="add" formnovalidate><span data-icon="plus"></span> Add a line</button><button class="tdc-btn" type="submit" name="action" value="add-finding" formnovalidate><span data-icon="plus"></span> Add a finding</button></div>
-${orderSection(d.plan.items, priorities)}
+${orderSection(d.plan.items, priorities, fees)}
+${feeSummary(d.plan.items, fees)}
 <div class="tdc-card tdc-form">
   <label>Put these on
     <select name="target" id="target-select">

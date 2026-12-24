@@ -23,6 +23,8 @@ The practice's own employee records and HR forms, inside the Dental Office Suite
 - **Forms**: about 90 forms in plain language. Start one, send it to several people, or print it blank.
 - **Policies**: write the text here or upload a PDF. Every version is kept, with who signed it. A new version asks everyone again.
 - **Time off**: requests, who is away, and what's coming up. Balances stay in payroll.
+- **Manual helper** (under Policies and More): writes a first draft of a policy manual from a few questions, and checks a policy, text or PDF, against your state's rules. See below.
+- **Form I-9**: on each person's Required forms. Print the government's current form, then add a scan or photo of the signed one. The scans are kept apart: only an owner opens them, and they're never in the zip or the folder of signed copies.
 - **More**: required forms (and **Send all missing forms**), expiring licenses, **Import files** (many PDFs or photos at once, then say what each one is), official government forms, **Reports** to print (licenses, contacts, required forms, time off, signatures for a policy, a new-hire packet), and history.
 - **Law updates** (owner): changes in employment law for the office's state, and suggested wording for the forms they touch. See below.
 - **History**: who added, changed, sent, signed, opened or printed something, and when. It names forms and fields, never what was in them.
@@ -46,6 +48,14 @@ It can also suggest new wording for a form. **Nothing changes until the owner ch
 - **What is sent to Claude:** the state, how many people work there, and the wording of the office's blank forms. Never a name, a record or a filled-in form. It uses the office's own Claude key from **Settings → Connections**, so each check costs a little.
 - **It isn't legal advice.** AI can miss a change or get one wrong. Read the source, and ask an HR adviser before changing anything important.
 - **Your own policies:** off by default. Turn on **Look at your policies too** in the same place to include the ones written in HR (never PDFs). Leave it off if a policy names a person. Accepted wording becomes a new version; you choose when to ask people to sign it.
+
+## Manual helper
+
+- **No manual yet?** Answer a few questions, and Claude drafts it section by section for your state and size. Anything it doesn't know is marked **[Fill in: …]**, and it can't become your manual until those are answered. You edit it, then choose **Make it our manual**. Nobody is asked to sign until you do that in Policies.
+- **Have one already?** Choose **Check it against the law** on the manual or a policy. You get what's missing, in conflict or out of date, each with its source and suggested wording. For a policy written in HR, accepted wording becomes a new version. For a PDF, copy the wording into the original and import it again.
+- **When a law changes,** Law updates suggests wording for the policies too, if the owner turned that on.
+- **What is sent to Claude:** the state, how many people work there, your answers, and the one policy you check. Never a record. Don't check a policy that has private details about someone, or whose owner doesn't allow it.
+- **It isn't legal advice.** Have an HR adviser read it.
 
 ## Who sees what
 

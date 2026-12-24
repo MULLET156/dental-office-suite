@@ -6,6 +6,7 @@
 const crypto = require('node:crypto');
 const { createGatewayClient, checkStage } = require('../vendor/opendental-core/gateway-client');
 const { buildTools } = require('../vendor/opendental-core/tools');
+const { feeSchedFor, feeIn } = require('../vendor/opendental-core/plan-change');
 const { buildClinicalTools } = require('../vendor/opendental-core/clinical-tools');
 
 // Reading tools. Some of these are also offered to Claude (see drafting.js).
@@ -142,13 +143,39 @@ function createOd({ url, key, fetch, now = () => Date.now(), readTimeoutMs = REA
     if (!/^[A-Z0-9.\-]{1,15}$/.test(c)) return null;
     const r = await read('od_lookup_procedure_code', { query: c, max_rows: 5 });
     const hit = (r.results || []).find((x) => String(x.ProcCode).toUpperCase() === c);
-    return hit ? { ProcCode: hit.ProcCode, Descript: hit.Descript || hit.AbbrDesc || '', TreatArea: String(hit.TreatArea || '') } : null;
+    return hit ? { ProcCode: hit.ProcCode, CodeNum: Number(hit.CodeNum) || 0, Descript: hit.Descript || hit.AbbrDesc || '', TreatArea: String(hit.TreatArea || '') } : null;
+  }
+
+  /**
+   * The fee Open Dental will put on each planned code for this patient (Ryan, 2026-12-23): the
+   * core's own feeSchedFor + feeIn (patient's schedule, else primary insurance plan's, else the
+   * provider's). { from, byCode: { D2740: 1572 } } or null when it can't be read (opendental-claude #162).
+   * Fee rows are cached 15 minutes, memory only.
+   */
+  const feeCache = new Map();
+  async function planFees(patNum, codes, provNum = 0) {
+    let sched;
+    try { sched = await feeSchedFor(client, Number(patNum), Number(provNum) || 0); } catch { return null; }
+    if (!sched) return null;
+    const byCode = {};
+    for (const code of [...new Set(codes.map((c) => String(c || '').toUpperCase()).filter(Boolean))]) {
+      const info = await lookupCode(code).catch(() => null);
+      if (!info || !info.CodeNum) continue;
+      const key = `${sched.feeSched}:${info.CodeNum}:${Number(provNum) || 0}`;
+      const hit = feeCache.get(key);
+      if (hit && now() - hit.at < 15 * 60 * 1000) { if (hit.amount !== null) byCode[code] = hit.amount; continue; }
+      let amount = null;
+      try { amount = await feeIn(client, sched.feeSched, info.CodeNum, Number(provNum) || 0, 0); } catch { return null; }
+      feeCache.set(key, { amount, at: now() });
+      if (amount !== null) byCode[code] = amount;
+    }
+    return { from: sched.from, byCode };
   }
 
   async function report(name, params, opts) { return client.runReport(name, params, opts); }
 
-  function reset() { names.clear(); pri = null; }
-  return { client, read, write, getPatient, searchPatients, priorities, diagnoses, procedureButtons, lookupCode, report, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
+  function reset() { names.clear(); pri = null; feeCache.clear(); }
+  return { client, read, write, getPatient, searchPatients, priorities, diagnoses, procedureButtons, lookupCode, planFees, report, cachedName, remember, reset, health: () => client.health(), checkStage: (stage) => checkStage(client, stage) };
 }
 
 /**

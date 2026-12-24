@@ -100,6 +100,13 @@ async function checkSuiteWorks(modules, label = '') {
       return true;
     });
   }
+  // HR Portal's sign-up page listens once HR (switched on) has written its public key (#587).
+  if (modules.includes('hr')) {
+    await until(`${label}HR Portal's sign-up page answers (local only)`, async () => {
+      const r = await req('http://127.0.0.1:3112/welcome');
+      return (r.status > 0 && r.status < 500) || `HTTP ${r.status}`;
+    });
+  }
 }
 
 const CI = {
