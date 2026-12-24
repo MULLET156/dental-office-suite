@@ -335,7 +335,7 @@ function createApp(opts) {
       login: u.username, name: u.name, roles: u.roles, on: !u.disabled && !u.archived, hr: u.roles.includes('owner') || (Array.isArray(u.modules) && u.modules.includes('hr')), works: u.kind || '',
       ...(u.ref ? { ref: u.ref } : {}), ...(u.pending ? { asking: true } : {}),
     }));
-    const body = `${JSON.stringify({ people, invite: '/settings/staff/invite' }, null, 2)}\n`;
+    const body = `${JSON.stringify({ people, invite: '/settings/staff/invite', add: '/settings/staff/add-person' }, null, 2)}\n`;
     try { if (fs.readFileSync(file, 'utf8') === body) return; } catch { /* new */ }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const tmp = `${file}.${process.pid}.tmp`;
@@ -1387,6 +1387,13 @@ function createApp(opts) {
           back('ok', 'Starting password set. New people use it once, then pick their own.');
           return;
         }
+        // HR Portal's "Make a login" (#580, #589): opens the Add form filled in from HR's record. The owner or an
+        // admin picks the roles and presses Save; that press is the approval (Ryan 2026-12-23).
+        if (parts[2] === 'add-person' && parts.length === 3) {
+          const login = String(f.login || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 32);
+          H.send(res, 200, P.addPersonPage({ name: String(f.name || '').slice(0, 80), login, ref: /^[a-f0-9]{20}$/.test(f.ref || '') ? f.ref : '', meIsOwner: meOwner, startingSet: !!config.data.startingPasswordHash, taken: !!(login && users.get(login)) }));
+          return;
+        }
         if (parts[2] === 'add' && parts.length === 3) {
           let roles = list(f.roles);
           if (!meOwner) roles = roles.filter((r) => r !== 'owner');
@@ -1394,7 +1401,7 @@ function createApp(opts) {
           if (pv === false) { back('error', 'Pick which provider they are, or untick This is a provider.'); return; }
           const takenA = provTaken(pv, null);
           if (takenA) { back('error', `That provider is already linked to ${takenA.name}. Untick it there first.`); return; }
-          const u = await users.create({ username: f.username, name: f.name, roles, password: f.password, pin: f.pin || null, startingHash: config.data.startingPasswordHash || null, kind: f.kind });
+          const u = await users.create({ username: f.username, name: f.name, roles, password: f.password, pin: f.pin || null, startingHash: config.data.startingPasswordHash || null, kind: f.kind, ref: f.ref });
           if (pv) users.update(u.username, { prov: pv });
           back('ok', u.mustChange ? `Added ${u.name} with the starting password. They pick their own at first login.` : `Added ${u.name}.`);
           return;
