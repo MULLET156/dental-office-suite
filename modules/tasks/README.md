@@ -1,6 +1,6 @@
 # Office Tasks (TDC Office module)
 
-The office checklist: daily, weekly, monthly, quarterly and yearly tasks, subtasks, Downtime chores and the completion log, inside the Dental Office Suite. It's the Office Tasks app from Hostinger (https://tasks.toledodentalcare.app), moved into the suite:
+The office checklist: daily, weekly, monthly, quarterly and yearly tasks, subtasks, Downtime chores and the completion log, inside the Dental Office Suite. It's the Office Tasks app that ran on Hostinger (https://tasks.toledodentalcare.app), moved into the suite on 2026-12-24:
 
 - **One login.** Staff open it from the Dashboard. There's no office password and no "Logging as": every log entry is stamped with the person signed in to the Dashboard.
 - **Same pages.** Today, Overdue, Due soon, Not started, Completed, All tasks, Downtime, the Log, the (i) help, the Done button, ⋯ for a note or another date, subtasks.
@@ -20,12 +20,13 @@ One file, `tasks.json`, in its data folder (`/config/data` on the office server,
 | log | One entry per time a task was done: date, initials, login name, optional note |
 | settings | Schedule rules (due soon windows), reset dates, clinic days (only used if the Dashboard doesn't send them) |
 
-## Moving from the Hostinger app
+## Moved from the Hostinger app (2026-12-24)
 
-The Hostinger app stays in use until the switch-over. Nothing is ever read from its database directly.
+Staff moved over on **2026-12-24**: the Hostinger app's Full backup (66 tasks, 91 log entries, schedule rules, reset dates) was imported here and matched the old app row for row (all five tiles, each task's status, next and last dates). The Hostinger app at https://tasks.toledodentalcare.app now shows "Office Tasks has moved" with the Dashboard's addresses and saves nothing.
 
-1. **Practice run (any time):** in the Hostinger app, **Setup › Import & export › Full backup (.json)**. In the Dashboard, **Settings → Apps → Office Tasks → Import & export → Choose file…**, pick that file. It shows how many tasks and log entries it will bring in before anything is saved; then **Import**. Compare the two apps side by side: the numbers on the five tiles, a few tasks' Last and Next dates, Downtime and the Log.
-2. **Switch-over (outside clinic hours, about 15 minutes):** take one more Full backup from Hostinger and import it again. Tasks and log entries keep their ids, so this only adds what was logged since the practice run; nothing is doubled. Then switch Office Tasks on in **Settings → Modules and updates** and put the Hostinger app in "moved" mode.
+- **Its data stays on Hostinger, unchanged, for 30 days** (until about 2027-01-23). `https://tasks.toledodentalcare.app/?old` shows it read-only and can still make a Full backup.
+- **To go back:** revert TDC-Office-Tasks #33 and #34 (the old app works again as it was) and switch Office Tasks off in Settings → Modules and updates. Anything logged in the module in the meantime would need to be entered there by hand.
+- **Importing again** is always safe: tasks and log entries keep their ids, so a second import only adds what's new.
 
 ## Run it on a Windows PC (for testing)
 
