@@ -11,6 +11,7 @@ Each part of Dental Office Suite (the Dashboard, the gateway and every module) *
   - it answers its health check within a minute of starting.
 - **If any of those fail, it goes straight back** to the version that was working and never tries that version again. Staff may see the page reload once; nothing else.
 - Settings, staff, keys and module records are never touched by an update. They live in the data folder, not in the app.
+- **The container images themselves don't update at night**, only the code inside them. When a new part is added to the install file (or a part's notes say it needs a newer image), also pull the newest images once: TrueNAS **Apps → dental-office-suite → Update** (on other Linux: `sudo docker compose -f tdc-office.yaml pull` and `up -d`).
 
 ## Settings → Modules and updates (in the Dashboard)
 

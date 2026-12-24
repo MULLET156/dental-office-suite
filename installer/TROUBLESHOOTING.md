@@ -39,6 +39,7 @@ _After switching between the demo and your real Open Dental (Settings → Connec
 | The mic button does nothing, or says speech is off | The office mic is switched off: turn it on in that module's own **Settings**. The first time, the speech service downloads its model; give it a few minutes. |
 | Patient pages say **paused** for a few minutes after a restart | The module started before the gateway was ready. It checks again on its own and clears; if it stays, check **Settings → Status** for Open Dental. |
 | Supply Room tiles are missing | It's a separate app on Hostinger: **Settings → Other apps**, check its address and tile token. |
+| A part just added to the install keeps restarting, and its **Logs** say `Cannot find module` | Its image is older than the install file. TrueNAS **Apps → dental-office-suite → Update** pulls the newest images (UPDATE.md). |
 | Office Tasks or HR Portal isn't on the home page | Turn it on in **Settings → Modules and updates**; HR Portal also has to be given to each person in **Settings → People**. |
 
 ## Updates and backups
