@@ -22,11 +22,11 @@ One file, `tasks.json`, in its data folder (`/config/data` on the office server,
 
 ## Moved from the Hostinger app (2026-12-24)
 
-Staff moved over on **2026-12-24**: the Hostinger app's Full backup (66 tasks, 91 log entries, schedule rules, reset dates) was imported here and matched the old app row for row (all five tiles, each task's status, next and last dates). The Hostinger app at https://tasks.toledodentalcare.app now shows "Office Tasks has moved" with the Dashboard's addresses and saves nothing.
+Staff moved over on **2026-12-24**: the Hostinger app's Full backup (66 tasks, 91 log entries, schedule rules, reset dates) was imported here and matched the old app row for row (all five tiles, each task's status, next and last dates). A final export after the switch matched the import exactly.
 
-- **Its data stays on Hostinger, unchanged, for 30 days** (until about 2027-01-23). `https://tasks.toledodentalcare.app/?old` shows it read-only and can still make a Full backup.
-- **To go back:** revert TDC-Office-Tasks #33 and #34 (the old app works again as it was) and switch Office Tasks off in Settings → Modules and updates. Anything logged in the module in the meantime would need to be entered there by hand.
-- **Importing again** is always safe: tasks and log entries keep their ids, so a second import only adds what's new.
+- **The Hostinger site and its database were then deleted** (Ryan, 2026-12-24), and the old repo MULLET156/TDC-Office-Tasks is archived (read-only).
+- **https://tasks.toledodentalcare.app now forwards** to `https://office.toledodentalcare.app:3443/m/tasks/` (a Cloudflare redirect rule, "Office Tasks moved into the Dental Dashboard"), so old bookmarks open this module.
+- **Backups:** Settings › Office Tasks › Import & export makes a Full backup (.json); importing one again is always safe, because tasks and log entries keep their ids.
 
 ## Run it on a Windows PC (for testing)
 

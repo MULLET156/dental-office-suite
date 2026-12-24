@@ -284,7 +284,7 @@ function backupHTML(){const p=S.imp;let prev="";
   return gh("sj-io","Import and export")+`<section class="tdc-card tk-sec"><div class="tdc-setrows">
     ${setRow("Full backup","Every task, setting and completion log entry in one file you can import later.",'<button class="tdc-btn" type="button" data-expbackup>Full backup (.json)</button>')}
     ${setRow("Task list","A spreadsheet you can edit in Excel or Google Sheets and import back.",'<button class="tdc-btn" type="button" data-exptasks>Task list (.csv)</button>')}
-    ${setRow("Import","A full backup (.json), from here or the old Hostinger app, or a task list (.csv) with Task, Frequency, Status and (optionally) Days, Due by and Subtasks columns. You'll see what will change before anything is saved.",'<input type="file" id="impfile" class="tdc-sr" accept=".json,.csv,application/json,text/csv"><label class="tdc-btn" for="impfile">Choose file…</label>')}
+    ${setRow("Import","A full backup (.json) made here, or a task list (.csv) with Task, Frequency, Status and (optionally) Days, Due by and Subtasks columns. You'll see what will change before anything is saved.",'<input type="file" id="impfile" class="tdc-sr" accept=".json,.csv,application/json,text/csv"><label class="tdc-btn" for="impfile">Choose file…</label>')}
     </div>${prev}
   </section>`}
 function doneCount(){return S.tasks.filter(t=>!t.off&&t.freq!=="Optional"&&!["new","opt","dt"].includes(statusOf(t).s)).length}
@@ -557,7 +557,7 @@ function render(){
   const typing=active&&active.matches&&active.matches("textarea.tk-nm")?{id:active.id,v:active.value}:null;
   let h="";
   if(S.tab==="setup")h=viewSetup();
-  else if(!S.tasks.length&&S.tab!=="history")h=`<div class="tdc-empty"><p>No tasks yet</p>${S.canEdit?`Add your checklist with <a href="${esc(BASE)}/#all/edit">New task</a>, or import the backup from the Office Tasks app on Hostinger in <a href="${esc(BASE)}/settings#sj-io">Settings › Office Tasks › Import &amp; export</a>.`:"An owner or admin can add the checklist."}</div>`;
+  else if(!S.tasks.length&&S.tab!=="history")h=`<div class="tdc-empty"><p>No tasks yet</p>${S.canEdit?`Add your checklist with <a href="${esc(BASE)}/#all/edit">New task</a>, or import a backup in <a href="${esc(BASE)}/settings#sj-io">Settings › Office Tasks › Import &amp; export</a>.`:"An owner or admin can add the checklist."}</div>`;
   else if(S.tab==="today")h=viewToday();
   else if(STATUS_PAGES.includes(S.tab))h=viewStatus(S.tab);
   else if(S.tab==="all")h=viewAll();
