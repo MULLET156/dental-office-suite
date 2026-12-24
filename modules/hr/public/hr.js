@@ -1,6 +1,7 @@
 /* HR: search, status tiles, Group by, picture uploads, signing, printing. No inline scripts (CONTRACT §6). */
 (function () {
   'use strict';
+  var here = document.body.dataset.hrHere; if (here && history.replaceState) history.replaceState(null, '', here); // see home4post() in lib/app.js
   var find = document.getElementById('hr-find'), tiles = [].slice.call(document.querySelectorAll('[data-hr-tile]')), pick = 'all';
   function apply() {
     var q = find ? find.value.trim().toLowerCase() : '', any = false;
@@ -78,19 +79,37 @@
           .then(function (r) { return r.json(); }).then(function (j) { if (j.ok) n++; else bad.push(j.message); }).catch(function () { bad.push(f.name + ' didn’t go through.'); }).then(next);
       })();
     });
-    try { var old = sessionStorage.getItem('hr-import'); if (old) { msg.textContent = old; sessionStorage.removeItem('hr-import'); } } catch (e) { /* fine */ }
   });
   // Import: only the boxes that fit what the file is. Without this script they all show, and still work.
   document.querySelectorAll('[data-hr-kinds]').forEach(function (f) {
     var fit = function () { var k = f.elements.as.value.split(':')[0]; f.querySelectorAll('[data-hr-for]').forEach(function (d) { d.hidden = d.dataset.hrFor.split(' ').indexOf(k) < 0; }); };
     f.elements.as.addEventListener('change', fit); fit();
   });
+  try { var old = sessionStorage.getItem('hr-import'), line = document.querySelector('[data-hr-msg]'); if (old && line) { line.textContent = old; sessionStorage.removeItem('hr-import'); } } catch (e) { /* fine */ }
   function alertLater(bad) { try { sessionStorage.setItem('hr-import', bad.join(' ')); } catch (e) { /* fine */ } }
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
       var ok = function () { var t = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = t === 'Copied' ? 'Copy' : t; }, 1500); };
       var old = function () { var a = document.createElement('textarea'); a.value = b.dataset.copy; document.body.appendChild(a); a.select(); try { if (document.execCommand('copy')) ok(); } catch (e) { /* they can still select it */ } a.remove(); b.focus(); };
       if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(ok, old); else old();
+    });
+  });
+  // Adding a license with its PDF or picture in one go: save the entry, add the files, then open it.
+  document.querySelectorAll('[data-hr-withfile]').forEach(function (f) {
+    var box = f.querySelector('[data-hr-pick]'), inp = box.querySelector('input'), msg = box.querySelector('[data-hr-msg]'), btn = f.querySelector('button[type=submit]'), words = msg.textContent; box.hidden = false;
+    inp.addEventListener('change', function () { var l = [].slice.call(inp.files || []); msg.textContent = l.length > 4 ? 'Choose up to 4 files.' : l.length ? 'Chosen: ' + l.map(function (x) { return x.name; }).join(', ') : words; });
+    f.addEventListener('submit', function (e) {
+      var list = [].slice.call(inp.files || []); if (!list.length) return; e.preventDefault();
+      var say = function (t) { msg.textContent = t; msg.scrollIntoView({ block: 'center' }); btn.disabled = false; }; if (list.length > 4) return say('Choose up to 4 files.');
+      btn.disabled = true; msg.textContent = 'Saving…';
+      Promise.all(list.map(shrink)).then(function (files) {
+        if (files.some(function (b) { return b.size > 10 * 1024 * 1024; })) throw new Error('A file is over 10 MB.');
+        var sent = new URLSearchParams(new FormData(f)); sent.set('reply', 'json'); return fetch(f.action, { method: 'POST', credentials: 'same-origin', body: sent }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.ok) throw new Error(j.message); var bad = '';
+          return files.reduce(function (p, b) { return p.then(function () { return fetch(j.url + '/file', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': b.type || 'application/octet-stream' }, body: b }); }).then(function (r) { return r.json(); }).then(function (k) { if (!k.ok) bad = k.message; }); }, Promise.resolve())
+            .catch(function () { bad = 'A file didn’t go through.'; }).then(function () { if (bad) alertLater([bad + ' The entry is saved: add the file here.']); location.href = j.url; });
+        });
+      }).catch(function (e2) { say(e2.message && !/JSON|fetch/i.test(e2.message) ? e2.message : 'That didn’t go through. Please try again.'); });
     });
   });
 })();

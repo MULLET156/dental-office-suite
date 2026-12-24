@@ -9,10 +9,10 @@ const VERSION = require('../package.json').version;
 const ALL = ['owner', 'admin', 'doctor', 'hygienist', 'assistant', 'front']; const DESK = ['owner', 'admin'];
 const MANIFEST = {
   contract: 1, id: 'hr', name: 'HR Portal', version: VERSION, description: 'Employee records, licenses, and forms to sign, kept on the office server',
-  icon: 'note', // becomes `badge` once CONTRACT §4 has it (#574)
+  icon: 'badge',
   roles: ALL, nav: [{ label: 'My HR', path: '/' }, { label: 'My papers', path: '/me/papers' }, { label: 'Policies', path: '/me/policies' }],
   tiles: [{ id: 'expiring', title: 'Expiring soon', path: '/tiles/expiring', roles: DESK, refreshSeconds: 900 },
-    { id: 'mine', title: 'My HR forms', path: '/tiles/mine', roles: ALL, refreshSeconds: 300 }, { id: 'desk', title: 'HR to review', path: '/tiles/desk', roles: DESK, refreshSeconds: 300 }, { id: 'required', title: 'Required HR forms', path: '/tiles/required', roles: DESK, refreshSeconds: 900 },
+    { id: 'mine', title: 'My HR', path: '/tiles/mine', roles: ALL, refreshSeconds: 300 }, { id: 'desk', title: 'HR to review', path: '/tiles/desk', roles: DESK, refreshSeconds: 300 }, { id: 'required', title: 'Required HR forms', path: '/tiles/required', roles: DESK, refreshSeconds: 900 },
     { id: 'laws', title: 'HR law updates', path: '/tiles/laws', roles: ['owner'], refreshSeconds: 3600 }],
   uses: ['ai'], // law updates (laws.js): the state, the headcount and blank forms, never a person
   opendental: 'none', settings: { path: '/settings', description: 'Licenses, required forms and signed copies', roles: DESK },
@@ -47,6 +47,13 @@ function createApp({ secret, store: getStore, problem = () => null, practice = (
     const desk = isDesk(who); const owner = isOwner(who); const S = getStore(); const A = forms(); const W = lawsNow; const K = deskNow; let mine = null; let me = null;
 
     // ---------- shell ----------
+    /** Where a page that answers a sent form really lives. hr.js puts this in the browser's history, so Back and
+     *  reload open it normally instead of "Confirm Form Resubmission". */
+    let sent = null;
+    function home4post() {
+      if (!post) return ''; const m = p.match(/^(\/doc\/[a-f0-9]{20}|\/laws|\/manual(?=\/write)|\/import|\/settings(?=\/law$)|\/policies\/[a-f0-9]{20}(?=\/(?:version|ask|edit|retire)$)|\/license\/[a-f0-9]{20}|\/person\/[a-f0-9]{20}(?=\/(?:send|outside|forms|record|zip|delete)$))(?:\/|$)/); const q = p === '/new' && sent && /^[a-z0-9-]{1,40}$/.test(sent.get('form') || '') ? `?form=${sent.get('form')}` : p === '/new' ? null : '';
+      return ` data-hr-here="${b}${q === null ? '/forms' : (m ? m[1] : p) + q}"`;
+    }
     function page({ title, head, help, body, status = 200, current, msg, err, side }) {
       const btn = (href, icon, label, kind) => `<a class="tdc-hbtn" data-kind="${kind}" data-icon="${icon}" href="${b}${href}"${(current === href) ? ' aria-current="page"' : ''}>${label}</a>`;
       const n = desk && S ? expiringNow().length : 0; const laws = owner && S ? W.newCount() : 0; const todo = desk && S ? A.reviewCount(me) + toCheck().length : 0;
@@ -58,7 +65,7 @@ function createApp({ secret, store: getStore, problem = () => null, practice = (
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${esc(title)} · HR Portal</title>
 <link rel="stylesheet" href="/shared/tdc.css"><link rel="stylesheet" href="${b}/static/hr.css?v=${VERSION}">
 <script src="/shared/shell.js" defer></script><script src="${b}/static/hr.js?v=${VERSION}" defer></script></head>
-<body data-module="hr"${admin ? ' data-hr-side="admin"' : ''}><main class="tdc-main"><h1 class="tdc-visually-hidden">HR Portal</h1>${actions ? `<nav class="tdc-actions" aria-label="Page actions">${actions}</nav>` : ''}
+<body data-module="hr"${home4post()}${admin ? ' data-hr-side="admin"' : ''}><main class="tdc-main"><h1 class="tdc-visually-hidden">HR Portal</h1>${actions ? `<nav class="tdc-actions" aria-label="Page actions">${actions}</nav>` : ''}
 ${head || `<header class="tdc-pagehead"><h2>${esc(title)}</h2>${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}</header>`}
 ${err ? note('alert', err, 'hr-err') : ''}${msg ? note('ok', msg) : ''}${body}</main></body></html>`);
     }
@@ -75,9 +82,11 @@ ${err ? note('alert', err, 'hr-err') : ''}${msg ? note('ok', msg) : ''}${body}</
     // ---------- data helpers ----------
     const kindOf = (id) => S.kind(id); mine = S.people.all().find((x) => x.login === who.user) || null;
     const toCheck = () => S.licenses.all().filter((c) => !c.confirmed && !c.returned && S.people.get(c.person) && (owner || !(mine && mine.id === c.person)));
+    /** The signed-in person's own licenses to renew. Quiet once the new one is waiting to be checked. */
+    const mineRenewals = () => (mine ? L.expiring({ people: [S.people.get(mine.id)].filter(Boolean), licenses: S.licenses.all(), kindOf, now }).filter((q) => !q.renewal) : []);
     const expiringNow = () => L.expiring({ people: S.people.all(), licenses: S.licenses.all(), kindOf, now });
     /** What the pages in deskpages.js work with. */
-    const kit = () => ({ p, get, post, url, body, me, S, b, esc, now, tz, day: (iso) => D.today(tz, new Date(iso)), desk, owner, mine, page, row, group, chip, empty, field, select, send, json, go, deny, record, kindOf, working, version: VERSION, toCheck, expiringNow, unlinked, licensesOf, recordBody, notSetUp: me.notSetUp, readBody: (n) => readBody(req, n), team, asksLogin: (x) => Boolean(x.want && !x.login && working(x) && !(x.accounts || {}).login) });
+    const kit = () => ({ p, get, post, url, body, me, S, b, esc, now, tz, day: (iso) => D.today(tz, new Date(iso)), desk, owner, mine, page, row, group, chip, empty, field, select, send, json, go, deny, record, kindOf, working, version: VERSION, toCheck, expiringNow, unlinked, licensesOf, recordBody, notSetUp: me.notSetUp, readBody: (n) => readBody(req, n), team, renewals: () => mineRenewals(), asksLogin: (x) => Boolean(x.want && !x.login && working(x) && !(x.accounts || {}).login) });
     const record = (what, x, label, fields, medical) => S.log({ at: clock().toISOString(), user: who.user, name: who.name, what, person: x ? x.id : null, label, ...(fields && fields.length ? { fields } : {}), ...(medical ? { medical: true } : {}) });
     /** Opening someone's record is written down, once per ten minutes for the same page. */
     function viewed(x, label, medical) {
@@ -95,7 +104,7 @@ ${err ? note('alert', err, 'hr-err') : ''}${msg ? note('ok', msg) : ''}${body}</
     const nameOf = (id) => { const x = S.people.get(id); return x ? x.name : 'Deleted record'; };
 
     // The signed-in person, the way the forms side sees them (flow.js, formpages.js).
-    me = { ...who, b, tz, me: mine ? S.forms.person(mine.id) : null, page, record, checks: desk ? toCheck().length : 0, notSetUp: () => page({ title: 'My record', body: empty('Your record isn’t set up yet', 'The office will add it. Nothing else is needed from you.') }),
+    me = { ...who, b, tz, me: mine ? S.forms.person(mine.id) : null, page, record, checks: desk ? toCheck().length : 0, renewals: mineRenewals().map((q) => ({ text: `Renew your ${q.kind.name}: ${L.words(q.days).toLowerCase()}`.slice(0, 60), href: `/person/${mine.id}/license?kind=${q.c.kind}`, late: q.step === 'lapsed' })), notSetUp: () => page({ title: 'My record', body: empty('Your record isn’t set up yet', 'The office will add it. Nothing else is needed from you.') }),
       viewed: (id, label, own) => { const x = id && S.people.get(id); if (x) viewed(x, label, own); }, toCheck: () => checkGroup(), recordFiles: (id) => recordFiles(S.people.get(id)),
       savePerson: (id, o) => S.people.save({ ...S.people.get(id), ...o }) };
 
@@ -208,7 +217,7 @@ ${select('login', 'Dashboard login', q.login || '', [['', 'None'], ...logins.map
     function licenseForm(x, c, medical, err, v) {
       const q = v || c || {}; const kinds = S.settings().kinds.filter((k) => Boolean(k.medical) === medical && (k.on || k.id === q.kind));
       const post2 = c ? `/license/${c.id}/edit` : `/person/${x.id}/license`;
-      return page({ title: c ? 'Edit entry' : medical ? 'Add a medical paper' : 'Add a license or certificate', status: err ? 400 : 200, err, body: `<form class="tdc-card tdc-form" method="post" action="${b}${post2}">${c ? `<input type="hidden" name="rev" value="${c.rev}">` : ''}${medical ? '<input type="hidden" name="medical" value="1">' : ''}<p>For <strong>${esc(x.name)}</strong></p>${select('kind', 'What is it?', q.kind || url.searchParams.get('kind'), [['', 'Choose…'], ...kinds.map((k) => [k.id, k.name])])}${medical ? '' : field('number', 'Number on it', q.number, { max: 60 })}${field('issued', medical ? 'Date' : 'Date issued', q.issued, { type: 'date' })}${medical ? '' : field('expires', 'Expires', q.expires, { type: 'date', hint: 'Leave empty if it never runs out.' }) + field('hours', 'Hours', q.hours, { max: 6, hint: 'For continuing education.', extra: ' inputmode="decimal"' })}${field('note', 'Note', q.note, { max: 200 })}<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">${c ? 'Save' : 'Save, then add a picture'}</button><a class="tdc-btn" href="${b}${c ? `/license/${c.id}` : medical ? `/person/${x.id}/medical` : desk ? `/person/${x.id}` : '/me/info'}">Cancel</a></div></form>` });
+      return page({ title: c ? 'Edit entry' : medical ? 'Add a medical paper' : 'Add a license or certificate', status: err ? 400 : 200, err, body: `<form class="tdc-card tdc-form" method="post" action="${b}${post2}"${c ? '' : ' data-hr-withfile'}>${c ? `<input type="hidden" name="rev" value="${c.rev}">` : ''}${medical ? '<input type="hidden" name="medical" value="1">' : ''}<p>For <strong>${esc(x.name)}</strong></p>${select('kind', 'What is it?', q.kind || url.searchParams.get('kind'), [['', 'Choose…'], ...kinds.map((k) => [k.id, k.name])])}${medical ? '' : field('number', 'Number on it', q.number, { max: 60 })}${field('issued', medical ? 'Date' : 'Date issued', q.issued, { type: 'date' })}${medical ? '' : field('expires', 'Expires', q.expires, { type: 'date', hint: 'Leave empty if it never runs out.' }) + field('hours', 'Hours', q.hours, { max: 6, hint: 'For continuing education.', extra: ' inputmode="decimal"' })}${field('note', 'Note', q.note, { max: 200 })}${c ? '' : '<div data-hr-pick hidden><span class="hr-label">The certificate itself</span><label class="hr-attach"><span class="tdc-btn">Choose a PDF or picture</span><input class="tdc-visually-hidden" type="file" multiple accept="application/pdf,image/*"></label><p class="tdc-hint" data-hr-msg role="status">A PDF, or a photo of the card. Up to 4 files, 10 MB each. You can also add it later.</p></div>'}<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button><a class="tdc-btn" href="${b}${c ? `/license/${c.id}` : medical ? `/person/${x.id}/medical` : desk ? `/person/${x.id}` : '/me/info'}">Cancel</a></div></form>` });
     }
     function readLicense(f, old, medical) {
       const t = (k, n) => String(f.get(k) || '').replace(/\s+/g, ' ').trim().slice(0, n); const k = kindOf(f.get('kind'));
@@ -240,7 +249,9 @@ ${select('login', 'Dashboard login', q.login || '', [['', 'None'], ...logins.map
     }
     function expiringPage() {
       const e = expiringNow(); const sets = [['lapsed', 'Lapsed', 'alert'], [30, 'Within 30 days', 'warn'], [60, '31 to 60 days', 'warn'], [90, '61 to 90 days', 'warn']];
-      const rows = (s) => e.filter((q) => q.step === s).map((q) => row({ href: `/license/${q.c.id}`, title: q.person.name, chips: chip(q.kind.name) + chip(L.words(q.days), L.status(q.step)) + (q.renewal ? chip('New one sent in', 'info') : ''), s: L.status(q.step), side: esc(D.show(q.c.expires)) }));
+      // Opens the office's own text or mail app with the words ready. HR sends nothing by itself.
+      const remind = (q) => { const t = `Hi ${q.person.name.split(' ')[0]}, your ${q.kind.name} ${q.days < 0 ? 'ran out on' : 'runs out on'} ${D.show(q.c.expires)}. When you have the new one, add it in HR. Thank you!`; const e2 = (v) => esc(encodeURIComponent(v)); return [q.person.phone && `<a class="tdc-tap hr-remind" href="sms:${esc(q.person.phone.replace(/[^\d+]/g, ''))}?&amp;body=${e2(t)}">Text a reminder</a>`, q.person.email && `<a class="tdc-tap hr-remind" href="mailto:${e2(q.person.email)}?subject=${e2(`Time to renew your ${q.kind.name}`)}&amp;body=${e2(t)}">Email a reminder</a>`].filter(Boolean).join(' '); };
+      const rows = (s) => e.filter((q) => q.step === s).map((q) => row({ href: `/license/${q.c.id}`, title: q.person.name, chips: chip(q.kind.name) + chip(L.words(q.days), L.status(q.step)) + (q.renewal ? chip('New one sent in', 'info') : remind(q)), s: L.status(q.step), side: esc(D.show(q.c.expires)) }));
       return page({ title: 'Expiring soon', current: '/expiring', help: 'Licenses and certificates that ran out or will within 90 days. Former employees aren’t counted.', body: checkGroup() + (e.length ? sets.map(([s, t]) => [t, rows(s)]).filter((q) => q[1].length).map(([t, r]) => group(t, r)).join('') : empty('All current', 'Nothing runs out in the next 90 days.')) });
     }
     function historyPage() {
@@ -286,7 +297,7 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
     }
     const upload = p.match(/^\/license\/([a-f0-9]{20})\/file$/);
     const attach = /^\/doc\/[a-f0-9]{20}\/file$/.test(p) || p === '/import/add' || /^\/person\/[a-f0-9]{20}\/i9\/add$/.test(p);
-    const body = post && !upload && !attach ? new URLSearchParams((await readBody(req, 1024 * 1024)).toString('utf8')) : null;
+    const body = post && !upload && !attach ? new URLSearchParams((await readBody(req, 1024 * 1024)).toString('utf8')) : null; sent = body;
     const fresh = (x) => { if (String(body.get('rev')) !== String(x.rev)) no('Someone else changed this since you opened it. Please look again.'); };
 
     if (p === '/people' && get) return desk ? employees() : deny();
@@ -332,9 +343,9 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
       if (act === 'medical') return owner && get ? medicalPage(x) : deny();
       if (act === 'license') {
         const medical = (get ? url.searchParams : body).get('medical') === '1'; if (medical && !owner) return deny(); if (get) return licenseForm(x, null, medical);
-        const { y, bad } = readLicense(body, null, medical); if (bad) return licenseForm(x, null, medical, bad, y); const at = clock().toISOString();
+        const { y, bad } = readLicense(body, null, medical); const quiet = body.get('reply') === 'json'; if (bad) return quiet ? json(400, { ok: false, message: bad }) : licenseForm(x, null, medical, bad, y); const at = clock().toISOString();
         const c = { ...y, id: S.newId(), person: x.id, files: [], added: at, addedBy: who.user, confirmed: medical || maySign(x.id) ? { user: who.user, name: who.name, at } : null };
-        (medical ? S.medical : S.licenses).save(c); record('Added', x, kindOf(c.kind).name, null, medical); return go(`/license/${c.id}`);
+        (medical ? S.medical : S.licenses).save(c); record('Added', x, kindOf(c.kind).name, null, medical); return quiet ? json(200, { ok: true, url: `${who.base}/license/${c.id}` }) : go(`/license/${c.id}`);
       }
       if (act === 'delete') {
         if (!owner) return deny(); if (A.mustKeep(me, x.id)) return page({ title: 'Delete this record?', body: empty('This record can’t be deleted', 'It holds papers that have to be kept. Set the status to Former instead.') });

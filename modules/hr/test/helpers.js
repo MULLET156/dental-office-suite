@@ -25,7 +25,8 @@ async function start({ at = '2026-06-15T19:00:00Z', noStore = null, copies = fal
       rq.on('error', reject); if (data) rq.write(data); rq.end();
     });
   }
-  const get = (u, who, o) => call('GET', u, who, undefined, o); const post = (u, who, b = {}, o) => call('POST', u, who, b, o); const idOf = (r) => { if (r.status !== 303) throw new Error(`${r.status} ${(r.text.match(/hr-err[^>]*><div>([^<]*)/) || [])[1]}`); return r.loc.split('?')[0].split('/').pop(); };
+  const get = (u, who, o) => call('GET', u, who, undefined, o); const post = async (u, who, b = {}, o) => { // a page that answers a sent form must also open by itself, or the browser's Back button breaks
+    const r = await call('POST', u, who, b, o); const here = /<body[^>]* data-hr-here="[^"]*?((?:\/m\/hr)?)(\/[^"]*)"/.exec(r.text || ''); if (here && [200, 400].includes(r.status)) { const at = here[2].replace(/^\/m\/hr/, '') || '/'; const again = await call('GET', at, who); if (again.status !== 200) throw new Error(`Back from ${u.replace(/[a-f0-9]{20}/g, ':id')} goes to ${at.replace(/[a-f0-9]{20}/g, ':id')}: ${again.status}`); } return r; }; const idOf = (r) => { if (r.status !== 303) throw new Error(`${r.status} ${(r.text.match(/hr-err[^>]*><div>([^<]*)/) || [])[1]}`); return r.loc.split('?')[0].split('/').pop(); };
   const person = async (name, more = {}) => idOf(await post('/person/new', WHO.owner, { name, status: 'active', ...more }));
   const license = async (who, pid, b) => idOf(await post(`/person/${pid}/license`, who, { kind: 'cpr', ...b }));
   const begin = async (who, form, pid, more = {}) => idOf(await post('/new', who, { form, person: pid || '', ...more })); const doc = (id) => store.forms.doc(id);
