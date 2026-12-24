@@ -5,7 +5,7 @@ const { FORMS, getForm, fieldsOf, ownerOnly } = require('./forms');
 
 // Papers kept outside this app (payroll or a locked I-9 file): the office ticks them off, nothing is stored here.
 const OUTSIDE = [
-  { id: 'i9', title: 'Form I-9', where: 'Kept in the I-9 file' },
+  { id: 'i9', title: 'Form I-9', where: 'Kept apart, in the I-9 file' },
   { id: 'w4', title: 'Form W-4', where: 'Kept in payroll', pay: true },
   { id: 'orw4', title: 'Form OR-W-4', where: 'Kept in payroll', pay: true },
 ];
