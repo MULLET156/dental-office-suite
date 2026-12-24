@@ -192,8 +192,8 @@ test('/api/nav lists modules and links for the user; settings only for owner/adm
   assert.equal(nav.canLock, true);
   assert.equal(nav.modules[0].id, 'hello');
   assert.deepEqual(nav.modules[0].nav.map((n) => n.href), ['/m/hello/', '/m/hello/kit', '/m/hello/echo', '/m/hello/owners']);
-  assert.deepEqual(nav.links.map((l) => l.name), ['Supply Room', 'Office Tasks']);
-  assert.deepEqual(nav.links.map((l) => [l.id, l.icon]), [['supply', 'box'], ['tasks', 'checklist']], 'id picks the app accent');
+  assert.deepEqual(nav.links.map((l) => l.name), ['Supply Room'], 'Office Tasks is a module now (#623)');
+  assert.deepEqual(nav.links.map((l) => [l.id, l.icon]), [['supply', 'box']], 'id picks the app accent');
 
   await addUser(ctx, owner, { username: 'fd', roles: ['front'] });
   const { cookie } = await login(ctx, 'fd', 'staff-password-1');
@@ -240,7 +240,7 @@ test('#66: the microphone is allowed on the suite\'s own pages (Voice Charting s
   assert.match(r.headers['content-security-policy'], /media-src 'self' blob:/);
 });
 
-test('Office Tasks: maintenance → tasks at start (#102): link keeps address, tile token, roles; module, order, tiles and settings folder move; Lab link dropped', () => {
+test('Office Tasks: maintenance → tasks at start (#102); its own site and tile token dropped (#623); module, order, tiles and settings folder move; Lab link dropped', () => {
   const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
   const { Config } = require('../lib/config');
   const { renameModules } = require('../lib/rename');
@@ -267,12 +267,8 @@ test('Office Tasks: maintenance → tasks at start (#102): link keeps address, t
     renameModules({ config: cfg, users, modulesDir });
     assert.equal(cfg.link('lab'), null, 'the Lab Tracker is a module now, not an other app');
     assert.equal(cfg.link('maintenance'), null);
-    const l = cfg.link('tasks');
-    assert.equal(l.name, 'Office Tasks');
-    assert.equal(l.icon, 'checklist', 'the new icon (DESIGN.md #64)');
-    assert.equal(l.token, 'a'.repeat(64), 'the tile token is kept');
-    assert.equal(l.url, 'https://tasks.example.com');
-    assert.deepEqual(l.roles, ['owner']);
+    assert.equal(cfg.link('tasks'), null, 'its own site was deleted 2026-12-24 (#623)');
+    assert.ok(!fs.readFileSync(file, 'utf8').includes('a'.repeat(64)), 'the stored tile token is forgotten');
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
     assert.deepEqual(d.modules.map((m) => [m.id, m.name]), [['tasks', 'Office Tasks']]);
     assert.deepEqual(d.moduleOrder, ['daysheet', 'tasks', 'supply']);

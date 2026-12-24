@@ -30,7 +30,6 @@ function defaults() {
     modules: [],
     links: [
       { id: 'supply', name: 'Supply Room', url: '', icon: 'box' },
-      { id: 'tasks', name: 'Office Tasks', url: '', icon: 'checklist' },
     ],
     hiddenTiles: [],
     // Calm home (Ryan, 2026-12-12): which roles see each tile by default ("<module>/<tile>" →
@@ -112,13 +111,13 @@ class Config {
     const def = defaults();
     for (const k of Object.keys(def)) if (d[k] === undefined) d[k] = def[k];
     // The Lab Tracker is a module now, not one of the other apps (Ryan, 2026-12-12).
-    if (d.links.some((l) => l.id === 'lab')) d.links = d.links.filter((l) => l.id !== 'lab');
+    // Office Tasks too: its own site was deleted 2026-12-24 (the tasks module replaces it, #623). Its stored
+    // tile token goes with it, and the file is saved at once so the token isn't kept on disk.
+    const gone = (l) => ['lab', 'tasks', 'maintenance'].includes(l.id);
+    if (d.links.some(gone)) { d.links = d.links.filter((l) => !gone(l)); this.store.save(); }
     for (const l of d.links) {
       if (!Array.isArray(l.roles)) l.roles = [...ROLES];
       if (typeof l.token !== 'string') l.token = '';
-      // Office Tasks saved under its old id, name or icon (lib/rename.js moves the id at start).
-      if ((l.id === 'maintenance' || l.id === 'tasks') && l.name === 'Maintenance Tracker') l.name = 'Office Tasks';
-      if ((l.id === 'maintenance' || l.id === 'tasks') && l.icon === 'wrench') l.icon = 'checklist';
     }
     return d;
   }
