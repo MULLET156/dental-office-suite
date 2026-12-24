@@ -358,7 +358,11 @@ function cardForm(draft, { candidates, current }) {
   const f = draft.fields;
   const unclear = new Set(f.unclear.map((u) => u.toLowerCase().replace(/[^a-z]/g, '')));
   const flag = (k) => [...unclear].some((u) => u.includes(k) || k.includes(u));
-  const planOpts = candidates === null
+  const planOpts = candidates === 'none-read'
+    ? '<p class="tdc-muted">No carrier was read from the card, so there are no plans to match. Check it is the dental card.</p>'
+    : candidates === 'error'
+      ? '<p class="tdc-muted">Couldn\'t search Open Dental\'s plans just now. Reload the page to try again.</p>'
+    : candidates === null
     ? '<p class="tdc-muted">Matching plans in Open Dental show here once the Connector\'s insurance tools are installed.</p>'
     : candidates.length
       ? candidates.map((p) => `<label class="ins-radio"><input type="radio" name="plan" value="${p.PlanNum}"${draft.plan.choice === 'existing' && Number(draft.plan.planNum) === p.PlanNum ? ' checked' : ''}> ${esc(p.CarrierName)} · ${esc(p.GroupName || '')} <span class="ins-mono">#${esc(p.GroupNum || '')}</span> <span class="tdc-muted">(${plural(Number(p.PatientsOnPlan) || 0, 'patient')})</span></label>`).join('')

@@ -812,3 +812,13 @@ test('tooth numbers follow the office setting (TDC_TEETH, #436): FDI when set to
   const sheet = await a.request('GET', '/patient/101/print');
   assert.match(sheet.text, /tooth 46/);
 });
+
+test('card with no carrier read: says so instead of "tools not installed"', async (t) => {
+  const claude = fakeClaude({ record_card: { ...CARD_ANSWER, carrier: '', group_number: '' } });
+  const a = await startApp(t, { claude });
+  const r = await a.request('POST', '/patient/101/read', { body: { kind: 'card', mediaType: 'image/jpeg', base64: PHOTO } });
+  assert.equal(r.status, 200, r.text);
+  const { html } = JSON.parse(r.text);
+  assert.match(html, /No carrier was read from the card/);
+  assert.doesNotMatch(html, /once the Connector's insurance tools are installed/);
+});
