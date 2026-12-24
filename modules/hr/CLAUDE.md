@@ -23,7 +23,7 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 ## Where things stand
 
 - In: records, licenses, forms, signing, required forms, copies. Next: manual, policies and job descriptions as versioned documents with acknowledgments (step 2), print packets (step 4), import (step 5). Later, asked for: time off, reviews, onboarding, leave tracking (#560).
-- Open with others: icon and colour #557, archive folder #558, legal questions #561.
+- Running at TDC since 2026-12-23. Open with others: app icon `badge` #574, the owner's folder for copies #576, legal questions #561.
 
 ## Working here
 

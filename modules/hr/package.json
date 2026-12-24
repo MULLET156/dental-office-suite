@@ -1,6 +1,6 @@
 {
   "name": "hr-forms",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "HR Portal, Dental Office Suite module: employee records, licenses, and forms to sign, encrypted on the office server.",
   "private": true,
   "main": "server.js",
