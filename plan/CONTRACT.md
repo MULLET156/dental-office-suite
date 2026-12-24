@@ -14,7 +14,7 @@ Every module reads these settings: `TDC_DEMO_ONLY` (`on` or unset), `PORT`, `MOD
 - **In the office**, `TDC_DEMO_ONLY` is unset: a module works with demo or real. The Dashboard shows a **Demo data** badge in the shared header on every page whenever the gateway says `"demo"` (§6), so staff always know.
 - `TDC_STAGE` is retired. During the switch-over, modules accept `TDC_STAGE=design` as `TDC_DEMO_ONLY=on`, and `TDC_STAGE=live` as unset.
 
-Nothing that serves Open Dental data runs on Hostinger. Outside the office, only the Dashboard is reachable, through **Tailscale** (end-to-end encrypted; Tailscale can't read the traffic): the office server is reached on its own Tailscale address (no subnet route), at its own name remote.toledodentalcare.app, and Tailscale's access rules allow only that address and the Dashboard's port (3443). No part is published on the internet.
+Nothing that serves Open Dental data runs on Hostinger. Outside the office, only the Dashboard is reachable, through **Tailscale** (end-to-end encrypted; Tailscale can't read the traffic): the office server is reached on its own Tailscale address (no subnet route), at its own name remote.toledodentalcare.app, and Tailscale's access rules allow only that address and the Dashboard's port (3443). No part is published on the internet, **with one exception** (Ryan, 2026-12-23, #589): HR Portal's new-employee **sign-up page** (`hr-signup`, `127.0.0.1:3112`, path `/welcome` only) at `https://forms.toledodentalcare.app`, through a **Cloudflare Tunnel** for that one name. The tunnel never reaches the Dashboard, the gateway or any module; no router port is opened; the tunnel's token is typed by the owner in TrueNAS and kept nowhere else. No patient data can reach that page, and what a new employee types is encrypted on their phone with a key that is never sent. It is off by default for other offices. Before it is switched on: from a phone on cell data, only `/welcome` answers.
 
 | Service | Listens on | Reached by |
 |---|---|---|
@@ -30,6 +30,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Office Tasks (`tasks`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
 | HR Portal (`hr`) | `127.0.0.1:3111` | Dashboard only |
+| HR sign-up page (`hr-signup`) | `127.0.0.1:3112` | `/welcome` only, from the internet through the Cloudflare Tunnel (§1); off by default |
 | Gateway | `127.0.0.1:8787` | Modules only |
 | Speech service (`speech`: whisper.cpp, its own part, `services/speech/`; API: `GET /health`, `POST /model`, `POST /transcribe`, `POST /test`) | `127.0.0.1:3110` | Treatment Planner and Smart Notes (`/health`, `/transcribe`); the Dashboard's **Settings → Dictation** alone sends `/model` and `/test` (Ryan, 2026-12-15) |
 | Next modules | `3111` | Assigned in this file |
@@ -253,6 +254,9 @@ The Dashboard serves the shared pieces, and every module page includes them:
 - **Start:** `npm start`, which runs `node server.js`. **Test:** `npm test`, which runs `node --test` with fake data only.
 - **Windows:** each repo includes `start.cmd` for running by hand. Windows services come later, from the Installer.
 
+
+**HR Portal's people list** (Ryan, 2026-12-23, #578, #580; Dashboard 0.60–0.61): while HR Portal is switched on, the Dashboard writes `module-settings/hr/people.json` and rewrites it whenever Settings → People changes (removed when HR is off): `{ "people": [ { "login", "name", "roles", "on", "hr", "works": "prn" | "temp" | "", "ref"?, "asking"? } ], "invite": "/settings/staff/invite", "add": "/settings/staff/add-person" }`. `on` is false for switched-off and archived logins; `hr` says whether they may open HR Portal; `ref` is HR's own record id; `asking: true` marks an invited login waiting for approval. Never passwords, hashes, PINs, pay, QuickBooks ids or provider numbers. HR never writes back; access still goes by the signed headers (§3).
+- **Invite** and **Add** are Dashboard pages HR opens from the owner's or an admin's browser (POST `name` and `ref`, plus `login` for Add). They pick roles (never owner or admin by invite) and Regular / PRN / Temp. An invite is a one-time link (3 days, stored as a hash) by Email, Text or QR; the new person picks a login name and password. **No login works until an owner or admin switches it on** (Ryan, 2026-12-23). The first sign-in after approval goes to `/m/hr/welcome`, once.
 ## 10. Docker packaging (Ryan, 2026-11-29)
 
 Every part of the suite (gateway, Dashboard, each module) ships the same way, so one YAML file can run them all.
@@ -290,6 +294,7 @@ Every part of the suite (gateway, Dashboard, each module) ships the same way, so
 
 ## Changes
 
+- 2026-12-24: **HR people list, invites and the sign-up page** (Ryan approved, #578, #580, #589): §8 `people.json` for HR Portal, Invite and Add with owner/admin approval; §1 the one internet exception, `hr-signup` at forms.toledodentalcare.app through a Cloudflare Tunnel (`/welcome` only).
 - 2026-12-23: **App icon `badge`** (an ID badge) added to §4's set for HR Portal (Ryan approved, #574). Drawn in `shell.js` (Dashboard 0.58.1).
 - 2026-12-23: **HR module** (`hr`, 127.0.0.1:3111, `"opendental": "none"`) added to the ports (Ryan, kickoff `prompts/14-hr.md`). Additive.
 - 2026-12-22: **Patient links** (Ryan approved, "do 1-5"): optional manifest `patients` (`open`, `label`, `search`) and the row mark `data-tdc-patient`, for the shared patient menu and patient search in Go to (§4).

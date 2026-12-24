@@ -13,12 +13,12 @@ One repo for the whole suite (Ryan, 2026-12-12). Each part is a folder; each age
 | `modules/numbers/` | Practice Numbers | `numbers`, 3104 |
 | `modules/insurance/` | Insurance | `insurance`, 3108 |
 | `modules/lab/` | Lab Tracker (module) | `lab`, 3105 |
-| `modules/tasks/` | Office Tasks (module; the Hostinger app is still in use) | `tasks`, 3107 |
+| `modules/tasks/` | Office Tasks (in use since 2026-12-24; equipment and sterilization log coming) | `tasks`, 3107 |
 | `modules/hr/` | HR Portal (employee records, licenses and expirations, policies, signing; Ryan 2026-12-23) | `hr`, 3111 |
 | `services/speech/` | Treatment Planner (speech service; Smart Notes may ask) | `speech`, 127.0.0.1:3110 |
 | `installer/` | Installer | `tdc-office.yaml` and the practice docs |
 
-Not here: `opendental-claude` (gateway and Claude connector, Connector agent), `truenas-claude`, the old Lab Tracker web app (MULLET156/lab-tracker; retired by Ryan 2026-12-12, the module replaces it), the Supply Room web app (standalone on Hostinger through 2026) and the Office Tasks web app on Hostinger (still in use next to `modules/tasks/`).
+Not here: `opendental-claude` (gateway and Claude connector, Connector agent), `truenas-claude`, the old Lab Tracker web app (MULLET156/lab-tracker; retired by Ryan 2026-12-12, the module replaces it), the Supply Room web app (standalone on Hostinger through 2026) (the Office Tasks Hostinger app was deleted 2026-12-24; its repo is archived).
 
 ## Rules for every folder
 - **Read `plan/` first**, then your folder's own `CLAUDE.md` and your kickoff in `plan/prompts/`. Where a folder's CLAUDE.md says "this repo", read "this folder". `sync` = `plan/prompts/0-sync.md`.

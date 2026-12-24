@@ -23,14 +23,14 @@ Everything runs **in the office**, on the practice's TrueNAS server. No patient 
 | [`modules/numbers/`](modules/numbers/) | **Practice Numbers**: production, patients and money, practice health (owner numbers behind a password) |
 | [`modules/insurance/`](modules/insurance/) | **Insurance**: benefits and verification, card and booklet reading, claims to chase |
 | [`modules/lab/`](modules/lab/) | **Lab Tracker**: every lab case from Open Dental, with checklists, labels, slips and photos |
-| [`modules/tasks/`](modules/tasks/) | **Office Tasks**: the office checklist (daily to yearly tasks, downtime chores, the log) |
+| [`modules/tasks/`](modules/tasks/) | **Office Tasks**: the office checklist (daily to yearly tasks, downtime chores, the log); equipment care and the sterilization log coming |
 | [`modules/hr/`](modules/hr/) | **HR Portal** (new): employee records, licenses and certificates with reminders, policies and the manual, signed forms |
 | [`installer/`](installer/) | The one-file install for TrueNAS (`tdc-office.yaml`) and the practice docs |
 | [`plan/`](plan/) | The shared plan: what we're building, the contract between parts, the design, who's doing what ([STATUS](plan/STATUS.md)) |
 
 Every patient row has a **⋯** menu that opens that patient in the other modules (or Flex), and **Go to** finds any patient by name or number.
 
-Not in this repo: the gateway and Claude connector ([opendental-claude](https://github.com/MULLET156/opendental-claude)), the TrueNAS connector ([truenas-claude](https://github.com/MULLET156/truenas-claude)), and the two apps still on Hostinger until they move in: [Supply Room](https://github.com/MULLET156/TDC-Supply-Room) and the [Office Tasks web app](https://github.com/MULLET156/TDC-Office-Tasks).
+Not in this repo: the gateway and Claude connector ([opendental-claude](https://github.com/MULLET156/opendental-claude)), the TrueNAS connector ([truenas-claude](https://github.com/MULLET156/truenas-claude)), and the one app still on Hostinger until it moves in: [Supply Room](https://github.com/MULLET156/TDC-Supply-Room).
 
 ## Install, update, try
 
