@@ -4,6 +4,10 @@
 
 Toledo Dental Care's own office web apps, in one repo. Staff sign in once at the **Dental Dashboard**, and every module opens inside it with the same look, on any computer, tablet or phone in the office (and from home through Tailscale). The modules read Open Dental, and write to it only where a person confirms, through the gateway ([opendental-claude](https://github.com/MULLET156/opendental-claude)). Flex (texting, forms, insurance verification) is an add-on: the suite links to it, it doesn't copy it.
 
+[![Watch the 1-minute demo](plan/brand/demo/demo-poster.jpg)](https://github.com/MULLET156/dental-office-suite/raw/main/plan/brand/demo/dental-office-suite-demo.mp4)
+
+*68 seconds, recorded on the demo Open Dental with invented patients.*
+
 Everything runs **in the office**, on the practice's TrueNAS server. No patient or employee information leaves the building, and none is ever in this repo.
 
 ## What's in it
