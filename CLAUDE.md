@@ -14,6 +14,7 @@ One repo for the whole suite (Ryan, 2026-12-12). Each part is a folder; each age
 | `modules/insurance/` | Insurance | `insurance`, 3108 |
 | `modules/lab/` | Lab Tracker (module) | `lab`, 3105 |
 | `modules/tasks/` | Office Tasks (module; the Hostinger app is still in use) | `tasks`, 3107 |
+| `modules/hr/` | HR (employee records, licenses and expirations, policies, signing; Ryan 2026-12-23) | `hr`, 3111 |
 | `services/speech/` | Treatment Planner (speech service; Smart Notes may ask) | `speech`, 127.0.0.1:3110 |
 | `installer/` | Installer | `tdc-office.yaml` and the practice docs |
 
