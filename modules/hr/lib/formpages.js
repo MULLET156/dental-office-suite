@@ -11,6 +11,7 @@ const day = (s) => D.show(s, { month: 'long', day: 'numeric', year: 'numeric' })
 const ROUTES = { owner: 'the owner', admin: 'the office manager' };
 const isDay = D.isDay;
 
+const { clean } = require('./archive');
 function createForms({ store, archive, practice = () => '', log = () => {} }) {
   let tz = process.env.TZ || 'America/Los_Angeles'; let base = '';
   const office = () => practice() || 'the office';
@@ -234,24 +235,34 @@ ${paper(doc, null, ['draft', 'open'].includes(doc.status))}${signatures(doc)}${[
   }
   // ---------- readable copies in the owner's folder ----------
   const shelf = (d) => (d.def.medical ? 'Medical' : d.def.pay ? 'Pay' : d.def.file === 'confidential' ? 'Confidential' : 'Personnel file');
-  const folderOf = (d) => (d.personId ? `${d.personName} (${d.personId.slice(0, 4)})` : d.personName);
+  /** "Last, First (ab12)"; the short code keeps two people with one name apart. Under _Archived once they've left. */
+  const lastFirst = (n) => { const w = String(n).trim().split(/\s+/); let k = w.length - 1; while (k > 1 && /^(jr|sr|ii|iii|iv)\.?$/i.test(w[k])) k -= 1; return k < 1 ? w.join(' ') : `${w.slice(k).join(' ')}, ${w.slice(0, k).join(' ')}`; };
+  const folderOf = (d) => { const x = d.personId && store.person(d.personId); return [...(x && x.left ? ['_Archived'] : []), `${lastFirst(x ? x.name : d.personName)}${d.personId ? ` (${d.personId.slice(0, 4)})` : ''}`].map(clean); };
+  /** Moves the folder when someone leaves, comes back or changes their name. */
+  function tidy(id) {
+    if (!archive.on() || !store.person(id)) return; const s = store.settings(); const was = (s.copies || {})[id]; const now = folderOf({ personId: id }).join('/'); if (was === now) return;
+    try {
+      if (was) archive.move(was, now); s.copies = { ...(s.copies || {}), [id]: now }; store.saveSettings(s);
+      if (was) for (const d of store.docs().filter((q) => q.personId === id && q.archive)) { d.archive.files = d.archive.files.map((f) => (f.startsWith(`${was}/`) ? `${now}${f.slice(was.length)}` : f)); store.saveDoc(d); }
+    } catch (e) { log({ time: new Date().toISOString(), event: 'archive_move_failed', code: e.code || 'error' }); }
+  }
   function copiesOf(doc) {
     const base = `${ymd(doc.doneAt || doc.created)} ${doc.def.title.slice(0, 60)} ${doc.id.slice(0, 6)}`;
     return [{ name: `${base}${doc.status === 'void' ? ' CANCELLED' : ''}.pdf`, data: () => pdfOf(doc) }, ...doc.files.map((f) => ({ name: `${base} file ${f.n}.${f.ext}`, data: () => store.readFile(doc.id, f.n) }))];
   }
   /** Concerns and complaints are left out: the folder isn't sorted by who may see them. */
   const wantsArchive = (d) => d.sigs.length > 0 && !d.route && ['done', 'void'].includes(d.status);
-  const archived = (d) => Boolean(d.archive && d.archive.status === d.status && d.archive.count === d.files.length && d.archive.files.every((f) => archive.has(f)));
+  const archived = (d) => Boolean(d.archive && d.archive.status === d.status && d.archive.count === d.files.length && d.archive.files.every((f) => f.startsWith(`${folderOf(d).join('/')}/`) && archive.has(f)));
   function archiveDoc(id) {
     const doc = store.doc(id); if (!archive.on() || !doc || !wantsArchive(doc)) return false;
     try {
-      const files = copiesOf(doc).map((f) => archive.save([folderOf(doc), shelf(doc)], f.name, f.data()));
+      if (doc.personId) tidy(doc.personId); const files = copiesOf(doc).map((f) => archive.save([...folderOf(doc), shelf(doc)], f.name, f.data()));
       for (const f of doc.archive ? doc.archive.files : []) if (!files.includes(f)) archive.drop(f);
-      doc.archive = { at: new Date().toISOString(), files, count: doc.files.length, status: doc.status }; store.saveDoc(doc); return true;
+      const latest = store.doc(id); latest.archive = { at: new Date().toISOString(), files, count: doc.files.length, status: doc.status }; store.saveDoc(latest); return true;
     } catch (e) { log({ time: new Date().toISOString(), event: 'archive_failed', code: e.code || 'error' }); return false; }
   }
   /** Catches up on copies that are missing, for example after the folder was unreachable. */
-  function sweep() { if (!archive.on()) return 0; let n = 0; for (const d of store.docs().filter((x) => wantsArchive(x) && !archived(x))) if (archiveDoc(d.id)) n += 1; return n; }
+  function sweep() { if (!archive.on()) return 0; let n = 0; for (const x of store.people()) if ((store.settings().copies || {})[x.id]) tidy(x.id); for (const d of store.docs().filter((x) => wantsArchive(x) && !archived(x))) if (archiveDoc(d.id)) n += 1; return n; }
   const archiveState = () => { const all = store.docs().filter(wantsArchive); return { on: archive.on(), all: all.length, saved: archive.on() ? all.filter(archived).length : 0 }; };
   /** Everything finished in one person's file that this owner may open. */
   const wholeFile = (who, personId) => visible(who).filter((x) => x.a === 'full' && x.d.personId === personId && ['done', 'void'].includes(x.d.status) && x.d.sigs.length).flatMap(({ d }) => copiesOf(d).map((f) => ({ name: `${shelf(d)}/${f.name}`, data: f.data() })));
@@ -450,7 +461,7 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     const zip = makeZip([...who.recordFiles(x.id), ...wholeFile(who, x.id)]); const name = `Whole file ${ymd()}.zip`; who.record(post ? 'Saved the whole file to the folder' : 'Downloaded the whole file', x, 'Employee record');
     if (!post) return send(200, zip, 'application/zip', { 'Content-Disposition': `attachment; filename="hr-${x.id.slice(0, 4)}-whole-file.zip"` });
     if (!archive.on()) F.no('The folder for copies can’t be reached right now. Download the zip instead.');
-    try { archive.save([folderOf({ personId: x.id, personName: x.name })], name, zip); } catch (e) { log({ time: new Date().toISOString(), event: 'archive_failed', code: e.code || 'error' }); F.no('It couldn’t be saved in the folder. Download the zip instead.'); }
+    try { tidy(x.id); archive.save(folderOf({ personId: x.id, personName: x.name }), name, zip); } catch (e) { log({ time: new Date().toISOString(), event: 'archive_failed', code: e.code || 'error' }); F.no('It couldn’t be saved in the folder. Download the zip instead.'); }
     return go(`/person/${x.id}?zip=1`);
   }
   /** The signed-in person's own forms: waiting for them, with the office, finished. */
@@ -479,6 +490,6 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     for (const { x, c } of roster(who)) at(x.id).missing += c.filter((q) => ['missing', 'renew'].includes(q.state)).length; return (id) => out.get(id) || { sign: 0, late: 0, missing: 0, office: 0 };
   }
   const reviewList = (who) => forDesk(who).map((x) => ({ id: x.d.id, title: x.d.def.title, name: x.d.personName, words: x.a === 'locked' ? 'Locked' : officeStep(x.d)[0] }));
-  return { deskRows, owes, ownForms: (who) => library(who, true), reviewList, mineLists, docRow, incomplete, rosterFor, packet, archiveDoc, handle, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
+  return { deskRows, owes, ownForms: (who) => library(who, true), reviewList, mineLists, docRow, incomplete, rosterFor, packet, archiveDoc, handle, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, tidy, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
 }
 module.exports = { createForms };
