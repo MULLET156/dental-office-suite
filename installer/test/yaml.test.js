@@ -55,9 +55,10 @@ test('images are the published ghcr.io ones (CONTRACT §10)', { skip }, () => {
 test('every part: host network, user 568, no published ports, restarts', { skip }, () => {
   for (const [n, s] of Object.entries(cfg.services)) {
     if (n === 'setup') continue;
-    assert.equal(s.network_mode, 'host', n);
+    // The sign-up page alone is on its own network, published on the NAS's loopback only (#589).
+    if (n !== 'hr-signup') assert.equal(s.network_mode, 'host', n);
     assert.equal(s.user, '568:568', n);
-    assert.ok(!s.ports || s.ports.length === 0, `${n} publishes ports`);
+    if (n !== 'hr-signup') assert.ok(!s.ports || s.ports.length === 0, `${n} publishes ports`);
     assert.equal(s.restart, 'unless-stopped', n);
     assert.equal(s.depends_on['setup'].condition, 'service_completed_successfully', n);
   }
@@ -92,7 +93,6 @@ test('data folder layout matches CONTRACT §10', { skip }, () => {
   }
   // The sign-up page faces the internet: it sees only its own small folder, nothing else.
   assert.deepEqual(s['hr-signup'].volumes.map((v) => v.volume && v.volume.subpath), ['hr-signup']);
-  assert.equal(s['hr-signup'].environment.HOST, '127.0.0.1');
   // Only the Dashboard and gateway see the whole modules folder; nobody but the gateway sees gateway/.
   for (const [n, sv] of Object.entries(s)) {
     if (n === 'setup') continue;
@@ -103,9 +103,19 @@ test('data folder layout matches CONTRACT §10', { skip }, () => {
   }
 });
 
-test('no Cloudflare Tunnel: outside use is Tailscale, its own app (CONTRACT §1, Ryan 2026-12-08)', { skip }, () => {
-  assert.ok(!/cloudflared/.test(text), 'the cloudflared image must not be in the file');
-  assert.ok(!cfg.services['tunnel']);
+test('Cloudflare Tunnel only for the sign-up page: off, inside its network (#589, Ryan 2026-12-23)', { skip }, () => {
+  const all = compose('--profile', 'forms');
+  const users = Object.entries(all.services).filter(([, s]) => /cloudflared/.test(s.image || '')).map(([n]) => n);
+  assert.deepEqual(users, ['forms-tunnel'], 'only forms-tunnel may run cloudflared');
+  assert.ok(!cfg.services['forms-tunnel'], 'forms-tunnel must be off by default (profile)');
+  const ft = all.services['forms-tunnel'];
+  assert.equal(ft.network_mode, 'service:hr-signup', 'the tunnel must see only the sign-up page');
+  assert.ok(!(ft.volumes || []).length, 'the tunnel gets no folders');
+  assert.ok(!/^[A-Za-z0-9_=-]{40,}$/.test(ft.environment.TUNNEL_TOKEN), 'no real token in the file');
+  const hs = cfg.services['hr-signup'];
+  assert.notEqual(hs.network_mode, 'host', 'the sign-up page is not on the NAS network');
+  assert.equal(hs.ports.length, 1);
+  assert.equal(hs.ports[0].host_ip, '127.0.0.1');
 });
 
 test('AUTO_UPDATE is not set, so the Dashboard\'s Updates page decides (CONTRACT §10)', { skip }, () => {
