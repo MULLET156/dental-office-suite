@@ -21,7 +21,7 @@ HR has two sides. It opens on **your own page**. The owner and office manager al
 
 **HR Admin** (owner and office manager):
 
-- **Packets** (HR Admin, Forms or a person's record): forms sent together, such as the New employee packet; the person signs them one after another. Pay forms in a packet are added and seen only by the owner.
+- **Packets** (HR Admin, Forms or a person's record): forms sent together, such as the New employee packet; the person signs them one after another. Pay forms in a packet are added and seen only by the owner. The I-9, W-4 and OR-W-4 open from the agency; the person hands them to the office, and no copy is kept with the packet. **Print it all** prints the packet blank.
 - **Signing:** most forms are finished when the employee signs. Requests need the office's answer (one tap on Approve). Two-sided agreements are signed by the office as it sends them.
 - **Overview**: Waiting for you, Your team (everyone, with what they still need), When you have time, and the next 30 days (time off, birthdays, work anniversaries, returns from leave).
 - **People**: one record per person, with a search, status tiles, and Group by. Applicants and former employees are here too.

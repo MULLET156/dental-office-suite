@@ -341,7 +341,7 @@ const FORMS = [
 
 // Government forms: always the current official copy, never a rewrite.
 const OFFICIAL = [
-  { when: 'each', title: 'Form I-9, Employment Eligibility Verification', by: 'USCIS', url: 'https://www.uscis.gov/i-9', print: 'https://www.uscis.gov/sites/default/files/document/forms/i-9.pdf', note: 'The employee fills in section 1 on or before day one; the office checks documents within 3 business days. Add the scan on their record, under Required forms.' },
+  { when: 'each', title: 'Form I-9, Employment Eligibility Verification', by: 'USCIS', url: 'https://www.uscis.gov/i-9', print: 'https://www.uscis.gov/sites/default/files/document/forms/i-9.pdf', note: 'The employee fills in section 1 on or before day one; the office checks documents within 3 business days. Add the scan on their record, under Required forms.', id: 'i9' },
   { when: 'each', title: 'Form W-4, federal withholding', by: 'IRS', url: 'https://www.irs.gov/forms-pubs/about-form-w-4', print: 'https://www.irs.gov/pub/irs-pdf/fw4.pdf', note: 'Best entered by the employee straight into payroll.', id: 'w4' },
   { when: 'each', state: 'OR', title: 'Form OR-W-4, Oregon withholding', by: 'Oregon Department of Revenue', url: 'https://www.oregon.gov/dor/forms', print: 'https://www.oregon.gov/dor/forms/FormsPubs/form-or-W-4_101-402_2026.pdf', note: 'This is the 2026 form; a new one comes out each year. The employee fills it in, and the office enters it in payroll.', id: 'orw4' },
   { when: 'each', state: 'OR', title: 'New hire report', by: 'Oregon Child Support Program', url: 'https://www.doj.state.or.us/child-support/for-employers/', note: 'Within 20 days of hire. Online or on paper. Payroll may do it for you: check once.' },
