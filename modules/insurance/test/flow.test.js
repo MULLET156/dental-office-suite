@@ -822,3 +822,13 @@ test('card with no carrier read: says so instead of "tools not installed"', asyn
   assert.match(html, /No carrier was read from the card/);
   assert.doesNotMatch(html, /once the Connector's insurance tools are installed/);
 });
+
+test('card: the carrier named differently on the card still finds the plan by its group (Delta Dental of Oregon vs DELTA OREGON)', async (t) => {
+  const plan = (await (async () => { const g = fakeGateway(); return g.o.plans[0]; })());
+  const claude = fakeClaude({ record_card: { ...CARD_ANSWER, carrier: 'Example Dental Insurance Company', group_number: plan.GroupNum, payer_id: '' } });
+  const a = await startApp(t, { claude });
+  const r = await a.request('POST', '/patient/101/read', { body: { kind: 'card', mediaType: 'image/jpeg', base64: PHOTO } });
+  const { html } = JSON.parse(r.text);
+  assert.match(html, new RegExp(`name="plan" value="${plan.PlanNum}"`));
+  assert.doesNotMatch(html, /No plan in Open Dental matches/);
+});

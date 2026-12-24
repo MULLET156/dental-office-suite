@@ -236,7 +236,9 @@ function fakeGateway({ opendental = 'demo', level = 'full' } = {}) {
     return [
       tool('od_ins_find_plans', ['carrier_name', 'group_num', 'elect_id'], (a) => o.plans.filter((pl) => {
         const c = carrierOf(pl);
-        return (!a.carrier_name || c.CarrierName.toLowerCase().includes(String(a.carrier_name).toLowerCase().slice(0, 6))) && (!a.group_num || pl.GroupNum === a.group_num);
+        // Same rule as the real tool: every word of carrier_name is in the carrier's name.
+        const words = String(a.carrier_name || '').toLowerCase().split(' ').filter(Boolean);
+        return words.every((w) => c.CarrierName.toLowerCase().includes(w)) && (!a.elect_id || c.ElectID === a.elect_id) && (!a.group_num || pl.GroupNum === a.group_num);
       }).map((pl) => ({ PlanNum: pl.PlanNum, CarrierNum: pl.CarrierNum, CarrierName: carrierOf(pl).CarrierName, GroupName: pl.GroupName, GroupNum: pl.GroupNum, ElectID: carrierOf(pl).ElectID, PatientsOnPlan: patientsOnPlan(pl.PlanNum) }))),
       tool('od_ins_create_plan', ['carrier_name', 'elect_id', 'phone', 'address', 'city', 'state', 'zip', 'group_name', 'group_num', 'month_renew', 'plan_type'], (a) => {
         let c = o.carriers.find((x) => x.CarrierName === a.carrier_name);
