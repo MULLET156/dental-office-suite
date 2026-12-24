@@ -18,7 +18,7 @@ function values(config, files) {
   const name = String(config.data.practiceName || '').replace(/[\r\n]/g, ' ').trim();
   if (name) out.TDC_PRACTICE = name;
   out.TDC_TEETH = teethFrom(files);
-  if (config.aiModel()) out.TDC_AI_MODEL = config.aiModel();
+  if (config.aiModelId()) out.TDC_AI_MODEL = config.aiModelId(); // newest of the office's family (Ryan 2026-12-24)
   if (config.mic()) out.TDC_MIC = config.mic();
   // One line in module.env: the list's lines joined by the two characters \n.
   if (config.officeWords()) out.TDC_OFFICE_WORDS = config.officeWords().split('\n').join('\\n');

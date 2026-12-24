@@ -360,6 +360,21 @@ function createApp(opts) {
   try { syncShared(); } catch (e) { log(JSON.stringify({ time: new Date().toISOString(), event: 'modules-folder-error', error: e.code || 'error' })); }
   // Tooth numbers follow Open Dental (#436): the gateway rewrites office.json hourly; check every 5 minutes.
   if (shared) setInterval(() => { try { syncShared(); } catch { /* logged at start */ } }, 5 * 60000).unref();
+  // Ryan 2026-12-24: follow Anthropic's newest model of each family. The key's model list is free and cached
+  // 30 minutes; when a family's newest model changes, every module gets it on the next write.
+  const refreshAi = async () => {
+    if (!conns) return null;
+    const ids = await keyModels.get(conns.key('claude'));
+    if (!ids) return null;
+    const next = Object.fromEntries(AIM.FAMILIES.map((f) => [f.id, AIM.newest(f.id, ids)]).filter(([, v]) => v));
+    const before = config.aiModelId();
+    if (JSON.stringify(next) !== JSON.stringify(config.aiResolved())) {
+      config.data.aiResolved = next; config.save();
+      if (config.aiModelId() !== before) { history.add('system', 'connections', `Claude model moved to ${AIM.nameOf(config.aiModelId())}, the newest ${AIM.nameOf(config.aiModelId()).split(' ')[0]}.`); syncShared(); }
+    }
+    return ids;
+  };
+  if (shared) { setTimeout(() => refreshAi().catch(() => {}), 2000).unref(); setInterval(() => refreshAi().catch(() => {}), 5 * 60000).unref(); }
 
   // First-run setup code: from SETUP_CODE, or made up and saved to a file.
   const setupCodeFile = path.join(dataDir, 'SETUP-CODE.txt');
@@ -1241,7 +1256,7 @@ function createApp(opts) {
       }
       if (tab === 'sessions') { H.send(res, 200, P.sessionsPage({ sessions: config.data.sessions, flash })); return; }
       if (tab === 'connections') {
-        const keyIds = await keyModels.get(conns && conns.key('claude'));
+        const keyIds = await refreshAi().catch(() => null);
         H.send(res, 200, P.connectionsPage({
           shared: !!shared, meOwner,
           gateway: shared ? shared.gatewayStatus() : null,
@@ -1251,7 +1266,7 @@ function createApp(opts) {
           odAddress: config.data.odAddress || '',
           onDemo: onDemo(), resetWaiting: shared ? shared.waiting('demo-reset') : false,
           recheck: recheckState(),
-          aiModel: config.aiModel(), aiChoices: AIM.choices(config.aiModel(), keyIds), aiProblem: AIM.problem(config.aiModel(), keyIds), meAdmin: me.roles.includes('admin'),
+          aiModel: config.aiModel(), aiChoices: AIM.choices(config.aiResolved(), keyIds), aiProblem: AIM.problem(config.aiModel(), keyIds), meAdmin: me.roles.includes('admin'),
           flex: { url: config.flexUrl(), test: config.data.flexTest && config.data.flexTest.url === config.flexUrl() ? { ...config.data.flexTest, when: new Date(config.data.flexTest.at).toLocaleString('en-US', { timeZone: config.data.office?.tz || 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) } : null, modules: config.data.modules.filter((m) => !m.builtIn && m.enabled !== false && infoOf(m.id).uses.includes('flex')).map((m) => orderName(m.id)) },
           links: { set: config.data.links.filter((l) => l.url && l.token).length, total: config.data.links.filter((l) => l.url).length },
           tz: config.data.office?.tz || '', flash,
@@ -1279,7 +1294,7 @@ function createApp(opts) {
           return { id: l.id, name: l.name, token: !!l.token, ok: r ? r.ok : null, error: r && !r.ok ? r.error : '' };
         }));
         H.send(res, 200, P.statusPage({
-          aiProblem: AIM.problem(config.aiModel(), await keyModels.get(conns && conns.key('claude'))),
+          aiProblem: AIM.problem(config.aiModel(), await refreshAi().catch(() => null)),
           backup: { last: config.data.lastBackup, reminder: backupReminder(), restore: config.data.lastRestore ? { ...config.data.lastRestore, gateway: (() => { const r = shared ? shared.gatewayStatus()?.restore : null; return r && r.id === config.data.lastRestore.gatewayId ? r : null; })() } : null },
           officeCa: officeCaFile ? officeCaLink(req) : null,
           dashboard: { version, startedAt, cert: certInfo(), update: selfUpdateDir ? updates.readVersion(selfUpdateDir) : null },
@@ -1619,22 +1634,20 @@ function createApp(opts) {
         // Claude model (CONTRACT §8 TDC_AI_MODEL, Ryan 2026-12-15): owner or admin, no password (not a key).
         if (action === 'ai-model') {
           if (!meOwner && !me.roles.includes('admin')) { back('error', 'Only an owner or admin can change this.'); return; }
-          // #598: only a model this key can use, tried once before it is saved.
-          const want = AIM.normalize(f.model);
-          if (want) {
-            const key = conns.key('claude');
-            const ids = await keyModels.get(key);
-            const known = AIM.MODELS.some((m) => m.id === want) || want === config.aiModel();
-            if (!key && !known) { back('error', 'That isn\'t one of the Claude models listed. Pick one of the buttons.'); return; }
-            if (ids && !ids.includes(want)) { back('error', 'The Anthropic key can\'t use that model, so it wasn\'t saved. Pick another.'); return; }
-            if (key && want !== config.aiModel()) {
-              const r = await testService('claude', { key, zone: conns.zone('claude'), model: want }, claudeFetch ? { fetchImpl: claudeFetch } : {});
-              if (!r.ok) { back('error', 'Claude didn\'t answer with that model, so it wasn\'t saved. See Test Claude for the reason.'); config.setConnTest('claude', { at: new Date(now ? now() : Date.now()).toISOString(), ok: false, status: r.status || null, reason: r.reason, note: '', by: me.username }); return; }
-            }
+          // #598 + Ryan 2026-12-24: a family; only one the key has a model of, its newest tried once before saving.
+          const fam = AIM.normalize(f.model);
+          if (!fam) { back('error', 'Pick one of the Claude model buttons.'); return; }
+          const key = conns.key('claude');
+          const ids = await refreshAi().catch(() => null);
+          const id = (ids && AIM.newest(fam, ids)) || (!ids ? AIM.FAMILIES.find((x) => x.id === fam).fallback : '');
+          if (!id) { back('error', 'The Anthropic key can\'t use that kind of model, so it wasn\'t saved. Pick another.'); return; }
+          if (key && fam !== config.aiModel()) {
+            const r = await testService('claude', { key, zone: conns.zone('claude'), model: id }, claudeFetch ? { fetchImpl: claudeFetch } : {});
+            if (!r.ok) { config.setConnTest('claude', { at: new Date(now ? now() : Date.now()).toISOString(), ok: false, status: r.status || null, reason: r.reason, note: '', by: me.username }); back('error', 'Claude didn\'t answer with that model, so it wasn\'t saved. See Test Claude for the reason.'); return; }
           }
-          config.setAiModel(want);
+          config.setAiModel(fam);
           syncShared();
-          back('ok', config.aiModel() ? `Claude model saved: ${AIM.nameOf(config.aiModel())}.` : 'Claude model: back to Automatic.');
+          back('ok', `Claude model saved: always the newest ${AIM.FAMILIES.find((x) => x.id === fam).name} (now ${AIM.nameOf(config.aiModelId())}).`);
           return;
         }
         // #52, #273: Test, owner or admin. One tiny request; the result is kept, never the key.
@@ -1643,7 +1656,7 @@ function createApp(opts) {
           const sv = CONN[testId];
           if (sv.noTest) { back('error', `${sv.short} is checked when you connect it in the module that uses it.`); return; }
           if (!conns.has(testId)) { back('error', `Add the ${sv.short} key first.`); return; }
-          const r = await testService(testId, { key: conns.key(testId), zone: conns.zone(testId), model: config.aiModel() }, claudeFetch ? { fetchImpl: claudeFetch } : {});
+          const r = await testService(testId, { key: conns.key(testId), zone: conns.zone(testId), model: testId === 'claude' ? (config.aiResolved()[config.aiModel()] || '') : '' }, claudeFetch ? { fetchImpl: claudeFetch } : {});
           config.setConnTest(testId, { at: new Date(now ? now() : Date.now()).toISOString(), ok: r.ok, status: r.status || null, reason: r.ok ? '' : r.reason, note: r.ok ? r.note || '' : '', by: me.username });
           back(r.ok ? 'ok' : 'error', r.ok ? `${sv.short} works: the test request was answered.` : `${sv.short} test failed. See the reason on this page.`);
           return;

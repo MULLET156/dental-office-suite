@@ -202,11 +202,10 @@ test('Shared settings (CONTRACT §8, Ryan 2026-12-15): set once, written into ev
   await ctx.post('/settings/office', { practiceName: 'Test Dental', tz: 'America/Los_Angeles', days: ['1', '2'], closed: '' }, { cookie });
   assert.match(env(), /^TDC_TEETH=universal$/m, 'Palmer → Universal');
 
-  await ctx.post('/settings/connections/ai-model', { model: 'claude-opus-5-6' }, { cookie });
+  assert.match(env(), /^TDC_AI_MODEL=claude-sonnet-5-6$/m, 'Sonnet, the newest known, by default');
+  await ctx.post('/settings/connections/ai-model', { model: 'opus' }, { cookie });
   assert.match(env(), /^TDC_AI_MODEL=claude-opus-5-6$/m);
-  assert.match((await ctx.req('GET', '/settings/connections', { cookie })).text, /name="model" value="claude-opus-5-6" checked/);
-  await ctx.post('/settings/connections/ai-model', { model: '' }, { cookie });
-  assert.doesNotMatch(env(), /TDC_AI_MODEL/, 'empty = the module default, line removed');
+  assert.match((await ctx.req('GET', '/settings/connections', { cookie })).text, /name="model" value="opus" checked/);
 
   await ctx.post('/settings/dictation', { what: 'words', words: 'Blue Sky Bio = implant brand\r\n\r\nKATANA = zirconia block' }, { cookie });
   assert.match(env(), /^TDC_OFFICE_WORDS=Blue Sky Bio = implant brand\\nKATANA = zirconia block$/m);
