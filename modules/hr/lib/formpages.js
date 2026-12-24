@@ -12,7 +12,7 @@ const ROUTES = { owner: 'the owner', admin: 'the office manager' };
 const isDay = D.isDay;
 
 function createForms({ store, archive, practice = () => '', log = () => {} }) {
-  let tz = process.env.TZ || 'America/Los_Angeles';
+  let tz = process.env.TZ || 'America/Los_Angeles'; let base = '';
   const office = () => practice() || 'the office';
   /** The office's own calendar day for a moment in time, not the UTC one. */
   const ymd = (iso) => D.today(tz, iso ? new Date(iso) : new Date());
@@ -43,11 +43,6 @@ function createForms({ store, archive, practice = () => '', log = () => {} }) {
   }
   const group = (title, items, opts = {}) => `<section class="hr-group"><h3 class="tdc-gh">${esc(title)} <span class="tdc-gcount">${items.length}</span></h3><div class="tdc-list">${items.join('') || `<div class="tdc-empty"><p>${esc(opts.empty || 'Nothing here')}</p></div>`}</div></section>`;
 
-  function progress(who) {
-    const c = checkup(who.me); if (!c.length) return '';
-    const done = c.filter(R.settled).length;
-    return `<div class="tdc-card hr-progress" role="group" aria-label="Your required forms"><strong>Required forms: ${done} of ${c.length} done</strong>${bar(done, c.length)}${done === c.length ? '' : `<p class="tdc-hint">${c.some((x) => x.state === 'waiting' || x.state === 'overdue') ? 'Sign the ones below. ' : ''}The office sends or records the rest.</p>`}</div>`;
-  }
   const bar = (n, of) => `<progress class="hr-bar-meter" value="${n}" max="${of || 1}" aria-label="${n} of ${of} done"></progress>`;
   function desk(who) {
     const v = visible(who).filter((x) => F.isManager(who)).sort(newest);
@@ -92,7 +87,7 @@ function createForms({ store, archive, practice = () => '', log = () => {} }) {
     const all = { ...(doc.values.m || {}), ...(doc.values.e || {}) };
     return esc(text).replace(/\{([\w-]+)\}/g, (_, k) => {
       if (k === 'practice') return esc(doc.practice); if (k === 'name') return esc(doc.personName); if (k === 'today') return esc(day(ymd(doc.created)));
-      const v = all[k]; if (!v || typeof v !== 'string') return '<span class="hr-blank">________</span>';
+      const v = all[k]; if (doc.def.policy) return `{${k}}`; if (!v || typeof v !== 'string') return '<span class="hr-blank">________</span>';
       return `<strong>${esc(/^\d{4}-\d{2}-\d{2}$/.test(v) ? day(v) : v)}</strong>`;
     });
   }
@@ -129,6 +124,7 @@ function createForms({ store, archive, practice = () => '', log = () => {} }) {
     for (const x of doc.def.body) {
       if (x.t === 'h') out.push({ h: `<h3>${esc(x.text)}</h3>` });
       else if (x.t === 'p') out.push({ c: `<p>${fill(x.text, doc)}</p>` });
+      else if (x.t === 'doc') out.push({ c: `<p><a class="tdc-btn tdc-btn-primary" href="${base}/policies/${x.policy}/file/${x.n}" target="_blank" rel="noopener">Open and read it (PDF)</a></p>` });
       else if (x.t === 'ul') out.push({ c: `<ul>${x.items.map((i) => `<li>${fill(i, doc)}</li>`).join('')}</ul>` });
       else {
         const v = (doc.values[x.by] || {})[x.key];
@@ -208,7 +204,7 @@ ${paper(doc, null, ['draft', 'open'].includes(doc.status))}${signatures(doc)}${[
   function pdfOf(doc) {
     const items = []; const text = doc.def.body.filter((x) => x.t === 'p').map((x) => x.text).join(' ');
     for (const x of doc.def.body) {
-      if (x.t === 'h') items.push({ h: x.text }); else if (x.t === 'p') items.push({ p: plain(x.text, doc) }); else if (x.t === 'ul') x.items.forEach((i) => items.push({ li: plain(i, doc) }));
+      if (x.t === 'h') items.push({ h: x.text }); else if (x.t === 'doc') items.push({ label: 'Document that was signed', value: `${x.name}. SHA-256 ${x.sha256}` }); else if (x.t === 'p') items.push({ p: plain(x.text, doc) }); else if (x.t === 'ul') x.items.forEach((i) => items.push({ li: plain(i, doc) }));
       else {
         const v = (doc.values[x.by] || {})[x.key];
         if (v === undefined && onPaper(doc) && x.by !== 'm') continue;
@@ -320,12 +316,6 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
 
 
   // ---------- parts of other pages ----------
-  /** On "My record": what's waiting for a signature, what the office has, and copies. */
-  function mineBlock(who) {
-    const wait = waitingOnMe(who); const mine = visible(who).filter((x) => F.isPerson(who, x.d, store) && !wait.some((w) => w.d.id === x.d.id)).sort(newest); const names = { showName: false };
-    const active = mine.filter((x) => x.d.status === 'open'); const past = mine.filter((x) => !['open', 'draft'].includes(x.d.status));
-    return { top: progress(who) + (wait.length ? group('For you to sign', wait.map((x) => row(who, x, names))) : '') + (active.length ? group('With the office', active.map((x) => row(who, x, names))) : ''), rest: past.length ? group('My signed forms', past.map((x) => row(who, x, names))) : '' };
-  }
   /** On someone's record, for the office. */
   function personBlock(who, x) {
     const p = store.person(x.id); const all = visible(who).filter((q) => q.d.personId === x.id).sort(newest); const by = (t, f) => { const l = all.filter((q) => f(q.d.def)); return l.length ? group(t, l.map((q) => row(who, q, { showName: false }))) : ''; };
@@ -345,7 +335,7 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
 
   /** Handles the forms pages. Returns false when the address isn't one of them. */
   async function handle({ p, get, post, url, body, who, send, json, go, deny, readFile }) {
-    tz = who.tz; const mgr = F.isManager(who); const me = who.me;
+    tz = who.tz; base = who.b; const mgr = F.isManager(who); const me = who.me;
     const t = p.match(/^\/tiles\/(mine|desk|required)$/);
     if (t && get) return t[1] !== 'mine' && !mgr ? json(403, { error: 'Not allowed' }) : json(200, tile(t[1], who));
     if (p === '/desk' && get) return mgr ? desk(who) : deny();
@@ -429,7 +419,7 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
       return docPage(who, fresh, e.message, ph && ['save', 'send', 'sign'].includes(act) ? echo(fresh, ph, body) : null);
     }
     if (DONE[act]) note(who, DONE[act], doc); if (act !== 'delete') archiveDoc(doc.id);
-    return go(act === 'delete' ? (mgr ? '/desk' : '/me') : `/doc/${doc.id}`);
+    return go(act === 'delete' ? (mgr ? '/desk' : '/me') : act === 'sign' && mine && !mgr ? '/me?saved=1' : `/doc/${doc.id}`);
   }
   function echo(doc, ph, body) {
     const out = {};
@@ -447,6 +437,18 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     try { archive.save([folderOf({ personId: x.id, personName: x.name })], name, zip); } catch (e) { log({ time: new Date().toISOString(), event: 'archive_failed', code: e.code || 'error' }); F.no('It couldn’t be saved in the folder. Download the zip instead.'); }
     return go(`/person/${x.id}?zip=1`);
   }
-  return { handle, mineBlock, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
+  /** The signed-in person's own forms: waiting for them, with the office, finished. */
+  const mineLists = (who) => { const wait = waitingOnMe(who).map((x) => x.d); const m = visible(who).filter((x) => F.isPerson(who, x.d, store) && !wait.some((w) => w.id === x.d.id)).sort(newest).map((x) => x.d); return { wait, active: m.filter((d) => d.status === 'open'), past: m.filter((d) => !['open', 'draft'].includes(d.status)) }; };
+  const docRow = (who, d) => row(who, { d, a: F.access(who, d, store) }, { showName: false });
+  const incomplete = (who) => roster(who).filter((q) => !q.c.every(R.settled)).length;
+  const rosterFor = (who) => roster(who).map(({ x, c }) => ({ x, c: c.map((q) => ({ item: q.item, words: `${STATE[q.state][1]}${q.doc && q.doc.doneAt ? `, ${short(q.doc.doneAt)}` : q.rec ? `, ${day(q.rec.date)}` : ''}` })) }));
+  /** Every required form, blank, on its own page, to print as one packet. */
+  function packet(who) {
+    const forms = R.list(conf()).filter((i) => !i.outside && (F.isOwner(who) || !R.ownerItem(i))).map((i) => store.formOf(i.id)); const outside = R.list(conf()).filter((i) => i.outside && (F.isOwner(who) || !i.pay));
+    const one = (f) => { const h = blankPage(who, f); return h.slice(h.indexOf('<article'), h.indexOf('</article>') + 10); }; const h = blankPage(who, forms[0] || getForm('confidentiality'));
+    const cover = `<article class="hr-paper hr-sheet"><header><p class="hr-practice">${esc(office())}</p><h1>New-hire packet</h1><p>Name: ______________________________   Start date: ______________</p></header><ul>${forms.map((f) => `<li>☐ ${esc(f.title)}</li>`).join('')}${outside.map((o) => `<li>☐ ${esc(o.title)}: use the current official copy (${esc(o.where.toLowerCase())})</li>`).join('')}</ul></article>`;
+    return h.slice(0, h.indexOf('<article')).replace('/forms">Back', '/reports">Back').replace(/<title>[^<]*/, '<title>New-hire packet') + cover + forms.map(one).join('') + h.slice(h.indexOf('</article>') + 10);
+  }
+  return { mineLists, docRow, incomplete, rosterFor, packet, archiveDoc, handle, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
 }
 module.exports = { createForms };

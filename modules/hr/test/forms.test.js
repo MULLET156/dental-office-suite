@@ -6,7 +6,7 @@ const two = async (t) => ({ andy: await t.person('Andy Assistant', { login: 'and
 const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)]));
 const OFFER = { 'm.position': 'Assistant', 'm.start': '2027-01-04', 'm.reports': 'Olive', 'm.schedule': 'Mon–Thu', 'm.class': 'Regular full-time', 'm.overtime': 'Non-exempt: paid overtime', 'm.rate': '31.75', 'm.payday': '5th and 20th' };
 // (The forms list isn't here: an office manager can start pay and medical forms for themself.)
-const pages = async (t, w, more = []) => { let all = ''; for (const u of ['/', '/me', '/desk', '/required', '/required/list', '/send', '/history', '/settings', '/expiring', '/tiles/desk', '/tiles/required', ...more]) all += (await t.get(u, w)).text; return all; };
+const pages = async (t, w, more = []) => { let all = ''; for (const u of ['/', '/people', '/me', '/desk', '/required', '/required/list', '/send', '/history', '/settings', '/expiring', '/tiles/desk', '/tiles/required', ...more]) all += (await t.get(u, w)).text; return all; };
 
 test('every form is well made', () => {
   const ids = new Set();
@@ -25,7 +25,7 @@ test('no form asks for what must stay out, and forms with pay are the owner’s'
   }
 });
 run('sent, read, signed: sealed, kept, and never changed after', async (t) => {
-  const { andy } = await two(t); const id = await t.begin(admin, 'safe-workplace', andy); assert.ok((await t.get('/me', staff)).text.includes('For you to sign'));
+  const { andy } = await two(t); const id = await t.begin(admin, 'safe-workplace', andy); assert.ok((await t.get('/me', staff)).text.includes('Safe workplace agreement'));
   assert.equal((await t.get('/tiles/mine', staff)).json.value, '1'); assert.equal((await t.sign(staff, id, { consent: '' })).status, 400); assert.equal((await t.sign(staff, id, {}, 'Someone Else')).status, 400); assert.equal((await t.sign(admin, id)).status, 400, 'nobody signs for someone with a login');
   assert.equal((await t.post(`/doc/${id}/sign`, staff, { rev: 0, consent: 'yes', typed: staff.name })).status, 400, 'an old page'); assert.equal((await t.sign(staff, id, { strokes: '[[[1,2],[30,40]]]' })).status, 303);
   const d = t.doc(id); assert.equal(d.status, 'done'); assert.match(d.sigs[0].hash, /^[0-9a-f]{64}$/); assert.equal(d.sigs[0].user, 'andy'); assert.ok(d.def.body.length, 'keeps the wording it was signed on');

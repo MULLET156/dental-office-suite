@@ -66,4 +66,24 @@
   document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
   document.querySelectorAll('form.hr-paper').forEach(function (f) { f.addEventListener('submit', function (e) { if (f.dataset.sent) { e.preventDefault(); return; } f.dataset.sent = '1'; setTimeout(function () { delete f.dataset.sent; }, 4000); }); });
   if (document.querySelector('[data-hr-running]')) setTimeout(function () { location.reload(); }, 15000);
+  // Import: many files, one after another. The name goes inside the body, never in the address.
+  document.querySelectorAll('[data-hr-import]').forEach(function (inp) {
+    var msg = document.querySelector('[data-hr-msg]');
+    inp.addEventListener('change', function () {
+      var list = [].slice.call(inp.files || []), n = 0, bad = []; if (!list.length) return;
+      (function next() {
+        var f = list.shift(); if (!f) { if (n) location.reload(); inp.value = ''; if (bad.length) { msg.textContent = bad.join(' '); if (n) alertLater(bad); } return; }
+        msg.textContent = 'Adding ' + f.name + '…';
+        shrink(f).then(function (b) { return fetch(inp.dataset.hrImport, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: new Blob([JSON.stringify({ name: f.name }) + '\n', b]) }); })
+          .then(function (r) { return r.json(); }).then(function (j) { if (j.ok) n++; else bad.push(j.message); }).catch(function () { bad.push(f.name + ' didn’t go through.'); }).then(next);
+      })();
+    });
+    try { var old = sessionStorage.getItem('hr-import'); if (old) { msg.textContent = old; sessionStorage.removeItem('hr-import'); } } catch (e) { /* fine */ }
+  });
+  // Import: only the boxes that fit what the file is. Without this script they all show, and still work.
+  document.querySelectorAll('[data-hr-kinds]').forEach(function (f) {
+    var fit = function () { var k = f.elements.as.value.split(':')[0]; f.querySelectorAll('[data-hr-for]').forEach(function (d) { d.hidden = d.dataset.hrFor.split(' ').indexOf(k) < 0; }); };
+    f.elements.as.addEventListener('change', fit); fit();
+  });
+  function alertLater(bad) { try { sessionStorage.setItem('hr-import', bad.join(' ')); } catch (e) { /* fine */ } }
 })();
