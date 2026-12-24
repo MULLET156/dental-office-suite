@@ -426,7 +426,9 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     if (draft.kind === CARD) {
       const bd = await breakdown(draft.patNum);
       current = { ...compareCard(draft.fields, bd.plans), plans: bd.plans };
-      candidates = await od.findPlans({ carrier_name: draft.fields.carrier, group_num: draft.fields.groupNumber || undefined }).catch(() => null);
+      // null: the Connector's plan search isn't there; 'none-read': no carrier on the card; 'error': the search failed.
+      candidates = !String(draft.fields.carrier || '').trim() ? 'none-read'
+        : await od.findPlans({ carrier_name: draft.fields.carrier, group_num: draft.fields.groupNumber || undefined }).catch(() => 'error');
     }
     return { candidates, current, canWrite: od.canWrite(), writeNote: writeNote(draft.patNum) };
   }
