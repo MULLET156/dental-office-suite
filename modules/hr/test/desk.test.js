@@ -110,3 +110,7 @@ run('one new employee packet has everything: forms, policies, pay and government
   assert.equal((await t.post(`/person/${a}/outside`, owner, { item: 'w4', date: '2026-06-02' })).status, 303); m = (await t.get('/', staff)).text; assert.ok(!m.includes('fw4.pdf') && m.includes('Form OR-W-4')); const n = t.store().forms.docs().length; assert.equal((await t.post('/packets/new/send', admin, { person: a })).status, 200); assert.equal(t.store().forms.docs().length, n);
   const s = t.store().settings(); s.law = { ...(s.law || {}), state: 'WA' }; t.store().saveSettings(s); assert.ok(!(await t.get('/packets', owner)).text.includes('OR-W-4'));
 });
+run('a new job description or version can be saved without asking anyone to sign yet', async (t) => {
+  await t.person('Andy Assistant', { login: 'andy', title: 'Dental assistant' }); const r = await t.post('/policies/new', admin, { kind: 'job', title: 'Assistant', job: 'Dental assistant', sign: 'yes', text: '# Work\n- Seat patients', quiet: 'yes' }); assert.equal(r.status, 303); assert.equal(t.store().forms.docs().length, 0);
+  const id = r.loc.match(/policies\/([a-f0-9]{20})/)[1]; assert.equal((await t.post(`/policies/${id}/version`, admin, { text: '# Work\n- Chart', quiet: 'yes' })).status, 303); assert.equal(t.store().forms.docs().length, 0); assert.ok((await t.get(`/policies/${id}`, admin)).text.includes('Ask the 1 not asked yet')); await t.post(`/policies/${id}/ask`, admin); assert.equal(t.store().forms.docs().length, 1);
+});
