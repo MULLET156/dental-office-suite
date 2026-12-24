@@ -54,7 +54,9 @@ function createDesk({ store, P, A, W, G, H, practice, log, clock }) {
       const all = people(); const n = { review: A.reviewCount(me) + u.toCheck().length, exp: u.expiringNow(), missing: A.incomplete(me), policies: missing().filter((q) => q.open.length), laws: owner ? W.newCount() : 0, noRecord: u.unlinked().length, inbox: (store.papers().inbox || []).length };
       const reviews = L.reviews({ people: all, docs: store.docs(), now, day: u.day, conf: S.settings().reviews }); const lists = all.filter((x) => x.checklist && L.left(x.checklist).length); const lapsed = n.exp.filter((e) => e.step === 'lapsed').length;
       const need = [
-        n.review && row({ href: '/desk', title: plural(n.review, 'thing waiting for an answer', 'things waiting for an answer'), chips: '<span class="tdc-row-sub">Requests, reviews and certificates to check</span>', s: 'info' }),
+        ...(n.review <= 4 ? A.reviewList(me).map((q) => row({ href: `/doc/${q.id}`, title: `${q.name}: ${q.title}`, chips: chip(q.words, 'warn'), s: 'warn' })) : []),
+        n.review > 4 && row({ href: '/desk', title: plural(n.review, 'thing waiting for you', 'things waiting for you'), chips: '<span class="tdc-row-sub">Forms to answer or sign, and certificates to check</span>', s: 'warn' }),
+        n.review <= 4 && u.toCheck().length && row({ href: '/desk', title: plural(u.toCheck().length, 'certificate to check', 'certificates to check'), s: 'warn' }),
         n.exp.length && row({ href: '/expiring', title: plural(n.exp.length, 'license or certificate running out', 'licenses and certificates running out'), chips: lapsed ? chip(`${lapsed} lapsed`, 'alert') : '<span class="tdc-row-sub">Within 90 days</span>', s: lapsed ? 'alert' : 'warn' }),
         n.missing && row({ href: '/required', title: `${plural(n.missing, 'person has', 'people have')} required forms missing`, s: 'warn' }),
         ...n.policies.map((q) => row({ href: `/policies/${q.d.id}`, title: `${q.d.title}: ${plural(q.open.length, 'person hasn’t', 'people haven’t')} signed`, chips: chip(KINDS[q.d.kind]), s: 'warn' })),
