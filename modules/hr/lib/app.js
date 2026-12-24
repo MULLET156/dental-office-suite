@@ -160,7 +160,9 @@ ${group('Licenses and certificates', ls.map((c) => licenseRow(c, (kindOf(c.kind)
       if (!team) return ''; const t = x.login && team.people.find((q) => q.login === x.login); const set = '<a href="/settings/people">Settings → People</a>'; const box = (s, h) => `<div class="tdc-callout" data-status="${s}" role="status"><div>${h}</div></div>`;
       if (x.status === 'former') return t && t.on ? box('alert', `Their login still works. Archive it in ${set}.`) : '';
       if (t && !t.on) return box('warn', `Their login is turned off in ${set}.`); if (t && !t.hr) return box('warn', `They can’t open HR Portal yet. Turn it on for them in ${set}.`);
-      if (!x.login && team.invite) return `<section class="tdc-card"><div class="tdc-card-head"><h3>No login yet</h3><form method="post" action="${team.invite}"><input type="hidden" name="name" value="${esc(x.name)}"><input type="hidden" name="ref" value="${x.id}"><button class="tdc-btn tdc-btn-primary" type="submit">Invite</button></form></div><p class="tdc-hint">Makes a link for ${esc(x.name)} to create their own login and fill in their details. It opens only on the office network.</p></section>`;
+      if (x.login) return ''; const asks = team.people.find((q) => q.asking && q.ref === x.id); if (asks) return box('warn', `They made a login (${esc(asks.login)}) and it waits for your OK. Switch it on in ${set}.`);
+      const form = (to, label, first) => (to ? `<form method="post" action="${to}"><input type="hidden" name="name" value="${esc(x.name)}"><input type="hidden" name="ref" value="${x.id}">${to === team.add ? `<input type="hidden" name="login" value="${esc(x.want || '')}">` : ''}<button class="tdc-btn${first ? ' tdc-btn-primary' : ''}" type="submit">${label}</button></form>` : '');
+      if (team.invite || team.add) return `<section class="tdc-card"><div class="tdc-card-head"><h3>${x.want ? `Asked for the login “${esc(x.want)}”` : 'No login yet'}</h3>${x.want ? form(team.add, 'Make their login', true) : form(team.invite, 'Invite', true) + form(team.add, 'Make their login', !team.invite)}</div><p class="tdc-hint">${x.want && team.add ? 'Opens Settings with this filled in. Pick what they can use, then Save.' : `Invite makes a link for ${esc(x.name)} to create their own login; you switch it on. It opens only on the office network.`}</p></section>`;
       return '';
     }
     function employees() { // everyone, one record each
@@ -338,7 +340,7 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
       if (act === 'edit') {
         if (!desk) return deny(); if (get) return personForm(x); const { y, bad } = readPerson(body, x);
         try { fresh(x); } catch (e) { return personForm(x, e.message); } if (bad) return personForm(x, bad, y);
-        const f = changed(x, y); if (f.length) { S.people.save(y); record('Changed', y, 'Employee record', f); if (x.title !== y.title || x.status !== y.status) K.askFor(y.id); A.autoSend(y.id); } return go(`/person/${x.id}?saved=1`);
+        const f = changed(x, y); if (f.length) { S.people.save(y); record('Changed', y, 'Employee record', f); if (x.title !== y.title || x.status !== y.status) K.askFor(y.id); A.autoSend(y.id); A.tidy(y.id); } return go(`/person/${x.id}?saved=1`);
       }
       if (act === 'medical') return owner && get ? medicalPage(x) : deny();
       if (act === 'license') {

@@ -18,22 +18,22 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 
 - **Pay and medical forms are the owner's** (`pay: true` needs the owner unlock; `medical: true`), and the person's own. An office manager must not see that they exist: check lists, counts, tiles, history and required items. Ryan changed the kickoff's "no pay anywhere" on 2026-12-23 (#560). Employee records still have no pay fields.
 - **Concerns** (`route`) are seen only by who they were sent to: never in the history, never copied to the owner's folder.
-- Signed forms are never edited. The archive folder holds plain copies: never read them back.
+- Signed forms are never edited. The archive folder holds plain copies: never read them back. `tidy()` in `lib/formpages.js` moves a person's folder (new name, `_Archived` when Former).
 - Tiles never name a person: home screens can face patients. Logs hold the path only, with ids replaced.
 - Everything on disk goes through the vault. `--check` never opens the records, and a changed HR_KEY is ignored while they are open.
 - Access is checked on the server for every page, picture and post; "not yours" and "not there" give the same answer.
 - **Only `lib/signup.js` calls the sign-up page.** HR calls out, nothing calls in. Keep what passes through sealed, and never add passwords, SSN, bank or health questions to it.
 - **`lib/manual.js` (the manual helper) uses `laws.ask`**: it sends the state, headcount, the office's typed answers, and one policy when someone presses Check.
 - **Form I-9 scans live on the person (`x.i9`), never in the forms engine**: so they can't reach lists, zips or the archive. The office adds, only an owner opens.
-- **Only `lib/laws.js` talks to AI**, and it sends the state, the headcount and blank forms (and policies written in HR, if the owner turned that on): never a name, a record or an answer. Treat what comes back as untrusted, and change no wording without the owner's yes. A form's wording must come from `store.formOf(id)`, not `getForm(id)`.
+- **Only `lib/laws.js` and `lib/manual.js` (through it) talk to AI**, and it sends the state, the headcount and blank forms (and policies written in HR, if the owner turned that on): never a name, a record or an answer. Treat what comes back as untrusted, and change no wording without the owner's yes. A form's wording must come from `store.formOf(id)`, not `getForm(id)`.
 - Bent Ericksen's material is licensed to the practice. None of it, wording included, goes in this repo, tests, issues or screenshots.
 - Invented people only in code, tests, issues, PRs and screenshots.
 - Not legal advice: put rules to confirm in an issue for Ryan (#561), don't decide them.
 
 ## Where things stand
 
-- In: records, licenses, forms, signing, required forms, copies, law updates (forms only), policies with versions, import, checklists, reviews, time off, reports, the staff pages. Also in: law updates for text policies (off by default), accounts to make elsewhere, sign-up from home (`lib/signup.js` and `signup/`: tested; address `forms.toledodentalcare.app/welcome`, in its own container, online once the Installer and Ryan set it up; logins always need an owner's or admin's OK).
-- Running at TDC since 2026-12-23. Open with others: app icon `badge` #574, the owner's folder for copies #576, the suite's people list #578, AI key in the installer's CI #579, invite links #580, legal questions #561.
+- In: records, licenses, forms, signing, required forms, copies, law updates (forms only), policies with versions, import, checklists, reviews, time off, reports, the staff pages. Also in: law updates for text policies (off by default), accounts to make elsewhere, sign-up from home (`lib/signup.js` and `signup/`; container `hr-signup` in the install, online once Ryan sets up `forms.toledodentalcare.app`; logins always need an owner's or admin's OK), packets, and the Dashboard's Invite and Add pages (`people.json`).
+- Running at TDC since 2026-12-23. Open with others: the owner's folder for copies #576, the sign-up page's address and tunnel #589, legal questions #561.
 
 ## Working here
 

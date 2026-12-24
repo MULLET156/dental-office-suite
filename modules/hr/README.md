@@ -27,7 +27,7 @@ HR has two sides. It opens on **your own page**. The owner and office manager al
 - **People**: one record per person, with a search, status tiles, and Group by. Applicants and former employees are here too.
 - **To review**: certificates to check, requests waiting for an answer, forms out for signature, and drafts.
 - **Forms**: about 90 forms in plain language. Start one, send it to several people, or print it blank.
-- **Policies**: write the text here or upload a PDF. Every version is kept, with who signed it. A new version asks everyone again.
+- **Policies**: write the text here or upload a PDF. Every version is kept, with who signed it. A new version asks everyone again, or choose **Save, ask later**.
 - **Time off**: requests, who is away, and what's coming up. Balances stay in payroll.
 - **Manual helper** (under Policies and More): writes a first draft of a policy manual from a few questions, and checks a policy, text or PDF, against your state's rules. See below.
 - **Form I-9**: on each person's Required forms. Print the government's current form, then add a scan or photo of the signed one. The scans are kept apart: only an owner opens them, and they're never in the zip or the folder of signed copies.
@@ -79,13 +79,13 @@ It can also suggest new wording for a form. **Nothing changes until the owner ch
 
 Medical and pay papers never show on tiles, the office manager's lists, or their history.
 
-**People and logins:** logins are made in **Settings → People**. Once the Dashboard shares its list (issue #578), **People** shows everyone in the suite who has no record yet: add a record for one person or all of them, or link the record that has the same name. A record also says when a former employee's login still works, or when someone can't open HR Portal yet. Until then, a login can be chosen on a record after that person has opened HR Portal once.
+**People and logins:** logins are made in **Settings → People**. The Dashboard shares its list with HR, so **People** shows everyone in the suite who has no record yet: add a record for one person or all of them, or link the record that has the same name. A record also says when a former employee's login still works, or when someone can't open HR Portal yet.
 
-**Inviting a new employee:** add their record, then choose **Invite** on it. The Dashboard makes a one-time link to send by email or text, copy, or show as a QR code (issue #580; the button appears once the Dashboard has it). They make their own login and land on a short **Welcome** page: contact details, certificates, and forms to sign. The link opens only on the office network or over Tailscale.
+**A login for a new employee:** on their record, choose **Invite** (the Dashboard makes a one-time link to email, text or show as a QR code; they choose their own user name and password) or **Make their login** (opens Settings with their name filled in). **No login works until the owner or office manager switches it on**; HR Admin shows who is waiting. The invite opens only on the office network or over Tailscale, and they land on a short **Welcome** page.
 
 **Accounts elsewhere:** a new employee's record has **Accounts to make**: what to type for their suite login, Open Dental and QuickBooks Payroll, with Copy buttons and a Done mark. HR doesn't sign in to those programs. Tax and bank details are typed by the employee in QuickBooks, never here.
 
-**Sign-up from home:** built and tested, but off until its page is online; see [signup/README.md](signup/README.md). When it's on, a new employee gets a link by text or email, fills in their details on their phone, and they land on their record. It never makes a login: Overview shows who is asking for one, and the owner or office manager makes it.
+**Sign-up from home:** the page is in the office install as its own container (`hr-signup`) and stays off the internet until the owner sets up its address; see [signup/README.md](signup/README.md) and the installer's INSTALL.md. When it's on, a new employee gets a link by text or email, fills in their details on their phone, and they land on their record. It never makes a login: HR Admin shows who is asking for one.
 
 ## Where the records live
 
@@ -97,7 +97,7 @@ In HR's data folder: `/config/data` in the container, which is `hr/data/` in the
 
 ## Signed copies in the owner's own folder
 
-When the office install connects a folder (`/archive` in the container, `HR_ARCHIVE_DIR` on a PC), HR saves a PDF of each finished form there by itself, by person: `Personnel file`, `Confidential`, `Medical`, `Pay`. The owner can also save one person's whole file as a zip. If the folder can't be reached, HR catches up later.
+When the office install connects a folder (`/archive` in the container, `HR_ARCHIVE_DIR` on a PC), HR saves a PDF of each finished form there by itself. Each employee has one folder, `Last, First (code)`, with `Personnel file`, `Confidential`, `Medical` and `Pay` inside; the short code keeps two people with the same name apart. A new name renames the folder. When someone's status is set to **Former**, their folder moves to `_Archived`, and back if they return. The owner can also save one person's whole file there as a zip. If the folder can't be reached, HR catches up within the hour.
 
 **These copies are ordinary files.** Anyone who can open the folder can read them, so only the owner's login should reach it. Concerns and complaints are never copied there, because the folder can't keep them to the one person they were sent to.
 
@@ -113,19 +113,19 @@ Encryption protects a copied disk or backup. Someone who runs the office server 
 
 ## How to test
 
-1. **Employees → New employee**: add an invented person, with a start date.
+1. **HR Admin → New employee**: add an invented person, with a start date.
 2. Open the record. Under **Required forms**, choose **Send** on one form, or **Send all missing**.
-3. Sign in as a staff login and open HR once. As the owner, edit the record and choose that login. The person now sees the forms under **My record**, and can sign one.
+3. Sign in as a staff login and open HR once. As the owner, edit the record and choose that login. The person now sees the forms on their **Home**, and can sign one.
 4. As the owner, open the signed form: it shows the signature and "Unchanged since it was signed". Try **PDF copy** and **Print**.
 5. Start an **Offer letter**. Sign in as the office manager: it isn't anywhere.
-6. Add a **license** that runs out in three weeks. **Expiring** and the home tile show it.
+6. Add a **license** that runs out in three weeks. **Expiring licenses** and the home tile show it.
 7. For the PDF folder, make an empty folder, put its path after `HR_ARCHIVE_DIR=` in `.env`, restart, and sign a form.
 
 8. Choose a state in Settings, then **Law updates → Check now** (needs a Claude key, `ANTHROPIC_API_KEY=` in `.env` on a PC). It takes a few minutes.
 
 ## In the office (TrueNAS)
 
-The image is `ghcr.io/mullet156/dental-office-suite/hr`. It's in the one-file install (`installer/tdc-office.yaml`, service `hr`), and it starts switched off. To turn it on, once the office's app has the current install file: **Dashboard → Settings → Modules and updates**, switch **HR Portal** on (Dashboard 0.58.0 or newer; it makes the storage key then). At first only owners can open it: give it to staff in **Settings → People**. Then save a settings backup and keep it off the server. Updates come each night from the `hr-v…` releases, and **Settings → Modules and updates** can update now, pin a version or roll back.
+The image is `ghcr.io/mullet156/dental-office-suite/hr`. It's in the one-file install (`installer/tdc-office.yaml`, service `hr`), and it starts switched off. To turn it on: **Dashboard → Settings → Modules and updates**, switch **HR Portal** on (Dashboard 0.58.0 or newer; it makes the storage key then). At first only owners can open it: give it to staff in **Settings → People**. Then save a settings backup and keep it off the server. Updates come each night from the `hr-v…` releases, and **Settings → Modules and updates** can update now, pin a version or roll back.
 
 ## Not legal advice
 
