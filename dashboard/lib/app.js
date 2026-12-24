@@ -26,6 +26,7 @@ const officeShared = require('./officeshared');
 const OWNER_UNLOCK_MS = 15 * 60000; // #441
 const { cleanFlexUrl } = require('./config');
 const flexCheck = require('./flexcheck');
+const AIM = require('./aimodels');
 const { Connections, SERVICES: CONN, GROUPS: CONN_GROUPS, DEFAULT_USES, testService } = require('./connections');
 
 // CONTRACT §1 ports: adding one of these by id fills in its name and its
@@ -84,7 +85,8 @@ function createApp(opts) {
   // the office install. Module addresses on the internet still need https (config.js).
   const stage = 'live';
   const config = new Config(path.join(dataDir, 'config.json'));
-  const invites = new Invites(config, opts.now); // #580
+  const invites = new Invites(config, opts.now);
+  const keyModels = new AIM.KeyModels({ ...(claudeFetch ? { fetchImpl: claudeFetch } : {}), ...(now ? { now } : {}) }); // #580
   const sessions = new Sessions({ file: path.join(dataDir, 'sessions.json'), ...(now ? { now } : {}) });
   const limitUser = new Limiter({ max: 5, windowMs: 15 * 60000, blockMs: 15 * 60000, ...(now ? { now } : {}) });
   const limitIp = new Limiter({ max: 20, windowMs: 15 * 60000, blockMs: 15 * 60000, ...(now ? { now } : {}) });
@@ -1239,6 +1241,7 @@ function createApp(opts) {
       }
       if (tab === 'sessions') { H.send(res, 200, P.sessionsPage({ sessions: config.data.sessions, flash })); return; }
       if (tab === 'connections') {
+        const keyIds = await keyModels.get(conns && conns.key('claude'));
         H.send(res, 200, P.connectionsPage({
           shared: !!shared, meOwner,
           gateway: shared ? shared.gatewayStatus() : null,
@@ -1248,7 +1251,7 @@ function createApp(opts) {
           odAddress: config.data.odAddress || '',
           onDemo: onDemo(), resetWaiting: shared ? shared.waiting('demo-reset') : false,
           recheck: recheckState(),
-          aiModel: config.aiModel(), meAdmin: me.roles.includes('admin'),
+          aiModel: config.aiModel(), aiChoices: AIM.choices(config.aiModel(), keyIds), aiProblem: AIM.problem(config.aiModel(), keyIds), meAdmin: me.roles.includes('admin'),
           flex: { url: config.flexUrl(), test: config.data.flexTest && config.data.flexTest.url === config.flexUrl() ? { ...config.data.flexTest, when: new Date(config.data.flexTest.at).toLocaleString('en-US', { timeZone: config.data.office?.tz || 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) } : null, modules: config.data.modules.filter((m) => !m.builtIn && m.enabled !== false && infoOf(m.id).uses.includes('flex')).map((m) => orderName(m.id)) },
           links: { set: config.data.links.filter((l) => l.url && l.token).length, total: config.data.links.filter((l) => l.url).length },
           tz: config.data.office?.tz || '', flash,
@@ -1276,6 +1279,7 @@ function createApp(opts) {
           return { id: l.id, name: l.name, token: !!l.token, ok: r ? r.ok : null, error: r && !r.ok ? r.error : '' };
         }));
         H.send(res, 200, P.statusPage({
+          aiProblem: AIM.problem(config.aiModel(), await keyModels.get(conns && conns.key('claude'))),
           backup: { last: config.data.lastBackup, reminder: backupReminder(), restore: config.data.lastRestore ? { ...config.data.lastRestore, gateway: (() => { const r = shared ? shared.gatewayStatus()?.restore : null; return r && r.id === config.data.lastRestore.gatewayId ? r : null; })() } : null },
           officeCa: officeCaFile ? officeCaLink(req) : null,
           dashboard: { version, startedAt, cert: certInfo(), update: selfUpdateDir ? updates.readVersion(selfUpdateDir) : null },
@@ -1615,9 +1619,22 @@ function createApp(opts) {
         // Claude model (CONTRACT §8 TDC_AI_MODEL, Ryan 2026-12-15): owner or admin, no password (not a key).
         if (action === 'ai-model') {
           if (!meOwner && !me.roles.includes('admin')) { back('error', 'Only an owner or admin can change this.'); return; }
-          config.setAiModel(f.model);
+          // #598: only a model this key can use, tried once before it is saved.
+          const want = AIM.normalize(f.model);
+          if (want) {
+            const key = conns.key('claude');
+            const ids = await keyModels.get(key);
+            const known = AIM.MODELS.some((m) => m.id === want) || want === config.aiModel();
+            if (!key && !known) { back('error', 'That isn\'t one of the Claude models listed. Pick one of the buttons.'); return; }
+            if (ids && !ids.includes(want)) { back('error', 'The Anthropic key can\'t use that model, so it wasn\'t saved. Pick another.'); return; }
+            if (key && want !== config.aiModel()) {
+              const r = await testService('claude', { key, zone: conns.zone('claude'), model: want }, claudeFetch ? { fetchImpl: claudeFetch } : {});
+              if (!r.ok) { back('error', 'Claude didn\'t answer with that model, so it wasn\'t saved. See Test Claude for the reason.'); config.setConnTest('claude', { at: new Date(now ? now() : Date.now()).toISOString(), ok: false, status: r.status || null, reason: r.reason, note: '', by: me.username }); return; }
+            }
+          }
+          config.setAiModel(want);
           syncShared();
-          back('ok', config.aiModel() ? 'Claude model saved.' : 'Claude model: back to the default.');
+          back('ok', config.aiModel() ? `Claude model saved: ${AIM.nameOf(config.aiModel())}.` : 'Claude model: back to Automatic.');
           return;
         }
         // #52, #273: Test, owner or admin. One tiny request; the result is kept, never the key.

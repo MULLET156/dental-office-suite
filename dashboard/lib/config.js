@@ -337,8 +337,9 @@ class Config {
 
   teeth() { return ['match', 'universal', 'fdi'].includes(this.data.teeth) ? this.data.teeth : ''; }
   setTeeth(t) { this.data.teeth = ['match', 'universal', 'fdi'].includes(t) ? t : ''; this.save(); }
-  aiModel() { return typeof this.data.aiModel === 'string' ? this.data.aiModel : ''; }
-  setAiModel(m) { this.data.aiModel = String(m || '').trim().replace(/[^A-Za-z0-9._:@/-]/g, '').slice(0, 80); this.save(); }
+  // #598: a hand-typed name such as "Opus5.6" is read as claude-opus-5-6.
+  aiModel() { return typeof this.data.aiModel === 'string' ? require('./aimodels').normalize(this.data.aiModel) : ''; }
+  setAiModel(m) { this.data.aiModel = require('./aimodels').normalize(m); this.save(); }
   officeWords() { return typeof this.data.officeWords === 'string' ? this.data.officeWords : ''; }
   setOfficeWords(w) {
     this.data.officeWords = String(w || '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, 3000);
