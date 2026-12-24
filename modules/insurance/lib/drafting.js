@@ -119,6 +119,19 @@ const PROMPT = {
   [EOB]: 'This is a dental explanation of benefits (EOB). Record what was billed, paid and owed, and explain each denial or reason code in plain words.',
 };
 
+/** The real type from the file's first bytes; null if not a known one. File names lie: Flex saves
+ * JPEG photos named .png in Open Dental Imaging (found 2026-12-24). */
+function sniffType(clean) {
+  const head = Buffer.from(clean.slice(0, 24), 'base64');
+  const is = (...b) => b.every((x, i) => head[i] === x);
+  if (is(0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (is(0x89, 0x50, 0x4e, 0x47)) return 'image/png';
+  if (is(0x47, 0x49, 0x46, 0x38)) return 'image/gif';
+  if (is(0x52, 0x49, 0x46, 0x46) && head.slice(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  if (is(0x25, 0x50, 0x44, 0x46)) return 'application/pdf';
+  return null;
+}
+
 /** Checks an upload before anything is sent. Returns a Claude content block. */
 function contentBlock({ mediaType, base64, text }) {
   if (text !== undefined && text !== null && String(text).trim()) {
@@ -129,6 +142,7 @@ function contentBlock({ mediaType, base64, text }) {
   if (!base64) throw new Error('Add a photo, a PDF, or paste the text first.');
   if (!/^[A-Za-z0-9+/=\s]+$/.test(base64)) throw new Error('That file could not be read.');
   const bytes = Math.floor((base64.replace(/\s/g, '').length * 3) / 4);
+  mediaType = sniffType(base64.replace(/\s/g, '')) || mediaType;
   if (mediaType === 'application/pdf') {
     if (bytes > MAX_PDF_BYTES) throw new Error('That PDF is over 20 MB. Upload just the benefits pages.');
     return { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64.replace(/\s/g, '') } };
@@ -218,4 +232,4 @@ function clean(kind, x) {
   throw new Error('Unknown document type.');
 }
 
-module.exports = { readDocument, contentBlock, clean, TOOLS, SYSTEM, CARD, BOOKLET, EOB, KINDS, CATEGORIES, FREQ_ITEMS };
+module.exports = { sniffType, readDocument, contentBlock, clean, TOOLS, SYSTEM, CARD, BOOKLET, EOB, KINDS, CATEGORIES, FREQ_ITEMS };
