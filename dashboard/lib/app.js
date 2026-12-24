@@ -6,7 +6,7 @@ const publicCert = require('./publiccert');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const { Users, UserError } = require('./users');
+const { Users, UserError, verifySecret, hashSecret } = require('./users');
 const { Sessions } = require('./sessions');
 const { Limiter } = require('./limiter');
 const { Config, ConfigError, dateIn } = require('./config');
@@ -724,6 +724,26 @@ function createApp(opts) {
     const background = req.headers['x-tdc-background'] === '1' || BACKGROUND_PATHS.has(pathname) || pathname.startsWith('/api/tiles/');
     if (!background) sessions.touch(a.session);
 
+    // First login with the office starting password (Ryan 2026-12-23): pick your own before anything else.
+    if (a.user.mustChange && pathname !== '/account/first' && pathname !== '/logout') {
+      req.resume();
+      if (H.isNavigation(req)) H.redirect(res, '/account/first', 302);
+      else H.json(res, 403, { error: 'Choose your own password first' });
+      return;
+    }
+    if (pathname === '/account/first') {
+      if (!a.user.mustChange) { req.resume(); H.redirect(res, '/', 302); return; }
+      if (method === 'GET') { H.send(res, 200, P.firstPasswordPage({ name: a.user.name, flash: flashOf(a.session) })); return; }
+      if (method !== 'POST') { req.resume(); H.send(res, 405, 'Method not allowed', 'text/plain'); return; }
+      const f = await H.readForm(req);
+      const again = (text) => flashAndGo(res, a.session, 'error', text, '/account/first');
+      if (!f.password || f.password !== f.password2) { again('The two passwords are different. Type the same one twice.'); return; }
+      if (config.data.startingPasswordHash && await verifySecret(String(f.password), config.data.startingPasswordHash)) { again('Pick a password of your own, not the starting password.'); return; }
+      try { await users.setPassword(a.user.username, f.password); } catch (err) { if (err instanceof UserError) { again(err.message); return; } throw err; }
+      flashAndGo(res, a.session, 'ok', 'Password saved. Use it from now on.', '/');
+      return;
+    }
+
     // Pass-through to modules (CONTRACT §2).
     // Old bookmarks: Voice Charting is Treatment Planner now (2026-12-12). Pages only (GET).
     if (req.method === 'GET' && /^\/m\/voice(\/|$)/.test(pathname) && !config.data.modules.some((m) => m.id === 'voice')) {
@@ -853,8 +873,8 @@ function createApp(opts) {
   function loginPeople() {
     if (!config.loginList()) return null;
     const ROLE = { owner: 'Owner', admin: 'Admin', doctor: 'Doctor', hygienist: 'Hygienist', assistant: 'Assistant', front: 'Front desk' };
-    return users.list().filter((u) => !u.disabled)
-      .map((u) => ({ username: u.username, name: u.name || u.username, role: (u.roles || []).filter((r) => r !== 'admin' || u.roles.length === 1).map((r) => ROLE[r] || r)[0] || '' }))
+    return users.list().filter((u) => !u.disabled && !u.archived)
+      .map((u) => ({ username: u.username, name: u.name || u.username, role: [(u.roles || []).filter((r) => r !== 'admin' || u.roles.length === 1).map((r) => ROLE[r] || r)[0] || '', ({ prn: 'PRN', temp: 'Temp' })[u.kind] || ''].filter(Boolean).join(' · ') }))
       .sort((x, y) => x.name.localeCompare(y.name));
   }
 
@@ -887,7 +907,7 @@ function createApp(opts) {
       limitUser.fail(`user:${username}`);
       // Why, never which name (Ryan, 2026-12-17: new staff "password is wrong" was an unknown login name).
       const known = users.get(username);
-      const reason = !known ? 'unknown-login-name' : known.disabled ? 'turned-off' : 'wrong-password';
+      const reason = !known ? 'unknown-login-name' : known.archived ? 'archived' : known.disabled ? 'turned-off' : 'wrong-password';
       log(JSON.stringify({ time: new Date().toISOString(), event: 'login-failed', reason, ip }));
       fail('Login name or password is wrong.');
       return;
@@ -1135,7 +1155,7 @@ function createApp(opts) {
         P.setExtraTabs(extra);
       }
       if (tab === 'staff') {
-        H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash, providers: providerList(), apps: await appsForPeople() })); return;
+        H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash, providers: providerList(), apps: await appsForPeople(), startingSet: !!config.data.startingPasswordHash })); return;
       }
       if (tab === 'modules') {
         const newSecretShown = session.newSecret; session.newSecret = null;
@@ -1288,6 +1308,17 @@ function createApp(opts) {
         };
         // One login per provider (CONTRACT §3 "one per user, unique").
         const provTaken = (n, self) => (n ? users.list().find((u) => u.username !== self && u.prov === n) : null);
+        // The office starting password (Ryan 2026-12-23): owners set it; kept only as a hash.
+        if (parts[2] === 'starting' && parts.length === 3) {
+          if (!meOwner) { back('error', 'Only an owner can set the starting password.'); return; }
+          if (f.clear === '1') { delete config.data.startingPasswordHash; config.save(); back('ok', 'Starting password removed. New people need a password typed for them.'); return; }
+          const pw = String(f.password || '');
+          if (!pw) { back('error', 'Type the starting password.'); return; }
+          config.data.startingPasswordHash = await hashSecret(pw);
+          config.save();
+          back('ok', 'Starting password set. New people use it once, then pick their own.');
+          return;
+        }
         if (parts[2] === 'add' && parts.length === 3) {
           let roles = list(f.roles);
           if (!meOwner) roles = roles.filter((r) => r !== 'owner');
@@ -1295,9 +1326,9 @@ function createApp(opts) {
           if (pv === false) { back('error', 'Pick which provider they are, or untick This is a provider.'); return; }
           const takenA = provTaken(pv, null);
           if (takenA) { back('error', `That provider is already linked to ${takenA.name}. Untick it there first.`); return; }
-          const u = await users.create({ username: f.username, name: f.name, roles, password: f.password, pin: f.pin || null });
+          const u = await users.create({ username: f.username, name: f.name, roles, password: f.password, pin: f.pin || null, startingHash: config.data.startingPasswordHash || null, kind: f.kind });
           if (pv) users.update(u.username, { prov: pv });
-          back('ok', `Added ${u.name}.`);
+          back('ok', u.mustChange ? `Added ${u.name} with the starting password. They pick their own at first login.` : `Added ${u.name}.`);
           return;
         }
         const target = users.get(parts[2]);
@@ -1317,9 +1348,17 @@ function createApp(opts) {
           if (pv === false) { back('error', 'Pick which provider they are, or untick This is a provider.'); return; }
           const takenE = provTaken(pv, target.username);
           if (takenE) { back('error', `That provider is already linked to ${takenE.name}. Untick it there first.`); return; }
-          users.update(target.username, { name: f.name, roles, disabled, prov: pv, ...(f.appsShown === '1' ? { modules: list(f.apps) } : {}) });
+          users.update(target.username, { name: f.name, roles, disabled, prov: pv, ...(f.appsShown === '1' ? { modules: list(f.apps) } : {}), ...(f.kindShown === '1' ? { kind: f.kind } : {}) });
           if (disabled) sessions.destroyUser(target.username);
           back('ok', `Saved ${target.name}.`);
+        } else if (action === 'archive' || action === 'restore') {
+          // Archive (Ryan 2026-12-23): can't log in, off the login list, kept in People's Archived section.
+          const arch = action === 'archive';
+          if (arch && target.username === me.username) { back('error', 'You cannot archive your own account.'); return; }
+          if (arch && ownersAfter(target.roles, true) === 0) { back('error', 'There must always be at least one owner who can log in.'); return; }
+          users.update(target.username, arch ? { archived: true } : { archived: false, disabled: false });
+          if (arch) sessions.destroyUser(target.username);
+          back('ok', arch ? `${target.name} is archived.` : `${target.name} is back and can log in.`);
         } else if (action === 'switch') {
           const off = f.on !== '1';
           if (target.username === me.username && off) { back('error', 'You cannot turn off your own account.'); return; }

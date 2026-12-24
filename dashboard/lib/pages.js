@@ -139,6 +139,22 @@ ${people && people.length ? `<p class="tdc-loginpick-other"><a href="/login${nex
 </div>`);
 }
 
+// First login with the office starting password (Ryan 2026-12-23): pick your own.
+function firstPasswordPage({ name, flash }) {
+  return narrow('Pick your password', `${logoBlock('Office Dashboard')}
+<div class="tdc-card">
+<h1>Welcome, ${esc(String(name || '').split(/\s+/)[0])}</h1>
+<p class="tdc-muted">You logged in with the office starting password. Pick your own now; you'll use it from now on.</p>
+${msg(flash)}
+<form class="tdc-form" method="post" action="/account/first">
+<label>New password<input type="password" name="password" required autocomplete="new-password" autofocus></label>
+<label>New password again<input type="password" name="password2" required autocomplete="new-password"></label>
+<button class="tdc-btn tdc-btn-primary" type="submit">Save my password</button>
+</form>
+<form method="post" action="/logout"><button class="tdc-btn tdc-btn-ghost" type="submit">Log out</button></form>
+</div>`);
+}
+
 function lockPage({ flash, name, next, hasPin }) {
   return narrow('Locked', `${logoBlock('This screen is locked')}
 <div class="tdc-card">
@@ -376,7 +392,7 @@ ${body}
 </details>`;
 }
 
-function staffPage({ users, me, lockouts, flash, providers = [], apps = [] }) {
+function staffPage({ users, me, lockouts, flash, providers = [], apps = [], startingSet = false }) {
   const meIsOwner = me.roles.includes('owner');
   const provName = (n) => { const p = providers.find((x) => x.provNum === n); return p ? (p.abbr || p.name || `#${n}`) : `#${n}`; };
   // Apps they can open (#210; Ryan 2026-12-17). Until someone is saved with this list, their roles decide, so the
@@ -406,18 +422,32 @@ ${providers.length || cur ? `<select name="prov"><option value="">Pick…</optio
   // People: a list, one row per person; Edit opens a wide pop-up with everything on one screen
   // (Ryan, 2026-12-17 "a vertical list of names and a user edit window pops up ... no scrolling").
   const idOf = (u) => `dlg-user-${String(u.username).replace(/[^a-z0-9_-]/g, '-')}`;
-  const rows = users.map((u) => {
+  // Works: Regular, PRN or Temp (Ryan 2026-12-23).
+  const KIND = { prn: 'PRN', temp: 'Temp' };
+  const worksPick = (u) => `<fieldset class="tdc-works"><legend>Works</legend><input type="hidden" name="kindShown" value="1">
+${[['', 'Regular'], ['prn', 'PRN'], ['temp', 'Temp']].map(([v, l]) => `<label class="tdc-check"><input type="radio" name="kind" value="${v}"${(u.kind || '') === v ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset>`;
+  const rowOf = (u) => {
     const editable = meIsOwner || !u.roles.includes('owner');
     const locked = lockouts.find((l) => l.key === `user:${u.username}`);
     const canSwitch = editable && u.username !== me.username;
     const sw = canSwitch ? `<form class="tdc-staff-switch" method="post" action="/settings/staff/${esc(u.username)}/switch"><input type="hidden" name="on" value="${u.disabled ? '1' : '0'}"><button class="tdc-switch" type="submit" role="switch" aria-checked="${u.disabled ? 'false' : 'true'}" aria-label="${u.disabled ? 'Turn on' : 'Turn off'} ${esc(u.name)}'s login"><span></span></button></form>` : '<span class="tdc-staff-switch-gap" aria-hidden="true"></span>';
     const id = idOf(u);
     const badges = `${u.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' ')}
+${KIND[u.kind] ? `<span class="tdc-badge">${KIND[u.kind]}</span>` : ''}
+${u.mustChange ? '<span class="tdc-badge">Starting password</span>' : ''}
 ${u.disabled ? '<span class="tdc-badge">Off: can\'t log in</span>' : ''}
 ${u.pinHash ? '<span class="tdc-badge-ok">PIN</span>' : ''}
 ${Number.isInteger(u.prov) ? `<span class="tdc-badge">Provider ${esc(provName(u.prov))}</span>` : ''}
 ${Array.isArray(u.modules) && !u.roles.includes('owner') && apps.length ? `<span class="tdc-badge">${u.modules.filter((m) => apps.some((a) => a.id === m)).length} of ${apps.length} apps</span>` : ''}
 ${locked ? `<span class="tdc-badge-warn">Locked out ${locked.minutesLeft} min</span>` : ''}`;
+    if (u.archived) {
+      return { row: `<li class="tdc-staff-row is-off">
+<div class="tdc-staff-who"><b>${esc(u.name)}</b> <span class="tdc-muted">${esc(u.username)}</span></div>
+<div class="tdc-staff-badges">${u.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' ')} ${KIND[u.kind] ? `<span class="tdc-badge">${KIND[u.kind]}</span>` : ''}</div>
+${editable ? `<form method="post" action="/settings/staff/${esc(u.username)}/restore"><button class="tdc-btn" type="submit">Restore</button></form>` : '<span></span>'}
+<span class="tdc-staff-switch-gap" aria-hidden="true"></span>
+</li>`, dlg: '' };
+    }
     const row = `<li class="tdc-staff-row${u.disabled ? ' is-off' : ''}">
 <div class="tdc-staff-who"><b>${esc(u.name)}</b> <span class="tdc-muted">${esc(u.username)}</span></div>
 <div class="tdc-staff-badges">${badges}</div>
@@ -432,11 +462,12 @@ ${sw}
 <div class="tdc-userdlg-col">
 <label>Display name<input name="name" required maxlength="80" value="${esc(u.name)}"></label>
 ${rolesChecks(u.roles, { allowOwner: meIsOwner })}
+${worksPick(u)}
 ${provPick(u)}
 </div>
 <div class="tdc-userdlg-col">${appChecks(u) || '<p class="tdc-muted">No apps yet.</p>'}</div>
 <div class="tdc-userdlg-save"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button><button class="tdc-btn" type="button" popovertarget="${id}" popovertargetaction="hide">Cancel</button>
-<span class="tdc-userdlg-danger">${locked ? `<button class="tdc-btn" type="submit" form="${id}-unblock">Clear lockout</button>` : ''}${u.username !== me.username ? `<button class="tdc-btn tdc-btn-danger" type="submit" form="${id}-delete">Delete account</button>` : ''}</span></div>
+<span class="tdc-userdlg-danger">${locked ? `<button class="tdc-btn" type="submit" form="${id}-unblock">Clear lockout</button>` : ''}${u.username !== me.username ? `<button class="tdc-btn" type="submit" form="${id}-archive">Archive</button><button class="tdc-btn tdc-btn-danger" type="submit" form="${id}-delete">Delete account</button>` : ''}</span></div>
 </form>
 <div class="tdc-staff-secrets">
 <form class="tdc-form" method="post" action="/settings/staff/${esc(u.username)}/password">
@@ -449,10 +480,12 @@ ${provPick(u)}
 </form>
 </div>
 ${locked ? `<form id="${id}-unblock" method="post" action="/settings/staff/${esc(u.username)}/unblock" hidden></form>` : ''}
-${u.username !== me.username ? `<form id="${id}-delete" method="post" action="/settings/staff/${esc(u.username)}/delete" hidden></form>` : ''}
+${u.username !== me.username ? `<form id="${id}-delete" method="post" action="/settings/staff/${esc(u.username)}/delete" hidden></form><form id="${id}-archive" method="post" action="/settings/staff/${esc(u.username)}/archive" hidden></form>` : ''}
 </div>`;
     return { row, dlg };
-  });
+  };
+  const rows = users.filter((u) => !u.archived).map(rowOf);
+  const archived = users.filter((u) => u.archived).map(rowOf);
 
   const addDlg = `<div class="tdc-dialog tdc-userdlg" id="dlg-user-add" popover role="dialog" aria-labelledby="dlg-user-add-t">
 <div class="tdc-userdlg-head"><h3 class="tdc-dtitle" id="dlg-user-add-t">Add a staff member</h3>
@@ -464,8 +497,10 @@ ${u.username !== me.username ? `<form id="${id}-delete" method="post" action="/s
 ${rolesChecks([], { allowOwner: meIsOwner })}
 </div>
 <div class="tdc-userdlg-col">
+${worksPick({})}
 ${provPick({})}
-<label>Starting password<input type="password" name="password" required autocomplete="new-password"></label>
+${startingSet ? '<label>Password <span class="tdc-muted">(empty: the starting password; they pick their own at first login)</span><input type="password" name="password" autocomplete="new-password"></label>'
+    : '<label>Starting password<input type="password" name="password" required autocomplete="new-password"></label>'}
 <label>PIN (optional)<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></label>
 ${apps.length ? '<p class="tdc-muted">Apps start from their roles; Edit them after adding to change which apps they have.</p>' : ''}
 </div>
@@ -473,13 +508,30 @@ ${apps.length ? '<p class="tdc-muted">Apps start from their roles; Edit them aft
 </form>
 </div>`;
 
+  const startDlg = meIsOwner ? `<div class="tdc-dialog tdc-userdlg tdc-startdlg" id="dlg-starting" popover role="dialog" aria-labelledby="dlg-starting-t">
+<div class="tdc-userdlg-head"><h3 class="tdc-dtitle" id="dlg-starting-t">Starting password</h3>
+<button class="tdc-btn" type="button" popovertarget="dlg-starting" popovertargetaction="hide" aria-label="Close">✕</button></div>
+<p class="tdc-muted">New people log in with it once, then must pick their own. You add people without typing a password for each. It's kept only in a form that can't be read back.</p>
+<form class="tdc-form" method="post" action="/settings/staff/starting" autocomplete="off">
+<label>Starting password<input type="password" name="password" required autocomplete="new-password"></label>
+<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">${startingSet ? 'Change' : 'Set'}</button>${startingSet ? '<button class="tdc-btn" type="submit" form="dlg-starting-clear">Remove</button>' : ''}</div>
+</form>
+${startingSet ? '<form id="dlg-starting-clear" method="post" action="/settings/staff/starting" hidden><input type="hidden" name="clear" value="1"></form>' : ''}
+</div>` : '';
   return settingsLayout('staff', `<div class="tdc-staff-top"><p class="tdc-muted">Edit changes roles, apps, password or PIN. The switch turns a login on or off.</p>
-<button class="tdc-btn tdc-btn-primary" type="button" popovertarget="dlg-user-add">+ Add a staff member</button></div>
+<span class="tdc-btn-row">${meIsOwner ? `<button class="tdc-btn" type="button" popovertarget="dlg-starting">Starting password: ${startingSet ? 'set' : 'not set'}</button>` : ''}
+<button class="tdc-btn tdc-btn-primary" type="button" popovertarget="dlg-user-add">+ Add a staff member</button></span></div>
 <ul class="tdc-card tdc-staff-rows" role="list">
 ${rows.map((r) => r.row).join('\n')}
 </ul>
+${archived.length ? `<details class="tdc-card tdc-staff-archived"><summary>Archived (${archived.length})</summary>
+<p class="tdc-muted">Can't log in and aren't on the login page. Restore brings them back as they were.</p>
+<ul class="tdc-staff-rows" role="list">
+${archived.map((r) => r.row).join('\n')}
+</ul></details>` : ''}
 ${rows.map((r) => r.dlg).join('\n')}
-${addDlg}`, flash);
+${addDlg}
+${startDlg}`, flash);
 }
 
 function modulesPage({ modules, flash, newSecret, shared = false, known = {}, ready = {}, order = [], updates = null, meOwner = false, self = '', tz = '', progress = null, checkedAt = 0 }) {
@@ -1301,6 +1353,7 @@ function errorPage({ status, title, text, loggedIn }) {
 }
 
 module.exports = {
+  firstPasswordPage,
   dictationPage, setExtraTabs,
   sameSiteReload, addressPage, settingsIndexPage, restoredPage, backupPage, setBrand, wizardPage, updateRows, providersPage, statusPage, connectionsPage, officePage, historyPage,
   layout, setupPage, loginPage, lockPage, homePage, accountPage,
