@@ -1,0 +1,13 @@
+/* HR: layout only. Colours, fonts, rows and buttons come from /shared/tdc.css. */
+[hidden] { display: none !important; }
+.hr-rowlink { color: inherit; text-decoration: none; }
+.hr-rowlink::after { content: ""; position: absolute; inset: 0; }
+.hr-by { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+.hr-gap { margin: 0 0 12px; }
+.hr-above { margin: 14px 0; }
+.hr-two, .hr-three { display: grid; gap: 10px 14px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); max-width: 720px; }
+.hr-mono { font-family: var(--tdc-font-mono); }
+.hr-pic { display: block; max-width: min(100%, 520px); max-height: 420px; border: 1px solid var(--tdc-line); border-radius: var(--tdc-radius); margin: 0 0 12px; }
+.hr-attach { display: inline-block; }
+.hr-attach:focus-within .tdc-btn { outline: 2px solid var(--tdc-accent); outline-offset: 2px; }
+@media (max-width: 640px) { .hr-by .tdc-seg-label { display: none; } }
