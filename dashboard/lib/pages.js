@@ -312,7 +312,7 @@ ${msg(flash)}
   });
 }
 
-const DEFAULT_AI_MODEL = 'claude-sonnet-5-5'; // the modules' default when TDC_AI_MODEL isn't set
+const { nameOf: nameOfModel } = require('./aimodels');
 
 // ---------- Settings ----------
 
@@ -1026,8 +1026,7 @@ ${list.map(svcCard).join('\n')}
 <p class="tdc-muted"><b>Claude model.</b> Every module that drafts or reads with Claude (Treatment Planner, Smart Notes, Insurance, HR Portal) uses this one.</p>
 ${aiProblem ? `<p class="tdc-flash tdc-flash-error" role="alert">${esc(aiProblem)}</p>` : ''}
 <fieldset class="tdc-choices"${canModel ? '' : ' disabled'}><legend class="tdc-sr">Claude model</legend>
-<label class="tdc-choice" data-choice="auto"><input type="radio" name="model" value=""${aiModel ? '' : ' checked'}><span class="tdc-choice-text"><b>Automatic</b><span>The suite's default (${esc(DEFAULT_AI_MODEL)} now).</span></span></label>
-${aiChoices.map((m) => `<label class="tdc-choice" data-choice="${esc(m.id)}"><input type="radio" name="model" value="${esc(m.id)}"${aiModel === m.id ? ' checked' : ''}><span class="tdc-choice-text"><b>${esc(m.name)}</b><span>${esc(m.line)} <span class="tdc-mono tdc-muted">${esc(m.id)}</span></span></span></label>`).join('\n')}
+${aiChoices.map((m) => `<label class="tdc-choice" data-choice="${esc(m.id)}"><input type="radio" name="model" value="${esc(m.id)}"${aiModel === m.id ? ' checked' : ''}><span class="tdc-choice-text"><b>${esc(m.name)}</b><span>${esc(m.line)} Now ${esc(nameOfModel(m.now))}; moves to the newest by itself.</span></span></label>`).join('\n')}
 </fieldset>
 ${canModel ? '<div><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>' : ''}
 </form>`;

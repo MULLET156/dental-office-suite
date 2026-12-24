@@ -338,8 +338,16 @@ class Config {
   teeth() { return ['match', 'universal', 'fdi'].includes(this.data.teeth) ? this.data.teeth : ''; }
   setTeeth(t) { this.data.teeth = ['match', 'universal', 'fdi'].includes(t) ? t : ''; this.save(); }
   // #598: a hand-typed name such as "Opus5.6" is read as claude-opus-5-6.
-  aiModel() { return typeof this.data.aiModel === 'string' ? require('./aimodels').normalize(this.data.aiModel) : ''; }
-  setAiModel(m) { this.data.aiModel = require('./aimodels').normalize(m); this.save(); }
+  // Ryan 2026-12-24: the office picks a family (sonnet, opus, haiku); its newest model the key can use is
+  // written as TDC_AI_MODEL. An older saved ID ("claude-opus-5-6", "Opus5.6") is read as its family.
+  aiModel() { return require('./aimodels').normalize(this.data.aiModel) || require('./aimodels').DEFAULT_FAMILY; }
+  setAiModel(m) { this.data.aiModel = require('./aimodels').normalize(m) || require('./aimodels').DEFAULT_FAMILY; this.save(); }
+  aiResolved() { return this.data.aiResolved && typeof this.data.aiResolved === 'object' ? this.data.aiResolved : {}; }
+  aiModelId() {
+    const AIM = require('./aimodels');
+    const fam = this.aiModel();
+    return this.aiResolved()[fam] || AIM.FAMILIES.find((f) => f.id === fam).fallback;
+  }
   officeWords() { return typeof this.data.officeWords === 'string' ? this.data.officeWords : ''; }
   setOfficeWords(w) {
     this.data.officeWords = String(w || '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, 3000);
