@@ -43,6 +43,7 @@ const ACCENTS = {
   notes:       ['#2E2EB8', '#E6E6F8', '#7C7CF0', '#2A2D4C', '#9A9AF5'], // Smart Notes, ink indigo (#398)
   numbers:     ['#7A4E1C', '#F5E9DA', '#C17B2C', '#36342A', '#D48F42'],
   insurance:   ['#5B2A6E', '#F0E7F3', '#A97BC0', '#362F45', '#C29BD5'], // aubergine, DESIGN.md §2 (#46)
+  hr:          ['#7E5370', '#F7E5F1', '#C990B6', '#422E3B', '#D9A5C7'], // HR Portal, dusty rose (#557)
 };
 
 // Header button kinds (DESIGN.md §2): colour, soft, text. "new" uses the accent.
