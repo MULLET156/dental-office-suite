@@ -76,3 +76,22 @@ test('invite: cancel stops the link; a bad link is a plain "doesn\'t work" page'
   assert.match(g.text, /doesn't work any more/);
   assert.equal((await ctx.req('GET', '/join/not-a-real-link-at-all-xx')).status, 404);
 });
+
+test('add-person (HR\'s Make a login): form filled in, nothing made until Save, ref kept; hr gets the AI key by default (#596)', async (t) => {
+  const ctx = await startAll({ shared: true });
+  t.after(() => ctx.close());
+  const cookie = await setupOwner(ctx);
+  await ctx.post('/settings/modules/add', { id: 'hr' }, { cookie });
+  await ctx.post('/settings/modules/hr/switch', { on: '1' }, { cookie });
+  const pj = JSON.parse(fs.readFileSync(path.join(ctx.modulesDir, 'hr', 'people.json'), 'utf8'));
+  assert.equal(pj.add, '/settings/staff/add-person');
+  const page = await ctx.post('/settings/staff/add-person', { name: 'Fake Signup', login: 'Fake Signup!', ref: REF }, { cookie });
+  assert.equal(page.status, 200);
+  assert.match(page.text, /value="fakesignup"/);
+  assert.match(page.text, new RegExp(`name="ref" value="${REF}"`));
+  assert.ok(!ctx.app.users.get('fakesignup'), 'nothing made yet');
+  await ctx.post('/settings/staff/add', new URLSearchParams([['name', 'Fake Signup'], ['username', 'fakesignup'], ['roles', 'front'], ['password', 'pw-123456'], ['ref', REF]]), { cookie });
+  assert.equal(ctx.app.users.get('fakesignup').ref, REF);
+  const { DEFAULT_USES } = require('../lib/connections');
+  assert.deepEqual(DEFAULT_USES.hr, ['ai']);
+});

@@ -155,6 +155,24 @@ ${error ? `<p class="tdc-flash tdc-flash-error" role="alert">${esc(error)}</p>` 
 </div>`);
 }
 
+function addPersonPage({ name = '', login = '', ref = '', meIsOwner = false, startingSet = false, taken = false }) {
+  return settingsLayout('staff', `<div class="tdc-card" style="max-width:640px">
+<h3 class="tdc-dtitle">Make a login</h3>
+<p class="tdc-muted">From HR Portal. Check the name and login, pick their roles, then Save. Nothing is made until you press it.</p>
+${taken ? '<p class="tdc-flash tdc-flash-error" role="alert">That login name is taken: pick another.</p>' : ''}
+<form class="tdc-form" method="post" action="/settings/staff/add" autocomplete="off">
+<input type="hidden" name="ref" value="${esc(ref)}">
+<label>Display name<input name="name" required maxlength="80" value="${esc(name)}"></label>
+<label>Login name <span class="tdc-muted">(lowercase, no spaces)</span><input name="username" required maxlength="32" autocapitalize="none" value="${esc(taken ? '' : login)}"></label>
+${rolesChecks([], { allowOwner: meIsOwner })}
+<fieldset class="tdc-works"><legend>Works</legend>${[['', 'Regular'], ['prn', 'PRN'], ['temp', 'Temp']].map(([v, l], i) => `<label class="tdc-check"><input type="radio" name="kind" value="${v}"${i === 0 ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset>
+${startingSet ? '<p class="tdc-muted">They sign in first with the starting password, then pick their own.</p>'
+    : '<label>Starting password<input type="password" name="password" required autocomplete="new-password"></label>'}
+<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button><a class="tdc-btn" href="/settings/staff">Cancel</a></div>
+</form>
+</div>`);
+}
+
 function inviteLinkPage({ name, url, practice, qr }) {
   const first = String(name || '').split(/\s+/)[0];
   const text = `Hi ${first}, here is your link to make your ${practice} login: ${url} It works once, for 3 days, on the office Wi-Fi.`;
@@ -1412,7 +1430,7 @@ function errorPage({ status, title, text, loggedIn }) {
     : narrow(title, `${logoBlock('Office Dashboard')}${inner}`);
 }
 
-module.exports = {
+module.exports = { addPersonPage,
   firstPasswordPage, invitePage, inviteLinkPage, joinPage,
   dictationPage, setExtraTabs,
   sameSiteReload, addressPage, settingsIndexPage, restoredPage, backupPage, setBrand, wizardPage, updateRows, providersPage, statusPage, connectionsPage, officePage, historyPage,
