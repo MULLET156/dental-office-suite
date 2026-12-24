@@ -9,6 +9,7 @@ const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify')
 const pages = require('./pages');
 const claimPages = require('./claims-pages');
 const { CLAIM, draftClaimHelp, followup } = require('./claims');
+const CARRIER_FILLER = new Set(['dental', 'of', 'the', 'and', 'insurance', 'ins', 'inc', 'co', 'company', 'plan', 'plans', 'benefits', 'services', 'health', 'corp', 'corporation', 'llc', 'group', 'network']);
 const { fromOpenDental } = require('./breakdown');
 const { compareBooklet, compareCard } = require('./compare');
 const { readDocument, CARD, BOOKLET, EOB, KINDS } = require('./drafting');
@@ -421,14 +422,37 @@ function createApp({ secret, getSecret = () => secret, demoOnly = false, od, cla
     return newDraft(EOB, patNum, who, { doc });
   }
 
+  // Cards and Open Dental name carriers differently ("Delta Dental of Oregon" vs "DELTA OREGON",
+  // found 2026-12-24). Try the name as read, then without filler words, then by payer ID; the group
+  // number, when read, must always match.
+  async function matchPlans(f) {
+    const group = String(f.groupNumber || '').trim() || undefined;
+    const tries = [];
+    const name = String(f.carrier || '').replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    tries.push(name);
+    const core = name.split(' ').filter((w) => !CARRIER_FILLER.has(w.toLowerCase())).join(' ');
+    if (core && core !== name) tries.push(core);
+    let failed = false;
+    for (const carrier_name of tries) {
+      const r = await od.findPlans({ carrier_name, group_num: group }).catch(() => { failed = true; return []; });
+      if (r === null) return null;
+      if (r.length) return r;
+    }
+    const payer = String(f.payerId || '').trim();
+    if (payer) {
+      const r = await od.findPlans({ elect_id: payer, group_num: group }).catch(() => { failed = true; return []; });
+      if (r && r.length) return r;
+    }
+    return failed ? 'error' : [];
+  }
+
   async function draftView(draft) {
     let current = { match: null, differences: [], plans: [] }; let candidates = null;
     if (draft.kind === CARD) {
       const bd = await breakdown(draft.patNum);
       current = { ...compareCard(draft.fields, bd.plans), plans: bd.plans };
       // null: the Connector's plan search isn't there; 'none-read': no carrier on the card; 'error': the search failed.
-      candidates = !String(draft.fields.carrier || '').trim() ? 'none-read'
-        : await od.findPlans({ carrier_name: draft.fields.carrier, group_num: draft.fields.groupNumber || undefined }).catch(() => 'error');
+      candidates = !String(draft.fields.carrier || '').trim() ? 'none-read' : await matchPlans(draft.fields);
     }
     return { candidates, current, canWrite: od.canWrite(), writeNote: writeNote(draft.patNum) };
   }
