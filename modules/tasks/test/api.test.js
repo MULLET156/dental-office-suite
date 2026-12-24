@@ -23,6 +23,11 @@ test('initials come from the Dashboard name', () => {
   assert.equal(initialsOf({ name: 'José María Pérez', user: 'jp' }), 'JP');
   assert.equal(initialsOf({ name: 'Cher', user: 'c' }), 'CH');
   assert.equal(initialsOf({ name: '', user: 'front2' }), 'FR');
+  // Letters after the name aren't initials.
+  assert.equal(initialsOf({ name: 'Ryan Millet DDS', user: 'r' }), 'RM');
+  assert.equal(initialsOf({ name: 'Megan Smith, RDH', user: 'm' }), 'MS');
+  assert.equal(initialsOf({ name: 'Pat Lee Jr.', user: 'p' }), 'PL');
+  assert.equal(initialsOf({ name: 'Dr. Ann Fox DMD', user: 'a' }), 'AF');
 });
 
 test('me: who is asking, and whether they can edit', async () => {

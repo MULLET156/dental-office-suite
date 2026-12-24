@@ -46,9 +46,14 @@ const MANIFEST = {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Letters after a name that aren't part of it ("Ryan Millet DDS" is RM, not RD).
+const SUFFIX = /^(dds|dmd|md|rdh|rda|cda|efda|edda|lda|rn|np|pa|phd|ms|mba|bs|ba|jr|sr|ii|iii|iv)$/i;
+
 /** Initials for the log, from the Dashboard's display name ("Jane Smith" → "JS"). */
 function initialsOf(who) {
-  const words = String(who.name || '').normalize('NFKD').replace(/[^\p{L}\s'-]/gu, '').split(/[\s-]+/).filter(Boolean);
+  const words = String(who.name || '').split(',')[0].normalize('NFKD').replace(/[^\p{L}\s'-]/gu, '').split(/[\s-]+/).filter(Boolean);
+  while (words.length > 1 && SUFFIX.test(words[words.length - 1])) words.pop();
+  if (words.length > 2 && /^(dr|mr|mrs|ms|miss)$/i.test(words[0])) words.shift();
   let s = words.length >= 2 ? words[0][0] + words[words.length - 1][0] : words.length ? words[0].slice(0, 2) : String(who.user || '').replace(/[^A-Za-z]/g, '').slice(0, 2);
   s = s.toUpperCase().slice(0, 4);
   return s || '?';
