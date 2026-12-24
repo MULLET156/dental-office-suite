@@ -12,8 +12,8 @@ test('the shield icon (CONTRACT §4, #206): accepted from manifests and drawn by
   assert.match(src('public/shared/shell.js'), /\n    shield: '<path d="M12 3 5 6v5c0 4\.4 3 8\.3 7 9\.5 4-1\.2 7-5\.1 7-9\.5V6l-7-3Z"\/>',/);
   assert.match(src('public/shared/shell.js'), /\n    'shield-check': '<path d="M12 3 5 6v5c0 4\.4 3 8\.3 7 9\.5 4-1\.2 7-5\.1 7-9\.5V6l-7-3Z"\/><path d="m9 12 2 2 4-4"\/>',/);
   // CONTRACT §4 lists shield-check too (TDC-Office-Plan #237, approved by Ryan).
-  assert.match(src('lib/modules.js'), /'shield', 'shield-check', 'clipboard', 'note', 'checklist'\]/);
-  assert.match(src('scripts/check-module.js'), /'shield', 'shield-check', 'clipboard', 'note', 'checklist'\]/);
+  assert.match(src('lib/modules.js'), /'shield', 'shield-check', 'clipboard', 'note', 'checklist', 'badge'\]/);
+  assert.match(src('scripts/check-module.js'), /'shield', 'shield-check', 'clipboard', 'note', 'checklist', 'badge'\]/);
   // Every icon the contract lists is drawn.
   const shell = src('public/shared/shell.js');
   for (const name of ['calendar', 'search', 'mic', 'chart', 'flask', 'box', 'wrench', 'home', 'settings', 'shield', 'shield-check', 'checklist', 'clipboard', 'note']) assert.match(shell, new RegExp(`\\n    '?${name}'?: '`), name);
@@ -37,7 +37,7 @@ test('manifests may use clipboard, note and checklist (CONTRACT §4, #65)', () =
     assert.ok(ICONS.includes(icon), icon);
     assert.equal(cleanManifest('planner', { id: 'planner', name: 'Treatment Planner', version: '1.0.0', contract: 1, icon }).icon, icon);
   }
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'check-module.js'), 'utf8'), /'clipboard', 'note', 'checklist'\]/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'check-module.js'), 'utf8'), /'clipboard', 'note', 'checklist', 'badge'\]/);
 });
 
 test('slim header (DESIGN.md §5, Ryan 2026-12-17): Lock and initials on the line, page buttons + More in the tab row under it', () => {
@@ -62,4 +62,14 @@ test('slim header (DESIGN.md §5, Ryan 2026-12-17): Lock and initials on the lin
   // Nothing wraps from 641px up.
   const oneLine = css.slice(css.indexOf('One line in the suite'));
   assert.match(oneLine, /@media \(min-width: 641px\) \{\n[\s\S]*?\.tdc-hright \{ flex-direction: row; flex-wrap: nowrap;/);
+});
+
+test('HR Portal may use the badge icon (CONTRACT §4, #574) and shell.js draws badge and certificate (#557)', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  assert.match(src('lib/modules.js'), /'checklist', 'badge'\]/);
+  assert.match(src('scripts/check-module.js'), /'checklist', 'badge'\]/);
+  const shell = src('public/shared/shell.js');
+  assert.match(shell, /\bbadge: '</);
+  assert.match(shell, /\bcertificate: '</);
 });
