@@ -195,17 +195,19 @@ services:
       # the owner's own folder. Only that one folder, read-write; check who can open it first.
       # - { type: bind, source: "/mnt/POOL/DOCTOR/HR/Signed files", target: /archive }
 
-  # HR Portal's sign-up page (modules/hr/signup), 127.0.0.1:3112: the only HR part meant for the
-  # internet, so it runs alone: it shares one small folder with HR (a public key and sealed
-  # notes) and sees nothing else. Nothing brings the internet to it until the office decides how
-  # (INSTALL.md "HR Portal: sign-up from home"). Doesn't update itself; it changes with the install.
+  # HR Portal's sign-up page (modules/hr/signup): the only part meant for the internet, so it runs
+  # alone, on its OWN small network (not the NAS's): the NAS reaches it at 127.0.0.1:3112 only, and
+  # it shares one small folder with HR (a public key and sealed notes), nothing else.
+  # Doesn't update itself; it changes with the install.
   hr-signup:
     <<: *app
+    network_mode: bridge
+    ports: ["127.0.0.1:3112:3112"]
     image: ghcr.io/mullet156/dental-office-suite/hr:latest
     command: ["node", "signup/server.js"]
     environment:
       TZ: *tz
-      HOST: "127.0.0.1"
+      HOST: "0.0.0.0"
       PORT: "3112"
       DATA_DIR: "/data"
     volumes:
@@ -214,6 +216,22 @@ services:
     # image's health check (port 3111) doesn't apply here.
     healthcheck:
       disable: true
+
+  # OPTIONAL, OFF (profile "forms"): a Cloudflare Tunnel for the sign-up page ONLY (Ryan,
+  # 2026-12-23, #589). It lives inside hr-signup's own network, so its "localhost" is that page and
+  # nothing else: not the gateway, the modules or the Dashboard's ports. In Cloudflare, point
+  # forms.<practice domain> at http://localhost:3112. To switch it on: INSTALL.md "HR Portal:
+  # sign-up from home" (remove the profiles line, type the tunnel token in TrueNAS yourself).
+  forms-tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["forms"]
+    network_mode: "service:hr-signup"
+    depends_on: [hr-signup]
+    restart: unless-stopped
+    user: "568:568"
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: "TYPE-IT-IN-TRUENAS"
   # Office Tasks (dental-office-suite modules/tasks), 127.0.0.1:3107: the office checklist.
   # No Open Dental, so no GATEWAY_URL and no gateway key. Off until Settings -> Modules and updates.
   tasks:

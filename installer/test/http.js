@@ -93,7 +93,10 @@ async function checkSuiteWorks(modules, label = '') {
   // reaches the demo only with its GATEWAY_KEY, both made automatically.
   for (const id of modules) {
     await until(`${label}module ${id} opens through the Dashboard with its own keys`, async () => {
-      const r = await req(`${DASH}/m/${id}/`);
+      let r = await req(`${DASH}/m/${id}/`);
+      // A module may send its front page on to another of its own pages (HR Portal: your own page first).
+      const to = r.headers && r.headers.location ? new URL(r.headers.location, `${DASH}/m/${id}/`) : null;
+      if (r.status >= 300 && r.status < 400 && to && to.origin === DASH && to.pathname.startsWith(`/m/${id}/`)) r = await req(to.href);
       if (r.status !== 200) return `HTTP ${r.status}`;
       const text = r.text.replace(/<[^>]+>/g, ' ');
       if (/not set up|isn.t connected|only works with demo|stopped|switched off/i.test(text)) return 'page says it is not ready';
@@ -103,7 +106,7 @@ async function checkSuiteWorks(modules, label = '') {
   // HR Portal's sign-up page listens once HR (switched on) has written its public key (#587).
   if (modules.includes('hr')) {
     await until(`${label}HR Portal's sign-up page answers (local only)`, async () => {
-      const r = await req('http://127.0.0.1:3112/welcome');
+      const r = await req('http://127.0.0.1:3112/welcome/health');
       return (r.status > 0 && r.status < 500) || `HTTP ${r.status}`;
     });
   }

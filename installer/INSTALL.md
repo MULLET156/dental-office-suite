@@ -74,7 +74,14 @@ HR Portal can also save an **ordinary, unencrypted PDF copy** of each signed for
 
 ### HR Portal: sign-up from home (optional)
 
-The sign-up page runs on the NAS but stays **local** until the office puts it online. It's the only part of the suite meant to face the internet, so how it's reached is a decision for the owner (one address, `/welcome` only; nothing else answers). Then enter its address in **HR Portal → Settings → Sign-up from home**; HR tests it before saving.
+New hires can fill in their contact details on their own phone before day one. The page runs on the NAS in its own small network and stays **local** until you switch on its tunnel. It's the only part of the suite on the internet: only `/welcome` answers, it never asks for an SSN, bank or health details, and what's typed is locked on the phone before it's sent. The tunnel can reach that page and nothing else.
+
+1. In Cloudflare (**Zero Trust → Networks → Tunnels → Create a tunnel**, type *Cloudflared*), name it for example `tdc-forms`, and copy its **token**. Add one **public hostname**: `forms.<your domain>` → **HTTP** → `localhost:3112`. Nothing else.
+2. In TrueNAS, **Apps → dental-office-suite → Edit**. Under `forms-tunnel`, delete the line `profiles: ["forms"]`, and type the token in place of `TYPE-IT-IN-TRUENAS`. It stays on the NAS; never put it in a file, issue or chat. **Save.**
+3. **Check from a phone on cell data** (Wi-Fi off): `https://forms.<your domain>/welcome` opens the sign-up page, and `https://forms.<your domain>/` or any other path says not found.
+4. Enter `https://forms.<your domain>/welcome` in **HR Portal → Settings → Sign-up from home**; HR tests it before saving.
+
+To switch it off again: put the `profiles: ["forms"]` line back (or stop the tunnel in Cloudflare).
 
 ## Optional: scanned insurance cards from Open Dental Imaging
 
@@ -115,4 +122,4 @@ Close and reopen the browser, then open `https://<server address>:3443`. No warn
 - **Saving to patients:** Treatment Planner, Smart Notes, Insurance and the Daysheet's Plan BWX/FMX save to any patient after Confirm. To try one on a test patient first, add `WRITE_PATNUMS: "<test patient's number>"` under that part's `environment:` in the file, and put it back to `"all"` (or remove it, for Smart Notes) when you're happy.
 - **Updates are automatic** at 3 am. UPDATE.md covers pausing, pinning and rolling back.
 - **Changing the data folder later:** remove the app, then install it again with the new folder. (Docker remembers the folder from the first install.)
-- **Outside the office:** Tailscale, to the Dashboard only ("Using it from outside the office" below). Never open a port on the router.
+- **Outside the office:** Tailscale, to the Dashboard only ("Using it from outside the office" below). The one exception is HR Portal's sign-up page, through its own tunnel, off until you switch it on. Never open a port on the router.

@@ -23,6 +23,7 @@ The one-file install for **Dental Office Suite** (called TDC Office at Toledo De
 | Speech service | The office mic's speech to text for Treatment Planner and Smart Notes (off until turned on in their Settings) | `ghcr.io/mullet156/dental-office-suite/speech` | `127.0.0.1:3110` |
 | HR Portal | Employee records, licenses and certifications, reminders; encrypted on disk (starts off; see INSTALL.md "HR") | `ghcr.io/mullet156/dental-office-suite/hr` | `127.0.0.1:3111` |
 | HR Portal sign-up page | New hires fill in their contact details from home; runs alone, local only until the office puts it online | `ghcr.io/mullet156/dental-office-suite/hr` (`node signup/server.js`) | `127.0.0.1:3112` |
+| Sign-up page tunnel (off) | Cloudflare Tunnel for the sign-up page only (`forms.` → `localhost:3112`), inside its network | `cloudflare/cloudflared` | sign-up page only |
 | Office Tasks | The office checklist: daily to yearly tasks, downtime chores, completion log (starts off) | `ghcr.io/mullet156/dental-office-suite/tasks` | `127.0.0.1:3107` |
 | Lab Tracker | Lab cases: sent, due back, late, received, seated | `ghcr.io/mullet156/dental-office-suite/lab` | `127.0.0.1:3105` |
 | Practice Numbers | Production, collections, A/R (owner and admin) | `ghcr.io/mullet156/dental-office-suite/numbers` | `127.0.0.1:3104` |
