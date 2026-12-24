@@ -38,3 +38,11 @@ Turn Office Tasks into a **TDC Office module**. Read "Standalone apps become mod
 - Test the import on a copy, then tell Ryan when he can switch staff over and retire the Hostinger site.
 
 Start from the Dashboard's sample module (examples/hello-module). Run `scripts/check-module.js` before each merge.
+
+## Added 2026-12-24 (Ryan): Equipment and the sterilization log
+
+Ryan decided equipment care and the sterilization log belong in **this module** (not a separate app). Build them in the suite module (`modules/tasks/`) only, after the switch-over basics work. Read `plan/PLAN.md` "Equipment and sterilization (Office Tasks)" for what each holds. In short:
+1. **Equipment tab:** each item by op or room with its details, manual and photos; **report a problem** with a photo (open until fixed); **service history** (valves, O-rings, filters, repairs; cost owner/admin only); service schedules are ordinary tasks tied to the item, so finishing one records the service and schedules the next. A Home tile for open problems.
+2. **Sterilization tab:** every load per sterilizer (cycle, contents, indicator pass/fail, who, optional photo of the printout); the weekly **spore test** with its result; a failed test flags the sterilizer and lists the loads since the last good one; reminders and a Home tile; a printable log for inspections; never edited, corrections are new entries. Waterline tests the same way.
+3. Confirm the Oregon dental board's rules for spore testing and record keeping and leave Ryan a plain note; don't decide them yourself.
+Remove the old "equipment-maintenance log will be a separate app" line from your CLAUDE.md and README.
