@@ -52,7 +52,9 @@ It can also suggest new wording for a form. **Nothing changes until the owner ch
 
 Medical and pay papers never show on tiles, the office manager's lists, or their history.
 
-**Linking someone's login:** they open HR once from the Dashboard. Then edit their record and choose their login.
+**People and logins:** logins are made in **Settings → People**. Once the Dashboard shares its list (issue #578), **Employees** shows everyone in the suite who has no record yet: add a record for one person or all of them, or link the record that has the same name. A record also says when a former employee's login still works, or when someone can't open HR Portal yet. Until then, a login can be chosen on a record after that person has opened HR Portal once.
+
+**Inviting a new employee:** add their record, then choose **Invite** on it. The Dashboard makes a one-time link to send by email or text, copy, or show as a QR code (issue #580; the button appears once the Dashboard has it). They make their own login and land on a short **Welcome** page: contact details, certificates, and forms to sign. The link opens only on the office network or over Tailscale.
 
 ## Where the records live
 

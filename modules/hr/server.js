@@ -11,6 +11,7 @@ const { createApp, VERSION } = require('./lib/app');
 const { createStore } = require('./lib/store');
 const { createArchive } = require('./lib/archive');
 const { createClaude } = require('./lib/claude');
+const { createPeople } = require('./lib/people');
 const { createModuleSettings } = require('./lib/settings');
 const { goodKey } = require('./lib/vault');
 
@@ -46,7 +47,7 @@ function openStore() {
 openStore();
 // Ordinary PDF copies for the owner's own folder: the install mounts it at /archive. Off when it isn't there.
 const archive = createArchive(env.HR_ARCHIVE_DIR || (env.TDC_CONFIG ? '/archive' : null));
-const app = createApp({ secret: settings.secret, store: () => store, problem: () => trouble, practice: settings.practice, archive, claude: createClaude({ getApiKey: settings.ai }), model: settings.model, log });
+const app = createApp({ secret: settings.secret, store: () => store, problem: () => trouble, practice: settings.practice, suite: createPeople(managed ? path.join(path.dirname(sharedFile), 'people.json') : null), archive, claude: createClaude({ getApiKey: settings.ai }), model: settings.model, log });
 const sweep = () => { try { app.sweep(); } catch (e) { log({ time: new Date().toISOString(), event: 'sweep_failed', code: e.code || e.name }); } };
 setTimeout(sweep, 60000).unref(); setInterval(sweep, 3600000).unref(); // copies that are missing, and the monthly law check
 settings.start();

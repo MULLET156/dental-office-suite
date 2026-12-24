@@ -11,9 +11,9 @@ const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomB
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'hr-test-'));
 
 /** at: the time HR believes it is (default noon Pacific on 2026-06-15). */
-async function start({ at = '2026-06-15T19:00:00Z', noStore = null, copies = false, claude } = {}) {
+async function start({ at = '2026-06-15T19:00:00Z', noStore = null, copies = false, claude, suite } = {}) {
   const dir = tmp(); const out = copies ? tmp() : null; let store = noStore ? null : createStore({ dir, key: KEY }); const logs = []; const now = { at };
-  const app = createApp({ secret: SECRET, store: () => store, problem: () => noStore, practice: () => 'Sample Dental', archive: createArchive(out), ...(claude ? { claude } : {}), log: (l) => logs.push(JSON.stringify(l)), clock: () => new Date(now.at) });
+  const app = createApp({ secret: SECRET, store: () => store, problem: () => noStore, practice: () => 'Sample Dental', archive: createArchive(out), ...(claude ? { claude } : {}), ...(suite ? { suite } : {}), log: (l) => logs.push(JSON.stringify(l)), clock: () => new Date(now.at) });
   await new Promise((r) => app.listen(0, '127.0.0.1', r)); const { port } = app.server.address();
   function call(method, url, who, body, { type, sign = true } = {}) {
     return new Promise((resolve, reject) => {

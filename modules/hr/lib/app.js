@@ -26,10 +26,10 @@ const { Refused, no } = require('./flow');
 /**
  * store: () => the open store, or null while there is no key yet; problem: () => 'no-key' | 'wrong-key' | null
  */
-function createApp({ secret, store: getStore, problem = () => null, practice = () => '', archive = { on: () => false }, claude = { ready: () => false }, model = () => '', log = () => {}, clock = () => new Date() }) {
+function createApp({ secret, store: getStore, problem = () => null, practice = () => '', suite = () => null, archive = { on: () => false }, claude = { ready: () => false }, model = () => '', log = () => {}, clock = () => new Date() }) {
   const getSecret = typeof secret === 'function' ? secret : () => secret;
   const isOwner = (w) => w.roles.includes('owner'); const isDesk = (w) => hasRole(w, DESK);
-  const seenViews = new Map();
+  const seenViews = new Map(); let refsDone = null;
   let formsFor = null; let formsNow = null; let lawsNow = null;
   /** The forms side, tied to the open store. */
   const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; lawsNow = createLaws({ store: s.forms, claude, model, log, clock }); s.forms.formOf = lawsNow.formOf; formsNow = createForms({ store: s.forms, archive, practice, log }); } return s ? formsNow : null; };
@@ -79,6 +79,13 @@ ${err ? note('alert', err, 'hr-err') : ''}${msg ? note('ok', msg) : ''}${body}</
       if (mine && mine.id === x.id && !medical) return; const k = `${who.user} ${x.id} ${label}`; const t = clock().getTime();
       if (t - (seenViews.get(k) || 0) < 6e5) return; if (seenViews.size > 5000) seenViews.clear(); seenViews.set(k, t); record('Viewed', x, label, null, medical);
     }
+    // Someone who made their login from an invite (#580): link it to the record the invite was for.
+    const team = suite();
+    if (team && refsDone !== team.at) {
+      refsDone = team.at; const all = S.people.all();
+      for (const t of team.people) { const x = t.ref && t.on && all.find((q) => q.id === t.ref); if (!x || x.login || all.some((q) => q.login === t.login)) continue; x.login = t.login; S.people.save(x); S.log({ at: clock().toISOString(), user: 'dashboard', name: 'Dashboard', what: 'Linked the login', person: x.id, label: 'Employee record' }); }
+      mine = S.people.all().find((x) => x.login === who.user) || null;
+    }
     if (!mine && !(S.settings().seen || {})[who.user]) { const s = S.settings(); s.seen = { ...(s.seen || {}), [who.user]: who.name }; S.saveSettings(s); }
     const nameOf = (id) => { const x = S.people.get(id); return x ? x.name : 'Deleted record'; };
 
@@ -122,6 +129,32 @@ ${group('Licenses and certificates', ls.map((c) => licenseRow(c, (kindOf(c.kind)
       return page({ title: 'My record', current: '/me', head: `<header class="tdc-pagehead"><h2>My record</h2><span class="tdc-count">${esc(mine.name)}</span><p class="tdc-help">Only you, the owner and the office manager can open this page.</p></header>`, msg: url.searchParams.get('saved') ? 'Saved.' : '',
         body: `${due.length ? `<div class="tdc-callout" data-status="${due.some((c) => c.expires < now) ? 'alert' : 'warn'}" role="status"><div><strong>Time to renew</strong>${due.map((c) => `${esc(kindOf(c.kind).name)}: ${esc(L.words(L.stage(c.expires, now).days).toLowerCase())}`).join('<br>')}</div></div>` : ''}${f.top}${recordBody(mine, true)}${f.rest}${soon.length ? group('Birthdays coming up', soon.map(({ x, n }) => row({ title: x.name, side: `${n === 0 ? 'Today' : `${D.MONTHS[x.birthday.m - 1].slice(0, 3)} ${x.birthday.d}`}` }))) : ''}` });
     }
+    /** People in the suite's Settings → People who have no record here yet. */
+    const unlinked = () => { if (!team) return []; const taken = new Set(S.people.all().map((x) => x.login)); return team.people.filter((t) => t.on && !taken.has(t.login)); };
+    const sameName = (t) => { const l = S.people.all().filter((x) => !x.login && x.status !== 'former' && x.name.toLowerCase() === t.name.toLowerCase()); return l.length === 1 ? l[0] : null; };
+    function teamBlock() {
+      const l = unlinked(); if (!l.length) return '';
+      return group('In the suite, no record yet', l.map((t) => { const x = sameName(t); return `<div class="tdc-row" data-status="info"><div class="tdc-row-main"><p class="tdc-row-title">${esc(t.name)}</p><div class="tdc-row-chips">${t.title ? chip(t.title) : ''}${t.temp ? chip('Temp') : ''}${chip(t.login)}</div></div><div class="tdc-row-act"><form method="post" action="${b}/team"><input type="hidden" name="login" value="${esc(t.login)}"><button class="tdc-btn" type="submit">${x ? 'Link to the record with this name' : 'Add a record'}</button></form></div></div>`; }), { right: l.length > 1 ? `<form class="hr-above" method="post" action="${b}/team"><button class="tdc-btn tdc-btn-primary" type="submit" name="all" value="yes">Add all ${l.length}</button></form>` : '' });
+    }
+    function addTeam(list) {
+      for (const t of list) {
+        const old = sameName(t); const x = old ? { ...old, login: t.login } : { id: S.newId(), added: clock().toISOString(), name: t.name, title: t.title, status: 'active', temp: t.temp, exempt: false, start: '', birthday: null, phone: '', email: '', address: '', emergency: [], login: t.login };
+        S.people.save(x); record(old ? 'Linked the login' : 'Added', x, 'Employee record'); if (!old) A.autoSend(x.id);
+      }
+    }
+    /** What the office should know about this person's login. */
+    function loginNotes(x) {
+      if (!team) return ''; const t = x.login && team.people.find((q) => q.login === x.login); const set = '<a href="/settings/people">Settings → People</a>'; const box = (s, h) => `<div class="tdc-callout" data-status="${s}" role="status"><div>${h}</div></div>`;
+      if (x.status === 'former') return t && t.on ? box('alert', `Their login still works. Archive it in ${set}.`) : '';
+      if (t && !t.on) return box('warn', `Their login is turned off in ${set}.`); if (t && !t.hr) return box('warn', `They can’t open HR Portal yet. Turn it on for them in ${set}.`);
+      if (!x.login && team.invite) return `<section class="tdc-card"><div class="tdc-card-head"><h3>No login yet</h3><form method="post" action="${team.invite}"><input type="hidden" name="name" value="${esc(x.name)}"><input type="hidden" name="ref" value="${x.id}"><button class="tdc-btn tdc-btn-primary" type="submit">Invite</button></form></div><p class="tdc-hint">Makes a link for ${esc(x.name)} to create their own login and fill in their details. It opens only on the office network.</p></section>`;
+      return '';
+    }
+    /** Where an invite ends: the few things a new person does first. */
+    function welcome() {
+      if (!mine) return mePage(); const d = A.waiting(me); const ls = licensesOf(mine); const step = (href, t, sub, done) => row({ href, title: t, chips: chip(done ? 'Done' : 'To do', done ? 'ok' : 'warn') + `<span class="tdc-row-sub">${esc(sub)}</span>`, s: done ? 'ok' : 'warn' });
+      return page({ title: 'Welcome', head: `<header class="tdc-pagehead"><h2>Welcome, ${esc(mine.name.split(' ')[0])}</h2></header>`, msg: url.searchParams.get('saved') ? 'Saved.' : '', body: `<p>We’re glad you’re here. These take about ten minutes, and you can stop and come back any time.</p><div class="tdc-list">${step('/me/edit?next=welcome', 'Your phone, address and emergency contacts', 'So we can reach you, and someone for you.', Boolean(mine.phone && (mine.emergency || []).length))}${step(`/person/${mine.id}/license`, 'Your licenses and certificates', 'CPR card, license or permits: a phone picture is fine.', ls.length > 0)}${step('/me', d ? `${d} ${d === 1 ? 'form' : 'forms'} to read and sign` : 'Forms to sign', d ? 'Open each one, read it, and sign.' : 'Nothing is waiting right now.', d === 0)}</div><div class="tdc-btn-row hr-above"><a class="tdc-btn tdc-btn-primary" href="${b}/me">Go to my record</a></div>` });
+    }
     function employees() {
       const by = url.searchParams.get('group') === 'title' ? 'title' : 'status'; const people = S.people.all().sort((p1, q) => p1.name.localeCompare(q.name)); const exp = expiringNow();
       const count = { all: people.length, active: 0, leave: 0, temp: 0, applicant: 0, former: 0 }; for (const x of people) { count[x.status]++; if (x.temp && working(x)) count.temp++; }
@@ -130,22 +163,22 @@ ${group('Licenses and certificates', ls.map((c) => licenseRow(c, (kindOf(c.kind)
       const groups = by === 'title' ? [...new Set(people.map((x) => x.title || 'No job title'))].sort().map((t) => [t, people.filter((x) => (x.title || 'No job title') === t)]) : Object.entries(STATUS).map(([k, t]) => [t, people.filter((x) => x.status === k)]);
       const tiles = [['all', 'All', 'info'], ['active', 'Active', 'ok'], ['leave', 'On leave', 'warn'], ['temp', 'Temps', 'new'], ['applicant', 'Applicants', 'info'], ['former', 'Former', 'new']].filter(([k]) => k === 'all' || count[k]).map(([k, t, s]) => `<button type="button" class="tdc-stat" data-status="${s}" data-hr-tile="${k}" aria-pressed="${k === 'all'}"><span class="tdc-stat-count">${count[k]}</span> <span class="tdc-stat-label">${t}</span></button>`).join('');
       const seg = [['status', 'Status'], ['title', 'Job title']].map(([k, t]) => `<a href="${b}/?group=${k}" data-hr-group="${k}"${by === k ? ' aria-current="page"' : ''}>${t}</a>`).join('');
-      return page({ title: 'Employees', current: '/', help: 'One record for each person. Former employees stay on file.', body: people.length ? `<div class="tdc-btn-row hr-gap"><a class="tdc-btn tdc-btn-primary" href="${b}/person/new">New employee</a></div><div class="tdc-stats tdc-stats-compact">${tiles}</div><div class="tdc-find"><input type="search" id="hr-find" placeholder="Search employees…" aria-label="Search employees" autocomplete="off"></div><p class="hr-by"><span class="tdc-seg-label" id="hr-by">Group by</span> <span class="tdc-seg" role="group" aria-labelledby="hr-by">${seg}</span></p>${groups.filter((g) => g[1].length).map(([t, l]) => group(t, l.map(rowOf))).join('')}<div id="hr-none" hidden>${empty('No one matches', 'Try another name or tile.')}</div>` : `${empty('No employees yet', 'Add the first one to begin.')}<div class="tdc-btn-row hr-above"><a class="tdc-btn tdc-btn-primary" href="${b}/person/new">New employee</a></div>` });
+      return page({ title: 'Employees', current: '/', help: 'One record for each person. Former employees stay on file.', body: people.length ? `<div class="tdc-btn-row hr-gap"><a class="tdc-btn tdc-btn-primary" href="${b}/person/new">New employee</a></div><div class="tdc-stats tdc-stats-compact">${tiles}</div><div class="tdc-find"><input type="search" id="hr-find" placeholder="Search employees…" aria-label="Search employees" autocomplete="off"></div><p class="hr-by"><span class="tdc-seg-label" id="hr-by">Group by</span> <span class="tdc-seg" role="group" aria-labelledby="hr-by">${seg}</span></p>${groups.filter((g) => g[1].length).map(([t, l]) => group(t, l.map(rowOf))).join('')}<div id="hr-none" hidden>${empty('No one matches', 'Try another name or tile.')}</div>${teamBlock()}` : `${empty('No employees yet', 'Add the first one to begin.')}<div class="tdc-btn-row hr-above"><a class="tdc-btn tdc-btn-primary" href="${b}/person/new">New employee</a></div>${teamBlock()}` });
     }
 
     // ---------- one person ----------
     const contactFields = (q) => { const e = q.emergency || []; return `${field('phone', 'Phone', q.phone, { type: 'tel', max: 40 })}${field('address', 'Address', q.address, { max: 200 })}
 ${[0, 1].map((i) => `<fieldset class="hr-three"><legend>Emergency contact ${i + 1}</legend>${field(`en${i}`, 'Name', (e[i] || {}).name, { max: 80 })}${field(`er${i}`, 'Relationship', (e[i] || {}).relation, { max: 40 })}${field(`ep${i}`, 'Phone', (e[i] || {}).phone, { type: 'tel', max: 40 })}</fieldset>`).join('')}`; };
     /** Staff keep their own phone, address and emergency contacts up to date (Ryan, 2026-12-23). */
-    const myDetails = (err, v) => page({ title: 'My contact details', status: err ? 400 : 200, err, body: `<form class="tdc-card tdc-form" method="post" action="${b}/me/edit"><input type="hidden" name="rev" value="${mine.rev}">${contactFields(v || mine)}<p class="tdc-hint">The office can see that you changed them.</p><div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button><a class="tdc-btn" href="${b}/me">Cancel</a></div></form>` });
-    const seenLogins = (x) => { const taken = new Set(S.people.all().filter((q) => q.id !== (x && x.id)).map((q) => q.login)); return Object.entries(S.settings().seen || {}).filter(([u]) => !taken.has(u)); };
+    const myDetails = (err, v) => page({ title: 'My contact details', status: err ? 400 : 200, err, body: `<form class="tdc-card tdc-form" method="post" action="${b}/me/edit"><input type="hidden" name="rev" value="${mine.rev}">${(url.searchParams.get('next') || (body && body.get('next'))) === 'welcome' ? '<input type="hidden" name="next" value="welcome">' : ''}${contactFields(v || mine)}<p class="tdc-hint">The office can see that you changed them.</p><div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button><a class="tdc-btn" href="${b}/me">Cancel</a></div></form>` });
+    const seenLogins = (x) => { const taken = new Set(S.people.all().filter((q) => q.id !== (x && x.id)).map((q) => q.login)); return (team ? team.people.filter((t) => t.on).map((t) => [t.login, t.name]) : Object.entries(S.settings().seen || {})).filter(([u]) => !taken.has(u)); };
     function personForm(x, err, v) {
       const q = v || x || { status: 'active' }; const logins = seenLogins(x); if (q.login && !logins.some(([u]) => u === q.login)) logins.push([q.login, q.login]);
       return page({ title: x ? 'Edit record' : 'New employee', status: err ? 400 : 200, err, current: x ? null : '/person/new', body: `<form class="tdc-card tdc-form" method="post" action="${b}${x ? `/person/${x.id}/edit` : '/person/new'}">${x ? `<input type="hidden" name="rev" value="${x.rev}">` : ''}
 ${field('name', 'Full name', q.name, { req: true, max: 80 })}${field('title', 'Job title', q.title, { max: 80 })}${select('status', 'Status', q.status, Object.entries(STATUS))}<label class="tdc-toggle"><input type="checkbox" name="temp" value="yes" role="switch"${q.temp ? ' checked' : ''}><span></span> <span>Temp</span></label>${field('start', 'Start date', q.start, { type: 'date' })}<label class="tdc-toggle"><input type="checkbox" name="exempt" value="yes" role="switch"${q.exempt ? ' checked' : ''}><span></span> <span>Don’t track required forms (for example, an owner)</span></label>
 <fieldset class="hr-two"><legend>Birthday (never the year)</legend>${select('bm', 'Month', q.birthday ? q.birthday.m : '', [['', '—'], ...D.MONTHS.map((t, i) => [i + 1, t])])}${select('bd', 'Day', q.birthday ? q.birthday.d : '', [['', '—'], ...Array.from({ length: 31 }, (_, i) => [i + 1, i + 1])])}</fieldset>
 ${field('email', 'Email', q.email, { max: 120 })}${contactFields(q)}
-${select('login', 'Dashboard login', q.login || '', [['', 'None'], ...logins.map(([u, n]) => [u, `${n} (${u})`])], 'People appear here after they open HR once.')}
+${select('login', 'Dashboard login', q.login || '', [['', 'None'], ...logins.map(([u, n]) => [u, `${n} (${u})`])], team ? 'Logins are made in Settings → People.' : 'People appear here after they open HR once.')}
 <p class="tdc-hint">No Social Security numbers, birth years, pay or health details here.</p><div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Save</button><a class="tdc-btn" href="${b}${x ? `/person/${x.id}` : '/'}">Cancel</a></div></form>` });
     }
     const SSN = /(^|\D)\d{3}-\d{2}-\d{4}(\D|$)/;
@@ -161,7 +194,7 @@ ${select('login', 'Dashboard login', q.login || '', [['', 'None'], ...logins.map
     function personPage(x, msg) {
       viewed(x, 'Employee record');
       return page({ title: 'Employee record', msg, head: `<header class="tdc-pagehead"><h2>${esc(x.name)}</h2><span class="tdc-count">${esc(x.title || STATUS[x.status])}</span></header>`,
-        body: `${recordBody(x)}${A.personBlock(me, x)}${owner ? `<section class="tdc-card"><div class="tdc-card-head"><h3>Medical part</h3><a class="tdc-btn" href="${b}/person/${x.id}/medical">Open</a></div><p class="tdc-hint">Hepatitis B, accident reports, leave and other health papers. Only the owner can open it, and each time is written in the history.</p></section>` : ''}<div class="tdc-btn-row hr-above"><a class="tdc-btn" href="${b}/history?person=${x.id}">History of this record</a>${owner ? `<a class="tdc-btn" href="${b}/person/${x.id}/zip">Download the whole file (zip)</a>${archive.on() ? `<form method="post" action="${b}/person/${x.id}/zip"><button class="tdc-btn" type="submit">Save the zip to the folder</button></form>` : ''}<a class="tdc-btn" href="${b}/person/${x.id}/delete">Delete this record…</a>` : ''}</div>` });
+        body: `${loginNotes(x)}${recordBody(x)}${A.personBlock(me, x)}${owner ? `<section class="tdc-card"><div class="tdc-card-head"><h3>Medical part</h3><a class="tdc-btn" href="${b}/person/${x.id}/medical">Open</a></div><p class="tdc-hint">Hepatitis B, accident reports, leave and other health papers. Only the owner can open it, and each time is written in the history.</p></section>` : ''}<div class="tdc-btn-row hr-above"><a class="tdc-btn" href="${b}/history?person=${x.id}">History of this record</a>${owner ? `<a class="tdc-btn" href="${b}/person/${x.id}/zip">Download the whole file (zip)</a>${archive.on() ? `<form method="post" action="${b}/person/${x.id}/zip"><button class="tdc-btn" type="submit">Save the zip to the folder</button></form>` : ''}<a class="tdc-btn" href="${b}/person/${x.id}/delete">Delete this record…</a>` : ''}</div>` });
     }
     function medicalPage(x) {
       viewed(x, 'Medical part', true); const l = S.medical.all().filter((c) => c.person === x.id);
@@ -259,10 +292,12 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
 
     if (p === '/' && get) return desk ? employees() : mePage();
     if (p === '/me' && get) return mePage();
+    if (p === '/welcome' && get) return welcome();
+    if (p === '/team' && post) { if (!desk) return deny(); const l = unlinked().filter((t) => body.get('all') || t.login === body.get('login')); if (!l.length) return deny(); addTeam(l); return go('/'); }
     if (p === '/me/edit') {
       if (!mine) return deny(); if (get) return myDetails(); const y = { ...mine, ...readContact(body) };
       try { fresh(mine); } catch (e) { return myDetails(e.message); } if (SSN.test(JSON.stringify(y))) return myDetails('That looks like a Social Security number. Please take it out.', y);
-      const f = changed(mine, y); if (f.length) { S.people.save(y); record('Changed their own', y, 'Contact details', f); } return go('/me?saved=1');
+      const f = changed(mine, y); if (f.length) { S.people.save(y); record('Changed their own', y, 'Contact details', f); } return go(body.get('next') === 'welcome' ? '/welcome?saved=1' : '/me?saved=1');
     }
     if (p === '/settings/copies' && post) { if (!owner) return deny(); A.sweep(); return go('/settings'); }
     if (p === '/tiles/laws' && get) { if (!owner) return json(403, { error: 'Not allowed' }); const n = W.newCount(); const c = W.conf(); return json(200, { title: 'HR law updates', value: c.state ? String(n) : '', label: !c.state ? 'Choose your state' : n === 1 ? 'thing to look at' : 'things to look at', status: n || !c.state ? 'warn' : 'ok', items: [], link: '/laws', updated: clock().toISOString() }); }
