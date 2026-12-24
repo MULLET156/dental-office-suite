@@ -9,6 +9,10 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 - `lib/deskpages.js` overview, policies, import, time off, checklists, reports and the staff's pages · `lib/policies.js` versions; each becomes a form `doc-<id>-<n>` · `lib/lists.js` checklists, review dates, time off (pure).
 - `lib/tdc-verify.js` is the Dashboard's copy (hello-module). Don't edit it here.
 
+## Two sides (Ryan, 2026-12-23)
+
+`/`, `/me/*` and `/welcome` are someone's own HR, the same for everyone, also the owner. The office's side starts at `/admin`. `page()` picks the header by path; pages that serve both (a form, a policy) pass `side`. Never show office data on someone's own side.
+
 ## Rules that must not slip
 
 - **Pay and medical forms are the owner's** (`pay: true` needs the owner unlock; `medical: true`), and the person's own. An office manager must not see that they exist: check lists, counts, tiles, history and required items. Ryan changed the kickoff's "no pay anywhere" on 2026-12-23 (#560). Employee records still have no pay fields.

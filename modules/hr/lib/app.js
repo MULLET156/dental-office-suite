@@ -10,7 +10,7 @@ const ALL = ['owner', 'admin', 'doctor', 'hygienist', 'assistant', 'front']; con
 const MANIFEST = {
   contract: 1, id: 'hr', name: 'HR Portal', version: VERSION, description: 'Employee records, licenses, and forms to sign, kept on the office server',
   icon: 'note', // becomes `badge` once CONTRACT §4 has it (#574)
-  roles: ALL, nav: [{ label: 'HR', path: '/' }, { label: 'My page', path: '/me' }, { label: 'Policies', path: '/policies' }],
+  roles: ALL, nav: [{ label: 'My HR', path: '/' }, { label: 'My papers', path: '/me/papers' }, { label: 'Policies', path: '/me/policies' }],
   tiles: [{ id: 'expiring', title: 'Expiring soon', path: '/tiles/expiring', roles: DESK, refreshSeconds: 900 },
     { id: 'mine', title: 'My HR forms', path: '/tiles/mine', roles: ALL, refreshSeconds: 300 }, { id: 'desk', title: 'HR to review', path: '/tiles/desk', roles: DESK, refreshSeconds: 300 }, { id: 'required', title: 'Required HR forms', path: '/tiles/required', roles: DESK, refreshSeconds: 900 },
     { id: 'laws', title: 'HR law updates', path: '/tiles/laws', roles: ['owner'], refreshSeconds: 3600 }],
@@ -47,16 +47,18 @@ function createApp({ secret, store: getStore, problem = () => null, practice = (
     const desk = isDesk(who); const owner = isOwner(who); const S = getStore(); const A = forms(); const W = lawsNow; const K = deskNow; let mine = null; let me = null;
 
     // ---------- shell ----------
-    function page({ title, head, help, body, status = 200, current, msg, err }) {
+    function page({ title, head, help, body, status = 200, current, msg, err, side }) {
       const btn = (href, icon, label, kind) => `<a class="tdc-hbtn" data-kind="${kind}" data-icon="${icon}" href="${b}${href}"${(current === href) ? ' aria-current="page"' : ''}>${label}</a>`;
       const n = desk && S ? expiringNow().length : 0; const laws = owner && S ? W.newCount() : 0; const todo = desk && S ? A.reviewCount(me) + toCheck().length : 0;
-      const actions = !S ? '' : desk ? btn('/', 'home', 'Overview', 'list') + btn('/people', 'user', 'People', 'list') + btn('/desk', 'bell', todo ? `To review (${todo})` : 'To review', 'list') + btn('/forms', 'clipboard', 'Forms', 'new') + btn('/policies', 'shield', 'Policies', 'list') + btn('/timeoff', 'calendar', 'Time off', 'list') + btn('/more', 'grid', n || laws ? `More (${n + laws})` : 'More', 'tool')
-        : mine ? btn('/', 'home', 'Home', 'list') + btn('/me/papers', 'clipboard', 'Papers', 'list') + btn('/me/info', 'user', 'My info', 'list') + btn('/policies', 'shield', 'Policies', 'list') : '';
+      // Two sides (Ryan, 2026-12-23): everyone's own HR, and HR Admin behind its own button for the owner and office manager.
+      const own = /^\/(?:me(?:\/.*)?|welcome)?$/.test(p) || Boolean(mine && p.startsWith(`/person/${mine.id}/license`)); const admin = desk && (side ? side === 'admin' : !own);
+      const actions = !S ? '' : admin ? btn('/admin', 'home', 'Overview', 'list') + btn('/people', 'user', 'People', 'list') + btn('/desk', 'bell', todo ? `To review (${todo})` : 'To review', 'list') + btn('/forms', 'clipboard', 'Forms', 'new') + btn('/policies', 'shield', 'Policies', 'list') + btn('/timeoff', 'calendar', 'Time off', 'list') + btn('/more', 'grid', n || laws ? `More (${n + laws})` : 'More', 'tool') + (mine ? btn('/', 'user', 'My HR', 'setup') : '')
+        : (mine ? btn('/', 'home', 'Home', 'list') + btn('/me/papers', 'clipboard', 'Papers', 'list') + btn('/me/info', 'user', 'My info', 'list') + btn('/me/policies', 'shield', 'Policies', 'list') : '') + (desk ? btn('/admin', 'grid', todo ? `HR Admin (${todo})` : 'HR Admin', 'tool') : '');
       return send(status, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>${esc(title)} · HR Portal</title>
 <link rel="stylesheet" href="/shared/tdc.css"><link rel="stylesheet" href="${b}/static/hr.css?v=${VERSION}">
 <script src="/shared/shell.js" defer></script><script src="${b}/static/hr.js?v=${VERSION}" defer></script></head>
-<body data-module="hr"><main class="tdc-main"><h1 class="tdc-visually-hidden">HR Portal</h1>${actions ? `<nav class="tdc-actions" aria-label="Page actions">${actions}</nav>` : ''}
+<body data-module="hr"${admin ? ' data-hr-side="admin"' : ''}><main class="tdc-main"><h1 class="tdc-visually-hidden">HR Portal</h1>${actions ? `<nav class="tdc-actions" aria-label="Page actions">${actions}</nav>` : ''}
 ${head || `<header class="tdc-pagehead"><h2>${esc(title)}</h2>${help ? `<p class="tdc-help">${esc(help)}</p>` : ''}</header>`}
 ${err ? note('alert', err, 'hr-err') : ''}${msg ? note('ok', msg) : ''}${body}</main></body></html>`);
     }
@@ -292,7 +294,7 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
     if (p === '/me/edit') {
       if (!mine) return deny(); if (get) return myDetails(); const y = { ...mine, ...readContact(body) };
       try { fresh(mine); } catch (e) { return myDetails(e.message); } if (SSN.test(JSON.stringify(y))) return myDetails('That looks like a Social Security number. Please take it out.', y);
-      const f = changed(mine, y); if (f.length) { S.people.save(y); record('Changed their own', y, 'Contact details', f); } return go({ welcome: '/welcome?saved=1', home: '/me?saved=1' }[body.get('next')] || '/me/info?saved=1');
+      const f = changed(mine, y); if (f.length) { S.people.save(y); record('Changed their own', y, 'Contact details', f); } return go({ welcome: '/welcome?saved=1', home: '/?saved=1' }[body.get('next')] || '/me/info?saved=1');
     }
     if (p === '/settings/copies' && post) { if (!owner) return deny(); A.sweep(); return go('/settings'); }
     if (p === '/tiles/laws' && get) { if (!owner) return json(403, { error: 'Not allowed' }); const n = W.newCount(); const c = W.conf(); return json(200, { title: 'HR law updates', value: c.state ? String(n) : '', label: !c.state ? 'Choose your state' : n === 1 ? 'thing to look at' : 'things to look at', status: n || !c.state ? 'warn' : 'ok', items: [], link: '/laws', updated: clock().toISOString() }); }

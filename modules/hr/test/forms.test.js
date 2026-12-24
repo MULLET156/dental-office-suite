@@ -6,7 +6,7 @@ const two = async (t) => ({ andy: await t.person('Andy Assistant', { login: 'and
 const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)]));
 const OFFER = { 'm.position': 'Assistant', 'm.start': '2027-01-04', 'm.reports': 'Olive', 'm.schedule': 'Mon–Thu', 'm.class': 'Regular full-time', 'm.overtime': 'Non-exempt: paid overtime', 'm.rate': '31.75', 'm.payday': '5th and 20th' };
 // (The forms list isn't here: an office manager can start pay and medical forms for themself.)
-const pages = async (t, w, more = []) => { let all = ''; for (const u of ['/', '/people', '/me', '/desk', '/required', '/required/list', '/send', '/history', '/settings', '/expiring', '/tiles/desk', '/tiles/required', ...more]) all += (await t.get(u, w)).text; return all; };
+const pages = async (t, w, more = []) => { let all = ''; for (const u of ['/', '/admin', '/people', '/me', '/desk', '/required', '/required/list', '/send', '/history', '/settings', '/expiring', '/tiles/desk', '/tiles/required', ...more]) all += (await t.get(u, w)).text; return all; };
 
 test('every form is well made', () => {
   const ids = new Set();

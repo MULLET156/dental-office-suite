@@ -57,14 +57,15 @@ function createForms({ store, archive, practice = () => '', log = () => {} }) {
   // ---------- library ----------
   function canStart(who, form) { return F.isManager(who) ? (!ownerOnly(form) || F.isOwner(who) || (form.start !== 'manager' && Boolean(who.me))) : form.start !== 'manager'; }
   const tag = (x) => (x.medical ? '<span class="tdc-chip">Medical</span>' : x.pay ? '<span class="tdc-chip">Pay</span>' : x.file === 'confidential' ? '<span class="tdc-chip">Confidential</span>' : '');
-  function library(who) {
-    const b = who.b; const mgr = F.isManager(who);
+  /** self: someone's own list, also for the owner and office manager: only what a person starts for themselves. */
+  function library(who, self) {
+    const b = who.b; const mgr = !self && F.isManager(who);
     const order = mgr ? GROUPS : ['During employment', 'Safety and concerns', 'Leave and accommodation', ...GROUPS.filter((g) => !['During employment', 'Safety and concerns', 'Leave and accommodation'].includes(g))]; // what staff use most comes first
     const sections = order.map((g) => {
-      const items = FORMS.filter((x) => x.group === g && canStart(who, x)).map((x) => `<div class="tdc-row" data-hr-row="form" data-hr-find="${esc(`${x.title} ${x.about}`.toLowerCase())}"><div class="tdc-row-main"><p class="tdc-row-title"><a class="hr-rowlink" href="${b}/new?form=${x.id}">${esc(x.title)}</a></p><p class="tdc-row-sub">${esc(x.about)}</p></div><div class="tdc-row-act hr-over">${tag(x)}${mgr && R.canPush(x) && (F.isOwner(who) || !ownerOnly(x)) ? `<a class="tdc-btn" href="${b}/send?form=${x.id}">Send to several</a>` : ''}${mgr ? `<a class="tdc-btn" href="${b}/blank/${x.id}">Print blank</a>` : ''}</div></div>`);
+      const items = FORMS.filter((x) => x.group === g && (self ? x.start !== 'manager' : canStart(who, x))).map((x) => `<div class="tdc-row" data-hr-row="form" data-hr-find="${esc(`${x.title} ${x.about}`.toLowerCase())}"><div class="tdc-row-main"><p class="tdc-row-title"><a class="hr-rowlink" href="${b}/new?form=${x.id}${self && who.me && F.isManager(who) ? `&amp;person=${who.me.id}` : ''}">${esc(x.title)}</a></p><p class="tdc-row-sub">${esc(x.about)}</p></div><div class="tdc-row-act hr-over">${tag(x)}${mgr && R.canPush(x) && (F.isOwner(who) || !ownerOnly(x)) ? `<a class="tdc-btn" href="${b}/send?form=${x.id}">Send to several</a>` : ''}${mgr ? `<a class="tdc-btn" href="${b}/blank/${x.id}">Print blank</a>` : ''}</div></div>`);
       return items.length ? group(g, items) : '';
     }).join('');
-    return page(who, { title: F.isManager(who) ? 'Forms' : 'Start a form', current: '/forms', help: 'Choose a form to start.', body: `<div class="tdc-find"><input type="search" id="hr-find" placeholder="Search forms…" aria-label="Search forms" autocomplete="off"></div>${mgr ? `<div class="tdc-btn-row hr-bar"><a class="tdc-btn" href="${b}/send">Send forms to people</a><a class="tdc-btn" href="${b}/official">Official forms</a></div>` : ''}${F.isOwner(who) && here() && here() !== 'OR' ? callout('warn', 'These forms were written for Oregon. Law updates suggests wording for your state: go through those before using the forms.') : ''}${sections}<div id="hr-none" hidden><div class="tdc-empty"><p>No form matches</p></div></div>` });
+    return page(who, { title: mgr ? 'Forms' : 'Start a form', current: '/forms', side: self ? 'me' : 'admin', help: 'Choose a form to start.', body: `<div class="tdc-find"><input type="search" id="hr-find" placeholder="Search forms…" aria-label="Search forms" autocomplete="off"></div>${mgr ? `<div class="tdc-btn-row hr-bar"><a class="tdc-btn" href="${b}/send">Send forms to people</a><a class="tdc-btn" href="${b}/official">Official forms</a></div>` : ''}${mgr && F.isOwner(who) && here() && here() !== 'OR' ? callout('warn', 'These forms were written for Oregon. Law updates suggests wording for your state: go through those before using the forms.') : ''}${sections}<div id="hr-none" hidden><div class="tdc-empty"><p>No form matches</p></div></div>` });
   }
   function startPage(who, form, err, preset) {
     const b = who.b; const me = who.me; const mgr = F.isManager(who); const only = ownerOnly(form) && !F.isOwner(who); // an office manager's own
@@ -183,7 +184,7 @@ ${a === 'in-person' ? `<p class="tdc-hint">${esc(doc.personName)} has no login, 
     const own = a === 'manager' && F.isPerson(who, doc, store); const last = doc.sigs[doc.sigs.length - 1]; // the review is this page: say so, and lead there
     const yourTurn = a === 'manager' ? `<div class="tdc-callout hr-turn" data-status="warn" role="status"><div><strong>${officeStep(doc)[1]}.</strong> ${last ? `${own ? 'You' : esc(last.name)} signed ${esc(short(last.at))}. ` : ''}${own ? 'This is your own form, so you also sign it for the office. ' : ''}Then it’s finished.</div><a class="tdc-btn tdc-btn-primary" href="#office">Go to that part</a></div>` : '';
     const inner = `${paper(view, ph)}${signatures(doc)}`;
-    return page(who, { title: doc.def.title, status: err ? 400 : 200,
+    return page(who, { title: doc.def.title, status: err ? 400 : 200, side: F.isPerson(who, doc, store) && a !== 'manager' ? 'me' : 'admin',
       head: `<header class="tdc-pagehead"><h2>${esc(doc.def.title)}</h2><span class="tdc-count">${esc(doc.personName)}</span></header>`,
       body: `<div class="hr-bar"><span class="tdc-sbadge" data-status="${st}">${words}</span>${tag(doc.def)}${doc.route ? `<span class="tdc-chip">For ${ROUTES[doc.route]}</span>` : ''}<span class="tdc-btn-row hr-right"><a class="tdc-btn" href="${url}/print">Print</a>${doc.status === 'done' ? `<a class="tdc-btn" href="${url}/pdf">PDF copy</a>` : ''}</span></div>
 ${err ? callout('alert', err) : yourTurn}${wait}${a ? `<form class="tdc-card tdc-form hr-paper" method="post" action="${url}/save"><input type="hidden" name="rev" value="${doc.rev}">${inner}${signBox}${paperBox}${buttons}</form>` : `<article class="tdc-card hr-paper">${inner}</article>`}
@@ -417,7 +418,7 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     if (act === 'file' && !m[3]) {
       try { const buf = await readFile(); F.attach({ store, who, doc: store.doc(doc.id), buf }); note(who, 'Attached a file', doc); archiveDoc(doc.id); return json(200, { ok: true }); } catch (e) { if (e instanceof F.Refused || e.refused) return json(400, { ok: false, message: e.message }); throw e; }
     }
-    const said = body.get('note');
+    const said = body.get('note'); const signedAs = F.actor(who, doc, store); // their own part, or the office's
     const run = { save: () => F.save({ store, who, doc, body }), send: () => F.send({ store, who, doc, body }), sign: () => F.sign({ store, who, doc, body }), onpaper: () => F.toPaper({ store, who, doc }), onscreen: () => F.toPaper({ store, who, doc, off: true }), filepaper: () => F.filePaper({ store, who, doc, body }), decline: () => F.decline({ store, who, doc, note: said }), void: () => F.voidDoc({ store, who, doc, note: said }), delete: () => F.removeDraft({ store, who, doc }) }[act];
     if (!run) return deny();
     try { run(); } catch (e) {
@@ -426,7 +427,7 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
       return docPage(who, fresh, e.message, ph && ['save', 'send', 'sign'].includes(act) ? echo(fresh, ph, body) : null);
     }
     if (DONE[act]) note(who, DONE[act], doc); if (act !== 'delete') archiveDoc(doc.id);
-    return go(act === 'delete' ? (mgr ? '/desk' : '/me') : act === 'sign' && mine && !mgr ? '/me?saved=1' : `/doc/${doc.id}`);
+    return go(act === 'delete' ? (mgr ? '/desk' : '/me') : act === 'sign' && signedAs === 'person' ? '/?saved=1' : `/doc/${doc.id}`);
   }
   function echo(doc, ph, body) {
     const out = {};
@@ -457,6 +458,6 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     return h.slice(0, h.indexOf('<article')).replace('/forms">Back', '/reports">Back').replace(/<title>[^<]*/, '<title>New-hire packet') + cover + forms.map(one).join('') + h.slice(h.indexOf('</article>') + 10);
   }
   const reviewList = (who) => forDesk(who).map((x) => ({ id: x.d.id, title: x.d.def.title, name: x.d.personName, words: x.a === 'locked' ? 'Locked' : officeStep(x.d)[0] }));
-  return { reviewList, mineLists, docRow, incomplete, rosterFor, packet, archiveDoc, handle, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
+  return { ownForms: (who) => library(who, true), reviewList, mineLists, docRow, incomplete, rosterFor, packet, archiveDoc, handle, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
 }
 module.exports = { createForms };
