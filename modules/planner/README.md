@@ -9,7 +9,7 @@ Dictate findings and a treatment plan, check Claude's draft, then tap **Confirm*
 1. Open **Treatment Planner** from the Dashboard and find the patient.
 2. Tap the big box and dictate with **Wispr Flow** (or just type).
 3. Tap **Draft**. Claude turns it into a draft in about 10 seconds.
-4. Check it. Each line shows the code, tooth, surfaces, priority and diagnosis, and can be changed or removed.
+4. Check it. Each line shows the code, tooth, surfaces, priority and diagnosis, and can be changed or removed. Each line shows its fee, each visit its total, and the whole plan's total (Option B too), from the patient's fee schedule, before insurance.
 5. A doctor, hygienist or the owner taps **Confirm**. The module writes it to Open Dental, reads it back, and shows you what Open Dental now has, with fees.
 
 Nothing is ever signed. Sign plans in Open Dental as usual.
