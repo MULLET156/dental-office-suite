@@ -5,7 +5,7 @@ const API_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 
 class ClaudeError extends Error {
-  constructor(message, { status, code } = {}) { super(message); this.status = status; this.code = code; }
+  constructor(message, { status, code, said } = {}) { super(message); this.status = status; this.code = code; this.said = said; }
 }
 
 // The key is read on every call (getApiKey), so a key entered in the Dashboard
@@ -13,7 +13,17 @@ class ClaudeError extends Error {
 function createClaude({ apiKey, getApiKey = () => apiKey, fetch = globalThis.fetch, timeoutMs = 60000 }) {
   // Claude 5.5 models refuse forced tool choice (`any`/`tool`) with a 400, and thinking is on by
   // default: send `auto` only, no sampling settings, and leave room for thinking (#15).
-  async function message({ model, system, messages, tools, maxTokens = 16000, effort, toolChoice }) {
+  async function message(args) {
+    try {
+      return await send(args);
+    } catch (e) {
+      // The office's model follows Anthropic's newest of its kind (Dashboard 0.63.0): if that model
+      // doesn't take the effort setting, draft once more without it rather than fail.
+      if (args.effort && e instanceof ClaudeError && e.status === 400 && /effort|output_config/i.test(e.said || '')) return send({ ...args, effort: undefined });
+      throw e;
+    }
+  }
+  async function send({ model, system, messages, tools, maxTokens = 16000, effort, toolChoice }) {
     apiKey = getApiKey();
     if (!apiKey) throw new ClaudeError('The Anthropic key is not set. Ryan: enter it in Dashboard → Settings → Connections (on a laptop: ANTHROPIC_API_KEY in .env).', { code: 'config' });
     let res;
@@ -40,9 +50,9 @@ function createClaude({ apiKey, getApiKey = () => apiKey, fetch = globalThis.fet
       if (/credit balance/i.test(said)) msg = 'The Anthropic account is out of credit. Ryan: add credit at console.anthropic.com → Billing, then tap Draft again.';
       else if (/spend(ing)? limit|usage limit/i.test(said)) msg = 'The Anthropic account reached its spend limit. Ryan: raise it at console.anthropic.com → Limits, then tap Draft again.';
       else if (res.status === 401) msg = 'The Anthropic key was refused. Ryan: check it in Dashboard → Settings → Connections.';
-      else if (res.status === 404 && /model/i.test(data?.error?.message || '')) msg = 'That Claude model name was not found. Check Settings → Claude model.';
+      else if (res.status === 404 && /model/i.test(data?.error?.message || '')) msg = 'That Claude model name was not found. Check Dashboard → Settings → Connections → Claude model.';
       else if (res.status === 429 || res.status === 529) msg = 'Claude is busy right now. Wait a moment and tap Draft again.';
-      throw new ClaudeError(msg, { status: res.status, code: kind || 'api' });
+      throw new ClaudeError(msg, { status: res.status, code: kind || 'api', said });
     }
     if (!data || !Array.isArray(data.content)) throw new ClaudeError('Claude sent an answer this page could not read.', { code: 'bad_answer' });
     return data;
