@@ -2,7 +2,9 @@
 
 This folder (`modules/tasks/` in **MULLET156/dental-office-suite**) is the **Office Tasks module** of the Dental Office Suite (phase 6). Read the repo's top-level CLAUDE.md and `plan/` first (README, PLAN, CONTRACT, DESIGN, STATUS), and your kickoff `plan/prompts/11-office-tasks.md`.
 
-The PHP web app on Hostinger (**MULLET156/TDC-Office-Tasks**, https://tasks.toledodentalcare.app) stays in daily use until Ryan switches staff over. Keep it working there; never copy its PHP into this folder.
+Staff moved from the PHP app on Hostinger (**MULLET156/TDC-Office-Tasks**, https://tasks.toledodentalcare.app) to this module on **2026-12-24**. The Hostinger app now only shows "Office Tasks has moved" and saves nothing; its data stays there read-only (`?old`) for 30 days. Never copy its PHP into this folder.
+
+**Next:** Equipment and the sterilization log are built here (Ryan, 2026-12-24; `plan/PLAN.md` "Equipment and sterilization (Office Tasks)", issue #609). There is no separate equipment app.
 
 ## The module
 
