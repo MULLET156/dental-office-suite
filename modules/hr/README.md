@@ -4,7 +4,7 @@
 
 The practice's own employee records and HR forms, inside the Dental Office Suite. Today it has **employee records, licenses with reminders, forms to fill in and sign, and required-form tracking**. The policy manual with its versions, more printing, and importing older papers come next.
 
-> **Don't put real records in yet.** First the Dashboard has to make HR's storage key (issue #556), and you save one Dashboard settings backup and keep it somewhere other than the office server. Until the key exists, HR says "HR isn't ready yet" and saves nothing. The nightly off-site backup already covers HR's folder.
+> **Before the first real record:** switch HR Portal on, then save one **Dashboard settings backup** and keep it somewhere other than the office server. It holds the key that opens HR's files. The nightly off-site backup already covers HR's folder.
 
 ## What's on each page
 
@@ -77,7 +77,7 @@ Encryption protects a copied disk or backup. Someone who runs the office server 
 
 ## In the office (TrueNAS)
 
-The image is `ghcr.io/mullet156/dental-office-suite/hr`. It's in the one-file install (`installer/tdc-office.yaml`, service `hr`), switched off. It can be turned on once the Dashboard lists it (issue #559). Updates come each night from the `hr-v…` releases, and **Settings → Modules and updates** can update now, pin a version or roll back.
+The image is `ghcr.io/mullet156/dental-office-suite/hr`. It's in the one-file install (`installer/tdc-office.yaml`, service `hr`), switched off. To turn it on, once the office's app has the current install file: **Dashboard → Settings → Modules and updates**, switch **HR Portal** on (Dashboard 0.58.0 or newer; it makes the storage key then). At first only owners can open it: give it to staff in **Settings → People**. Then save a settings backup and keep it off the server. Updates come each night from the `hr-v…` releases, and **Settings → Modules and updates** can update now, pin a version or roll back.
 
 ## Not legal advice
 
