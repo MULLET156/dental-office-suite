@@ -77,7 +77,7 @@ Encryption protects a copied disk or backup. Someone who runs the office server 
 
 ## In the office (TrueNAS)
 
-The image is `ghcr.io/mullet156/dental-office-suite/hr`. It's in the one-file install (`installer/tdc-office.yaml`, service `hr`), switched off. To turn it on, once the office's app has the current install file: **Dashboard → Settings → Modules and updates**, switch **HR Portal** on (Dashboard 0.58.0 or newer; it makes the storage key then). At first only owners can open it: give it to staff in **Settings → People**. Then save a settings backup and keep it off the server. Updates come each night from the `hr-v…` releases, and **Settings → Modules and updates** can update now, pin a version or roll back.
+The image is `ghcr.io/mullet156/dental-office-suite/hr`. It's in the one-file install (`installer/tdc-office.yaml`, service `hr`), and it starts switched off. To turn it on, once the office's app has the current install file: **Dashboard → Settings → Modules and updates**, switch **HR Portal** on (Dashboard 0.58.0 or newer; it makes the storage key then). At first only owners can open it: give it to staff in **Settings → People**. Then save a settings backup and keep it off the server. Updates come each night from the `hr-v…` releases, and **Settings → Modules and updates** can update now, pin a version or roll back.
 
 ## Not legal advice
 
