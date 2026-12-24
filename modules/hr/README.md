@@ -8,6 +8,8 @@ The practice's own employee records and HR forms, inside the Dental Office Suite
 
 ## What's on each page
 
+HR has two sides. It opens on **your own page**. The owner and office manager also have an **HR Admin** button for the office's side; **My HR** takes them back.
+
 **Everyone** gets four pages, made for a phone:
 
 - **Home**: what they need to do, one tap each, then shortcuts for time off, a certificate, an injury or any other form.
@@ -15,7 +17,7 @@ The practice's own employee records and HR forms, inside the Dental Office Suite
 - **My info**: their own record. They can correct their own phone, address and emergency contacts.
 - **Policies**: the manual, the policies that apply to them, and their job description.
 
-**The owner and office manager** get:
+**HR Admin** (owner and office manager):
 
 - **Overview**: what needs the office, and the next 30 days (time off, birthdays, work anniversaries, returns from leave).
 - **People**: one record per person, with a search, status tiles, and Group by. Applicants and former employees are here too.
