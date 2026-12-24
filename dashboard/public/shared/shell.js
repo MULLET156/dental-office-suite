@@ -1024,8 +1024,11 @@
         var open = help.hidden;
         help.hidden = !open;
         b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        // Phones (#638): the page's mark key folds behind this (i) and opens with the help.
+        document.documentElement.classList.toggle('tdc-key-open', open);
       });
       title.insertAdjacentElement('afterend', b);
+      if (document.querySelector('.tdc-markkey')) document.documentElement.classList.add('tdc-key-folds');
     });
   }
 

@@ -1,11 +1,11 @@
 # TDC Office — shared design
 
-Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, Insurance, Lab Tracker, anything new), and the standalone apps on Hostinger (Supply Room, Office Tasks). This file is the rule book. Ryan approved this design on 2026-11-16.
+Every TDC Office page looks like one family: the Dental Dashboard, every module (Daysheet, Treatment Finder, Treatment Planner, Smart Notes, Practice Numbers, Insurance, Lab Tracker, anything new), and the standalone Supply Room app on Hostinger. This file is the rule book. Ryan approved this design on 2026-11-16.
 
 **Who builds what**
 - The **Dental Dashboard** owns the shared pieces: `/shared/tdc.css`, `/shared/shell.js`, the fonts and the logos. It turns this file into CSS variables and classes.
 - **Modules** use those classes and variables. They don't ship their own fonts, colours or header.
-- The **standalone apps** (Supply Room and Office Tasks) are separate PHP apps on Hostinger with their own CSS. The Lab Tracker is a suite module only (`modules/lab/`); its Hostinger app is retired (Ryan, 2026-12-12). They follow this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
+- The **standalone app** Supply Room is a separate PHP app on Hostinger with its own CSS. The Lab Tracker and Office Tasks are suite modules only (`modules/lab/`, `modules/tasks/`); their Hostinger apps are retired (Lab 2026-12-12, Office Tasks 2026-12-24, Ryan). It follows this design and are the **reference implementations**: when this file and their look disagree, ask Ryan which one is right, and update the other.
 - The **Shared Design** agent keeps this file, `brand/` and the reference pictures up to date. Design changes go through it (or Ryan), not through individual modules.
 
 Pictures of the finished design are in [`brand/reference/`](brand/reference/). Look at them before building a page.
@@ -125,7 +125,7 @@ Sizes: app name 28px desktop / 20–22px phone; page banner title 24px / 18px; b
 **Two logos, two places (Ryan, 2026-12-14):** in the suite header the **Dental Office Suite mark** (the molar, no words, `suite-mark.png`) always sits top left, and **the practice's own logo** sits **right after the module name, in the same place in every module**, when Settings → Office has one; without one, the practice's name is shown there in plain text (nothing on a fresh install). The login page and the Hostinger apps keep the old rule: the practice's logo when there is one, else the suite logo.
 - Toledo Dental Care's install uses the TDC logo.
 - A fresh install anywhere else shows the suite logo until the practice uploads its own.
-- The Lab Tracker, Supply Room and Office Tasks on Hostinger show the TDC logo, uploaded in their Setup.
+- Supply Room on Hostinger shows the TDC logo, uploaded in its Setup.
 - Everything else on the page (colours, fonts, layout) is the same whichever logo is shown.
 
 **Dental Office Suite logo** (`brand/suite/`, chosen by Ryan 2026-12-01; see `brand/suite/README.md`):
@@ -194,7 +194,8 @@ Desktop and wide tablet (1100px and up): a bar that runs the full width of the w
 - **The suite's mark** sits at the **top of the side rail** and goes Home. Phones keep the mark in their own header.
 - Phones (640px and narrower) are unchanged.
 - **Phones (Ryan, 2026-12-24):** only **one slim line** stays at the top: 52px (+ the notch), with the suite mark, module icon and name (19px; a long name may take two lines inside the bar, never cut, #322), initials ▾, and a 4px band in the module colour. It **slides away while you scroll down and comes back as soon as you scroll up** (also near the top of the page, when it gets focus, and never while one of its menus is open; no animation if the phone asks for reduced motion). The page buttons, banner, search and tiles **scroll with the page**. The banner is one line when it fits: title, then the count; a long title wraps rather than being cut. Bottom bar 63px. `shell.js` and `tdc.css` do all this: modules write nothing.
-- **Supply Room and Office Tasks** (the Hostinger apps) follow the same line since 2026-12-19: name + date | practice logo in the middle | theme, sound, Logging as; their header buttons in a row under it; no logo from 641 to 1023px.
+- **Date bars on phones** (#638): ‹ and › are 44px icon buttons with spoken labels ("Previous day" / "Next day", "Previous week" …), the date short ("Thu 12/24", the full date in its spoken label), and a view switch (List · Chairs) may share the row. The banner keeps its count: beside the title when it fits, under it in small type when not.
+- **Supply Room** (the Hostinger app) follows the same line since 2026-12-19: name + date | practice logo in the middle | theme, sound, Logging as; their header buttons in a row under it; no logo from 641 to 1023px.
 - Modules write nothing new: `shell.js` builds both rows from the same `nav.tdc-actions`.
 - Keep each module to **about five page buttons**. A view of the same thing (day, week, book) is one switch, not three buttons (`.tdc-seg`, §9).
 
@@ -504,6 +505,7 @@ Schedule rows are dense and people scan dozens of them, so the **Daysheet day li
 - **Never red as a mark.** Late, 911, overdue and anything `alert` keep their word chip, so a warning is never an icon alone.
 - **At most 4 marks**, always in this order: lab (`flask`), insurance (`shield` / `shield-check`), X-rays (`xray`), confirmed (`phone-off`), new patient (`user-plus`), unscheduled treatment (`dollar`). More than 4 → the rest go in the patient's panel.
 - **A key** is always shown above the list, under search and Group by and **before the first group heading** (inside a group it would take the group's card edge): `.tdc-markkey`, one line (wraps on phones) with each mark used on the page and its word. Tapping a row still opens the patient, where the words are spelled out.
+  - **On phones** (#638, 2026-12-24) the key folds behind the page's **(i)**: one tap shows the page help and the key together. `shell.js` and `tdc.css` do it on any page that has a `.tdc-markkey` and an (i); a page without an (i) keeps the key showing. Each mark keeps its own spoken label.
 - **Printouts** show the words (`tdc-shared.css` does it), never the icons.
 - Every other row (lab cases, supplies, tasks, claims…) keeps word chips.
 
@@ -674,7 +676,7 @@ The pieces every app shares live in two files in [`brand/`](brand/): [`tdc-share
 
 They cover: the self-hosted fonts, group headings with the fold arrow, touch sizes and the iPhone fixes (§10), toasts, dialogs, form fields and printing (§11). They use the app's own colour variables, so light and dark follow the app.
 
-- **Suite modules don't keep copies.** Their pages load the Dashboard's `/shared/tdc.css` (which `@import`s `tdc-shared.css` and the fonts) and `/shared/shell.js` (which loads `tdc-shared.js`), like the Daysheet. The only copies are in the Hostinger apps (Supply Room, Office Tasks) and the Dashboard's `public/shared/`.
+- **Suite modules don't keep copies.** Their pages load the Dashboard's `/shared/tdc.css` (which `@import`s `tdc-shared.css` and the fonts) and `/shared/shell.js` (which loads `tdc-shared.js`), like the Daysheet. The only copies are in the Supply Room app on Hostinger and the Dashboard's `public/shared/`.
 
 ### When a standalone app becomes a module (phase 6; Lab Tracker first, Ryan 2026-12-05)
 
@@ -723,6 +725,8 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-24: the **Office Tasks Hostinger app is gone** (#623, #630); Supply Room is the only standalone app that keeps copies of the shared files.
+- 2026-12-24: **Phones, less above the first row** (#638): the mark key folds behind (i); date bars use ‹ › icon buttons and a short date; the banner count stays (beside the title or under it). Dashboard 0.63.2.
 - 2026-12-24: **Phone header** (Ryan): one 52px line stays at the top and hides while scrolling down; page buttons, banner, search and tiles scroll away; shorter bottom bar. Pinned chrome on phones went from 243–308px to 52px (0 while scrolling down). Dashboard 0.63.1.
 - 2026-12-23: **HR Portal** look (#557): dusty rose accent `#7E5370` (dark `#C990B6`); icons `badge` (app) and `certificate` (licenses). Dashboard 0.58.1.
 - 2026-12-22: **Date bar, Patient menu, patient search in Go to, touch tap sizes** (Ryan, "do 1-5"), §5.

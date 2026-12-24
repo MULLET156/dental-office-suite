@@ -1,6 +1,6 @@
 # Brand files
 
-Logos, fonts and reference pictures for every TDC Office page. The Dental Dashboard copies these into `/shared/`. Supply Room and Office Tasks, the apps on Hostinger, keep their own exact copies of `tdc-shared.css`, `tdc-shared.js` and `fonts/` (DESIGN.md §9). The full design rules are in [DESIGN.md](../DESIGN.md).
+Logos, fonts and reference pictures for every TDC Office page. The Dental Dashboard copies these into `/shared/`. Supply Room, the one app still on Hostinger, keeps its own exact copies of `tdc-shared.css`, `tdc-shared.js` and `fonts/` (DESIGN.md §9). The full design rules are in [DESIGN.md](../DESIGN.md).
 
 ## Logos
 
@@ -31,7 +31,7 @@ The logo gives the base: slate navy `#23333D` and forest olive `#51573D`. All co
 | File | Shows |
 |---|---|
 | `0-shared-kit.png` | Colours, accents, status colours and fonts |
-| `1-desktop-maintenance.png`, `3-desktop-supply.png` | Hostinger apps' desktop list pages (Office Tasks, was Maintenance Tracker; Supply Room): header, status tiles, banner, search, group by, rows |
+| `1-desktop-maintenance.png`, `3-desktop-supply.png` | Hostinger apps' desktop list pages (Office Tasks' retired app, kept for history; Supply Room): header, status tiles, banner, search, group by, rows |
 | `2-desktop-lab.png` | A **suite module** list page (the Lab Tracker module at 1180px, 2026-12-19): side rail with the suite mark, slim header with the practice logo in the middle, page buttons in the tab row, tiles, banner, search, Group by, 911 group, rows with steps |
 | `4-phone-maintenance.png`, `6-phone-supply.png` | Hostinger apps' phone layout: mark, slim banner, search, tiles as the bottom tab bar with More (they keep this until they move into the suite) |
 | `5-phone-lab.png` | A suite module on a phone (the Lab Tracker module at 390px, 2026-12-22, uniform phone navigation): mark, module name ▾, initials; page buttons in a row under the header; banner, search + Filters; **status tiles as a sideways row on the page**; Group by; bottom bar = Home, three apps, More. (The second New case beside Group by is a Lab bug, #527.) |
