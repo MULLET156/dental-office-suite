@@ -29,7 +29,7 @@ Nothing that serves Open Dental data runs on Hostinger. Outside the office, only
 | Supply Room (`supply`) | `127.0.0.1:3106` | Dashboard only |
 | Office Tasks (`tasks`) | `127.0.0.1:3107` | Dashboard only |
 | Insurance (`insurance`) | `127.0.0.1:3108` | Dashboard only |
-| HR (`hr`) | `127.0.0.1:3111` | Dashboard only |
+| HR Portal (`hr`) | `127.0.0.1:3111` | Dashboard only |
 | Gateway | `127.0.0.1:8787` | Modules only |
 | Speech service (`speech`: whisper.cpp, its own part, `services/speech/`; API: `GET /health`, `POST /model`, `POST /transcribe`, `POST /test`) | `127.0.0.1:3110` | Treatment Planner and Smart Notes (`/health`, `/transcribe`); the Dashboard's **Settings → Dictation** alone sends `/model` and `/test` (Ryan, 2026-12-15) |
 | Next modules | `3111` | Assigned in this file |

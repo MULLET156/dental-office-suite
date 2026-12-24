@@ -52,7 +52,7 @@ Updated 2026-12-19.
 | Office Tasks | `modules/tasks/` ✎ and TDC-Office-Tasks (Hostinger) | `prompts/11-office-tasks.md` | Module running; Hostinger app still in use |
 | Insurance | `modules/insurance/` ✎ | `prompts/12-insurance.md` | Running; working through the front desk roadmap (#487) |
 | Smart Notes | `modules/notes/` ✎ | `prompts/13-smart-notes.md` | Running |
-| HR | `modules/hr/` ✎ | `prompts/14-hr.md` | Started 2026-12-23 |
+| HR Portal | `modules/hr/` ✎ | `prompts/14-hr.md` | Started 2026-12-23 |
 | TrueNAS connector | truenas-claude ✎ | (its own repo's CLAUDE.md) | Running; next: restore-test delete, excludes (truenas-claude#20) |
 | VM Backups | the Windows VMs, through the TrueNAS display | skill **tdc-vm-backups** | Done 2026-12-18 (all three, restore tests passed); use the skill for checks and the Windows 11 rebuild |
 
