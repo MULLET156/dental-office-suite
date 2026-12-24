@@ -386,7 +386,7 @@ function staffPage({ users, me, lockouts, flash, providers = [], apps = [] }) {
     if (!apps.length) return '';
     const roles = u.roles || [];
     const owner = roles.includes('owner');
-    const has = (a) => (Array.isArray(u.modules) ? u.modules.includes(a.id) : roleAllows(roles, a));
+    const has = (a) => (Array.isArray(u.modules) ? u.modules.includes(a.id) : !a.optIn && roleAllows(roles, a)); // HR off until given (#559)
     return `<fieldset class="tdc-appchecks"><legend>Apps they can open</legend><input type="hidden" name="appsShown" value="1">
 ${owner ? '<p class="tdc-hint">Owners open every app.</p>' : ''}
 <div class="tdc-appchecks-grid">${apps.map((a) => `<label class="tdc-check"><input type="checkbox" name="apps" value="${esc(a.id)}"${owner || has(a) ? ' checked' : ''}${owner ? ' disabled' : ''}> ${esc(a.name)}</label>`).join('')}</div>
@@ -573,13 +573,13 @@ ${suite}
 ${orderCard}
 <details class="tdc-card">
 <summary>Add another module by hand</summary>
-<p class="tdc-muted">Modules run on this server. Use http://127.0.0.1 and the module's port (Daysheet 3101, Treatment Finder 3102, Treatment Planner 3103, Practice Numbers 3104, Lab Tracker 3105, Supply Room 3106, Office Tasks 3107, Insurance 3108, Smart Notes 3109). A module on another machine on the internet needs an https:// address.</p>
+<p class="tdc-muted">Modules run on this server. Use http://127.0.0.1 and the module's port (Daysheet 3101, Treatment Finder 3102, Treatment Planner 3103, Practice Numbers 3104, Lab Tracker 3105, Supply Room 3106, Office Tasks 3107, Insurance 3108, Smart Notes 3109, HR 3111). A module on another machine on the internet needs an https:// address.</p>
 <form class="tdc-form" method="post" action="/settings/modules/add" autocomplete="off">
 <div class="tdc-inline">
 <label>Module id <span class="tdc-hint">short, lowercase, e.g. daysheet</span><input name="id" required maxlength="31" autocapitalize="none"></label>
 <label>Name<input name="name" maxlength="60" placeholder="Dental Daysheet"></label>
 </div>
-<label>Address <span class="tdc-hint">Leave empty for daysheet, finder, planner, notes, numbers, lab, supply, tasks or insurance: the Dashboard fills it in.</span><input type="url" name="baseUrl" placeholder="${esc(example)}"></label>
+<label>Address <span class="tdc-hint">Leave empty for daysheet, finder, planner, notes, numbers, lab, supply, tasks, insurance or hr: the Dashboard fills it in.</span><input type="url" name="baseUrl" placeholder="${esc(example)}"></label>
 ${shared ? '<p class="tdc-muted">The Dashboard makes the module\'s secret and writes it to the module\'s settings file. Nothing to copy.</p>' : '<label>Secret <span class="tdc-hint">Leave empty and the Dashboard makes one for you to copy into the module\'s .env</span><input type="password" name="secret" autocomplete="off"></label>'}
 <div><button class="tdc-btn tdc-btn-primary" type="submit">Add module</button></div>
 </form>

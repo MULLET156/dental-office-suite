@@ -57,8 +57,11 @@ const KNOWN_MODULES = {
   supply: { name: 'Supply Room', port: 3106, opendental: 'none' },
   tasks: { name: 'Office Tasks', port: 3107, opendental: 'none' }, // id was maintenance (Ryan, #56/#102)
   insurance: { name: 'Insurance', port: 3108, opendental: 'write' }, // TDC-Office-Plan #193
+  hr: { name: 'HR', port: 3111, opendental: 'none' }, // #559: starts off; off for people unless given
 };
 const { newSecret } = require('./sign');
+// Modules nobody but owners opens until they're given it in People (#559: HR holds staff records).
+const OPT_IN_MODULES = ['hr'];
 const { AppTiles } = require('./apptiles');
 const H = require('./http-util');
 const P = require('./pages');
@@ -453,7 +456,11 @@ function createApp(opts) {
   // Which modules a person can open (CONTRACT "Users and module access", #210; Ryan 2026-12-17). A person with
   // apps chosen in Settings → People opens just those; anyone else keeps the role rules. Owners open everything
   // their role allows, so nobody can lock the office out.
-  const opens = (user, id, roles) => (Array.isArray(user.modules) && !user.roles.includes('owner') ? user.modules.includes(id) : canSee(user.roles, roles));
+  const opens = (user, id, roles) => {
+    if (user.roles.includes('owner')) return canSee(user.roles, roles);
+    if (Array.isArray(user.modules)) return user.modules.includes(id);
+    return !OPT_IN_MODULES.includes(id) && canSee(user.roles, roles); // HR: only when given (#559)
+  };
   // Calm home (2026-12-12): a tile shows to a person when it isn't hidden for everyone, the
   // module allows their role, and Settings → Home tiles gives it to one of their roles
   // (no entry = the module's own roles; an empty list = nobody).
@@ -491,7 +498,7 @@ function createApp(opts) {
   // The modules and apps a person can be given in Settings → People (#210), with the roles each allows.
   async function appsForPeople() {
     const all = await directory.all();
-    const mods = all.filter((e) => !e.mod.builtIn && e.mod.enabled !== false).map((e) => ({ id: e.mod.id, name: e.mod.name || e.manifest?.name || e.mod.id, roles: e.manifest?.roles || [] }));
+    const mods = all.filter((e) => !e.mod.builtIn && e.mod.enabled !== false).map((e) => ({ id: e.mod.id, name: e.mod.name || e.manifest?.name || e.mod.id, roles: e.manifest?.roles || [], optIn: OPT_IN_MODULES.includes(e.mod.id) }));
     const links = config.activeLinks().filter((l) => l.url).map((l) => ({ id: l.id, name: l.name, roles: l.roles || [] }));
     return [...mods, ...links.filter((l) => !mods.some((m) => m.id === l.id))];
   }
@@ -958,6 +965,10 @@ function createApp(opts) {
     }
     if (rest === undefined) { req.resume(); H.redirect(res, `/m/${id}/${query || ''}`, 302); return; }
     if (!mod.secret) { req.resume(); errorOut(req, res, a, 503, 'Not set up', 'This module has no secret yet. An owner or admin can set one in Settings → Modules.'); return; }
+    // A person not given this module (People, #210/#559) is told so before the module is even asked.
+    if (!opens(a.user, mod.id, null)) {
+      req.resume(); errorOut(req, res, a, 403, 'Not allowed', 'You don\'t have this module. An owner or admin can give it to you in Settings → People.'); return;
+    }
     const entry = await directory.manifest(mod);
     if (entry.manifest && !opens(a.user, mod.id, entry.manifest.roles)) {
       req.resume(); errorOut(req, res, a, 403, 'Not allowed', 'You don\'t have this module. An owner or admin can give it to you in Settings → People.'); return;
@@ -1367,10 +1378,11 @@ function createApp(opts) {
           const known = KNOWN_MODULES[id];
           if (known && !String(f.baseUrl || '').trim() && !config.data.modules.some((x) => x.id === id) && !(await moduleReady(id))) { back('error', comingSoon(id)); return; }
           const baseUrl = String(f.baseUrl || '').trim() || (known ? `http://127.0.0.1:${known.port}` : '');
-          const m = config.saveModule({ id, name: f.name || known?.name, baseUrl, secret, enabled: true }, { isNew: true });
+          const startsOff = OPT_IN_MODULES.includes(id); // #559: HR starts off
+          const m = config.saveModule({ id, name: f.name || known?.name, baseUrl, secret, enabled: !startsOff }, { isNew: true });
           if (shared) syncShared();
           else if (!given) session.newSecret = { id: m.id, secret };
-          back('ok', shared ? `Added ${m.name}. Its settings file is written; the module picks it up within 30 seconds.` : `Added ${m.name}.`);
+          back('ok', startsOff ? `Added ${m.name}, switched off. Switch it on when you're ready, then give it to people in People.` : shared ? `Added ${m.name}. Its settings file is written; the module picks it up within 30 seconds.` : `Added ${m.name}.`);
           return;
         }
         const id = parts[2];

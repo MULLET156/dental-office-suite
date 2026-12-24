@@ -442,8 +442,8 @@
   // used until it answers. A module's Alt number is its place in the order (Home 1), so it never
   // moves when another module is switched on or off.
   // Flex is last: an outside app in the bar when its address is set (Ryan, 2026-12-16).
-  var ORDER = ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks', 'flex'];
-  var SHORT = { flex: 'Flex', dashboard: 'Home', daysheet: 'Daysheet', finder: 'Finder', insurance: 'Insurance', planner: 'Planner', notes: 'Notes', voice: 'Voice', numbers: 'Numbers', lab: 'Lab', supply: 'Supply', tasks: 'Tasks' };
+  var ORDER = ['dashboard', 'daysheet', 'finder', 'insurance', 'planner', 'notes', 'numbers', 'lab', 'supply', 'tasks', 'hr', 'flex'];
+  var SHORT = { flex: 'Flex', dashboard: 'Home', daysheet: 'Daysheet', finder: 'Finder', insurance: 'Insurance', planner: 'Planner', notes: 'Notes', voice: 'Voice', numbers: 'Numbers', lab: 'Lab', supply: 'Supply', tasks: 'Tasks', hr: 'HR' };
   // Kept for this browser tab only (sessionStorage). Paths only, never a query string:
   // patient details never go into browser storage (CONTRACT).
   function ss(k, v) {

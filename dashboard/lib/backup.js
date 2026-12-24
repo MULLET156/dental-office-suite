@@ -96,6 +96,8 @@ function modulesContents(shared, conns) {
     // #273: AI and web page service keys, BAA ticks and Use-first order (sealed with this part).
     connections: conns ? conns.contents() : {},
     tunnelToken: (readText(path.join(dir, 'tunnel', 'token')) || '').trim() || null,
+    // HR's storage key (#556): losing it loses every HR file, so the backup must carry it.
+    hrKey: typeof shared.hrKey === 'function' ? shared.hrKey() : null,
   };
 }
 
@@ -197,6 +199,7 @@ function restoreModules(m, shared, conns) {
   if (conns && m.connections && typeof m.connections === 'object') conns.restore(m.connections);
   else if (conns && m.anthropicKey) { conns.setKey('claude', m.anthropicKey); conns.setBaa('claude', true); } // backups from before #273
   if (m.tunnelToken) writePrivate(path.join(shared.dir, 'tunnel', 'token'), m.tunnelToken);
+  if (m.hrKey && typeof shared.restoreHrKey === 'function') shared.restoreHrKey(m.hrKey); // #556
 }
 
 // ---- The gateway's part, through its drop box ----
