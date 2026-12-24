@@ -1,6 +1,6 @@
 {
   "name": "hr-forms",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dental Office Suite module: HR forms, signed in the browser and kept on the office server.",
   "private": true,
   "main": "server.js",

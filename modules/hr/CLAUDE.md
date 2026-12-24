@@ -12,3 +12,6 @@ This folder (`modules/hr/`) is the **HR module**: office forms sent, filled in, 
 - Logs: method, path with ids removed, status. Tiles: counts and form names, never a person; confidential forms say "Confidential form".
 - New or changed legal wording: tell Ryan it needs a look by an HR advisor or employment lawyer.
 - `npm test`, and the Dashboard's `scripts/check-module.js`, before each merge.
+- **Required forms** (`lib/required.js`): only forms signed by the person, never pay, complaints or managers' notes. A cancelled form doesn't count as done.
+- **PDF archive** (`lib/pdf.js`, `archive()` in `lib/app.js`): never archive a `route` form; the folder has no per-person access rules. A failed archive write must never undo a signature; the daily sweep retries it.
+- Show and file by the office's calendar day (`ymd`), never `toISOString().slice(0, 10)`.

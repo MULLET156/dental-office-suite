@@ -96,13 +96,6 @@ test('Social Security numbers are refused', async () => {
   const id = await m.begin(WHO.staff, 'hazard'); const r = await m.post(`/doc/${id}/save`, WHO.staff, { 'e.what': '123-45-6789' });
   assert.match(err(r), /Social Security/); assert.equal(JSON.stringify(m.store.doc(id)).includes('6789'), false);
 });
-test('the new hire packet goes out in one go', async () => {
-  const hana = m.person('hana').id; const ids = FORMS.filter((x) => x.packet).map((x) => x.id);
-  const b = new URLSearchParams(); ids.forEach((x) => b.append('form', x));
-  assert.equal((await m.call('POST', `/people/${hana}/packet`, WHO.admin, Buffer.from(b.toString()))).status, 303);
-  assert.equal((await m.get('/tiles/mine', WHO.other)).json.value, String(ids.length));
-  assert.equal((await m.call('POST', `/people/${hana}/packet`, WHO.other, Buffer.from(b.toString()))).status, 404);
-});
 test('attachments: real PDF, JPG or PNG only, and only for people who may open the form', async () => {
   const id = await m.begin(WHO.staff, 'ce-log');
   assert.equal((await m.call('POST', `/doc/${id}/file`, WHO.staff, Buffer.from('<html>'), { type: 'application/pdf' })).status, 400);

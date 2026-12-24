@@ -38,6 +38,7 @@
         .catch(function () { msg.textContent = 'It didn’t attach. Please try again.'; });
     });
   });
+  document.querySelectorAll('[data-hr-all]').forEach(function (a) { a.addEventListener('change', function () { a.closest('fieldset').querySelectorAll('input[name=person]').forEach(function (c) { c.checked = a.checked; }); }); });
   document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
   document.querySelectorAll('form.hr-paper').forEach(function (f) { f.addEventListener('submit', function (e) { if (f.dataset.sent) { e.preventDefault(); return; } f.dataset.sent = '1'; setTimeout(function () { delete f.dataset.sent; }, 4000); }); });
 })();

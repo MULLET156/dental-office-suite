@@ -1,7 +1,8 @@
 'use strict';
 // How a form moves, who may see it, and the seal on each signature.
 //
-// status: 'draft' (a manager is filling it in) → 'open' (turn: 'person' or 'manager') → 'done'; or 'void'.
+// status: 'draft' (a manager is filling it in) → 'open' (turn: 'person', 'manager', or 'paper' while a
+//         signed paper copy is on its way back) → 'done'; or 'void'.
 // A signature is sealed with SHA-256 over the form's wording, every answer so far, the signature and
 // the seal before it. Changing any of them later breaks the seal, and the page says so.
 const crypto = require('node:crypto');
@@ -114,7 +115,7 @@ function advance(doc, who) {
   if (doc.step >= doc.def.signers.length) { doc.status = 'done'; doc.turn = null; doc.doneAt = new Date().toISOString(); event(doc, who, 'Completed'); } else { doc.status = 'open'; doc.turn = doc.def.signers[doc.step]; }
 }
 /** Which answers can be typed in right now, by whoever's turn it is. */
-const phaseNow = (doc) => (doc.status === 'draft' ? 'm' : doc.status === 'open' ? (doc.turn === 'person' ? 'e' : (has(doc, 'd') ? 'd' : null)) : null);
+const phaseNow = (doc) => (doc.status === 'draft' ? 'm' : doc.status === 'open' && doc.turn !== 'paper' ? (doc.turn === 'person' ? 'e' : (has(doc, 'd') ? 'd' : null)) : null);
 
 /** Who may act now: 'draft' | 'person' | 'in-person' | 'manager' | null */
 function actor(who, doc, store) {
@@ -125,6 +126,7 @@ function actor(who, doc, store) {
     const x = store.person(doc.personId);
     return x && !x.user && canManage(who, doc, store) ? 'in-person' : null;
   }
+  if (doc.turn === 'paper') return canManage(who, doc, store) ? 'paper' : null;
   return canManage(who, doc, store) ? 'manager' : null;
 }
 
@@ -143,6 +145,15 @@ function strokesOf(raw) {
   return s.map((line) => { if (!Array.isArray(line)) no('Please draw the signature again.'); return line.map((pt) => { n += 1; if (n > 6000 || !Array.isArray(pt) || pt.length !== 2) no('Please draw the signature again.'); return pt.map((x) => Math.max(0, Math.min(600, Math.round(Number(x)) || 0))); }); }).filter((l) => l.length);
 }
 
+/** Sends a form to one person, with a manager's part (m) already filled in. Skips people who have one waiting. */
+function push({ store, who, formId, person, practice, m }) {
+  if (store.docs().some((d) => d.personId === person.id && d.formId === formId && ['open', 'draft'].includes(d.status))) return null;
+  let doc = create({ store, who, formId, personId: person.id, practice });
+  if (doc.status === 'draft') {
+    try { doc = send({ store, who, doc, body: m || new URLSearchParams() }); } catch (e) { store.deleteDoc(doc.id); throw e; }
+  }
+  return doc;
+}
 /** Send without signing (the office signs last, or not at all). */
 function send({ store, who, doc, body }) {
   if (actor(who, doc, store) !== 'draft') no('This form was already sent.');
@@ -155,7 +166,7 @@ function send({ store, who, doc, body }) {
 const norm = (s) => String(s).normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 function sign({ store, who, doc, body }) {
   const a = actor(who, doc, store);
-  if (!a) no('It isn’t your turn to sign this form.');
+  if (!a || a === 'paper') no('It isn’t your turn to sign this form.');
   if (a === 'draft' && !signsOnDraft(doc)) no('Send this form first.');
   if (String(body.get('rev')) !== String(doc.rev)) no('This form changed since you opened it. Please read it again, then sign.');
   const ph = phaseNow(doc);
@@ -179,6 +190,26 @@ function finishSig(store, doc) {
   doc.sigs[i].hash = sealOf(doc, i);
   store.logSeal({ at: doc.sigs[i].at, doc: doc.id, i, hash: doc.sigs[i].hash });
 }
+/** The person will sign a printed copy: hold the form open for the scan. off = back to signing on screen. */
+function toPaper({ store, who, doc, off }) {
+  if (doc.status !== 'open' || doc.turn !== (off ? 'paper' : 'person') || !canManage(who, doc, store)) no('This form can’t be switched now.');
+  doc.turn = off ? doc.def.signers[doc.step] : 'paper'; if (!off) doc.paperFrom = doc.files.length;
+  event(doc, who, off ? 'Back to signing on screen' : 'Signing on paper');
+  return store.saveDoc(doc);
+}
+/** Files the signed paper copy. The scan carries the signatures, so the form is finished. */
+function filePaper({ store, who, doc, body, now = new Date() }) {
+  if (actor(who, doc, store) !== 'paper') no('This form isn’t waiting for a paper copy.');
+  if (String(body.get('rev')) !== String(doc.rev)) no('This form changed since you opened it. Please look again.');
+  if (doc.files.length <= (doc.paperFrom || 0)) no('Attach the scan of the signed paper first.');
+  const on = String(body.get('signedOn') || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) no('Give the date written on the paper.');
+  if (on > new Date(now.getTime() + 864e5).toISOString().slice(0, 10)) no('That date is in the future.');
+  if (!body.get('checked')) no('Tick the box once you’ve checked the scan is complete and signed.');
+  doc.sigs.push({ party: 'paper', name: doc.personName, signedOn: on, user: who.user, by: who.name, at: now.toISOString(), how: 'on paper', strokes: [], covers: covers(doc), files: doc.files.length });
+  finishSig(store, doc); event(doc, who, 'Signed paper copy filed');
+  doc.status = 'done'; doc.turn = null; doc.doneAt = now.toISOString(); event(doc, who, 'Completed');
+  return store.saveDoc(doc);
+}
 /** The person won't sign: recorded by a manager, and the form carries on. */
 function decline({ store, who, doc, note }) {
   if (!doc.def.decline || doc.status !== 'open' || doc.turn !== 'person' || !canManage(who, doc, store) || isPerson(who, doc, store)) no('That can’t be recorded on this form.');
@@ -197,13 +228,14 @@ function voidDoc({ store, who, doc, note }) {
 function removeDraft({ store, who, doc }) {
   const unsigned = !doc.sigs.length;
   const mine = doc.origin === 'person' && doc.createdBy === who.user && doc.status === 'open' && doc.turn === 'person';
-  if (!unsigned || !(mine || (doc.status === 'draft' && canManage(who, doc, store)))) no('Signed forms are kept. Cancel it instead.');
+  const back = doc.origin === 'manager' && doc.status === 'open' && ['person', 'paper'].includes(doc.turn) && !doc.files.length && canManage(who, doc, store);
+  if (!unsigned || !(mine || back || (doc.status === 'draft' && canManage(who, doc, store)))) no('Signed forms are kept. Cancel it instead.');
   store.deleteDoc(doc.id);
 }
 
 const MAGIC = [['application/pdf', 'pdf', (b) => b.subarray(0, 5).toString('latin1') === '%PDF-'], ['image/jpeg', 'jpg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff], ['image/png', 'png', (b) => b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a']];
 function attach({ store, who, doc, buf }) {
-  if (doc.status === 'void' || !(canManage(who, doc, store) || (actor(who, doc, store) === 'person'))) no('You can’t attach a file to this form.');
+  if (doc.status === 'void' || (doc.status === 'done' && !canManage(who, doc, store)) || !(canManage(who, doc, store) || (actor(who, doc, store) === 'person'))) no('You can’t attach a file to this form.');
   if (doc.files.length >= 10) no('A form can hold 10 files.');
   const kind = MAGIC.find((k) => k[2](buf)); if (!kind) no('Attach a PDF, JPG or PNG.');
   const n = doc.files.length + 1;
@@ -213,4 +245,4 @@ function attach({ store, who, doc, buf }) {
   return store.saveDoc(doc);
 }
 
-module.exports = { Refused, no, isManager, isOwner, isPerson, access, canManage, unlocked, create, save, send, sign, decline, voidDoc, removeDraft, attach, actor, phaseNow, signsOnDraft, verify, CONSENT };
+module.exports = { Refused, no, isManager, isOwner, isPerson, access, canManage, unlocked, create, save, send, sign, decline, voidDoc, removeDraft, toPaper, filePaper, push, attach, actor, phaseNow, signsOnDraft, verify, CONSENT };

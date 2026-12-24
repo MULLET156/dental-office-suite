@@ -24,7 +24,7 @@ const settings = createModuleSettings({ env, file: managed ? sharedFile : null, 
 
 let app; let store;
 try {
-  store = createStore({ dir: env.DATA_DIR || path.join(env.TDC_CONFIG || __dirname, 'data') });
+  store = createStore({ dir: env.DATA_DIR || path.join(env.TDC_CONFIG || __dirname, 'data'), archiveDir: env.HR_ARCHIVE_DIR || null });
   if (!managed && settings.secret().length < 64) throw new Error('MODULE_SECRET must be at least 64 hex characters (32 random bytes).');
   app = createApp({ secret: settings.secret, practice: settings.practice, store, log });
 } catch (err) {
@@ -40,5 +40,9 @@ settings.start();
 // Started by the updater (scripts/runner.js): stop if it goes away, so a leftover copy can't hold the port.
 const parent = Number(env.TDC_PARENT_PID || 0);
 if (parent) setInterval(() => { try { process.kill(parent, 0); } catch { process.exit(0); } }, 5000).unref();
+
+// Any finished form without its PDF gets one now, and once a day (say the archive folder was away).
+const sweep = () => { const n = app.sweepArchive(); if (n.failed) log({ time: new Date().toISOString(), event: 'archive', ...n }); };
+setTimeout(sweep, 5000).unref(); setInterval(sweep, 24 * 3600 * 1000).unref();
 
 app.listen(port, host, () => console.log(`HR ${VERSION} listening on http://${host}:${port}/`));
