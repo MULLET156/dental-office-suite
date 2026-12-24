@@ -106,6 +106,6 @@ The office's forms (id: title):\n${[...FORMS.map((x) => `${x.id}: ${x.title}`), 
     const e = d.edits[c.form] || { texts: {} }; e.texts[c.place] = { was: lib[1], text: t, at: clock().toISOString(), by: who.user, name: who.name }; d.edits[c.form] = e; c.status = 'used'; c.text = t; put(d); return c;
   }
   function undo(form) { const d = get(); if (!d.edits[form]) return false; delete d.edits[form]; put(d); return true; }
-  return { get, conf, start, due, decide, answer, undo, formOf, running: () => running, ready: () => claude.ready(), newCount: () => { const d = get(); return d.items.filter((x) => x.status === 'new').length + d.changes.filter((x) => x.status === 'new').length; }, oregon: (x) => texts(x).some(([, t]) => LOCAL.test(t)) };
+  return { ask, size, get, conf, start, due, decide, answer, undo, formOf, running: () => running, ready: () => claude.ready(), newCount: () => { const d = get(); return d.items.filter((x) => x.status === 'new').length + d.changes.filter((x) => x.status === 'new').length; }, oregon: (x) => texts(x).some(([, t]) => LOCAL.test(t)) };
 }
 module.exports = { createLaws, withEdits, texts, HOME };
