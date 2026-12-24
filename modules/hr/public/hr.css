@@ -91,3 +91,9 @@ main > .hr-group { background: none; border: 0; box-shadow: none; padding: 0; }
 [data-hr-for][hidden] { display: none; }
 @media (max-width: 480px) { .hr-tiles { grid-template-columns: 1fr 1fr; } .hr-tile { padding: 12px; } }
 @media print { .hr-wide-table { overflow: visible; } }
+.hr-copy { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--tdc-line); }
+.hr-copy span { min-width: 0; overflow-wrap: anywhere; }
+.hr-copy small { display: block; color: var(--tdc-muted); font-size: 13px; }
+button.hr-tile { width: 100%; height: 100%; font: inherit; text-align: left; cursor: pointer; }
+.hr-tile:hover { border-color: var(--tdc-accent); }
+.hr-tiles form { margin: 0; }

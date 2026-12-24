@@ -42,3 +42,11 @@ run('monthly, a day’s wait after a failure, and pauses are followed', [Object.
 test('the key goes only to Anthropic, and never into an error', async () => {
   let to; const c = createClaude({ getApiKey: () => 'k-secret', fetch: async (u, o) => { to = [u, o.headers['x-api-key'], o.redirect]; return new Response(JSON.stringify({ error: { type: 'authentication_error', message: 'bad' } }), { status: 401 }); } }); await assert.rejects(c.message({ messages: [], tools: [] }), (e) => !e.message.includes('k-secret') && /refused/.test(e.message)); assert.deepEqual(to, ['https://api.anthropic.com/v1/messages', 'k-secret', 'error']); assert.equal(createClaude({ getApiKey: () => '' }).ready(), false);
 });
+
+const later = []; run('the office’s own policies: only when turned on, one line at a time, as a new version', later, async (t, c) => {
+  await t.post('/policies/new', admin, { kind: 'policy', title: 'Sick time', for: '', sign: 'yes', text: '# Sick time\nYou get 40 hours.\n- Call by 7' }); const d = t.store().forms.papers().list[0]; const id = `policy-${d.id}`;
+  later.push(report([{ ...F1, forms: [id] }])); await go(t); assert.ok(!JSON.stringify(c.asked).includes('40 hours') && !JSON.stringify(c.asked).includes(id)); assert.deepEqual(t.laws().get().items[0].forms, []);
+  later.push(report([{ ...F1, title: 'Again', forms: [id] }]), suggest([{ form: id, at: '1', text: 'You get 56 hours.', why: 'New minimum.' }, { form: id, at: '9', text: 'x', why: '' }])); await t.post('/settings/law', owner, { state: 'OR', auto: 'on', policies: 'on' }); await t.post('/laws/check', owner); await t.laws().start.done;
+  const h = (await t.get('/laws', owner)).text; assert.ok(h.includes('You get 56 hours.') && h.includes(`/policies/${d.id}`)); const w = t.laws().get().changes.filter((x) => x.status === 'new'); assert.equal(w.length, 1); assert.equal((await t.post(`/laws/word/${w[0].id}`, owner, { as: 'use', text: 'You get 56 hours a year.' })).loc.split('?')[0], `/policies/${d.id}`);
+  const now = t.store().forms.papers().list[0]; assert.equal(now.versions.length, 2); assert.equal(now.versions[1].text, '# Sick time\nYou get 56 hours a year.\n- Call by 7'); assert.equal(now.versions[0].text.includes('40'), true);
+});

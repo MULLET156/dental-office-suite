@@ -2,10 +2,36 @@
 // Overview, policies, import, time off, checklists, reports, and the staff's own pages. `u` is the page kit
 // for one request, from app.js: who is asking, and the small pieces (page, row, group, chip, ...).
 const D = require('./dates'); const F = require('./flow'); const L = require('./lists'); const { KINDS } = require('./policies'); const { getForm, ownerOnly } = require('./forms');
-const LICENSE = require('./licenses');
+const LICENSE = require('./licenses'); const { goodUrl, suggest, DAYS } = require('./signup');
 const MAX_IMPORT = 20 * 1024 * 1024; const AUTO = { user: 'hr-auto', name: 'HR (automatic)', roles: ['owner'], unlockedUntil: null };
 
-function createDesk({ store, P, A, W, practice, log, clock }) {
+const SSN = /(^|\D)\d{3}-\d{2}-\d{4}(\D|$)/;
+/** Files what a new employee sent from the sign-up link (signup.js). Only their own contact details, nothing else. */
+function fileSignup({ S, pid, a, clock, practice, logins = [] }) {
+  const x = S.people.get(pid); const t = (k, n = 80) => String(a[k] ?? '').replace(/[\u0000-\u001f\s]+/g, ' ').trim().slice(0, n); if (!x || x.status === 'former') return { ok: true, title: 'This link can’t be used any more', next: ['Please ask the office.'] };
+  const y = { ...x, phone: t('phone', 40), email: t('email', 120), address: t('address', 200), emergency: [0, 1].map((i) => ({ name: t(`en${i}`), relation: t(`er${i}`, 40), phone: t(`ep${i}`, 40) })).filter((e) => e.name || e.phone) }; const bm = Number(a.bm); const bd = Number(a.bd); if (D.isDay(`2024-${String(bm).padStart(2, '0')}-${String(bd).padStart(2, '0')}`)) y.birthday = { m: bm, d: bd };
+  const want = t('login', 30).toLowerCase(); if (!y.phone || !y.email || !y.address || !y.emergency.length) return { ok: false, title: 'Something is missing. Please check every box.' }; if (SSN.test(JSON.stringify(y))) return { ok: false, title: 'That looks like a Social Security number. Please take it out.' }; if (!/^[a-z0-9][a-z0-9._-]{1,29}$/.test(want)) return { ok: false, title: 'For the user name, use letters and numbers, no spaces.' };
+  if (!x.login && logins.includes(want)) return { ok: false, title: 'Someone already has that user name. Please choose another.' };
+  y.want = want; const at = clock().toISOString(); if (y.checklist && y.checklist.items.some((i) => i.id === 'contacts')) y.checklist.done.contacts = { at, name: x.name }; S.people.save(y); S.log({ at, user: 'signup-link', name: `${x.name} (sign-up link)`, what: 'Filled in', person: x.id, label: 'Contact details' });
+  return { ok: true, title: `Your profile is created, ${x.name.split(' ')[0]}`, next: [`${practice() || 'The office'} has your details now.`, x.login ? `Sign in at the office with your user name, ${x.login}.` : `You asked for the user name “${want}”. The office turns on your sign-in and tells you when it’s ready.`, ...(x.start ? [`Your first day is ${D.show(x.start, { weekday: 'long', month: 'long', day: 'numeric' })}. See you then!`] : ['See you soon!']), 'You can close this page.'] };
+}
+
+function createDesk({ store, P, A, W, G, practice, log, clock }) {
+  /** On someone's record: the sign-up link, and the accounts they need in other programs. */
+  function startNote(u, x) {
+    if (x.status === 'former') return ''; const { b, now } = u; const g = G.on() ? G.forPerson(x.id) : null; const fresh = !x.start || D.daysBetween(x.start, now) < 60; const todo = accountsOf(u, x).filter((q) => !q.done).length; if (!fresh && !g) return '';
+    const link = G.on() ? `<a class="tdc-btn${x.want || x.phone ? '' : ' tdc-btn-primary'}" href="${b}/person/${x.id}/signup">${!g ? 'Send a sign-up link' : g.state === 'open' ? 'Sign-up link (waiting)' : 'Sign-up link'}</a>` : '';
+    return `<section class="tdc-card"><div class="tdc-card-head"><h3>Getting set up</h3><a class="tdc-btn" href="${b}/person/${x.id}/accounts">${todo ? `Accounts to make (${todo})` : 'Accounts'}</a>${link}</div>${g && g.state === 'done' ? `<p class="tdc-hint">They filled in their details ${u.esc(D.show(u.day(g.doneAt)))}.</p>` : ''}</section>`;
+  }
+  /** The other programs a new employee needs. HR shows what to type; it doesn't sign in to them. */
+  function accountsOf(u, x) {
+    const [first, ...rest] = x.name.split(' '); const last = rest.join(' '); const want = x.login || x.want || suggest(x.name); const made = x.accounts || {}; const t = x.login && u.team ? u.team.people.find((q) => q.login === x.login) : null; const e = (l) => l.filter(([, v]) => v);
+    return [
+      { id: 'login', name: 'Dental Office Suite', done: x.login ? { name: t && !t.on ? 'turned off' : x.login } : made.login, how: 'Settings → People → add a person. Give them a starting password; they choose their own at the first sign-in.', facts: e([['Full name', x.name], ['User name', want], ['Email', x.email]]) },
+      { id: 'od', name: 'Open Dental', done: made.od, how: 'First add them as an employee, then make a user in Security and choose their group. If they treat patients, they also need a provider.', facts: e([['First name', first], ['Last name', last], ['User name', want], ['Phone', x.phone], ['Email', x.email]]) },
+      { id: 'payroll', name: 'QuickBooks Payroll', done: made.payroll, how: 'Payroll → Employees → add an employee, and let QuickBooks email them to enter their own tax and bank details. Those never go in HR.', facts: e([['First name', first], ['Last name', last], ['Email', x.email], ['Hire date', x.start ? D.show(x.start) : ''], ['Address', x.address], ['Phone', x.phone]]) },
+    ];
+  }
   /** Asks everyone it covers to sign the newest version. Older unsigned requests are taken back. */
   function ask(d, who) {
     P.stale(d).forEach((q) => store.deleteDoc(q.id)); let n = 0; if (!d.sign || d.retired) return 0;
@@ -123,6 +149,21 @@ ${group('Every version', [...d.versions].reverse().map((x) => row({ href: x.file
       const first = Number(body.get('first')) || 0; const every = Number(body.get('every')) || 0; s.lists = lists; s.reviews = { on: Boolean(first || every), first, every }; S.saveSettings(s); record('Changed', null, 'Checklists and reviews'); return listSettings('Saved.');
     }
 
+    // ---------- starting: the link, and accounts elsewhere ----------
+    const copyRow = (k, v) => `<div class="hr-copy"><span><small>${esc(k)}</small>${esc(v)}</span><button class="tdc-btn" type="button" data-copy="${esc(v)}" aria-label="Copy ${esc(k.toLowerCase())}">Copy</button></div>`;
+    function accounts(x) {
+      return page({ title: 'Accounts', head: `<header class="tdc-pagehead"><h2>Accounts for ${esc(x.name)}</h2></header>`, body: `<p>Copy each line into the other program, then mark it done here.</p>${accountsOf(u, x).map((q) => `<section class="tdc-card"><div class="tdc-card-head"><h3>${esc(q.name)}</h3>${q.done ? chip(q.done.at ? `Done, ${q.done.name}, ${D.show(u.day(q.done.at))}` : `Done: ${q.done.name}`, 'ok') : chip('To do', 'warn')}</div><p>${esc(q.how)}</p>${q.facts.map(([k, v]) => copyRow(k, v)).join('')}${q.id === 'login' && x.login ? '' : `<div class="tdc-btn-row hr-above">${form1(`/person/${x.id}/accounts`, `<input type="hidden" name="what" value="${q.id}"><button class="tdc-btn${q.done ? '' : PRIMARY}" type="submit" name="as" value="${q.done ? 'undo' : 'done'}">${q.done ? 'Not done after all' : 'Done'}</button>`)}</div>`}</section>`).join('')}<div class="tdc-btn-row">${btn(`/person/${x.id}`, 'Back to the record')}</div>` });
+    }
+    function signupPage(x, err) {
+      const g = G.forPerson(x.id); const open = g && g.state === 'open'; const l = open ? G.link(g) : ''; const first = x.name.split(' ')[0]; const text = `Hi ${first}, welcome to ${practice() || 'the team'}! Please fill in your details before your first day: ${l}`;
+      const body = open ? `<section class="tdc-card"><p>${chip('Waiting for them', 'info')}</p><p>Send this link to ${esc(first)} only. It works once, until ${nice(u.day(new Date(g.exp).toISOString()))}.</p>${copyRow('Link', l)}<div class="tdc-btn-row hr-above">${x.phone ? `<a class="tdc-btn tdc-btn-primary" href="sms:${esc(x.phone.replace(/[^\d+]/g, ''))}?&amp;body=${esc(encodeURIComponent(text))}">Text it</a>` : ''}${x.email ? `<a class="tdc-btn${x.phone ? '' : PRIMARY}" href="mailto:${esc(encodeURIComponent(x.email))}?subject=${esc(encodeURIComponent(`Welcome to ${practice() || 'the team'}`))}&amp;body=${esc(encodeURIComponent(text))}">Email it</a>` : ''}</div>${x.phone || x.email ? '' : '<p class="tdc-hint">Add their phone or email to the record to text or email it from here.</p>'}</section><div class="tdc-btn-row">${form1(`/person/${x.id}/signup`, '<button class="tdc-btn" type="submit" name="as" value="cancel">Stop this link</button>')}${btn(`/person/${x.id}`, 'Back to the record')}</div>`
+        : `<section class="tdc-card">${g && g.state === 'done' ? `<p>${chip('Filled in', 'ok')}</p><p>${esc(first)} sent their details ${nice(u.day(g.doneAt))}.</p>` : g ? `<p>${chip(g.state === 'expired' ? 'The last link ran out' : 'The last link was stopped')}</p>` : ''}<p>They fill in their phone, address and emergency contacts, and choose a user name, on their own phone. Their answers go straight to their record. The link works once, for ${DAYS} days.</p><div class="tdc-btn-row">${form1(`/person/${x.id}/signup`, `<button class="tdc-btn tdc-btn-primary" type="submit" name="as" value="make">${g ? 'Make a new link' : 'Make the link'}</button>`)}${btn(`/person/${x.id}`, 'Cancel')}</div></section>`;
+      return page({ title: 'Sign-up link', err, status: err ? 400 : 200, head: `<header class="tdc-pagehead"><h2>Sign-up link for ${esc(x.name)}</h2></header>`, body });
+    }
+    function signupSettings(msg, err, v) {
+      const q = S.settings().signup || {}; return page({ title: 'Sign-up from home', msg, err, status: err ? 400 : 200, body: `<section class="tdc-card"><p>${chip(q.url ? 'On' : 'Off', q.url ? 'ok' : 'new')}</p><p>Someone new can fill in their details from home, before their first day. That needs one small page on the internet. It never sees what they type: their phone locks it, only HR here can open it, and it’s deleted from the page once HR has it.</p><form class="tdc-form" method="post" action="${b}/settings/signup">${field('url', 'Address of the sign-up page', v ?? q.url, { type: 'url', max: 200, hint: 'For example https://welcome.example.com. Empty turns this off.' })}<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Test and save</button></div></form></section><section class="tdc-card"><h3>For whoever sets up the page</h3><p>It only takes orders from this HR. It needs this public key (not a secret):</p>${copyRow('HR_PUBLIC_KEY', G.publicKey())}</section>` });
+    }
+
     // ---------- printing ----------
     function print(title, inner, note = '') { record('Printed', null, title); return send(200, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} · HR Portal</title><link rel="stylesheet" href="/shared/tdc.css"><link rel="stylesheet" href="${b}/static/hr.css?v=${u.version}"><script src="${b}/static/hr.js?v=${u.version}" defer></script></head><body class="hr-print" data-module="hr"><div class="hr-printbar tdc-noprint"><button class="tdc-btn tdc-btn-primary" type="button" data-print>Print or save as PDF</button> <a class="tdc-btn" href="${b}/reports">Back</a></div><article class="hr-sheet hr-sheet-wide"><header><p class="hr-practice">${esc(practice() || '')}</p><h1>${esc(title)}</h1><p>${nice(now)}${note ? ` · ${esc(note)}` : ''}</p></header>${inner}</article></body></html>`); }
     const table = (cols, rows, none) => (rows.length ? `<div class="hr-wide-table" tabindex="0" role="region" aria-label="Table"><table class="tdc-table"><thead><tr>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p>${esc(none)}</p>`);
@@ -151,8 +192,8 @@ ${group('Every version', [...d.versions].reverse().map((x) => row({ href: x.file
     }
     function home(first) {
       if (!mine) return u.notSetUp(); const t = todo(); const off = L.away({ docs: store.docs() }).filter((q) => q.personId === mine.id && q.to >= now); const name = esc(mine.name.split(' ')[0]);
-      const bd = S.people.all().filter((x) => working(x) && x.birthday && x.id !== mine.id).map((x) => ({ x, n: D.untilBirthday(x.birthday, now) })).filter((q) => q.n <= 14).sort((p1, q) => p1.n - q.n); const tile = (h, i, a, s) => `<a class="hr-tile" href="${b}${h}"><span data-icon="${i}"></span><strong>${a}</strong><small>${s}</small></a>`;
-      return page({ title: 'Home', current: desk ? '/me' : '/', msg: url.searchParams.get('saved') ? 'Saved.' : '', head: `<header class="tdc-pagehead"><h2>${first ? `Welcome, ${name}` : `Hi, ${name}`}</h2></header>`, body: `${first ? '<p>We’re glad you’re here. Start at the top. You can stop and come back any time.</p>' : ''}${t.length ? group('To do', t) : `<div class="hr-clear"><span data-icon="check"></span><p><strong>You’re all caught up</strong></p><p class="tdc-hint">Nothing needs you right now.</p></div>`}<h3 class="hr-want">I want to…</h3><nav class="hr-tiles" aria-label="Shortcuts">${tile('/new?form=time-off', 'calendar', 'Ask for time off', 'Vacation, sick time and more')}${tile(`/person/${mine.id}/license`, 'certificate', 'Add a certificate', 'Take a picture of the card')}${tile('/new?form=accident', 'alert', 'Report an injury', 'Needlesticks and near misses too')}${tile('/forms', 'clipboard', 'Something else', 'All the forms you can start')}</nav>${off.length ? group('Your time off', off.map((q) => row({ href: `/doc/${q.d.id}`, title: q.kind, side: span(q) }))) : ''}${bd.length ? group('Birthdays', bd.map(({ x, n }) => row({ title: x.name, side: n === 0 ? 'Today' : esc(D.show(L.addDays(now, n), { month: 'short', day: 'numeric' })) }))) : ''}` });
+      const bd = S.people.all().filter((x) => working(x) && x.birthday && x.id !== mine.id).map((x) => ({ x, n: D.untilBirthday(x.birthday, now) })).filter((q) => q.n <= 14).sort((p1, q) => p1.n - q.n); const tile = (h, i, a, s) => `<a class="hr-tile" href="${b}${h}"><span data-icon="${i}"></span><strong>${a}</strong><small>${s}</small></a>`; const start = (f, i, a, s) => `<form method="post" action="${b}/me/start"><input type="hidden" name="form" value="${f}"><button class="hr-tile" type="submit"><span data-icon="${i}"></span><strong>${a}</strong><small>${s}</small></button></form>`;
+      return page({ title: 'Home', current: desk ? '/me' : '/', msg: url.searchParams.get('saved') ? 'Saved.' : '', head: `<header class="tdc-pagehead"><h2>${first ? `Welcome, ${name}` : `Hi, ${name}`}</h2></header>`, body: `${first ? '<p>We’re glad you’re here. Start at the top. You can stop and come back any time.</p>' : ''}${t.length ? group('To do', t) : `<div class="hr-clear"><span data-icon="check"></span><p><strong>You’re all caught up</strong></p><p class="tdc-hint">Nothing needs you right now.</p></div>`}<h3 class="hr-want">I want to…</h3><nav class="hr-tiles" aria-label="Shortcuts">${start('time-off', 'calendar', 'Ask for time off', 'Vacation, sick time and more')}${tile(`/person/${mine.id}/license`, 'certificate', 'Add a certificate', 'Take a picture of the card')}${start('accident', 'alert', 'Report an injury', 'Needlesticks and near misses too')}${tile('/forms', 'clipboard', 'Something else', 'All the forms you can start')}</nav>${off.length ? group('Your time off', off.map((q) => row({ href: `/doc/${q.d.id}`, title: q.kind, side: span(q) }))) : ''}${bd.length ? group('Birthdays', bd.map(({ x, n }) => row({ title: x.name, side: n === 0 ? 'Today' : esc(D.show(L.addDays(now, n), { month: 'short', day: 'numeric' })) }))) : ''}` });
     }
     const papers = () => { if (!mine) return u.notSetUp(); const q = A.mineLists(me); const r = (d) => A.docRow(me, d); return page({ title: 'My papers', current: '/me/papers', help: 'Copies of everything you’ve signed or sent. Open one to print it.', body: `${q.active.length ? group('With the office', q.active.map(r)) : ''}${group('Signed', q.past.map(r), { none: 'Papers you sign will be kept here' })}` }); };
     const info = () => (mine ? page({ title: 'My info', current: '/me/info', msg: url.searchParams.get('saved') ? 'Saved.' : '', help: 'Only you, the owner and the office manager can open this page.', body: u.recordBody(mine, true) }) : u.notSetUp());
@@ -160,6 +201,10 @@ ${group('Every version', [...d.versions].reverse().map((x) => row({ href: x.file
     // ---------- routes ----------
     if (p === '/' && get) return desk ? overview() : home(); if (p === '/me' && get) return home(); if (p === '/welcome' && get) return home(true); if (p === '/me/info' && get) return info(); if (p === '/me/papers' && get) return papers();
     if (p === '/me/task' && post) { const x = mine && S.people.get(mine.id); const i = x && x.checklist && x.checklist.items.find((q) => q.id === body.get('task') && q.by === 'person'); if (!i) return deny(); x.checklist.done[i.id] = { at: clock().toISOString(), name: me.name }; S.people.save(x); return go('/me'); }
+    if (p === '/me/start' && post) { // one tap; an unfinished one is picked up again instead of starting another
+      const f = body.get('form'); if (!mine || !['time-off', 'accident'].includes(f)) return deny(); const had = store.docs().find((d) => d.formId === f && d.personId === mine.id && d.createdBy === me.user && d.status === 'open' && d.turn === 'person' && !d.sigs.length); if (had) return go(`/doc/${had.id}`);
+      try { const d = F.create({ store, who: me, formId: f, personId: mine.id, practice: practice() || 'the office' }); record('Started', { id: mine.id }, d.def.title, null, ownerOnly(getForm(f))); return go(`/doc/${d.id}`); } catch (e) { if (e instanceof F.Refused) return go('/forms'); throw e; }
+    }
     if (p === '/more' && get) return desk ? more() : deny(); if (p === '/reports' && get) return desk ? reports() : deny(); if (p === '/timeoff' && get) return desk ? timeOff() : deny();
     const pr = p.match(/^\/print\/([a-z]+)(?:\/([a-f0-9]{20}))?$/); if (pr && get) return desk ? printed(pr[1], pr[2]) : deny();
     if (p === '/settings/lists') return !desk ? deny() : get ? listSettings() : saveLists();
@@ -177,6 +222,18 @@ ${group('Every version', [...d.versions].reverse().map((x) => row({ href: x.file
       if (act === 'retire') { const x = P.edit(d.id, { retired: !d.retired }); if (x.retired) store.docs().filter((q) => q.def.policy && q.def.policy.id === d.id && q.status === 'open' && !q.sigs.length && !q.files.length).forEach((q) => store.deleteDoc(q.id)); record(x.retired ? 'Stopped using' : 'Using again', null, x.title); return go(`/policies/${d.id}?saved=1`); }
       return deny();
     }
+    if (p === '/settings/signup') {
+      if (!owner) return deny(); if (get) return signupSettings(url.searchParams.get('saved') ? 'Saved.' : ''); const raw = String(body.get('url') || '').trim(); const s = S.settings(); if (!raw) { delete s.signup; S.saveSettings(s); record('Turned off', null, 'Sign-up from home'); return go('/settings/signup?saved=1'); }
+      const w = goodUrl(raw); if (!w) return signupSettings('', 'Use an address like https://welcome.example.com.', raw); try { await G.test(w); } catch (e) { return signupSettings('', e.status === 403 ? 'That page answered, but it isn’t set up for this HR. Check its HR_PUBLIC_KEY.' : 'HR couldn’t reach a sign-up page there. Check the address.', raw); }
+      s.signup = { url: w }; S.saveSettings(s); record('Turned on', null, 'Sign-up from home'); return go('/settings/signup?saved=1');
+    }
+    const sm = p.match(/^\/person\/([a-f0-9]{20})\/(signup|accounts)$/);
+    if (sm) {
+      const x = desk && S.people.get(sm[1]); if (!x || x.status === 'former') return deny();
+      if (sm[2] === 'accounts') { if (get) return accounts(x); const w = body.get('what'); if (!['login', 'od', 'payroll'].includes(w)) return deny(); const a = { ...(x.accounts || {}) }; const at = clock().toISOString(); const done = body.get('as') !== 'undo'; if (done) a[w] = { at, name: me.name }; else delete a[w]; x.accounts = a; if (x.checklist && x.checklist.items.some((i) => i.id === w)) { if (done) x.checklist.done[w] = { at, name: me.name }; else delete x.checklist.done[w]; } S.people.save(x); return go(`/person/${x.id}/accounts`); }
+      if (!G.on()) return deny(); if (get) return signupPage(x); const g = G.forPerson(x.id);
+      if (body.get('as') === 'cancel') { await G.cancel(x.id); record('Stopped', x, 'Sign-up link'); } else { try { await G.invite(x, me); record(g ? 'Made a new' : 'Made', x, 'Sign-up link'); } catch { return signupPage(x, 'The sign-up page didn’t answer. Please try again in a minute.'); } } return go(`/person/${x.id}/signup`);
+    }
     const cm = p.match(/^\/person\/([a-f0-9]{20})\/checklist$/);
     if (cm) {
       const x = desk && S.people.get(cm[1]); if (!x) return deny(); if (get) return x.checklist ? checklist(x) : go(`/person/${x.id}`); const as = body.get('as');
@@ -185,6 +242,6 @@ ${group('Every version', [...d.versions].reverse().map((x) => row({ href: x.file
     }
     return false;
   }
-  return { handle, ask, askFor };
+  return { handle, ask, askFor, startNote };
 }
-module.exports = { createDesk };
+module.exports = { createDesk, fileSignup };

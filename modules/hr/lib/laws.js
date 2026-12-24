@@ -29,11 +29,15 @@ const REPORT = { name: 'report', description: 'Give the finished list. Call it e
   not_reached: { type: 'string', description: 'Official sources that could not be checked. Empty if none.' } } } };
 const SUGGEST = { name: 'suggest', description: 'Give the wording changes. Call it exactly once.', input_schema: { type: 'object', required: ['changes'], properties: { changes: { type: 'array', items: { type: 'object', required: ['form', 'at', 'text', 'why'], properties: { form: { type: 'string' }, at: { type: 'string', description: 'The place, copied exactly.' }, text: { type: 'string', description: 'The full new wording for that place.' }, why: { type: 'string', description: 'One plain sentence.' } } } } } } };
 
-function createLaws({ store, claude, model = () => '', log = () => {}, clock = () => new Date() }) {
+const OWN = /^policy-([a-f0-9]{20})$/;
+function createLaws({ store, policies = null, claude, model = () => '', log = () => {}, clock = () => new Date() }) {
   let running = false;
   const get = () => ({ items: [], changes: [], edits: {}, ...store.laws() }); const put = (x) => store.saveLaws(x);
-  const conf = () => ({ state: '', auto: true, ...(store.settings().law || {}) });
-  const edits = () => get().edits; const formOf = (id) => withEdits(getForm(id), edits()[id]);
+  const conf = () => ({ state: '', auto: true, policies: false, ...(store.settings().law || {}) });
+  const edits = () => get().edits; const formOf = (id) => { const m = String(id).match(OWN); if (!m) return withEdits(getForm(id), edits()[id]); const d = policies && policies.get(m[1]); return d ? { id, own: d.id, title: d.title } : null; };
+  // The office's own policies, when the owner turned that on: only the ones written here (not PDFs), line by line.
+  const ownText = (d) => policies.live(d).text || ''; const mine = () => (policies && conf().policies ? policies.all().filter((d) => !d.retired && d.kind !== 'paper' && ownText(d)) : []); const isKnown = (id) => (OWN.test(id) ? mine().some((d) => `policy-${d.id}` === id) : Boolean(getForm(id)));
+  const wording = (id) => { const m = String(id).match(OWN); if (!m) return texts(formOf(id)); const d = policies.get(m[1]); return d ? ownText(d).split('\n').map((t, i) => [`${i}`, clip(t, 5000)]).filter(([, t]) => t) : []; };
   const size = () => store.people().filter((x) => !x.left && x.kind !== 'applicant').length;
 
   /** One question to Claude that ends in the given tool. Follows pauses; asks once more if the tool wasn't used. */
@@ -57,18 +61,18 @@ function createLaws({ store, claude, model = () => '', log = () => {}, clock = (
 
 Find changes ${since}, and anything taking effect in the next 4 months, that affect this employer: ${where} employment law (hiring limits, wages and pay notices, sick time and paid leave, other leave, breaks, accommodation and pregnancy, discrimination and harassment policy, personnel records, final pay, noncompetes, required notices and posters), workplace safety, the ${where} dental board's rules for staff licenses, permits and certificates, and federal rules (Form I-9, W-4, FLSA, EEOC, OSHA, HIPAA staff training). Leave out what doesn't apply to an office this size, unless the threshold is close; then say what it is.
 ${known.length ? `\nAlready reported, so leave these out unless something new happened:\n${known.slice(-60).map((x) => `- ${x.title} (${x.effective || 'no date'})`).join('\n')}\n` : ''}
-The office's forms (id: title):\n${FORMS.map((x) => `${x.id}: ${x.title}`).join('\n')}`;
+The office's forms (id: title):\n${[...FORMS.map((x) => `${x.id}: ${x.title}`), ...mine().map((d) => `policy-${d.id}: ${d.title} (the office's own policy)`)].join('\n')}`;
     const { out, seen } = await ask({ system, prompt, tool: REPORT, search: 20 }); const at = clock().toISOString();
-    const items = (Array.isArray(out.findings) ? out.findings : []).slice(0, 25).map((x) => ({ id: store.newId(), at, state, status: 'new', title: clip(x.title, 160), changed: clip(x.changed, 900), effective: isDay(x.effective) ? x.effective : '', applies: clip(x.applies, 400), todo: clip(x.todo, 700), url: /^https:\/\//.test(x.url || '') && seen.has(x.url) ? x.url : '', official: seen.has(x.url) && isGov(x.url), adviser: x.adviser !== false, forms: [...new Set(Array.isArray(x.forms) ? x.forms : [])].filter((id) => getForm(id)).slice(0, 12) })).filter((x) => x.title && x.changed);
+    const items = (Array.isArray(out.findings) ? out.findings : []).slice(0, 25).map((x) => ({ id: store.newId(), at, state, status: 'new', title: clip(x.title, 160), changed: clip(x.changed, 900), effective: isDay(x.effective) ? x.effective : '', applies: clip(x.applies, 400), todo: clip(x.todo, 700), url: /^https:\/\//.test(x.url || '') && seen.has(x.url) ? x.url : '', official: seen.has(x.url) && isGov(x.url), adviser: x.adviser !== false, forms: [...new Set(Array.isArray(x.forms) ? x.forms : [])].filter(isKnown).slice(0, 12) })).filter((x) => x.title && x.changed);
     // Wording: the forms a finding names, and, the first time in another state, every form that speaks of Oregon.
-    const move = first && state !== HOME ? FORMS.filter((x) => texts(x).some(([, t]) => LOCAL.test(t))).map((x) => x.id) : []; const todo = [...new Set([...items.flatMap((x) => x.forms), ...move])]; const changes = []; let missed = 0;
+    const move = first && state !== HOME ? FORMS.filter((x) => texts(x).some(([, t]) => LOCAL.test(t))).map((x) => x.id).concat(mine().filter((d) => LOCAL.test(ownText(d))).map((d) => `policy-${d.id}`)) : []; const todo = [...new Set([...items.flatMap((x) => x.forms), ...move])]; const changes = []; let missed = 0;
     for (let i = 0; i < todo.length; i += 6) {
       const ids = todo.slice(i, i + 6);
       try {
-        const r = await ask({ system: `${system} You also suggest wording for the office's own blank forms. Change only what the law changes require. Keep the plain, friendly tone. Keep every {placeholder} in a text exactly. Don't add promises, legal threats or requests for private information.`, tool: SUGGEST, search: move.length ? 8 : 0,
-          prompt: `The office is in ${where}. ${move.length ? `These forms were written for Oregon. Where a text names an Oregon law, agency, deadline or form, give the right wording for ${where}. If ${where} has no such rule, say what applies there instead.\n\n` : ''}Changes in the law:\n${items.filter((x) => x.forms.some((f) => ids.includes(f))).map((x) => `- ${x.title}. ${x.changed} Starts ${x.effective || 'unknown'}. ${x.todo}`).join('\n') || '(none)'}\n\nForms, as place | wording:\n${ids.map((id) => `## ${id}: ${getForm(id).title}\n${texts(formOf(id)).map(([p, t]) => `${p} | ${t}`).join('\n')}`).join('\n\n')}` });
+        const r = await ask({ system: `${system} You also suggest wording for the office's own blank forms. Change only what the law changes require. Keep the plain, friendly tone. Keep every {placeholder} in a text exactly. Don't add promises, legal threats or requests for private information. In a policy, keep a # or - at the start of a line.`, tool: SUGGEST, search: move.length ? 8 : 0,
+          prompt: `The office is in ${where}. ${move.length ? `These forms were written for Oregon. Where a text names an Oregon law, agency, deadline or form, give the right wording for ${where}. If ${where} has no such rule, say what applies there instead.\n\n` : ''}Changes in the law:\n${items.filter((x) => x.forms.some((f) => ids.includes(f))).map((x) => `- ${x.title}. ${x.changed} Starts ${x.effective || 'unknown'}. ${x.todo}`).join('\n') || '(none)'}\n\nForms, as place | wording:\n${ids.map((id) => `## ${id}: ${formOf(id).title}\n${wording(id).map(([p, t]) => `${p} | ${t}`).join('\n')}`).join('\n\n')}` });
         for (const c of Array.isArray(r.out.changes) ? r.out.changes : []) {
-          const now = ids.includes(c.form) ? texts(formOf(c.form)).find(([p]) => p === String(c.at)) : null; const text = clip(c.text, 2000);
+          const now = ids.includes(c.form) ? wording(c.form).find(([p]) => p === String(c.at)) : null; const text = clip(c.text, 2000);
           if (now && text && text !== now[1] && marks(text) === marks(now[1])) changes.push({ id: store.newId(), at, form: c.form, place: now[0], was: now[1], text, why: clip(c.why, 300), status: 'new' });
         }
       } catch (e) { missed += ids.length; log({ time: at, event: 'law_wording_failed', code: e.code || e.name }); }
@@ -94,6 +98,10 @@ The office's forms (id: title):\n${FORMS.map((x) => `${x.id}: ${x.title}`).join(
     const d = get(); const c = d.changes.find((q) => q.id === id && q.status === 'new'); if (!c) return 'That one was already answered.';
     if (!use) { c.status = 'left'; put(d); return c; }
     const t = clip(text, 2000); if (!t) return 'The wording can’t be empty.'; if (marks(t) !== marks(c.was)) return `Keep these in the wording: ${marks(c.was) || 'no words in {braces}'}.`;
+    if (OWN.test(c.form)) { // a new version of the policy; the owner asks people to sign it when they're ready
+      const p = policies.get(c.form.match(OWN)[1]); const l = p ? ownText(p).split('\n') : []; if (clip(l[c.place], 5000) !== c.was) return 'The policy changed since this was suggested. Run a new check.';
+      l[c.place] = t; policies.addVersion(p.id, { text: l.join('\n'), note: 'Wording from a law update' }, who); c.status = 'used'; c.text = t; put(d); return c;
+    }
     const lib = texts(getForm(c.form)).find(([p]) => p === c.place); const now = texts(formOf(c.form)).find(([p]) => p === c.place); if (!lib || !now || now[1] !== c.was) return 'The form’s wording changed since this was suggested. Run a new check.';
     const e = d.edits[c.form] || { texts: {} }; e.texts[c.place] = { was: lib[1], text: t, at: clock().toISOString(), by: who.user, name: who.name }; d.edits[c.form] = e; c.status = 'used'; c.text = t; put(d); return c;
   }

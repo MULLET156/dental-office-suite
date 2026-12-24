@@ -36,6 +36,8 @@ function applies(item, person, settings) {
 }
 const old = (iso, months, now) => { if (!months) return false; const d = new Date(iso); d.setMonth(d.getMonth() + months); return d <= now; };
 
+/** Signing the office's own manual or job description (policies.js) counts for these. */
+const BY_POLICY = { 'policy-manual-ack': 'manual', 'job-description-ack': 'job' };
 /** state: done · declined · waiting · overdue · review · draft · missing · renew */
 function check(person, { docs, settings, now = new Date() }) {
   return list(settings).filter((i) => applies(i, person, settings)).map((item) => {
@@ -43,7 +45,7 @@ function check(person, { docs, settings, now = new Date() }) {
       const r = (person.records || {})[item.id];
       return { item, rec: r, state: !r ? 'missing' : old(r.date, item.every, now) ? 'renew' : 'done' };
     }
-    const mine = docs.filter((d) => d.personId === person.id && d.formId === item.id && d.status !== 'void').sort((a, b) => (a.created < b.created ? 1 : -1));
+    const mine = docs.filter((d) => d.personId === person.id && (d.formId === item.id || (d.def && d.def.policy && d.def.policy.kind === BY_POLICY[item.id])) && d.status !== 'void').sort((a, b) => (a.created < b.created ? 1 : -1));
     const done = mine.find((d) => d.status === 'done'); const fresh = done && !old(done.doneAt, item.every, now);
     const going = mine.find((d) => d.status !== 'done');
     if (fresh) return { item, doc: done, state: done.sigs.some((s) => s.declined) ? 'declined' : 'done' };

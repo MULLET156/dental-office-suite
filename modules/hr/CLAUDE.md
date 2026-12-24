@@ -17,14 +17,15 @@ This folder (`modules/hr/` in **MULLET156/dental-office-suite**) is **HR Portal*
 - Tiles never name a person: home screens can face patients. Logs hold the path only, with ids replaced.
 - Everything on disk goes through the vault. `--check` never opens the records, and a changed HR_KEY is ignored while they are open.
 - Access is checked on the server for every page, picture and post; "not yours" and "not there" give the same answer.
-- **Only `lib/laws.js` talks to AI**, and it sends the state, the headcount and blank forms: never a name, a record or an answer. Treat what comes back as untrusted, and change no wording without the owner's yes. A form's wording must come from `store.formOf(id)`, not `getForm(id)`.
+- **Only `lib/signup.js` calls the sign-up page.** HR calls out, nothing calls in. Keep what passes through sealed, and never add passwords, SSN, bank or health questions to it.
+- **Only `lib/laws.js` talks to AI**, and it sends the state, the headcount and blank forms (and policies written in HR, if the owner turned that on): never a name, a record or an answer. Treat what comes back as untrusted, and change no wording without the owner's yes. A form's wording must come from `store.formOf(id)`, not `getForm(id)`.
 - Bent Ericksen's material is licensed to the practice. None of it, wording included, goes in this repo, tests, issues or screenshots.
 - Invented people only in code, tests, issues, PRs and screenshots.
 - Not legal advice: put rules to confirm in an issue for Ryan (#561), don't decide them.
 
 ## Where things stand
 
-- In: records, licenses, forms, signing, required forms, copies, law updates (forms only), policies with versions, import, checklists, reviews, time off, reports, the staff pages. Next: law updates for text policies; sign-up from home (#580, nothing public without Ryan).
+- In: records, licenses, forms, signing, required forms, copies, law updates (forms only), policies with versions, import, checklists, reviews, time off, reports, the staff pages. Also in: law updates for text policies (off by default), accounts to make elsewhere, sign-up from home (`lib/signup.js` and `signup/`: tested, **not deployed; nothing goes public without Ryan**).
 - Running at TDC since 2026-12-23. Open with others: app icon `badge` #574, the owner's folder for copies #576, the suite's people list #578, AI key in the installer's CI #579, invite links #580, legal questions #561.
 
 ## Working here

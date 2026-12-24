@@ -83,7 +83,7 @@ function readValues(doc, ph, body, final) {
 }
 
 function create({ store, who, formId, personId, practice, route }) {
-  const form = store.formOf ? store.formOf(formId) : getForm(formId); // with the office's own wording if (!form) no('That form isn’t in the library.');
+  const form = store.formOf ? store.formOf(formId) : getForm(formId); /* with the office's own wording */ if (!form) no('That form isn’t in the library.');
   const person = personId ? store.person(personId) : null;
   if (!form.noPerson && !person) no('Choose who the form is for.');
   const self = Boolean(person && person.user && person.user === who.user);
