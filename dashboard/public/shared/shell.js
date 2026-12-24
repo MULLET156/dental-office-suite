@@ -1427,6 +1427,25 @@
   }
   try { if (localStorage.getItem('tdc-width') === 'full') document.documentElement.setAttribute('data-tdc-width', 'full'); } catch (e) { /* private mode */ }
 
+  // Phones (Ryan, 2026-12-24): the slim top line slides away while you scroll down and comes back
+  // as soon as you scroll up, near the top of the page, or when something in it gets focus. Never
+  // while one of its menus is open.
+  function phoneBarAutoHide() {
+    if (!window.matchMedia) return;
+    var mq = window.matchMedia('(max-width: 640px)'), root = document.documentElement, last = window.scrollY || 0;
+    function show() { root.classList.remove('tdc-bar-hidden'); }
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY || 0, d = y - last;
+      if (!mq.matches || y < 120) { show(); last = y; return; }
+      if (Math.abs(d) < 8) return;
+      var busy = document.querySelector('.tdc-header-in [aria-expanded="true"]') || (document.activeElement && document.activeElement.closest && document.activeElement.closest('.tdc-header-in'));
+      if (d > 0 && !busy) root.classList.add('tdc-bar-hidden'); else if (d < 0) show();
+      last = y;
+    }, { passive: true });
+    document.addEventListener('focusin', function (e) { if (e.target && e.target.closest && e.target.closest('.tdc-header-in')) show(); });
+    if (mq.addEventListener) mq.addEventListener('change', show);
+  }
+
   function start() {
     hydrateIcons();
     try { pageMoments(); } catch (e) { /* never in the way */ }
@@ -1436,6 +1455,7 @@
     groupHeadings();
     sortables();
     backButtons();
+    phoneBarAutoHide();
     ownerUnlock();
     passwordShow();
     loadSharedScript();

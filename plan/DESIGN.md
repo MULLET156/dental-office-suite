@@ -193,6 +193,7 @@ Desktop and wide tablet (1100px and up): a bar that runs the full width of the w
 - **The tab row:** the page's own buttons (`nav.tdc-actions`), left-aligned, colour-coded as in §2, as many as fit on one line; the rest go into **More ▾**, and the current page's button always stays out (same rules as below). No tab row on pages without page buttons. 34px buttons with a mouse, 44px on touch screens.
 - **The suite's mark** sits at the **top of the side rail** and goes Home. Phones keep the mark in their own header.
 - Phones (640px and narrower) are unchanged.
+- **Phones (Ryan, 2026-12-24):** only **one slim line** stays at the top: 52px (+ the notch), with the suite mark, module icon and name (19px; a long name may take two lines inside the bar, never cut, #322), initials ▾, and a 4px band in the module colour. It **slides away while you scroll down and comes back as soon as you scroll up** (also near the top of the page, when it gets focus, and never while one of its menus is open; no animation if the phone asks for reduced motion). The page buttons, banner, search and tiles **scroll with the page**. The banner is one line when it fits: title, then the count; a long title wraps rather than being cut. Bottom bar 63px. `shell.js` and `tdc.css` do all this: modules write nothing.
 - **Supply Room and Office Tasks** (the Hostinger apps) follow the same line since 2026-12-19: name + date | practice logo in the middle | theme, sound, Logging as; their header buttons in a row under it; no logo from 641 to 1023px.
 - Modules write nothing new: `shell.js` builds both rows from the same `nav.tdc-actions`.
 - Keep each module to **about five page buttons**. A view of the same thing (day, week, book) is one switch, not three buttons (`.tdc-seg`, §9).
@@ -722,6 +723,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-24: **Phone header** (Ryan): one 52px line stays at the top and hides while scrolling down; page buttons, banner, search and tiles scroll away; shorter bottom bar. Pinned chrome on phones went from 243–308px to 52px (0 while scrolling down). Dashboard 0.63.1.
 - 2026-12-23: **HR Portal** look (#557): dusty rose accent `#7E5370` (dark `#C990B6`); icons `badge` (app) and `certificate` (licenses). Dashboard 0.58.1.
 - 2026-12-22: **Date bar, Patient menu, patient search in Go to, touch tap sizes** (Ryan, "do 1-5"), §5.
 - 2026-12-20: **Uniform phone navigation** (Ryan, bug check): in the suite the bottom bar is always Home, three apps and More; status tiles stay on the page as a sideways row; page buttons show under the header. Tablets wrap tiles instead of cutting words; the module name in the header is never cut off (date goes first, hidden below 1200px). Dashboard 0.56.0 (#521). The standalone Hostinger apps keep their tiles-as-bottom-bar until they move into the suite.
