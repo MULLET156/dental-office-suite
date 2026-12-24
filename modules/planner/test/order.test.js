@@ -100,3 +100,34 @@ test('visits use only the numbered priorities ("Declined" never), and no visits 
   fillVisits([a, b, c], office);
   assert.deepEqual([a.visit, b.visit, c.visit], [1, 3, 0]);
 });
+
+test('fees: each line, each visit and the plan, from the patient\'s fee schedule; none when fees can\'t be read (Ryan, 2026-12-23)', async () => {
+  const H = require('./helpers');
+  const gateway = H.fakeGateway();
+  gateway.patients.find((p) => p.PatNum === 8133).FeeSched = 53;
+  const codes = Object.fromEntries(gateway.codes.map((c) => [c.ProcCode, c.CodeNum]));
+  gateway.fees = [['D2740', 1572], ['D2950', 378], ['D2391', 262], ['N2740', 0]].filter(([c]) => codes[c]).map(([c, a], i) => ({ FeeNum: 1 + i, FeeSched: 53, CodeNum: codes[c], Amount: a, ProvNum: 0, ClinicNum: 0 }));
+  const claude = fakeClaude(() => ({ draft: { items: [
+    { proc_code: 'D2740', tooth: '30', priority: '1', diagnosis: 'Cracked Tooth', visit: 1 },
+    { proc_code: 'D2391', tooth: '19', surfaces: 'O', priority: '2', diagnosis: 'Caries', visit: 2 },
+  ], findings: [], warnings: [] } }));
+  const t = await startApp({ claude, gateway });
+  try {
+    const id = await makeDraft(t, { who: t.as.doctor });
+    const page = await t.request('GET', `/draft/${id}`, t.as.doctor);
+    assert.match(page.text, /<span class="tdc-ln-fee"[^>]*>\$1,572<\/span>/);
+    assert.match(page.text, /Visit 1<\/span><span class="tdc-muted">Priority 1<\/span><span class="tdc-ord-fee">\$1,572<\/span>/);
+    assert.match(page.text, /Visit 2<\/span><span class="tdc-muted">Priority 2<\/span><span class="tdc-ord-fee">\$262<\/span>/);
+    assert.match(page.text, /<b>Plan \$1,834<\/b>/);
+    assert.match(page.text, /Fees from the patient&#39;s fee schedule, before insurance\./);
+  } finally { await t.close(); }
+  // The gateway refuses fee reads (as it does until opendental-claude #162): no fees shown, nothing breaks.
+  gateway.fees = null;
+  const t2 = await startApp({ claude, gateway });
+  try {
+    const id2 = await makeDraft(t2, { who: t2.as.doctor });
+    const page2 = await t2.request('GET', `/draft/${id2}`, t2.as.doctor);
+    assert.equal(page2.status, 200);
+    assert.doesNotMatch(page2.text, /tdc-ln-fee|Plan \$|tdc-ord-fee/, 'fees can\'t be read: none shown');
+  } finally { await t2.close(); }
+});

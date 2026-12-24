@@ -107,6 +107,11 @@ function fakeGateway({ stage = 'design', fake = true, opendental } = {}) {
       const x = o.patients.find((r) => r.PatNum === Number(m[1]));
       return x ? jsonResponse(200, { ...x, SSN: '000-00-0000' }) : jsonResponse(404, { error: { message: 'Patient not found' } });
     }
+    // Fee rows (opendental-claude #162): made-up, only when a test sets o.fees; else refused like the gateway today.
+    if (p === '/fees' && method === 'GET') {
+      if (!o.fees) return jsonResponse(403, { error: { message: 'This module key may not read /fees' } });
+      return jsonResponse(200, o.fees.filter((f) => String(f.FeeSched) === String(q.FeeSched) && String(f.CodeNum) === String(q.CodeNum)));
+    }
     if (p === '/appointments' && method === 'GET') {
       // Made-up appointments (o.appointments), filtered like Open Dental by PatNum and date.
       return jsonResponse(200, (o.appointments || []).filter((a) => (!q.PatNum || a.PatNum === Number(q.PatNum))
