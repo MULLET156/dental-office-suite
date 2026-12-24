@@ -15,7 +15,6 @@ Updated 2026-12-19.
 
 ## Later
 
-- [ ] **Windows 11 rebuild** of the three VMs (next month or so): use the VM Backups agent's skill to set the backups up again.
 - [ ] **Home TrueNAS:** move it to TrueNAS 27, then replicate the office pool to it (VM disks included).
 - [ ] **Don't upgrade the pool's ZFS features yet** (TrueNAS offers it since its update): can't be undone; wait until the home TrueNAS is on 27.
 - [ ] **Tailscale:** ask your HIPAA adviser to confirm Tailscale's "not a business associate" position.
@@ -54,7 +53,7 @@ Updated 2026-12-19.
 | Smart Notes | `modules/notes/` ✎ | `prompts/13-smart-notes.md` | Running |
 | HR Portal | `modules/hr/` ✎ | `prompts/14-hr.md` | Started 2026-12-23 |
 | TrueNAS connector | truenas-claude ✎ | (its own repo's CLAUDE.md) | Running; next: restore-test delete, excludes (truenas-claude#20) |
-| VM Backups | the Windows VMs, through the TrueNAS display | skill **tdc-vm-backups** | Done 2026-12-18 (all three, restore tests passed); use the skill for checks and the Windows 11 rebuild |
+| VM Backups | the Windows VMs, through the TrueNAS display | skill **tdc-vm-backups** | Done 2026-12-18 (all three, restore tests passed); all three on Windows 11 by 2026-12-24; use the skill for checks and future rebuilds |
 
 ## Done
 
@@ -66,6 +65,7 @@ Updated 2026-12-19.
 - [x] Lab Tracker and Office Tasks are suite modules (2026-12-12); Supply Room tiles show on Home.
 - [x] TrueNAS snapshots (hourly 2 days, daily 30 days) and **encrypted Backblaze B2** backups of `POOL/BACKUP` and `POOL/DATA` nightly; restore from Backblaze proven (2026-12-15); old unencrypted copy deleted and 30-day version keeping on (2026-12-18); restore-test copy removed.
 - [x] **Nightly VM backups** of Open Dental, Romexis and DEXIS, each restore-tested (2026-12-18); first night uploaded 123 GB (2026-12-19).
+- [x] **Windows 11 rebuild** of all three VMs (W11_OPENDENTAL, W11_ROMEXIS, W11_DEXIS; done by 2026-12-24); the old Windows 10 VMs are gone, and each new VM uses the existing data drive (DATA_OPENDENTAL, DATA_ROMEXIS, DATA_DEXIS). Keep W11BASE_LOCKED for the next rebuild.
 - [x] Staff logins page (**People**) with modules and Open Dental provider per person (Dashboard 0.49–0.54); owner numbers behind a password pop-up (0.51).
 - [x] Flex: address in Settings → Connections, Open in Flex on patients across the suite, Flex in the side rail (2026-12-16).
 - [x] Hygiene codes (2026-11-16), roles (2026-11-29), Anthropic BAA (2026-11-29), Backblaze BAA (2026-12-15).
