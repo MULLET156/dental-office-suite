@@ -3,7 +3,7 @@
 // Plain HTML forms, so every page works on any device; public/hr.js adds search, tiles and picture uploads.
 const http = require('node:http'); const fs = require('node:fs'); const path = require('node:path');
 const { verifyTdcRequest, hasRole, officeFromHeaders } = require('./tdc-verify');
-const D = require('./dates'); const L = require('./licenses'); const { goodKey } = require('./vault'); const { createForms } = require('./formpages'); const { createPolicies } = require('./policies'); const { createDesk } = require('./deskpages'); const { createLaws, HOME } = require('./laws'); const { STATES, stateName } = require('./states'); const { makePdf } = require('./pdf');
+const D = require('./dates'); const L = require('./licenses'); const { goodKey } = require('./vault'); const { createForms } = require('./formpages'); const { createPolicies } = require('./policies'); const { createDesk, fileSignup } = require('./deskpages'); const { createSignup } = require('./signup'); const { createLaws, HOME } = require('./laws'); const { STATES, stateName } = require('./states'); const { makePdf } = require('./pdf');
 
 const VERSION = require('../package.json').version;
 const ALL = ['owner', 'admin', 'doctor', 'hygienist', 'assistant', 'front']; const DESK = ['owner', 'admin'];
@@ -30,9 +30,9 @@ function createApp({ secret, store: getStore, problem = () => null, practice = (
   const getSecret = typeof secret === 'function' ? secret : () => secret;
   const isOwner = (w) => w.roles.includes('owner'); const isDesk = (w) => hasRole(w, DESK);
   const seenViews = new Map(); let refsDone = null;
-  let formsFor = null; let formsNow = null; let lawsNow = null; let deskNow = null;
+  let formsFor = null; let formsNow = null; let lawsNow = null; let deskNow = null; let signNow = null;
   /** The forms side, tied to the open store. */
-  const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; lawsNow = createLaws({ store: s.forms, claude, model, log, clock }); const P = createPolicies({ store: s.forms, clock }); const L2 = lawsNow; s.forms.formOf = (id) => (String(id).startsWith('doc-') ? P.formOf(id) : L2.formOf(id)); formsNow = createForms({ store: s.forms, archive, practice, log }); deskNow = createDesk({ store: s.forms, P, A: formsNow, W: lawsNow, practice, log, clock }); } return s ? formsNow : null; };
+  const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; const P = createPolicies({ store: s.forms, clock }); lawsNow = createLaws({ store: s.forms, policies: P, claude, model, log, clock }); const L2 = lawsNow; s.forms.formOf = (id) => (String(id).startsWith('doc-') ? P.formOf(id) : L2.formOf(id)); formsNow = createForms({ store: s.forms, archive, practice, log }); signNow = createSignup({ store: s, practice, clock, log, apply: (pid, a) => fileSignup({ S: s, pid, a, clock, practice, logins: (suite() || { people: [] }).people.map((x) => x.login) }) }); deskNow = createDesk({ store: s.forms, P, A: formsNow, W: lawsNow, G: signNow, practice, log, clock }); } return s ? formsNow : null; };
 
   async function handle(req, res, who) {
     const url = new URL(req.url, 'http://module'); const p = url.pathname; const get = req.method === 'GET'; const post = req.method === 'POST'; const b = esc(who.base);
@@ -74,6 +74,8 @@ ${err ? note('alert', err, 'hr-err') : ''}${msg ? note('ok', msg) : ''}${body}</
     const kindOf = (id) => S.kind(id); mine = S.people.all().find((x) => x.login === who.user) || null;
     const toCheck = () => S.licenses.all().filter((c) => !c.confirmed && !c.returned && S.people.get(c.person) && (owner || !(mine && mine.id === c.person)));
     const expiringNow = () => L.expiring({ people: S.people.all(), licenses: S.licenses.all(), kindOf, now });
+    /** What the pages in deskpages.js work with. */
+    const kit = () => ({ p, get, post, url, body, me, S, b, esc, now, tz, day: (iso) => D.today(tz, new Date(iso)), desk, owner, mine, page, row, group, chip, empty, field, select, send, json, go, deny, record, kindOf, working, version: VERSION, toCheck, expiringNow, unlinked, licensesOf, recordBody, notSetUp: me.notSetUp, readBody: (n) => readBody(req, n), team });
     const record = (what, x, label, fields, medical) => S.log({ at: clock().toISOString(), user: who.user, name: who.name, what, person: x ? x.id : null, label, ...(fields && fields.length ? { fields } : {}), ...(medical ? { medical: true } : {}) });
     /** Opening someone's record is written down, once per ten minutes for the same page. */
     function viewed(x, label, medical) {
@@ -133,7 +135,7 @@ ${group('Licenses and certificates', ls.map((c) => licenseRow(c, (kindOf(c.kind)
     function addTeam(list) {
       for (const t of list) {
         const old = sameName(t); const x = old ? { ...old, login: t.login } : { id: S.newId(), added: clock().toISOString(), name: t.name, title: t.title, status: 'active', temp: t.temp, exempt: false, start: '', birthday: null, phone: '', email: '', address: '', emergency: [], login: t.login };
-        S.people.save(x); record(old ? 'Linked the login' : 'Added', x, 'Employee record'); if (!old) A.autoSend(x.id); K.askFor(x.id);
+        S.people.save(x); record(old ? 'Linked the login' : 'Added', x, 'Employee record'); K.askFor(x.id); if (!old) A.autoSend(x.id);
       }
     }
     /** The new-hire or leaving checklist, offered when it fits. */
@@ -189,7 +191,7 @@ ${select('login', 'Dashboard login', q.login || '', [['', 'None'], ...logins.map
     function personPage(x, msg) {
       viewed(x, 'Employee record');
       return page({ title: 'Employee record', msg, head: `<header class="tdc-pagehead"><h2>${esc(x.name)}</h2><span class="tdc-count">${esc(x.title || STATUS[x.status])}</span></header>`,
-        body: `${loginNotes(x)}${checkNote(x)}${recordBody(x)}${A.personBlock(me, x)}${owner ? `<section class="tdc-card"><div class="tdc-card-head"><h3>Medical part</h3><a class="tdc-btn" href="${b}/person/${x.id}/medical">Open</a></div><p class="tdc-hint">Hepatitis B, accident reports, leave and other health papers. Only the owner can open it, and each time is written in the history.</p></section>` : ''}<div class="tdc-btn-row hr-above"><a class="tdc-btn" href="${b}/history?person=${x.id}">History of this record</a>${owner ? `<a class="tdc-btn" href="${b}/person/${x.id}/zip">Download the whole file (zip)</a>${archive.on() ? `<form method="post" action="${b}/person/${x.id}/zip"><button class="tdc-btn" type="submit">Save the zip to the folder</button></form>` : ''}<a class="tdc-btn" href="${b}/person/${x.id}/delete">Delete this record…</a>` : ''}</div>` });
+        body: `${loginNotes(x)}${K.startNote(kit(), x)}${checkNote(x)}${recordBody(x)}${A.personBlock(me, x)}${owner ? `<section class="tdc-card"><div class="tdc-card-head"><h3>Medical part</h3><a class="tdc-btn" href="${b}/person/${x.id}/medical">Open</a></div><p class="tdc-hint">Hepatitis B, accident reports, leave and other health papers. Only the owner can open it, and each time is written in the history.</p></section>` : ''}<div class="tdc-btn-row hr-above"><a class="tdc-btn" href="${b}/history?person=${x.id}">History of this record</a>${owner ? `<a class="tdc-btn" href="${b}/person/${x.id}/zip">Download the whole file (zip)</a>${archive.on() ? `<form method="post" action="${b}/person/${x.id}/zip"><button class="tdc-btn" type="submit">Save the zip to the folder</button></form>` : ''}<a class="tdc-btn" href="${b}/person/${x.id}/delete">Delete this record…</a>` : ''}</div>` });
     }
     function medicalPage(x) {
       viewed(x, 'Medical part', true); const l = S.medical.all().filter((c) => c.person === x.id);
@@ -246,8 +248,8 @@ ${select('login', 'Dashboard login', q.login || '', [['', 'None'], ...logins.map
     function settingsPage(msg, err) {
       const kinds = S.settings().kinds.filter((k) => owner || !k.medical); const q = A.archiveState();
       const setrow = (n, h, c) => `<div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${esc(n)}</span><span class="tdc-setrow-help">${esc(h)}</span></div><div class="tdc-setrow-ctl">${c}</div></div>`;
-      const law = W.conf(); const lawcard = owner ? `<h3 class="tdc-gh">State and law updates</h3><section class="tdc-card"><form class="tdc-form hr-wide" method="post" action="${b}/settings/law"><div class="tdc-setrows">${setrow('State', 'Where the office is. Law updates and the wording of your forms go by it.', `<select name="state" aria-label="State"><option value="">Choose…</option>${STATES.map(([k, t]) => `<option value="${k}"${law.state === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}${setrow('Check for law changes', 'Uses the office’s own Claude key. It sends the state, how many people work here, and your blank forms, never a name or a record.', `<select name="auto" aria-label="Check for law changes"><option value="on">Every month</option><option value="off"${law.auto ? '' : ' selected'}>Only when I ask</option></select>`)}</div><div class="tdc-setsave"><a class="tdc-btn" href="${b}/laws">Open law updates</a><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form></section>` : '';
-      const top = `${lawcard}<h3 class="tdc-gh">Forms</h3><section class="tdc-card"><div class="tdc-setrows">${setrow('Required forms', 'Which forms everyone needs, how often, and whether they go out by themselves.', `<a class="tdc-btn" href="${b}/required/list">Change the list</a>`)}${setrow('Checklists and reviews', 'Steps for someone new or leaving, and reminders to do reviews.', `<a class="tdc-btn" href="${b}/settings/lists">Change</a>`)}</div></section>`;
+      const law = W.conf(); const lawcard = owner ? `<h3 class="tdc-gh">State and law updates</h3><section class="tdc-card"><form class="tdc-form hr-wide" method="post" action="${b}/settings/law"><div class="tdc-setrows">${setrow('State', 'Where the office is. Law updates and the wording of your forms go by it.', `<select name="state" aria-label="State"><option value="">Choose…</option>${STATES.map(([k, t]) => `<option value="${k}"${law.state === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}${setrow('Check for law changes', 'Uses the office’s own Claude key. It sends the state, how many people work here, and your blank forms, never a name or a record.', `<select name="auto" aria-label="Check for law changes"><option value="on">Every month</option><option value="off"${law.auto ? '' : ' selected'}>Only when I ask</option></select>`)}${setrow('Look at your policies too', 'Also sends the policies written in HR (not PDFs) to Claude. Leave it off if a policy names a person, or if someone else owns the wording.', `<label class="tdc-toggle"><input type="checkbox" name="policies" value="on" role="switch" aria-label="Look at your policies too"${law.policies ? ' checked' : ''}><span></span></label>`)}</div><div class="tdc-setsave"><a class="tdc-btn" href="${b}/laws">Open law updates</a><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div></form></section>` : '';
+      const top = `${lawcard}<h3 class="tdc-gh">Forms</h3><section class="tdc-card"><div class="tdc-setrows">${setrow('Required forms', 'Which forms everyone needs, how often, and whether they go out by themselves.', `<a class="tdc-btn" href="${b}/required/list">Change the list</a>`)}${setrow('Checklists and reviews', 'Steps for someone new or leaving, and reminders to do reviews.', `<a class="tdc-btn" href="${b}/settings/lists">Change</a>`)}${owner ? setrow('Sign-up from home', 'A link for someone new to fill in their details on their own phone. Off until the page for it is set up.', `<a class="tdc-btn" href="${b}/settings/signup">Open</a>`) : ''}</div></section>`;
       const copies = owner ? `<h3 class="tdc-gh">Signed copies in your own folder</h3><section class="tdc-card"><div class="tdc-setrows">${q.on ? setrow(`${q.saved} of ${q.all} finished forms saved`, 'Each finished form is saved there as a PDF by itself, by person. These copies aren’t locked the way HR is: anyone who can open the folder can read them, medical and pay forms too. Concerns and complaints are never copied.', q.saved < q.all ? `<form method="post" action="${b}/settings/copies"><button class="tdc-btn" type="submit">Save the missing ones</button></form>` : chip('Up to date', 'ok')) : setrow('Off', 'The folder isn’t connected yet. That’s set up in the office install. Signed forms are safe inside HR either way.', chip('Not connected', 'new'))}</div></section>` : '';
       return page({ title: 'Settings', msg, err, status: err ? 400 : 200, head: '<header class="tdc-pagehead"><h2><a class="tdc-back" href="/settings">‹ Settings</a><span data-icon="settings"></span><span class="tdc-settings-title">Settings</span><span class="tdc-settings-here">HR Portal</span></h2><p class="tdc-help">Required forms, signed copies, and the kinds of licenses the office keeps. License reminders come at 90, 60 and 30 days, and when one lapses.</p></header>',
         body: `${top}<h3 class="tdc-gh">Licenses and certificates</h3><section class="tdc-card"><div class="tdc-setrows">${kinds.map((k) => `<div class="tdc-setrow${k.on ? '' : ' is-off'}"><div class="tdc-setrow-text"><span class="tdc-setrow-name">${esc(k.name)}</span>${k.medical ? '<span class="tdc-setrow-help">Medical: owner only</span>' : ''}</div><div class="tdc-setrow-ctl"><form method="post" action="${b}/settings"><input type="hidden" name="kind" value="${k.id}"><button class="tdc-switch" type="submit" name="on" value="${k.on ? 'no' : 'yes'}" role="switch" aria-checked="${k.on}" aria-label="${k.on ? 'Turn off' : 'Turn on'} ${esc(k.name)}"><span></span></button></form></div></div>`).join('')}</div></section>
@@ -257,7 +259,7 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
     // ---------- law updates (owner) ----------
     function lawsPage(msg, err) {
       const d = W.get(); const c = W.conf(); const act = (u, l, k = '', name = 'as', v = '') => `<button class="tdc-btn${k}" type="submit" formaction="${b}${u}" name="${name}" value="${v}">${l}</button>`; const fresh2 = d.items.filter((x) => x.status === 'new'); const words = d.changes.filter((x) => x.status === 'new'); const old = d.items.filter((x) => x.status !== 'new').slice(-40).reverse(); const own = Object.keys(d.edits || {});
-      const links = (ids) => ids.map((id) => { const f = W.formOf(id); return f ? `<a href="${b}/blank/${id}">${esc(f.title)}</a>` : ''; }).filter(Boolean).join(', ');
+      const links = (ids) => ids.map((id) => { const f = W.formOf(id); return f ? `<a href="${b}${f.own ? `/policies/${f.own}` : `/blank/${id}`}">${esc(f.title)}</a>` : ''; }).filter(Boolean).join(', ');
       const card = (x) => `<section class="tdc-card"><h3>${esc(x.title)}</h3><p class="tdc-row-chips hr-gap">${chip(x.effective ? `${x.effective < now ? 'Since' : 'Starts'} ${D.show(x.effective)}` : 'Start date not known', x.effective && x.effective >= now ? 'warn' : 'info')}${x.official ? chip('Government source', 'ok') : chip('Not confirmed on a government page', 'warn')}${x.adviser ? chip('Ask an adviser first', 'warn') : ''}</p><p>${esc(x.changed)}</p><p><strong>Does it apply?</strong> ${esc(x.applies)}</p><p><strong>What to do:</strong> ${esc(x.todo)}</p>${x.forms.length ? `<p><strong>Forms it touches:</strong> ${links(x.forms)}</p>` : ''}${x.url ? `<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Read the source <span data-icon="external"></span></a></p>` : ''}<form method="post" class="tdc-btn-row">${act(`/laws/item/${x.id}`, 'Done', ' tdc-btn-primary', 'as', 'done')}${act(`/laws/item/${x.id}`, 'Not for us', '', 'as', 'skipped')}</form></section>`;
       const word = (x) => { const f = W.formOf(x.form); return `<form class="tdc-card tdc-form hr-wide" method="post"><h3>${esc(f ? f.title : x.form)}</h3><p>${esc(x.why)}</p><div><span class="hr-label">Now</span><p>${esc(x.was)}</p></div><label>Suggested (you can change it)<textarea name="text" rows="4" maxlength="2000">${esc(x.text)}</textarea></label><div class="tdc-btn-row">${act(`/laws/word/${x.id}`, 'Use this wording', ' tdc-btn-primary', 'as', 'use')}${act(`/laws/word/${x.id}`, 'Leave it as it is', '', 'as', 'leave')}</div></form>`; };
       const state = W.running() ? '<div class="tdc-callout" data-status="info" role="status" data-hr-running><div>Checking now. It can take several minutes. You can leave this page.</div></div>' : '';
@@ -271,7 +273,7 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
       if (p === '/laws/undo') { const f = W.formOf(body.get('form')); if (!f || !W.undo(f.id)) return deny(); record('Back to the original wording', null, f.title, null, true); return go('/laws?saved=1'); }
       const q = p.match(/^\/laws\/(item|word)\/([a-f0-9]{20})$/); if (!q) return deny();
       if (q[1] === 'item') { const x = W.decide(q[2], body.get('as') === 'done' ? 'done' : 'skipped'); if (!x) return deny(); return go('/laws?saved=1'); }
-      const use = body.get('as') === 'use'; const r = W.answer(q[2], use, body.get('text'), who); if (typeof r === 'string') return lawsPage('', r); if (use) record('Changed the wording', null, W.formOf(r.form).title, null, true); return go('/laws?saved=1');
+      const use = body.get('as') === 'use'; const r = W.answer(q[2], use, body.get('text'), who); if (typeof r === 'string') return lawsPage('', r); const own2 = use && W.formOf(r.form); if (use) record('Changed the wording', null, own2.title, null, !own2.own); return go(own2 && own2.own ? `/policies/${own2.own}?saved=1` : '/laws?saved=1');
     }
 
     // ---------- routes ----------
@@ -295,13 +297,12 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
     if (p === '/settings/copies' && post) { if (!owner) return deny(); A.sweep(); return go('/settings'); }
     if (p === '/tiles/laws' && get) { if (!owner) return json(403, { error: 'Not allowed' }); const n = W.newCount(); const c = W.conf(); return json(200, { title: 'HR law updates', value: c.state ? String(n) : '', label: !c.state ? 'Choose your state' : n === 1 ? 'thing to look at' : 'things to look at', status: n || !c.state ? 'warn' : 'ok', items: [], link: '/laws', updated: clock().toISOString() }); }
     if (p === '/settings/law' && post) {
-      if (!owner) return deny(); const st = body.get('state') || ''; if (st && !stateName(st)) return settingsPage('', 'Choose a state from the list.'); const s = S.settings(); const was = (s.law || {}).state || HOME; s.law = { state: st, auto: body.get('auto') !== 'off' };
+      if (!owner) return deny(); const st = body.get('state') || ''; if (st && !stateName(st)) return settingsPage('', 'Choose a state from the list.'); const s = S.settings(); const was = (s.law || {}).state || HOME; s.law = { state: st, auto: body.get('auto') !== 'off', policies: body.get('policies') === 'on' };
       if (st) for (const k of s.kinds) for (const what of ['dental license', 'dental hygiene license']) if (k.name === `${stateName(was)} ${what}`) k.name = `${stateName(st)} ${what}`; // the starting names follow the state
       S.saveSettings(s); record('Changed', null, 'State and law updates'); return go('/settings?saved=1');
     }
     if (p === '/laws' || p.startsWith('/laws/')) return owner ? lawsRoute() : deny();
-    const kit = { p, get, post, url, body, me, S, b, esc, now, tz, day: (iso) => D.today(tz, new Date(iso)), desk, owner, mine, page, row, group, chip, empty, field, select, send, json, go, deny, record, kindOf, working, version: VERSION, toCheck, expiringNow, unlinked, licensesOf, recordBody, notSetUp: me.notSetUp, readBody: (n) => readBody(req, n) };
-    const own = await K.handle(kit); if (own !== false) return own;
+    const own = await K.handle(kit()); if (own !== false) return own;
     const done = await A.handle({ p, get, post, url, body, who: me, send, json, go, deny, readFile: () => readBody(req, MAX_FILE) }); if (done !== false) return done;
     if (p === '/expiring' && get) return desk ? expiringPage() : deny();
     if (p === '/history' && get) return desk ? historyPage() : deny();
@@ -315,7 +316,7 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
     }
     if (p === '/person/new') {
       if (!desk) return deny(); if (get) return personForm(null); const { y, bad } = readPerson(body, null); if (bad) return personForm(null, bad, y);
-      S.people.save(y); record('Added', y, 'Employee record'); A.autoSend(y.id); K.askFor(y.id); return go(`/person/${y.id}`);
+      S.people.save(y); record('Added', y, 'Employee record'); K.askFor(y.id); A.autoSend(y.id); return go(`/person/${y.id}`);
     }
     const m = p.match(/^\/person\/([a-f0-9]{20})(?:\/(edit|license|medical|delete))?$/);
     if (m) {
@@ -324,7 +325,7 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
       if (act === 'edit') {
         if (!desk) return deny(); if (get) return personForm(x); const { y, bad } = readPerson(body, x);
         try { fresh(x); } catch (e) { return personForm(x, e.message); } if (bad) return personForm(x, bad, y);
-        const f = changed(x, y); if (f.length) { S.people.save(y); record('Changed', y, 'Employee record', f); A.autoSend(y.id); if (x.title !== y.title || x.status !== y.status) K.askFor(y.id); } return go(`/person/${x.id}?saved=1`);
+        const f = changed(x, y); if (f.length) { S.people.save(y); record('Changed', y, 'Employee record', f); if (x.title !== y.title || x.status !== y.status) K.askFor(y.id); A.autoSend(y.id); } return go(`/person/${x.id}?saved=1`);
       }
       if (act === 'medical') return owner && get ? medicalPage(x) : deny();
       if (act === 'license') {
@@ -382,6 +383,6 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
     user = who.user;
     handle(req, res, who).catch((err) => { if (!(err instanceof Refused)) log({ time: new Date().toISOString(), event: 'error', code: err.code || err.name }); if (res.headersSent) res.destroy(); else plain(err instanceof Refused ? 400 : 500, err instanceof Refused ? err.message : 'Something went wrong. Nothing was saved. Please go back and try again.'); });
   });
-  return { server, laws: () => { forms(); return lawsNow; }, sweep: () => { const f = forms(); if (!f) return 0; if (lawsNow.due()) lawsNow.start(); return f.sweep(); }, listen: (...a) => server.listen(...a), close: (cb) => { server.close(cb); server.closeAllConnections(); } };
+  return { server, signups: () => (forms() ? signNow.poll() : Promise.resolve(0)), laws: () => { forms(); return lawsNow; }, sweep: () => { const f = forms(); if (!f) return 0; if (lawsNow.due()) lawsNow.start(); return f.sweep(); }, listen: (...a) => server.listen(...a), close: (cb) => { server.close(cb); server.closeAllConnections(); } };
 }
 module.exports = { createApp, MANIFEST, VERSION };

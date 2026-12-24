@@ -45,7 +45,7 @@ It can also suggest new wording for a form. **Nothing changes until the owner ch
 - **Other states:** the forms were written for Oregon. The first check in another state goes through every form that mentions Oregon and suggests that state's wording. Read those before using the forms.
 - **What is sent to Claude:** the state, how many people work there, and the wording of the office's blank forms. Never a name, a record or a filled-in form. It uses the office's own Claude key from **Settings → Connections**, so each check costs a little.
 - **It isn't legal advice.** AI can miss a change or get one wrong. Read the source, and ask an HR adviser before changing anything important.
-- Your own policies aren't covered yet: only the forms.
+- **Your own policies:** off by default. Turn on **Look at your policies too** in the same place to include the ones written in HR (never PDFs). Leave it off if a policy names a person. Accepted wording becomes a new version; you choose when to ask people to sign it.
 
 ## Who sees what
 
@@ -66,6 +66,10 @@ Medical and pay papers never show on tiles, the office manager's lists, or their
 **People and logins:** logins are made in **Settings → People**. Once the Dashboard shares its list (issue #578), **People** shows everyone in the suite who has no record yet: add a record for one person or all of them, or link the record that has the same name. A record also says when a former employee's login still works, or when someone can't open HR Portal yet. Until then, a login can be chosen on a record after that person has opened HR Portal once.
 
 **Inviting a new employee:** add their record, then choose **Invite** on it. The Dashboard makes a one-time link to send by email or text, copy, or show as a QR code (issue #580; the button appears once the Dashboard has it). They make their own login and land on a short **Welcome** page: contact details, certificates, and forms to sign. The link opens only on the office network or over Tailscale.
+
+**Accounts elsewhere:** a new employee's record has **Accounts to make**: what to type for their suite login, Open Dental and QuickBooks Payroll, with Copy buttons and a Done mark. HR doesn't sign in to those programs. Tax and bank details are typed by the employee in QuickBooks, never here.
+
+**Sign-up from home:** built and tested, but off. It needs one small page on the internet; see [signup/README.md](signup/README.md). When it's on, a new employee gets a link by text or email, fills in their details on their phone, and they land on their record.
 
 ## Where the records live
 

@@ -66,3 +66,11 @@ test('reviews and dates', () => {
   assert.deepEqual(r({ start: '2020-06-20' }, [{ personId: 'x', formId: 'review-annual', status: 'done', doneAt: '2026-06-01T00:00:00Z' }]), []); assert.deepEqual(r({}, [{ personId: 'x', formId: 'review-90', status: 'open' }]), []);
   assert.equal(L.addMonths('2026-01-31', 1), '2026-02-28'); assert.equal(L.addMonths('2024-02-29', 12), '2025-02-28'); assert.deepEqual(L.anniversaries({ people: [p({ start: '2020-01-05' })], now: '2026-12-20' }).map((q) => [q.on, q.years]), [['2027-01-05', 7]]);
 });
+run('signing the manual settles the manual form, and a new person isn’t asked twice', async (t) => {
+  const id = polId(await t.post('/policies/new', admin, { kind: 'manual', title: 'Manual', for: '', sign: 'yes', text: 'All of it' })); const s = t.store().settings(); s.autoSend = true; t.store().saveSettings(s); const n = await t.person('Nia New', { login: 'andy', title: 'Dental assistant' }); void id;
+  assert.equal(t.store().forms.docs().filter((d) => d.personId === n && d.formId === 'policy-manual-ack').length, 0); const { check } = require('../lib/required'); const st = () => check(t.store().forms.person(n), { docs: t.store().forms.docs(), settings: t.store().settings() }).find((c) => c.item.id === 'policy-manual-ack').state; assert.equal(st(), 'waiting'); await t.sign(staff, waiting(t, n)[0].id, {}, 'Nia New'); assert.equal(st(), 'done');
+});
+run('one tap starts a request, a second tap opens the same one', async (t) => {
+  const { a } = await two(t); const r = await t.post('/me/start', staff, { form: 'time-off' }); assert.equal(r.status, 303); assert.ok(r.loc.includes('/doc/')); assert.equal((await t.post('/me/start', staff, { form: 'time-off' })).loc, r.loc); assert.equal((await t.post('/me/start', staff, { form: 'offer' })).status, 404); assert.equal(t.doc(r.loc.slice(-20)).personId, a);
+  assert.ok((await t.post('/me/start', staff, { form: 'accident' })).loc.includes('/doc/')); assert.ok(!(await t.get('/history', admin)).text.includes('ccident')); assert.equal((await t.post('/me/start', { user: 'zed', name: 'Z', roles: 'front' }, { form: 'time-off' })).status, 404);
+});

@@ -30,7 +30,7 @@ async function start({ at = '2026-06-15T19:00:00Z', noStore = null, copies = fal
   const license = async (who, pid, b) => idOf(await post(`/person/${pid}/license`, who, { kind: 'cpr', ...b }));
   const begin = async (who, form, pid, more = {}) => idOf(await post('/new', who, { form, person: pid || '', ...more })); const doc = (id) => store.forms.doc(id);
   const sign = (who, id, fields = {}, typed) => post(`/doc/${id}/sign`, who, { rev: doc(id).rev, consent: 'yes', typed: typed || who.name, ...fields });
-  return { dir, out, begin, doc, sign, sweep: () => app.sweep(), laws: () => app.laws(), logs, now, call, get, post, person, license, store: () => store, reopen() { store = createStore({ dir, key: KEY }); },
+  return { app, dir, out, begin, doc, sign, sweep: () => app.sweep(), laws: () => app.laws(), logs, now, call, get, post, person, license, store: () => store, reopen() { store = createStore({ dir, key: KEY }); },
     close: () => new Promise((r) => { app.close(() => { for (const d of [dir, out]) if (d) fs.rmSync(d, { recursive: true, force: true }); r(); }); }) };
 }
 module.exports = { start, WHO, SECRET, KEY, JPG, tmp };

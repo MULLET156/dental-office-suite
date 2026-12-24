@@ -50,6 +50,7 @@ const archive = createArchive(env.HR_ARCHIVE_DIR || (env.TDC_CONFIG ? '/archive'
 const app = createApp({ secret: settings.secret, store: () => store, problem: () => trouble, practice: settings.practice, suite: createPeople(managed ? path.join(path.dirname(sharedFile), 'people.json') : null), archive, claude: createClaude({ getApiKey: settings.ai }), model: settings.model, log });
 const sweep = () => { try { app.sweep(); } catch (e) { log({ time: new Date().toISOString(), event: 'sweep_failed', code: e.code || e.name }); } };
 setTimeout(sweep, 60000).unref(); setInterval(sweep, 3600000).unref(); // copies that are missing, and the monthly law check
+setInterval(() => { app.signups().catch(() => {}); }, 15000).unref(); // sign-ups from home: nothing is called unless a link is out
 settings.start();
 
 // Started by the updater (scripts/runner.js): stop if it goes away, so a leftover copy can't hold the port.

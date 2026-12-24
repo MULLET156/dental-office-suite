@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Welcome</title><link rel="stylesheet" href="/page.css"><script src="/page.js" defer></script>
+</head>
+<body>
+<main>
+  <section id="wait" role="status"><h1>One moment…</h1><noscript><p>Please turn on JavaScript, or ask the office for the form on paper.</p></noscript></section>
+  <section id="bad" hidden><h1>This link doesn’t work</h1><p id="why">It may have run out or been used already. Please ask the office for a new one.</p></section>
+  <form id="form" hidden novalidate autocomplete="on">
+    <p class="office" data-office></p><h1>Welcome, <span data-first></span></h1>
+    <p>Tell us how to reach you. It takes about 2 minutes, and only the office can read it.</p>
+    <p id="err" class="err" role="alert" hidden></p>
+    <fieldset><legend>You</legend>
+      <label>Cell phone<input name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
+      <label>Email<input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+      <label>Home address<input name="address" autocomplete="street-address" maxlength="200" required><small>Street, city, state and ZIP</small></label>
+      <div class="two"><label>Birthday month<select name="bm"><option value="">Skip</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+      <label>Day<select name="bd"><option value="">Skip</option></select></label></div>
+      <small>Optional, so we can celebrate. No year needed.</small>
+    </fieldset>
+    <fieldset><legend>In an emergency, call</legend>
+      <label>Name<input name="en0" autocomplete="off" maxlength="80" required></label>
+      <div class="two"><label>Who are they to you?<input name="er0" autocomplete="off" maxlength="40" placeholder="Spouse, parent…"></label><label>Their phone<input name="ep0" type="tel" autocomplete="off" maxlength="40" required></label></div>
+      <details><summary>Add a second person</summary><label>Name<input name="en1" autocomplete="off" maxlength="80"></label><div class="two"><label>Who are they to you?<input name="er1" autocomplete="off" maxlength="40"></label><label>Their phone<input name="ep1" type="tel" autocomplete="off" maxlength="40"></label></div></details>
+    </fieldset>
+    <fieldset><legend>Your user name</legend><label>What would you like to sign in with?<input name="login" autocapitalize="none" autocomplete="username" spellcheck="false" maxlength="30" required><small>Letters and numbers, no spaces</small></label></fieldset>
+    <p class="safe">Please don’t put a Social Security number or bank details here. Payroll asks for those separately.</p>
+    <button type="submit">Create my profile</button>
+  </form>
+  <section id="sending" role="status" hidden><h1>Setting up your profile…</h1><p>This usually takes less than a minute. You can keep this page open.</p><div class="bar"></div></section>
+  <section id="done" role="status" hidden><p class="tick" aria-hidden="true">✓</p><h1 data-title></h1><ul data-next></ul></section>
+</main>
+</body>
+</html>

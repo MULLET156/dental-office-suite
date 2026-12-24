@@ -30,10 +30,11 @@ function createStore({ dir, key }) {
     remove(id) { const next = list.filter((q) => q.id !== id); v.writeJson(name, next); list = next; },
   }; };
   let settings = v.readJson('settings.enc', { kinds: KINDS, seen: {} }); const history = v.readLines('history.log'); const people = part('people.enc');
-  const docs = new Map(v.list('docs').map((n) => { const d = v.readJson(`docs/${n}`); return [d.id, d]; })); const seals = v.readLines('seals.log'); let laws = v.readJson('laws.enc', {}); let papers = v.readJson('papers.enc', {});
+  const docs = new Map(v.list('docs').map((n) => { const d = v.readJson(`docs/${n}`); return [d.id, d]; })); const seals = v.readLines('seals.log'); let laws = v.readJson('laws.enc', {}); let papers = v.readJson('papers.enc', {}); let signups = v.readJson('signups.enc', { list: [] });
   return {
     newId, people, licenses: part('licenses.enc'), medical: part('medical.enc'),
     settings: () => clone(settings), saveSettings(s) { v.writeJson('settings.enc', s); settings = clone(s); },
+    signups: () => clone(signups), saveSignups(x) { v.writeJson('signups.enc', x); signups = clone(x); },
     kind: (id) => settings.kinds.find((k) => k.id === id) || null,
     saveFile(buf) { const id = newId(); v.write(`files/${id}.enc`, buf); return id; }, readFile: (id) => v.read(`files/${id}.enc`), removeFile: (id) => v.remove(`files/${id}.enc`),
     // ---------- forms (flow.js) ----------

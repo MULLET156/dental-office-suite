@@ -86,4 +86,11 @@
     f.elements.as.addEventListener('change', fit); fit();
   });
   function alertLater(bad) { try { sessionStorage.setItem('hr-import', bad.join(' ')); } catch (e) { /* fine */ } }
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ok = function () { var t = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = t === 'Copied' ? 'Copy' : t; }, 1500); };
+      var old = function () { var a = document.createElement('textarea'); a.value = b.dataset.copy; document.body.appendChild(a); a.select(); try { if (document.execCommand('copy')) ok(); } catch (e) { /* they can still select it */ } a.remove(); b.focus(); };
+      if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(ok, old); else old();
+    });
+  });
 })();
