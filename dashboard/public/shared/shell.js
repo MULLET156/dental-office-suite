@@ -58,6 +58,9 @@
     xray: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8.6 7.5c-1.3 0-2.1 1-2.1 2.3 0 1.5.6 2.4 1 4.2.3 1.4.6 2.5 1.3 2.5.6 0 .9-.9 1.1-2.1l.4-1.6h1.4l.4 1.6c.2 1.2.5 2.1 1.1 2.1.7 0 1-1.1 1.3-2.5.4-1.8 1-2.7 1-4.2 0-1.3-.8-2.3-2.1-2.3-1.1 0-1.8.6-3.4.6s-2.3-.6-3.4-.6z"/>',
     'phone-off': '<path d="M5.5 3.5H9l1.5 4-2.2 1.6a12 12 0 0 0 6.6 6.6l1.6-2.2 4 1.5v3.5a2 2 0 0 1-2 2A16 16 0 0 1 3.5 5.5a2 2 0 0 1 2-2z"/><path d="M21 3L3 21"/>',
     'user-plus': '<circle cx="9.5" cy="8" r="3.5"/><path d="M3.5 20a6 6 0 0 1 12 0M19 8v6M16 11h6"/>',
+    // HR Portal (#557): an ID badge on a lanyard (app icon), and a certificate with a ribbon seal (licenses).
+    badge: '<rect x="4.5" y="6" width="15" height="15" rx="2"/><path d="M10 3h4v4.5h-4zM9 17h6"/><circle cx="12" cy="12.5" r="2.2"/>',
+    certificate: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M7 8h7M7 11h5"/><circle cx="17" cy="13" r="2.4"/><path d="M15.8 15.2 15 20l2-1.2 2 1.2-.8-4.8"/>',
     clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10l1.2 1.2L12 9M8.5 15.5l1.2 1.2L12 14.5M14 10.5h2M14 16h2"/>',
     checklist: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><path d="m5 6.9 1.6 1.6L9 5.5M14 6.75h7"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><path d="m5 17.4 1.6 1.6L9 16M14 17.25h7"/>', // Office Tasks (DESIGN.md, #64/#65)
     note: '<path d="M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6"/><path d="M8 8h8M8 12h8M8 16h3"/><path d="M14.5 21v-2.3l5-5 2.3 2.3-5 5z"/>',

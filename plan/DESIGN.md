@@ -63,6 +63,7 @@ The accent is the app's main colour: the "+ New" button, focus rings, and the de
 | Smart Notes | `#2E2EB8` / `#E6E6F8` | `#7C7CF0` / `#2A2D4C` | `#9A9AF5` | Ink indigo (#398). The widest gap left: 0.10 from Finder violet in OKLab, farther than Dashboard–Supply (0.07); far from every status colour, so it never reads as "late" or "done". White on it 9.5:1; dark text on the dark accent 5.1:1 |
 | Practice Numbers | `#7A4E1C` / `#F5E9DA` | `#C17B2C` / `#36342A` | `#D48F42` | Bronze |
 | Insurance | `#5B2A6E` / `#F0E7F3` | `#A97BC0` / `#362F45` | `#C29BD5` | Aubergine (issue #199). Picked because it is the farthest from every other accent and from the status colours; greens and teals were too close to Maintenance teal and the "ok" green the module shows a lot. |
+| HR Portal | `#7E5370` / `#F7E5F1` | `#C990B6` / `#422E3B` | `#D9A5C7` | Dusty rose (#557, 2026-12-23). The widest gap left that isn't a status colour: 0.10 from its nearest accent in OKLab (Planner magenta, Insurance aubergine), dark 0.084. Warm and calm for "the people who work here"; text contrast 6.3 on white, 8.6 in dark. |
 
 In dark mode the accent is used for borders, stripes and fills; where a "dark text colour" is given, use it for accent-coloured text.
 
@@ -479,6 +480,8 @@ One icon set, drawn in `shell.js` (24px grid, 2px stroke, round ends, no fill). 
 | `flask` | Lab cases, Lab Tracker |
 | `box` | Supplies, Supply Room |
 | `checklist` | Office Tasks (ticked boxes, so it isn't mistaken for Treatment Planner's `clipboard`) |
+| `badge` | HR Portal: an ID badge on a lanyard, "people who work here" (app icon once CONTRACT §4 allows it, #557). Not `user-plus`, which is a new patient. |
+| `certificate` | Licenses and certificates (CE, CPR, DEA, radiology permits) in HR Portal |
 | `wrench` | Kept for the future equipment-maintenance app (Ryan, 2026-12-12); until then, equipment in Office Tasks |
 | `dollar` | Treatment planned but not scheduled (and its value). Never a patient's balance |
 | `xray` | X-rays due or to take |
@@ -719,6 +722,7 @@ The office uses iPhones, iPads, Android phones and Android tablets. Design for a
 
 ## Changes
 
+- 2026-12-23: **HR Portal** look (#557): dusty rose accent `#7E5370` (dark `#C990B6`); icons `badge` (app) and `certificate` (licenses). Dashboard 0.58.1.
 - 2026-12-22: **Date bar, Patient menu, patient search in Go to, touch tap sizes** (Ryan, "do 1-5"), §5.
 - 2026-12-20: **Uniform phone navigation** (Ryan, bug check): in the suite the bottom bar is always Home, three apps and More; status tiles stay on the page as a sideways row; page buttons show under the header. Tablets wrap tiles instead of cutting words; the module name in the header is never cut off (date goes first, hidden below 1200px). Dashboard 0.56.0 (#521). The standalone Hostinger apps keep their tiles-as-bottom-bar until they move into the suite.
 - 2026-12-19: **Supply Room and Office Tasks** use the slim header line too; reference pictures 2, 5, 7 updated and 8 (Daysheet) added.
