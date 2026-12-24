@@ -139,6 +139,63 @@ ${people && people.length ? `<p class="tdc-loginpick-other"><a href="/login${nex
 </div>`);
 }
 
+// Invite (#580): who it's for, their roles (never owner or admin) and Works; then the link.
+function invitePage({ name = '', ref = '', roles = [], error = '' }) {
+  return settingsLayout('staff', `<div class="tdc-card" style="max-width:640px">
+<h3 class="tdc-dtitle">Invite someone</h3>
+<p class="tdc-muted">Makes a link that works once, for 3 days, on the office network (or over Tailscale). They pick their login name and password; the login stays off until you or an admin switch it on in People.</p>
+${error ? `<p class="tdc-flash tdc-flash-error" role="alert">${esc(error)}</p>` : ''}
+<form class="tdc-form" method="post" action="/settings/staff/invite/make" autocomplete="off">
+<input type="hidden" name="ref" value="${esc(ref)}">
+<label>Their name<input name="name" required maxlength="80" value="${esc(name)}"></label>
+<fieldset><legend>Roles</legend>${roles.map((r) => `<label class="tdc-check"><input type="checkbox" name="roles" value="${r}"> ${ROLE_LABELS[r]}</label>`).join(' ')}</fieldset>
+<fieldset class="tdc-works"><legend>Works</legend>${[['', 'Regular'], ['prn', 'PRN'], ['temp', 'Temp']].map(([v, l], i) => `<label class="tdc-check"><input type="radio" name="kind" value="${v}"${i === 0 ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset>
+<div class="tdc-btn-row"><button class="tdc-btn tdc-btn-primary" type="submit">Make the link</button><a class="tdc-btn" href="/settings/staff">Cancel</a></div>
+</form>
+</div>`);
+}
+
+function inviteLinkPage({ name, url, practice, qr }) {
+  const first = String(name || '').split(/\s+/)[0];
+  const text = `Hi ${first}, here is your link to make your ${practice} login: ${url} It works once, for 3 days, on the office Wi-Fi.`;
+  return settingsLayout('staff', `<div class="tdc-card" style="max-width:640px">
+<h3 class="tdc-dtitle">Invite link for ${esc(name)}</h3>
+<p class="tdc-muted">Shown only now: it isn't kept anywhere. Lost it? Make a new one (the old one stops).</p>
+<label class="tdc-invite-link">Link<input readonly value="${esc(url)}" class="tdc-mono"></label>
+<div class="tdc-btn-row" style="margin:10px 0">
+<a class="tdc-btn tdc-btn-primary" href="mailto:?subject=${encodeURIComponent(`Your ${practice} login`)}&amp;body=${encodeURIComponent(text)}">Email</a>
+<a class="tdc-btn" href="sms:?&amp;body=${encodeURIComponent(text)}">Text</a>
+<a class="tdc-btn" href="/settings/staff">Done</a>
+</div>
+<p class="tdc-muted">Or let them scan it with their phone on the office Wi-Fi:</p>
+<div class="tdc-qr">${qr}</div>
+</div>`);
+}
+
+// The page the invite link opens (no login needed).
+function joinPage({ name = '', action = '', error = '', username = '', gone = false, done = false }) {
+  const first = String(name || '').split(/\s+/)[0];
+  if (gone) {
+    return narrow('Invite', `${logoBlock('Office Dashboard')}<div class="tdc-card"><h1>This link doesn't work any more</h1>
+${error ? `<p>${esc(error)}</p>` : '<p>It was already used, cancelled, or ran out after 3 days. Ask the office for a new one.</p>'}</div>`);
+  }
+  if (done) {
+    return narrow('Invite', `${logoBlock('Office Dashboard')}<div class="tdc-card"><h1>Thanks, ${esc(first)}</h1>
+<p>Your login <strong>${esc(username)}</strong> is made. It works once the owner or office manager switches it on.</p>
+<p class="tdc-muted">Then log in at the office: tap your name and type your password.</p></div>`);
+  }
+  return narrow('Make your login', `${logoBlock('Office Dashboard')}<div class="tdc-card">
+<h1>Welcome, ${esc(first)}</h1>
+<p class="tdc-muted">Pick the login name and password you'll use at the office.</p>
+${error ? `<p class="tdc-flash tdc-flash-error" role="alert">${esc(error)}</p>` : ''}
+<form class="tdc-form" method="post" action="${esc(action)}" autocomplete="off">
+<label>Login name <span class="tdc-hint">lowercase, no spaces, for example ${esc(first.toLowerCase().replace(/[^a-z]/g, '') || 'pat')}</span><input name="username" required maxlength="32" autocapitalize="none" value="${esc(username)}"></label>
+<label>Password<input type="password" name="password" required autocomplete="new-password"></label>
+<label>Password again<input type="password" name="password2" required autocomplete="new-password"></label>
+<button class="tdc-btn tdc-btn-primary" type="submit">Make my login</button>
+</form></div>`);
+}
+
 // First login with the office starting password (Ryan 2026-12-23): pick your own.
 function firstPasswordPage({ name, flash }) {
   return narrow('Pick your password', `${logoBlock('Office Dashboard')}
@@ -392,7 +449,7 @@ ${body}
 </details>`;
 }
 
-function staffPage({ users, me, lockouts, flash, providers = [], apps = [], startingSet = false }) {
+function staffPage({ users, me, lockouts, flash, providers = [], apps = [], startingSet = false, invites = [] }) {
   const meIsOwner = me.roles.includes('owner');
   const provName = (n) => { const p = providers.find((x) => x.provNum === n); return p ? (p.abbr || p.name || `#${n}`) : `#${n}`; };
   // Apps they can open (#210; Ryan 2026-12-17). Until someone is saved with this list, their roles decide, so the
@@ -435,6 +492,7 @@ ${[['', 'Regular'], ['prn', 'PRN'], ['temp', 'Temp']].map(([v, l]) => `<label cl
     const badges = `${u.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' ')}
 ${KIND[u.kind] ? `<span class="tdc-badge">${KIND[u.kind]}</span>` : ''}
 ${u.mustChange ? '<span class="tdc-badge">Starting password</span>' : ''}
+${u.pending ? '<span class="tdc-badge-warn">Asks for a login: switch on to approve</span>' : ''}
 ${u.disabled ? '<span class="tdc-badge">Off: can\'t log in</span>' : ''}
 ${u.pinHash ? '<span class="tdc-badge-ok">PIN</span>' : ''}
 ${Number.isInteger(u.prov) ? `<span class="tdc-badge">Provider ${esc(provName(u.prov))}</span>` : ''}
@@ -520,7 +578,9 @@ ${startingSet ? '<form id="dlg-starting-clear" method="post" action="/settings/s
 </div>` : '';
   return settingsLayout('staff', `<div class="tdc-staff-top"><p class="tdc-muted">Edit changes roles, apps, password or PIN. The switch turns a login on or off.</p>
 <span class="tdc-btn-row">${meIsOwner ? `<button class="tdc-btn" type="button" popovertarget="dlg-starting">Starting password: ${startingSet ? 'set' : 'not set'}</button>` : ''}
+<form method="post" action="/settings/staff/invite"><button class="tdc-btn" type="submit">Invite someone</button></form>
 <button class="tdc-btn tdc-btn-primary" type="button" popovertarget="dlg-user-add">+ Add a staff member</button></span></div>
+${invites.length ? `<div class="tdc-card tdc-staff-invites"><h3 class="tdc-gh"><span>Invite links</span></h3><ul class="tdc-staff-rows" role="list">${invites.map((i) => `<li class="tdc-staff-row"><div class="tdc-staff-who"><b>${esc(i.name)}</b></div><div class="tdc-staff-badges">${i.roles.map((r) => `<span class="tdc-badge">${ROLE_LABELS[r]}</span>`).join(' ')} <span class="tdc-muted">runs out ${esc(new Date(i.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}</span></div><form method="post" action="/settings/staff/invite/${esc(i.id)}/cancel"><button class="tdc-btn" type="submit">Cancel</button></form><span class="tdc-staff-switch-gap" aria-hidden="true"></span></li>`).join('')}</ul></div>` : ''}
 <ul class="tdc-card tdc-staff-rows" role="list">
 ${rows.map((r) => r.row).join('\n')}
 </ul>
@@ -1353,7 +1413,7 @@ function errorPage({ status, title, text, loggedIn }) {
 }
 
 module.exports = {
-  firstPasswordPage,
+  firstPasswordPage, invitePage, inviteLinkPage, joinPage,
   dictationPage, setExtraTabs,
   sameSiteReload, addressPage, settingsIndexPage, restoredPage, backupPage, setBrand, wizardPage, updateRows, providersPage, statusPage, connectionsPage, officePage, historyPage,
   layout, setupPage, loginPage, lockPage, homePage, accountPage,
