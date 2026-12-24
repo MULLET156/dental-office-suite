@@ -1367,3 +1367,9 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
 }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) { .tdc-header .tdc-header-in { transition: none; } }
 @media print { .tdc-header { padding-top: 0 !important; } .tdc-header .tdc-header-in { position: static !important; transform: none !important; } }
+
+/* Phones (#638, 2026-12-24): a page's mark key folds behind its (i); one tap shows the help and the key.
+   Only where the page has an (i) (shell.js sets .tdc-key-folds); computers and tablets always show it. */
+@media (max-width: 640px) {
+  :root.tdc-key-folds:not(.tdc-key-open) .tdc-markkey { display: none !important; }
+}
