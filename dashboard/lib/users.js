@@ -68,7 +68,7 @@ class Users {
 
   // password: typed by an owner/admin, or startingHash: the office's starting password (a hash, Ryan
   // 2026-12-23); with the starting password the person picks their own at first login (mustChange).
-  async create({ username, name, roles, password, pin, startingHash = null, kind = '' }) {
+  async create({ username, name, roles, password, pin, startingHash = null, kind = '', pending = false, ref = null, firstStop = null }) {
     username = String(username || '').trim().toLowerCase();
     if (!USERNAME_RE.test(username)) throw new UserError('Login name must be 2–32 characters: lowercase letters, numbers, dot, dash or underscore, starting with a letter.');
     if (this.get(username)) throw new UserError('That login name is already taken.');
@@ -86,9 +86,11 @@ class Users {
     const now = new Date().toISOString();
     const user = {
       username, name: cleanName, roles: r, kind: cleanKind(kind), mustChange: useStarting,
+      // From an invite (#580): off until an owner or admin approves; ref = the HR record; firstStop = where they land first.
+      ...(pending ? { pending: true } : {}), ...(/^[a-f0-9]{20}$/.test(ref || '') ? { ref } : {}), ...(firstStop ? { firstStop } : {}),
       passwordHash: useStarting ? startingHash : await hashSecret(password),
       pinHash: pin ? await hashSecret(pin) : null,
-      disabled: false, createdAt: now, updatedAt: now,
+      disabled: !!pending, createdAt: now, updatedAt: now,
     };
     this.list().push(user);
     this.store.save();
@@ -108,7 +110,8 @@ class Users {
       if (!r.length) throw new UserError('Pick at least one role.');
       user.roles = r;
     }
-    if ('disabled' in changes) user.disabled = !!changes.disabled;
+    if ('disabled' in changes) { user.disabled = !!changes.disabled; if (!user.disabled) delete user.pending; }
+    if ('firstStop' in changes) { if (changes.firstStop) user.firstStop = changes.firstStop; else delete user.firstStop; }
     // Archived (Ryan 2026-12-23): can't log in, off the login list, in People's Archived section.
     if ('archived' in changes) { user.archived = !!changes.archived; if (user.archived) user.disabled = true; }
     // Works: regular, PRN or temp (Ryan 2026-12-23).

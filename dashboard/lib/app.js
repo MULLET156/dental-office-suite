@@ -7,6 +7,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const { Users, UserError, verifySecret, hashSecret } = require('./users');
+const { Invites, INVITE_ROLES } = require('./invites');
 const { Sessions } = require('./sessions');
 const { Limiter } = require('./limiter');
 const { Config, ConfigError, dateIn } = require('./config');
@@ -83,6 +84,7 @@ function createApp(opts) {
   // the office install. Module addresses on the internet still need https (config.js).
   const stage = 'live';
   const config = new Config(path.join(dataDir, 'config.json'));
+  const invites = new Invites(config, opts.now); // #580
   const sessions = new Sessions({ file: path.join(dataDir, 'sessions.json'), ...(now ? { now } : {}) });
   const limitUser = new Limiter({ max: 5, windowMs: 15 * 60000, blockMs: 15 * 60000, ...(now ? { now } : {}) });
   const limitIp = new Limiter({ max: 20, windowMs: 15 * 60000, blockMs: 15 * 60000, ...(now ? { now } : {}) });
@@ -322,9 +324,28 @@ function createApp(opts) {
       return r.ok || r.status === 202 ? j : { error: j.error || `answered ${r.status}` };
     } catch { return null; }
   }
+  // people.json for HR Portal (CONTRACT #578, Ryan OK 2026-12-23): who has a login, only while HR is on.
+  // Never hashes, PINs, pay or provider numbers. HR never decides access from it (signed headers do).
+  const writePeople = () => {
+    if (!shared) return;
+    const file = path.join(shared.dir, 'hr', 'people.json');
+    const hr = config.data.modules.find((m) => m.id === 'hr' && !m.builtIn);
+    if (!hr || hr.enabled === false) { try { fs.unlinkSync(file); } catch { /* none */ } return; }
+    const people = users.list().map((u) => ({
+      login: u.username, name: u.name, roles: u.roles, on: !u.disabled && !u.archived, hr: u.roles.includes('owner') || (Array.isArray(u.modules) && u.modules.includes('hr')), works: u.kind || '',
+      ...(u.ref ? { ref: u.ref } : {}), ...(u.pending ? { asking: true } : {}),
+    }));
+    const body = `${JSON.stringify({ people, invite: '/settings/staff/invite' }, null, 2)}\n`;
+    try { if (fs.readFileSync(file, 'utf8') === body) return; } catch { /* new */ }
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, body, { mode: 0o640 });
+    fs.renameSync(tmp, file);
+  };
   const syncShared = () => {
     if (!shared) return;
     shared.sync(config.data.modules);
+    try { writePeople(); } catch (e) { log(JSON.stringify({ time: new Date().toISOString(), event: 'people-json-error', error: e.code || 'error' })); }
     connGiven = conns.sync(shared, config.data.modules, infoOf);
     officeShared.sync(shared, config.data.modules, config, infoOf); // CONTRACT §8 shared office settings, FLEX_URL
   };
@@ -667,6 +688,7 @@ function createApp(opts) {
     }
     if (pathname === '/setup') { H.redirect(res, '/login', 302); return; }
 
+    if (pathname.startsWith('/join/')) { await joinRoute(req, res, pathname); return; }
     if (pathname === '/login') { await loginRoute(req, res); return; }
     if (pathname === '/logout' && method === 'POST') {
       const a = auth(req);
@@ -916,7 +938,35 @@ function createApp(opts) {
     const old = H.parseCookies(req.headers.cookie)[H.COOKIE];
     startSession(res, user, old);
     log(JSON.stringify({ time: new Date().toISOString(), event: 'login', user: user.username, ip }));
+    // First login after an invite (#580): straight to HR Portal's "Set up my record".
+    if (user.firstStop && !user.mustChange) { const to = user.firstStop; users.update(user.username, { firstStop: null }); H.redirect(res, to); return; }
     H.redirect(res, next);
+  }
+
+  // The invite link (#580): no login needed. The new person picks a login name and password; the login is
+  // made switched off and waits for an owner's or admin's approval.
+  async function joinRoute(req, res, pathname) {
+    const ip = clientIp(req);
+    const token = pathname.slice('/join/'.length);
+    if (limitIp.blockedFor(ip)) { req.resume(); H.send(res, 429, P.joinPage({ error: 'Too many tries. Please wait 15 minutes.', gone: true })); return; }
+    const inv = invites.find(token);
+    if (!inv) { req.resume(); limitIp.fail(ip); H.send(res, 404, P.joinPage({ gone: true })); return; }
+    if (req.method === 'GET') { H.send(res, 200, P.joinPage({ name: inv.name, action: pathname })); return; }
+    if (req.method !== 'POST') { req.resume(); H.send(res, 405, 'Method not allowed', 'text/plain'); return; }
+    const f = await H.readForm(req);
+    const again = (error) => H.send(res, 400, P.joinPage({ name: inv.name, action: pathname, error, username: f.username }));
+    if (!f.password || f.password !== f.password2) { again('The two passwords are different. Type the same one twice.'); return; }
+    try {
+      const u = await users.create({ username: f.username, name: inv.name, roles: inv.roles, password: f.password, kind: inv.kind, pending: true, ref: inv.ref,
+        firstStop: config.data.modules.some((m) => m.id === 'hr' && !m.builtIn) ? '/m/hr/welcome' : null });
+      invites.use(inv, u.username);
+      try { writePeople(); } catch { /* best effort */ }
+      log(JSON.stringify({ time: new Date().toISOString(), event: 'invite-used', user: u.username }));
+      H.send(res, 200, P.joinPage({ done: true, name: inv.name, username: u.username }));
+    } catch (err) {
+      if (err instanceof UserError) { again(err.message); return; }
+      throw err;
+    }
   }
 
   async function lockRoute(req, res, a, pathname) {
@@ -1058,6 +1108,7 @@ function createApp(opts) {
     // changed, never a value).
     const go = (where, kind, text) => {
       if (kind === 'ok' && text && req.method === 'POST') history.add(me.username, tab, text);
+      if (tab === 'staff' && req.method === 'POST') { try { writePeople(); } catch { /* best effort */ } }
       return text ? flashAndGo(res, session, kind, text, where) : H.redirect(res, where);
     };
 
@@ -1155,7 +1206,7 @@ function createApp(opts) {
         P.setExtraTabs(extra);
       }
       if (tab === 'staff') {
-        H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash, providers: providerList(), apps: await appsForPeople(), startingSet: !!config.data.startingPasswordHash })); return;
+        H.send(res, 200, P.staffPage({ users: users.list(), me, lockouts: limitUser.list(), flash, providers: providerList(), apps: await appsForPeople(), startingSet: !!config.data.startingPasswordHash, invites: invites.list() })); return;
       }
       if (tab === 'modules') {
         const newSecretShown = session.newSecret; session.newSecret = null;
@@ -1308,6 +1359,23 @@ function createApp(opts) {
         };
         // One login per provider (CONTRACT §3 "one per user, unique").
         const provTaken = (n, self) => (n ? users.list().find((u) => u.username !== self && u.prov === n) : null);
+        // Invite (#580): the form (from People or HR Portal's Invite button), then the one-time link.
+        if (parts[2] === 'invite') {
+          if (parts.length === 3) {
+            H.send(res, 200, P.invitePage({ name: f.name, ref: /^[a-f0-9]{20}$/.test(f.ref || '') ? f.ref : '', roles: INVITE_ROLES })); return;
+          }
+          if (parts[3] === 'make' && parts.length === 4) {
+            let made;
+            try { made = invites.make({ name: f.name, roles: list(f.roles), kind: f.kind, ref: f.ref }, me.username); } catch (e) {
+              H.send(res, 400, P.invitePage({ name: f.name, ref: /^[a-f0-9]{20}$/.test(f.ref || '') ? f.ref : '', roles: INVITE_ROLES, error: e.message })); return;
+            }
+            const url = `https://${String(req.headers.host || '').replace(/[^A-Za-z0-9.:[\]-]/g, '')}/join/${made.token}`;
+            history.add(me.username, 'staff', `Made an invite link for ${made.invite.name}.`);
+            H.send(res, 200, P.inviteLinkPage({ name: made.invite.name, url, practice: config.data.office?.name || 'the office', qr: require('./qr').qrSvg(url, { px: 220, label: 'QR code: the invite link' }) }));
+            return;
+          }
+          if (parts[4] === 'cancel' && parts.length === 5) { invites.cancel(parts[3]); back('ok', 'Invite link cancelled.'); return; }
+        }
         // The office starting password (Ryan 2026-12-23): owners set it; kept only as a hash.
         if (parts[2] === 'starting' && parts.length === 3) {
           if (!meOwner) { back('error', 'Only an owner can set the starting password.'); return; }
@@ -1365,7 +1433,7 @@ function createApp(opts) {
           if (off && ownersAfter(target.roles, true) === 0) { back('error', 'There must always be at least one owner who can log in.'); return; }
           users.update(target.username, { disabled: off });
           if (off) sessions.destroyUser(target.username);
-          back('ok', off ? `${target.name} is off: they can't log in.` : `${target.name} is on: they can log in.`);
+          back('ok', off ? `${target.name} is off: they can't log in.` : target.pending ? `${target.name} is approved: they can log in.` : `${target.name} is on: they can log in.`);
         } else if (action === 'password') {
           await users.setPassword(target.username, f.password);
           limitUser.reset(`user:${target.username}`);
