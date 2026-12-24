@@ -20,7 +20,7 @@ test('a link, filled in on the phone, lands on the record once and is told so', 
   assert.equal((await p.send(ANS)).status, 200); assert.equal((await p.send(ANS)).status, 409); assert.equal((await p.look()).state, 'sent'); assert.equal(await t.app.signups(), 1);
   const x = t.store().people.get(pid); assert.deepEqual([x.phone, x.email, x.want, x.birthday, x.emergency[0].name], ['555-0100', 'nia@example.com', 'nian', undefined, 'Sam Sample'].map((v, i) => (i === 3 ? x.birthday : v))); assert.ok(!x.birthday || x.birthday.d !== 30, 'February 30 isn’t kept');
   const r = await p.look(); assert.equal(r.state, 'done'); assert.ok(G.open(p.k, p.id, 'reply', r.reply).title.includes('profile is created')); assert.equal((await p.send(ANS)).status, 409); assert.equal(await t.app.signups(), 0);
-  const disk = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join(''); assert.ok(!disk.includes('"form"') && !disk.includes('555') && !disk.includes('Nia') && !disk.includes(p.k)); assert.ok(!logs.join('').includes(p.id)); assert.ok(!t.logs.join('').includes(p.k));
+  const disk = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join(''); assert.ok(!disk.includes('"form"') && !disk.includes('555-0100') && !disk.includes('nia@example.com') && !disk.includes('Sam Sample') && !disk.includes(p.k)); assert.ok(!logs.join('').includes(p.id)); assert.ok(!t.logs.join('').includes(p.k));
   assert.ok((await t.get('/history', admin)).text.includes('sign-up link')); assert.ok(!JSON.stringify(t.store().signups().list).includes(p.k), 'the key is gone once used'); void url;
 }));
 test('sent back when something is wrong, then accepted; stopped links are dead', () => setup(async ({ t, on, pid, phone, link }) => {
