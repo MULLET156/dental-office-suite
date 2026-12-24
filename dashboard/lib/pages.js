@@ -920,7 +920,7 @@ function sameSiteReload(url) {
 <body><main class="tdc-main"><p class="tdc-muted">One moment… <a href="${esc(url)}">Continue</a></p></main></body></html>`;
 }
 
-function connectionsPage({ shared, meOwner, gateway, odWaiting, testWaiting, services = [], groups = {}, odAddress = '', onDemo = false, resetWaiting = false, recheck = null, links = { set: 0, total: 0 }, tz, flash, qboRedirects = [], aiModel = '', meAdmin = false, flex = { url: '', test: null, modules: [] } }) {
+function connectionsPage({ shared, meOwner, gateway, odWaiting, testWaiting, services = [], groups = {}, odAddress = '', onDemo = false, resetWaiting = false, recheck = null, links = { set: 0, total: 0 }, tz, flash, qboRedirects = [], aiModel = '', aiChoices = [], aiProblem = '', meAdmin = false, flex = { url: '', test: null, modules: [] } }) {
   const when = (t) => {
     if (!t) return '';
     try { return new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', ...(tz ? { timeZone: tz } : {}) }); } catch { return ''; }
@@ -940,7 +940,7 @@ ${pw}
   // attention (alert, waiting, or named in the address #id) starts open.
   const fold = (id, title, badge, body, open = false, tag = 'h2', extra = '') => foldCard(id, title, badge, body, { open, tag, extra });
   if (!shared) {
-    return settingsLayout('connections', `<p class="tdc-muted">Every key the suite uses is entered here in the office's one-file install: the Open Dental keys (handed to the gateway, never kept by the Dashboard), the AI keys (Claude, OpenAI, Gemini), the web page services and QuickBooks Online. The Cloudflare token is in Office address.</p>
+    return settingsLayout('connections', `${aiProblem ? `<p class="tdc-flash tdc-flash-error" role="alert"><a href="#claude-model">${esc(aiProblem.replace(/ Pick one below\.$/, ' Pick one under Claude model.'))}</a></p>` : ''}<p class="tdc-muted">Every key the suite uses is entered here in the office's one-file install: the Open Dental keys (handed to the gateway, never kept by the Dashboard), the AI keys (Claude, OpenAI, Gemini), the web page services and QuickBooks Online. The Cloudflare token is in Office address.</p>
 <p class="tdc-empty">This Dashboard isn't part of the one-file install (no shared folder), so there's nothing to set here. Module secrets are in <a href="/settings/modules">Modules</a>, app tile tokens in <a href="/settings/links">Other apps</a>.</p>`, flash);
   }
   const ownerOnly = meOwner ? '' : '<p class="tdc-msg tdc-msg-info">Only an owner can change connections. Owners and admins can test the services and reset the demo.</p>';
@@ -1020,9 +1020,17 @@ ${list.map(svcCard).join('\n')}
 </section>`;
   };
   // Claude model (CONTRACT §8 TDC_AI_MODEL, Ryan 2026-12-15): one for every module, set here.
-  const modelCard = `<form class="tdc-card tdc-form tdc-conn-model" method="post" action="/settings/connections/ai-model"><div class="tdc-setrows">
-<div class="tdc-setrow"><div class="tdc-setrow-text"><span class="tdc-setrow-name">Claude model</span><span class="tdc-setrow-help">Every module that drafts or reads with Claude (Treatment Planner, Smart Notes, Insurance) uses this one. Leave empty for ${esc(DEFAULT_AI_MODEL)}.</span></div><div class="tdc-setrow-ctl"><input name="model" class="tdc-mono" aria-label="Claude model" value="${esc(aiModel)}" placeholder="${esc(DEFAULT_AI_MODEL)}" maxlength="80" autocomplete="off" spellcheck="false"${meOwner || meAdmin ? '' : ' disabled'}>${meOwner || meAdmin ? '<button class="tdc-btn" type="submit">Save</button>' : ''}</div></div>
-</div></form>`;
+  // #598: buttons, not a text box (a typo broke every module's Claude calls). Shared Design: choice cards.
+  const canModel = meOwner || meAdmin;
+  const modelCard = `<form id="claude-model" class="tdc-card tdc-form tdc-conn-model" method="post" action="/settings/connections/ai-model">
+<p class="tdc-muted"><b>Claude model.</b> Every module that drafts or reads with Claude (Treatment Planner, Smart Notes, Insurance, HR Portal) uses this one.</p>
+${aiProblem ? `<p class="tdc-flash tdc-flash-error" role="alert">${esc(aiProblem)}</p>` : ''}
+<fieldset class="tdc-choices"${canModel ? '' : ' disabled'}><legend class="tdc-sr">Claude model</legend>
+<label class="tdc-choice" data-choice="auto"><input type="radio" name="model" value=""${aiModel ? '' : ' checked'}><span class="tdc-choice-text"><b>Automatic</b><span>The suite's default (${esc(DEFAULT_AI_MODEL)} now).</span></span></label>
+${aiChoices.map((m) => `<label class="tdc-choice" data-choice="${esc(m.id)}"><input type="radio" name="model" value="${esc(m.id)}"${aiModel === m.id ? ' checked' : ''}><span class="tdc-choice-text"><b>${esc(m.name)}</b><span>${esc(m.line)} <span class="tdc-mono tdc-muted">${esc(m.id)}</span></span></span></label>`).join('\n')}
+</fieldset>
+${canModel ? '<div><button class="tdc-btn tdc-btn-primary" type="submit">Save</button></div>' : ''}
+</form>`;
   // Flex (CONTRACT §8, #335/#358; Ryan 2026-12-16 "I want it in connections"): the Flex address, and a
   // test that the office server can reach it. Not a secret.
   const canFlex = meOwner || meAdmin;
@@ -1055,11 +1063,11 @@ ${row('Supply Room, Office Tasks', `Tile codes for the home page. ${links.total 
 ${row('Cloudflare', 'Your own address and a certificate every device trusts, at home too through Tailscale. <a href="/settings/address">Office address</a>')}
 ${row('Module keys', 'Made automatically when a module is switched on. <a href="/settings/modules">Modules</a>')}
 </dl>`);
-  return settingsLayout('connections', `<p class="tdc-muted">Tap a connection to open it. Keys are entered once and never shown again.</p>
+  return settingsLayout('connections', `${aiProblem ? `<p class="tdc-flash tdc-flash-error" role="alert"><a href="#claude-model">${esc(aiProblem.replace(/ Pick one below\.$/, ' Pick one under Claude model.'))}</a></p>` : ''}<p class="tdc-muted">Tap a connection to open it. Keys are entered once and never shown again.</p>
 ${ownerOnly}<div class="tdc-fold-grid">${which}${od}</div>${ai}${flexCard}<div class="tdc-fold-grid">${others}</div>`, flash);
 }
 
-function statusPage({ dashboard, gateway, modules, apps, shared, now, tz, flash, backup = null, officeCa = null }) {
+function statusPage({ aiProblem = '', dashboard, gateway, modules, apps, shared, now, tz, flash, backup = null, officeCa = null }) {
   const when = (t) => {
     if (!t) return '';
     try { return new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', ...(tz ? { timeZone: tz } : {}) }); } catch { return ''; }
@@ -1104,7 +1112,7 @@ function statusPage({ dashboard, gateway, modules, apps, shared, now, tz, flash,
   }).join('');
 
   const section = (title, body) => (body ? `<h2 class="tdc-section-title">${title}</h2><div class="tdc-list">${body}</div>` : '');
-  return settingsLayout('status', `<p class="tdc-muted">Each part of the suite, checked when this page opened. <a href="/settings/status">Check again</a>.${shared ? '' : ' The gateway and update details show in the one-file install.'}</p>
+  return settingsLayout('status', `${aiProblem ? `<p class="tdc-flash tdc-flash-error" role="alert">${esc(aiProblem.replace(/ Pick one below\.$/, ''))} <a href="/settings/connections#claude-model">Fix it in Connections</a></p>` : ''}<p class="tdc-muted">Each part of the suite, checked when this page opened. <a href="/settings/status">Check again</a>.${shared ? '' : ' The gateway and update details show in the one-file install.'}</p>
 ${section('Dashboard', dash)}
 ${section('Gateway', gw)}
 ${section(`Modules (${modules.length})`, mods || row('', 'No modules yet', '', '<a href="/settings/modules">Add one in Modules</a>.'))}
