@@ -210,8 +210,10 @@ services:
       DATA_DIR: "/data"
     volumes:
       - { type: volume, source: tdc-data, target: /data, volume: { nocopy: true, subpath: hr-signup } }
+    # It starts listening only once HR Portal has written its public key (HR switched on), so the
+    # image's health check (port 3111) doesn't apply here.
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3112/welcome').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      disable: true
   # Office Tasks (dental-office-suite modules/tasks), 127.0.0.1:3107: the office checklist.
   # No Open Dental, so no GATEWAY_URL and no gateway key. Off until Settings -> Modules and updates.
   tasks:
