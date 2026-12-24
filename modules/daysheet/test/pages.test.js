@@ -31,7 +31,11 @@ test('Today: tiles, banner with production, goal cards, short names, row chips a
   assert.match(r.text, /X-rays to add/);
   assert.match(r.text, /tdc-stat-badge">1 ins</, 'corner badge: patients with planned work and insurance left');
   // Simpler Day (Ryan, 2026-12-17): the date is the title, one thin goal line, no summary cards.
-  assert.match(r.text, /<section class="tdc-card" aria-label="Goal" data-status="\w+" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px/);
+  // Phones (Ryan, 2026-12-24, #628): the goal is one line inside the banner; List/Chairs is in the search row.
+  assert.match(r.text, /<header class="tdc-pagehead" data-tdc-noback>[\s\S]*?<p aria-label="Goal" data-status="\w+"[^>]*>[\s\S]*?<\/p>\n<\/header>/);
+  assert.doesNotMatch(r.text, /<section class="tdc-card" aria-label="Goal"/);
+  assert.match(r.text, /<div class="tdc-find"[\s\S]*?aria-label="Group by"[\s\S]*?aria-label="View"[\s\S]*?<\/div>\n<\/div>/, 'List/Chairs folds behind Filters on phones');
+  assert.doesNotMatch(r.text.match(/<nav class="tdc-datebar"[\s\S]*?<\/nav>/)[0], /aria-label="View"/, 'the date bar is one row');
   assert.doesNotMatch(r.text, /Production and goals|aria-label="Day summary"|data-glance/, 'cards live in the Huddle now');
   assert.match(r.text, /DOC1/);
   assert.doesNotMatch(r.text, /data-filter="done"/, 'no Done tile');
@@ -184,7 +188,7 @@ test('summary cards live in the Huddle; Day keeps one thin goal line (Ryan, 2026
   const r = await call(mod.port, 'GET', `/day?date=${TODAY}`);
   assert.equal(r.status, 200);
   assert.match(r.text, /aria-label="Goal"[\s\S]*?to goal|over goal/);
-  assert.match(r.text, /<a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room" class="tdc-tap" style="font-size:13px">Fill 2:00 pm production/, 'the first block to fill, one link');
+  assert.match(r.text, / · <a href="\/m\/daysheet\/huddle\?date=2026-11-16#hd-room">Fill 2:00 pm production/, 'the first block to fill, one link');
   assert.doesNotMatch(r.text, /aria-label="Day summary"|November: <span/);
   const h = await call(mod.port, 'GET', `/huddle?date=${TODAY}`);
   assert.match(h.text, /Morning huddle · Monday, November 16, 2026/);
@@ -388,8 +392,8 @@ test('My day (Ryan, 2026-12-16): a provider sees their own patients and goal fir
   assert.match(next, /href="\/m\/daysheet\/day\?date=2026-11-17&amp;all=1" rel="next" aria-label="Next day"/, 'Everyone is kept on Next');
   // A provider with a goal: the headline is their own goal.
   const d1 = (await call(mod.port, 'GET', '/', { roles: 'doctor', prov: '1' })).text;
-  assert.match(d1, /aria-label="Goal"[\s\S]*?(to goal|over goal[^<]*) · DOC1/);
-  assert.match(d1, /<\/span> of \$3,600<\/span>/);
+  assert.match(d1, /aria-label="Goal"[\s\S]*?(to goal|over goal[^<]*) \(\$[\d,]+\) · DOC1/);
+  assert.match(d1, /to goal \(\$3,600\) · DOC1/);
   // Not a provider, a forged provider header, or no Sig2: everyone, no switch.
   for (const opts of [{}, { prov: '' }, { headers: { 'x-tdc-prov': '2' } }]) {
     const t = (await call(mod.port, 'GET', '/', { roles: 'front', ...opts })).text;
