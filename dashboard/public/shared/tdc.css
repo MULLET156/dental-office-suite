@@ -1339,3 +1339,31 @@ a.tdc-hrow:focus-visible { outline: 3px solid var(--tdc-accent); outline-offset:
 .tdc-qr svg { width: 220px; height: 220px; background: #fff; padding: 8px; border-radius: 8px; }
 .tdc-invite-link { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 12px; }
 .tdc-invite-link input { width: 100%; box-sizing: border-box; font-size: 14px; padding: 8px 10px; }
+
+/* Phone header (DESIGN.md §5, Ryan 2026-12-24): only one slim line (mark, module name, initials) stays at the top,
+   and it slides away while you scroll down and comes back when you scroll up (shell.js sets .tdc-bar-hidden).
+   The page buttons, banner, search and tiles scroll with the page. One-line banner, shorter bottom bar. */
+@media (max-width: 640px) {
+  html { scroll-padding-top: calc(60px + env(safe-area-inset-top, 0px)); }
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .tdc-header { position: relative; top: auto; border-top: 0; padding-top: calc(52px + env(safe-area-inset-top, 0px)); }
+  .tdc-header .tdc-header-in {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 56; min-height: 0;
+    height: calc(52px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); padding-bottom: 0; align-items: center;
+    background: var(--tdc-accent-soft); border-top: 4px solid var(--tdc-accent); border-bottom: 1px solid var(--tdc-line);
+    transition: transform .2s ease;
+  }
+  :root.tdc-bar-hidden .tdc-header .tdc-header-in { transform: translateY(-100%); }
+  .tdc-logo-mark { height: 34px; }
+  .tdc-appname { min-width: 0; }
+  .tdc-appname-title { font-size: 19px; line-height: 1.1; }
+  .tdc-header .tdc-pagetabs-in { padding-top: 6px; padding-bottom: 6px; }
+  .tdc-header-phone { padding-bottom: 8px; }
+  .tdc-header-phone .tdc-pagehead { min-height: 36px; padding: 4px 10px; margin-bottom: 6px; gap: 2px 10px; }
+  .tdc-header-phone .tdc-pagehead h2 { flex: 1 1 auto; min-width: 0; font-size: 17px; }
+  .tdc-header-phone .tdc-pagehead .tdc-count { font-size: 13px; }
+  .tdc-tabbar-only .tdc-stat { min-height: 50px; padding: 4px 2px 3px; }
+  .tdc-tabbar-only .tdc-stat .tdc-icon { width: 22px; height: 22px; }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) { .tdc-header .tdc-header-in { transition: none; } }
+@media print { .tdc-header { padding-top: 0 !important; } .tdc-header .tdc-header-in { position: static !important; transform: none !important; } }
