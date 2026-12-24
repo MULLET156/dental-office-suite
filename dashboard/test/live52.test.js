@@ -176,6 +176,6 @@ test('#51: the wizard links the universal install guide for trusting the certifi
   t.after(() => ctx.close());
   const cookie = await setupOwner(ctx);
   const page = (await ctx.req('GET', '/settings/wizard/https', { cookie, headers: { host: 'nas.local:3443' } })).text;
-  assert.match(page, /href="https:\/\/github\.com\/MULLET156\/TDC-Office-Installer\/blob\/main\/INSTALL\.md#trust-the-office-certificate-on-each-device" target="_blank" rel="noopener">the install guide<\/a>/);
+  assert.match(page, /href="https:\/\/github\.com\/MULLET156\/dental-office-suite\/blob\/main\/installer\/INSTALL\.md#trust-the-office-certificate-on-each-device" target="_blank" rel="noopener">the install guide<\/a>/);
   assert.ok(!/docs\/truenas\.md/.test(page));
 });

@@ -1117,7 +1117,7 @@ ${qr ? `<div class="tdc-qr-row"><div class="tdc-qr-box">${qr}</div>
 <li>Open <strong>Settings → General → VPN &amp; Device Management</strong>, tap the certificate ending in <strong>local CA</strong>, then <strong>Install</strong>.</li>
 <li>Open <strong>Settings → General → About → Certificate Trust Settings</strong> and turn that certificate on.</li>
 </ol>
-<p class="tdc-muted">Windows, Mac and Android: see <a href="https://github.com/MULLET156/TDC-Office-Installer/blob/main/INSTALL.md#trust-the-office-certificate-on-each-device" target="_blank" rel="noopener">the install guide</a>, "Trust the office certificate". <a href="/office-ca.crt">Download the certificate</a> on this device.</p>
+<p class="tdc-muted">Windows, Mac and Android: see <a href="https://github.com/MULLET156/dental-office-suite/blob/main/installer/INSTALL.md#trust-the-office-certificate-on-each-device" target="_blank" rel="noopener">the install guide</a>, "Trust the office certificate". <a href="/office-ca.crt">Download the certificate</a> on this device.</p>
 </section>`;
 }
 
