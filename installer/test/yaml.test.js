@@ -85,9 +85,14 @@ test('data folder layout matches CONTRACT §10', { skip }, () => {
     const shared = mount(s[n], '/config/shared');
     assert.equal(shared.volume.subpath, `module-settings/${id}`, n);
     assert.ok(!shared.read_only, `${n}'s runner must be able to write version.json there (CONTRACT §10, issue #83)`);
-    assert.equal(s[n].volumes.length, 2, `${n} must see only its own folders`);
+    // HR Portal also shares one small folder with its sign-up page (modules/hr/signup, #587).
+    const extra = n === 'hr' ? ['hr-signup'] : [];
+    assert.deepEqual(s[n].volumes.slice(2).map((v) => v.volume && v.volume.subpath), extra, `${n} must see only its own folders`);
     assert.equal(s[n].environment.PORT, port, n);
   }
+  // The sign-up page faces the internet: it sees only its own small folder, nothing else.
+  assert.deepEqual(s['hr-signup'].volumes.map((v) => v.volume && v.volume.subpath), ['hr-signup']);
+  assert.equal(s['hr-signup'].environment.HOST, '127.0.0.1');
   // Only the Dashboard and gateway see the whole modules folder; nobody but the gateway sees gateway/.
   for (const [n, sv] of Object.entries(s)) {
     if (n === 'setup') continue;
