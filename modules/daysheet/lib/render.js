@@ -417,12 +417,9 @@ function headline(s, { base, today, mine = null, date = null, slim = false }) {
   const fit = o && (o.fits || [])[0];
   const kind = { production: 'production', filling: 'filling' };
   if (slim) {
-    return `<section class="tdc-card" aria-label="Goal" data-status="${status}" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px;margin:0 0 12px">
-<span class="tdc-mono" style="font-size:20px;font-weight:700;color:var(--tdc-${status === 'accent' ? 'ink' : status})">${esc(big)}</span><span class="tdc-muted" style="font-size:13px">${esc(word)}${mine ? ` · ${esc(mine.name || 'you')}` : ''}</span>
-<span style="flex:1 1 120px;min-width:80px">${bar(Math.min(100, (l.amount / l.goal) * 100), status === 'accent' ? 'accent' : status, { height: 8 })}</span>
-<span class="tdc-muted" style="font-size:13px"><span class="tdc-mono" style="color:var(--tdc-ink)">${esc(money(l.amount))}</span> of ${esc(money(l.goal))}</span>${o ? `
-<a href="${esc(base)}/huddle?date=${esc(s.date)}#hd-room" class="tdc-tap" style="font-size:13px">Fill ${esc(clockText(o.start))} ${esc(kind[o.kind] || 'open')}${fit ? ` · ${esc(shortName(fit.r.appt))}` : ''}</a>` : ''}
-</section>`;
+    // Day (Ryan, 2026-12-24, #628): one line inside the banner, no card, so the first patient comes
+    // up sooner on phones. The full card with the bar stays on the Morning huddle.
+    return `<p aria-label="Goal" data-status="${status}" style="flex-basis:100%;margin:2px 0 0;font-size:14px"><span class="tdc-mono" style="font-weight:700;color:var(--tdc-${status === 'accent' ? 'ink' : status})">${esc(big)}</span> <span class="tdc-muted">${esc(word)} (${esc(money(l.goal))})${mine ? ` · ${esc(mine.name || 'you')}` : ''}</span>${o ? ` · <a href="${esc(base)}/huddle?date=${esc(s.date)}#hd-room">Fill ${esc(clockText(o.start))} ${esc(kind[o.kind] || 'open')}${fit ? ` · ${esc(shortName(fit.r.appt))}` : ''}</a>` : ''}</p>`;
   }
   return `<section class="tdc-card" aria-label="Goal" data-status="${status}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:14px 18px;margin:0 0 14px">
 <div style="min-width:150px"><div class="tdc-muted" style="font-size:13px">${esc(l.label)} · ${esc(word)}</div><div class="tdc-mono" style="font-size:clamp(26px,6vw,34px);font-weight:700;line-height:1.1;color:var(--tdc-${status === 'accent' ? 'ink' : status})">${esc(big)}</div></div>
@@ -524,7 +521,9 @@ function marksHtml(ms) {
 /** The key above the list: each mark used on the page (icon and colour), once, in the marks' order. */
 function markKey(lists) {
   const seen = new Map();
-  for (const ms of lists) for (const [icon, st, word] of ms) if (!seen.has(icon + st)) seen.set(icon + st, [icon, st, word.replace(/ \(.*\)$/, '').replace(/ \$[\d,]+$/, '')]);
+  // Short words, like the tiles (Ryan, 2026-12-24, #628: less before the first patient on phones).
+  const short = { 'Insurance to verify': 'Verify ins', 'Insurance verified': 'Ins verified', 'Unscheduled treatment': 'Unsched Tx', 'Lab case back': 'Lab back', 'Lab case out': 'Lab out' };
+  for (const ms of lists) for (const [icon, st, word] of ms) { const w = word.replace(/ \(.*\)$/, '').replace(/ \$[\d,]+$/, ''); if (!seen.has(icon + st)) seen.set(icon + st, [icon, st, short[w] || w]); }
   if (!seen.size) return '';
   return `<p class="tdc-markkey">${[...seen.values()].sort((x, y) => MARK_ORDER.indexOf(x[0]) - MARK_ORDER.indexOf(y[0]) || (x[1] === 'ok') - (y[1] === 'ok')).map(([icon, st, word]) => `<span><span class="tdc-mark" data-status="${st}" data-icon="${icon}" aria-hidden="true"></span>${esc(word)}</span>`).join('')}</p>`;
 }
@@ -586,10 +585,9 @@ function dayPage(d, { base, today, current, showBroken, settings, isHome, closed
   // ones with something in them.
   return page({
     base, title: isToday ? 'Today' : shortDate(d.date, today), current, date: d.date, notice,
-    body: `${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for the details.`).replace('<header class="tdc-pagehead">', '<header class="tdc-pagehead" data-tdc-noback>')}
+    body: `${banner('calendar', title, count, `Everyone scheduled ${dayWord}. Tap a patient for the details.`).replace('<header class="tdc-pagehead">', '<header class="tdc-pagehead" data-tdc-noback>').replace('</header>', `${goalLine(summary, { base, today, mine: d.mine || null, date: d.date })}\n</header>`)}
 ${closed ? `<div class="tdc-callout" data-status="info" role="status"><span data-icon="info"></span><div><strong>${closed === 'closed' ? 'Office closed' : 'Not a clinic day'}</strong>${closed === 'closed' ? 'This date is marked closed in Dashboard settings.' : 'The office doesn\'t usually see patients on this day.'}</div></div>` : ''}
-${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/', keepAll: !!(mySwitch && !mySwitch.mine), extra: `\n  ${pageSwitch(b, 'View', d.date, [['List', '/day', true], ['Chairs', '/book', false]])}${mySwitch ? mineSwitch(b, isHome ? '/' : '/day', d.date, isHome, mySwitch) : ''}` })}
-${goalLine(summary, { base, today, mine: d.mine || null, date: d.date })}
+${dayBar(b, '/day', d.date, today, { backHref: isHome ? null : '/', keepAll: !!(mySwitch && !mySwitch.mine) })}
 <div class="tdc-find" style="flex-wrap:wrap">
   <input type="search" id="ds-search" placeholder="Search name, patient #, procedure, carrier…" aria-label="Search" style="flex:1 1 220px;min-width:0">
   <div class="tdc-stats tdc-stats-compact" role="tablist" aria-label="Show">
@@ -610,6 +608,7 @@ ${goalLine(summary, { base, today, mine: d.mine || null, date: d.date })}
       <button type="button" data-group="op" aria-pressed="false">Chair</button>
     </div>
   </div>
+  ${pageSwitch(b, 'View', d.date, [['List', '/day', true], ['Chairs', '/book', false]])}${mySwitch ? mineSwitch(b, isHome ? '/' : '/day', d.date, isHome, mySwitch) : ''}
 </div>
 ${markKey(rows.map((r) => marksFor(r, today)))}
 <section class="tdc-list" id="ds-list" aria-label="Appointments" data-money="${d.production !== null ? 1 : 0}">
