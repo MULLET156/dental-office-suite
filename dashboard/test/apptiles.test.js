@@ -113,7 +113,7 @@ test('Settings: make a token (shown once), paste one, turn tiles off; roles save
   const form = new URLSearchParams([['supply', 'https://supply.example.com'], ['tasks', ''], ['apps', 'supply'], ['apps', 'tasks'], ['roles_supply', 'owner'], ['roles_supply', 'doctor']]);
   await ctx.req('POST', '/settings/links', { cookie: owner, headers: { origin: ctx.origin, 'content-type': 'application/x-www-form-urlencoded' }, body: form.toString() });
   assert.deepEqual(ctx.app.config.link('supply').roles, ['owner', 'doctor']);
-  assert.deepEqual(ctx.app.config.link('tasks').roles, []);
+  assert.equal(ctx.app.config.link('tasks'), null, 'no Office Tasks app any more (#623)');
   assert.equal(ctx.app.config.link('supply').url, 'https://supply.example.com');
 
   await addUser(ctx, owner, { username: 'fd', roles: ['front'] });
