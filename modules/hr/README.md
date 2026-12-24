@@ -21,7 +21,9 @@ HR has two sides. It opens on **your own page**. The owner and office manager al
 
 **HR Admin** (owner and office manager):
 
-- **Overview**: what needs the office, and the next 30 days (time off, birthdays, work anniversaries, returns from leave).
+- **Packets** (HR Admin, Forms or a person's record): forms sent together, such as the New employee packet; the person signs them one after another. Pay forms in a packet are added and seen only by the owner.
+- **Signing:** most forms are finished when the employee signs. Requests need the office's answer (one tap on Approve). Two-sided agreements are signed by the office as it sends them.
+- **Overview**: Waiting for you, Your team (everyone, with what they still need), When you have time, and the next 30 days (time off, birthdays, work anniversaries, returns from leave).
 - **People**: one record per person, with a search, status tiles, and Group by. Applicants and former employees are here too.
 - **To review**: certificates to check, requests waiting for an answer, forms out for signature, and drafts.
 - **Forms**: about 90 forms in plain language. Start one, send it to several people, or print it blank.

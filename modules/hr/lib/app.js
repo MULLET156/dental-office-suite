@@ -32,7 +32,7 @@ function createApp({ secret, store: getStore, problem = () => null, practice = (
   const seenViews = new Map(); let refsDone = null;
   let formsFor = null; let formsNow = null; let lawsNow = null; let deskNow = null; let signNow = null;
   /** The forms side, tied to the open store. */
-  const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; const P = createPolicies({ store: s.forms, clock }); lawsNow = createLaws({ store: s.forms, policies: P, claude, model, log, clock }); const L2 = lawsNow; s.forms.formOf = (id) => (String(id).startsWith('doc-') ? P.formOf(id) : L2.formOf(id)); formsNow = createForms({ store: s.forms, archive, practice, log }); signNow = createSignup({ store: s, practice, clock, log, local: signup.local || '', apply: (pid, a) => fileSignup({ S: s, pid, a, clock, practice, logins: (suite() || { people: [] }).people.map((x) => x.login) }) }); if (signup.dir && fs.existsSync(signup.dir)) { try { fs.writeFileSync(path.join(signup.dir, 'hr-public-key.txt'), signNow.publicKey()); } catch (e) { log({ time: new Date().toISOString(), event: 'signup_key_not_written', code: e.code }); } } deskNow = createDesk({ store: s.forms, P, A: formsNow, W: lawsNow, G: signNow, H: createManual({ store: s.forms, policies: P, laws: lawsNow, stateName, log, clock }), practice, log, clock }); } return s ? formsNow : null; };
+  const forms = () => { const s = getStore(); if (s && s !== formsFor) { formsFor = s; const P = createPolicies({ store: s.forms, clock }); lawsNow = createLaws({ store: s.forms, policies: P, claude, model, log, clock }); const L2 = lawsNow; s.forms.formOf = (id) => (String(id).startsWith('doc-') ? P.formOf(id) : L2.formOf(id)); formsNow = createForms({ store: s.forms, archive, practice, log }); signNow = createSignup({ store: s, practice, clock, log, local: signup.local || '', apply: (pid, a) => fileSignup({ S: s, pid, a, clock, practice, logins: (suite() || { people: [] }).people.map((x) => x.login) }) }); if (signup.dir && fs.existsSync(signup.dir)) { try { fs.writeFileSync(path.join(signup.dir, 'hr-public-key.txt'), signNow.publicKey()); } catch (e) { log({ time: new Date().toISOString(), event: 'signup_key_not_written', code: e.code }); } } deskNow = createDesk({ base: s, store: s.forms, P, A: formsNow, W: lawsNow, G: signNow, H: createManual({ store: s.forms, policies: P, laws: lawsNow, stateName, log, clock }), practice, log, clock }); } return s ? formsNow : null; };
 
   async function handle(req, res, who) {
     const url = new URL(req.url, 'http://module'); const p = url.pathname; const get = req.method === 'GET'; const post = req.method === 'POST'; const b = esc(who.base);
@@ -51,7 +51,7 @@ function createApp({ secret, store: getStore, problem = () => null, practice = (
      *  reload open it normally instead of "Confirm Form Resubmission". */
     let sent = null;
     function home4post() {
-      if (!post) return ''; const m = p.match(/^(\/doc\/[a-f0-9]{20}|\/laws|\/manual(?=\/write)|\/import|\/settings(?=\/law$)|\/policies\/[a-f0-9]{20}(?=\/(?:version|ask|edit|retire)$)|\/license\/[a-f0-9]{20}|\/person\/[a-f0-9]{20}(?=\/(?:send|outside|forms|record|zip|delete)$))(?:\/|$)/); const q = p === '/new' && sent && /^[a-z0-9-]{1,40}$/.test(sent.get('form') || '') ? `?form=${sent.get('form')}` : p === '/new' ? null : '';
+      if (!post) return ''; const m = p.match(/^(\/doc\/[a-f0-9]{20}|\/laws|\/manual(?=\/write)|\/import|\/packets(?=\/[a-z0-9]+\/send$)|\/required(?=\/send$)|\/settings(?=\/law$)|\/policies\/[a-f0-9]{20}(?=\/(?:version|ask|edit|retire)$)|\/license\/[a-f0-9]{20}|\/person\/[a-f0-9]{20}(?=\/(?:send|outside|forms|record|zip|delete)$))(?:\/|$)/); const q = p === '/new' && sent && /^[a-z0-9-]{1,40}$/.test(sent.get('form') || '') ? `?form=${sent.get('form')}` : p === '/new' ? null : '';
       return ` data-hr-here="${b}${q === null ? '/forms' : (m ? m[1] : p) + q}"`;
     }
     function page({ title, head, help, body, status = 200, current, msg, err, side }) {
@@ -334,7 +334,7 @@ ${copies}<h3 class="tdc-gh">Add another kind</h3><section class="tdc-card"><form
     const m = p.match(/^\/person\/([a-f0-9]{20})(?:\/(edit|license|medical|delete))?$/);
     if (m) {
       const x = S.people.get(m[1]); const act = m[2]; if (!x || !(desk || (mine && mine.id === x.id))) return deny();
-      if (!act && get) return desk ? personPage(x, url.searchParams.get('saved') ? 'Saved.' : url.searchParams.get('zip') ? 'The zip is in your folder.' : '') : go('/me/info');
+      if (!act && get) return desk ? personPage(x, url.searchParams.get('saved') ? 'Saved.' : url.searchParams.get('zip') ? 'The zip is in your folder.' : url.searchParams.get('packet') ? 'All signed.' : /^\d{1,3}$/.test(url.searchParams.get('sent') || '') ? `${url.searchParams.get('sent')} ${url.searchParams.get('sent') === '1' ? 'form' : 'forms'} sent. ${x.login ? 'They’ll see them on their HR page.' : 'They have no login yet: open each one here to sign together on this device.'}` : '') : go('/me/info');
       if (act === 'edit') {
         if (!desk) return deny(); if (get) return personForm(x); const { y, bad } = readPerson(body, x);
         try { fresh(x); } catch (e) { return personForm(x, e.message); } if (bad) return personForm(x, bad, y);
