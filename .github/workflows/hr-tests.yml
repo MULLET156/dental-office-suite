@@ -1,0 +1,57 @@
+name: "HR: tests"
+# The HR module (modules/hr).
+on:
+  push:
+    branches: [main]
+    paths: ["modules/hr/**", ".github/workflows/hr-tests.yml"]
+  pull_request:
+    paths: ["modules/hr/**", ".github/workflows/hr-tests.yml"]
+  workflow_dispatch:
+defaults:
+  run:
+    working-directory: modules/hr
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No fonts from outside sites (DESIGN.md §3)
+        run: |
+          if grep -rInE "fonts\.(googleapis|gstatic)\.com|use\.typekit|fonts\.bunny|@import url\(['\"]?https?:" lib public; then
+            echo "::error::Fonts must come from /shared/fonts/, never from an outside site."; exit 1
+          fi
+  contract:
+    # The module checked with the Dashboard's contract checker (dashboard/ in this repo).
+    # HR doesn't use Open Dental, so no gateway or demo database is needed.
+    runs-on: ubuntu-latest
+    env:
+      TZ: America/Los_Angeles
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start HR (made-up data folder)
+        run: |
+          SECRET=$(openssl rand -hex 32); echo "::add-mask::$SECRET"
+          KEY=$(openssl rand -hex 32); echo "::add-mask::$KEY"
+          printf 'PORT=3111\nMODULE_SECRET=%s\nHR_KEY=%s\nDATA_DIR=%s\n' "$SECRET" "$KEY" "$RUNNER_TEMP/hr-data" > .env
+          (node server.js > hr.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3111/health && break; sleep 1; done
+      - name: Contract check
+        run: node ../../dashboard/scripts/check-module.js http://127.0.0.1:3111 --env "$PWD/.env"
+      - name: Logs
+        if: always()
+        run: tail -n 20 hr.log | cut -c1-200
