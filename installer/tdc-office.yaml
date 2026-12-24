@@ -175,9 +175,9 @@ services:
 
 
 
-  # HR (dental-office-suite modules/hr), 127.0.0.1:3111: employee records, licenses and
+  # HR Portal (dental-office-suite modules/hr), 127.0.0.1:3111: employee records, licenses and
   # reminders, encrypted on disk with HR_KEY (from the Dashboard, in module.env). No Open Dental,
-  # so no GATEWAY_URL. Off until Settings -> Modules and updates; INSTALL.md "HR" first.
+  # so no GATEWAY_URL. Off until Settings -> Modules and updates; INSTALL.md "HR Portal" first.
   hr:
     <<: *app
     image: ghcr.io/mullet156/dental-office-suite/hr:latest

@@ -61,12 +61,12 @@ Everything Dental Office Suite keeps goes in this one folder, in the same subfol
 4. Start it: `sudo docker compose -f tdc-office.yaml up -d`
 5. Open `https://<this machine's address>:3443` and follow step 4 above, then trust the office certificate on each device (next section).
 
-## HR (keep its key safe before you use it)
+## HR Portal (keep its key safe before you use it)
 
-HR holds staff records, so it keeps them **encrypted on disk** with a key the Dashboard makes when HR is first switched on (`HR_KEY`). **Without that key the HR files can't be read, even from a backup.** Before staff enter real records:
+HR Portal holds staff records, so it keeps them **encrypted on disk** with a key the Dashboard makes when HR Portal is first switched on (`HR_KEY`). **Without that key the HR Portal files can't be read, even from a backup.** Before staff enter real records:
 
 1. **Off-site copy of the data folder:** make sure the Dental Office Suite data folder goes off site every night (BACKUP.md, Choice A, B or C).
-2. **The key, kept apart:** after switching HR on, make a **settings backup** (Dashboard → Settings → Backup), which includes the key, and keep that file **off the NAS** (for example in the practice's password manager), with its passphrase.
+2. **The key, kept apart:** after switching HR Portal on, make a **settings backup** (Dashboard → Settings → Backup), which includes the key, and keep that file **off the NAS** (for example in the practice's password manager), with its passphrase.
 
 ## Optional: scanned insurance cards from Open Dental Imaging
 
