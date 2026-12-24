@@ -34,6 +34,7 @@ const checks = [
   { name: 'finder', url: 'http://127.0.0.1:3102/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'insurance', url: 'http://127.0.0.1:3108/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'hr', url: 'http://127.0.0.1:3111/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
+  { name: 'hr-signup', url: 'http://127.0.0.1:3112/welcome', ok: (r) => r.status > 0 && r.status < 500 },
   { name: 'tasks', url: 'http://127.0.0.1:3107/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'lab', url: 'http://127.0.0.1:3105/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },
   { name: 'numbers', url: 'http://127.0.0.1:3104/health', ok: (r, j) => r.status === 200 && j.ok === true && j.contract === 1 },

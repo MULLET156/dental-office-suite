@@ -68,6 +68,14 @@ HR Portal holds staff records, so it keeps them **encrypted on disk** with a key
 1. **Off-site copy of the data folder:** make sure the Dental Office Suite data folder goes off site every night (BACKUP.md, Choice A, B or C).
 2. **The key, kept apart:** after switching HR Portal on, make a **settings backup** (Dashboard → Settings → Backup), which includes the key, and keep that file **off the NAS** (for example in the practice's password manager), with its passphrase.
 
+### HR Portal: signed copies in the owner's folder (optional)
+
+HR Portal can also save an **ordinary, unencrypted PDF copy** of each signed form in one folder of the owner's own share (at TDC `DOCTOR\HR\Signed files`). These copies include medical and pay forms, so **first check who can open that folder over Windows**: the folder's own permissions, not just the share. Then in TrueNAS, **Apps → dental-office-suite → Edit**, remove the `#` in front of the `/archive` line under `hr`, check the path, and Save. HR Portal runs as user 568 and needs to write in that one folder only. Without it, HR Portal says "Not connected" there and catches up by itself once the folder appears.
+
+### HR Portal: sign-up from home (optional)
+
+The sign-up page runs on the NAS but stays **local** until the office puts it online. It's the only part of the suite meant to face the internet, so how it's reached is a decision for the owner (one address, `/welcome` only; nothing else answers). Then enter its address in **HR Portal → Settings → Sign-up from home**; HR tests it before saving.
+
 ## Optional: scanned insurance cards from Open Dental Imaging
 
 Insurance can show a patient's scanned insurance card. The gateway reads it from Open Dental's images folder (Setup → Data Paths; at TDC `\\OPENDENTAL\OpenDentImages`), **read-only**, and only for the patient asked about. Without this, everything else works; Insurance just says the images folder isn't set.

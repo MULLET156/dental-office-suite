@@ -96,7 +96,7 @@ services:
           chown -R 568:568 speech/data
         fi
         # One settings folder and one data folder per module id (CONTRACT §1), and the speech service.
-        for id in daysheet finder planner notes numbers lab supply tasks hr insurance speech; do
+        for id in daysheet finder planner notes numbers lab supply tasks hr insurance speech hr-signup; do
           for d in "module-settings/$$id" "$$id"; do
             [ -d "$$d" ] || mkdir -p "$$d"
             chown 568:568 "$$d"
@@ -185,9 +185,33 @@ services:
       TZ: *tz
       PORT: "3111"
       UPDATE_HOUR: "3"
+      HR_SIGNUP_DIR: "/signup"
+      HR_SIGNUP_LOCAL: "http://127.0.0.1:3112"
     volumes:
       - { type: volume, source: tdc-data, target: /config, volume: { nocopy: true, subpath: hr } }
       - { type: volume, source: tdc-data, target: /config/shared, volume: { nocopy: true, subpath: module-settings/hr } }
+      - { type: volume, source: tdc-data, target: /signup, volume: { nocopy: true, subpath: hr-signup } }
+      # OPTIONAL (INSTALL.md "HR Portal: signed copies"): ordinary PDF copies of signed forms in
+      # the owner's own folder. Only that one folder, read-write; check who can open it first.
+      # - { type: bind, source: "/mnt/POOL/DOCTOR/HR/Signed files", target: /archive }
+
+  # HR Portal's sign-up page (modules/hr/signup), 127.0.0.1:3112: the only HR part meant for the
+  # internet, so it runs alone: it shares one small folder with HR (a public key and sealed
+  # notes) and sees nothing else. Nothing brings the internet to it until the office decides how
+  # (INSTALL.md "HR Portal: sign-up from home"). Doesn't update itself; it changes with the install.
+  hr-signup:
+    <<: *app
+    image: ghcr.io/mullet156/dental-office-suite/hr:latest
+    command: ["node", "signup/server.js"]
+    environment:
+      TZ: *tz
+      HOST: "127.0.0.1"
+      PORT: "3112"
+      DATA_DIR: "/data"
+    volumes:
+      - { type: volume, source: tdc-data, target: /data, volume: { nocopy: true, subpath: hr-signup } }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3112/welcome').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
   # Office Tasks (dental-office-suite modules/tasks), 127.0.0.1:3107: the office checklist.
   # No Open Dental, so no GATEWAY_URL and no gateway key. Off until Settings -> Modules and updates.
   tasks:
