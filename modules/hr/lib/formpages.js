@@ -447,6 +447,6 @@ ${GROUPS.map((g) => { const f = FORMS.filter((x) => x.group === g && R.canRequir
     try { archive.save([folderOf({ personId: x.id, personName: x.name })], name, zip); } catch (e) { log({ time: new Date().toISOString(), event: 'archive_failed', code: e.code || 'error' }); F.no('It couldn’t be saved in the folder. Download the zip instead.'); }
     return go(`/person/${x.id}?zip=1`);
   }
-  return { handle, mineBlock, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, reviewCount: (who) => forDesk(who).length };
+  return { handle, mineBlock, personBlock, medicalBlock, mustKeep, removeAll, autoSend, sweep, archiveState, waiting: (who) => waitingOnMe(who).length, reviewCount: (who) => forDesk(who).length };
 }
 module.exports = { createForms };
